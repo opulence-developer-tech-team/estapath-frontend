@@ -1,0 +1,66 @@
+export const teamContent = {
+  title: "Team",
+  description: "Invite sales reps, choose what they can do, and remove access.",
+  you: "(you)",
+  role: "Role",
+  permissions: "Extra permissions",
+  allPermissions: "All permissions",
+  deactivate: "Deactivate",
+  reactivate: "Reactivate",
+  deactivated: "Deactivated",
+  active: "Active",
+  confirmDeactivate: (name: string) => `Deactivate ${name}? They will be signed out of every device at once.`,
+  inviteTitle: "Invite someone",
+  inviteEmail: "Email",
+  inviteFirstName: "First name (optional)",
+  inviteRole: "Role",
+  inviteSubmit: "Send invitation",
+  invited: (email: string) => `Invitation sent to ${email}.`,
+  pendingTitle: "Pending invitations",
+  noPending: "No pending invitations.",
+  expires: (date: string) => `Expires ${date}`,
+  expired: "Expired",
+  resend: "Resend",
+  revoke: "Revoke",
+  resent: "Invitation resent.",
+};
+
+export const organizationContent = {
+  title: "Company",
+  description: "Your company's details. Only Owner/Admins can change them.",
+  name: "Company name",
+  currency: "Currency",
+  currencyLocked: "Locked after your first sale.",
+  currencyHint: "Used for every price and payment.",
+  timezone: "Time zone",
+  country: "Country",
+  saved: "Company details saved.",
+};
+
+export const securityContent = {
+  title: "Security",
+  description: "Manage where you're signed in.",
+  logoutEverywhereTitle: "Sign out everywhere",
+  logoutEverywhereDescription: "Ends your sessions on every device, including this one.",
+  logoutEverywhere: "Sign out of all devices",
+  confirmLogoutEverywhere: "Sign out of every device, including this one?",
+};
+
+export const supportAccessContent = {
+  title: "Support access",
+  description:
+    "Let a named Estapath support person see your account, read-only, for a limited time. Everything they open is recorded below.",
+  staff: "Support person",
+  reason: "What do you need help with?",
+  duration: "For how long",
+  hours: (hours: number) => (hours < 48 ? `${hours} hours` : `${hours / 24} days`),
+  grant: "Grant access",
+  granted: "Access granted.",
+  grantsTitle: "Access you've granted",
+  noGrants: "You haven't granted support access.",
+  until: (date: string) => `Until ${date}`,
+  revoke: "Revoke",
+  activityTitle: "Activity",
+  noActivity: "No support activity yet.",
+  noStaff: "No support staff are available right now.",
+};
