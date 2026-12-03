@@ -101,6 +101,14 @@ export interface PlatformOrganizationRow extends PublicOrganization {
   users: number;
 }
 
+// GET /platform-admin/organizations (paged, newest first).
+export interface PlatformOrganizationPage {
+  organizations: PlatformOrganizationRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 // Mirrors IHealthReport in estapath-backend/src/health/interface.ts.
 export interface HealthReport {
   status: ServiceHealth;
