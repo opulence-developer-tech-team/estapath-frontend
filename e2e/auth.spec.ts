@@ -128,3 +128,19 @@ test("a user resets a forgotten password with the emailed code", async ({ page, 
   await signIn(page, email, newPassword);
   await expect(page).toHaveURL(/\/dashboard/);
 });
+
+// P1-QA: opening the app (/) goes through /sign-in, so Back after signing in
+// showed a signed-in user the sign-in form.
+test("Back after signing in doesn't show a signed-in user the sign-in form", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/sign-in/);
+  // Opens sign-in again (a link or a typed address): one more history entry.
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill("rep2@example.com");
+  await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
+});

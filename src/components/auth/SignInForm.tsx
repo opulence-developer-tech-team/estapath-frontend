@@ -1,9 +1,9 @@
 "use client";
 
-import { SubmitEvent } from "react";
+import { SubmitEvent, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import AuthCard from "@/components/auth/AuthCard";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -13,17 +13,39 @@ import { useHttp } from "@/hooks/useHttp";
 import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, ROUTES } from "@/constants/auth";
 import { invalidEmailMessage, signInContent } from "@/resources/auth";
 import { authActions } from "@/store/redux/auth-slice";
-import { AppDispatch } from "@/store/redux";
+import { AppDispatch, RootState } from "@/store/redux";
 import { PendingVerification } from "@/types/auth";
 import { SignedInAccount } from "@/types/user";
 import { formText, safeRedirect, verifyEmailUrl } from "@/utils/auth";
-import { HttpMethod, MessageResponse } from "@/utils/enum";
+import { HttpMethod, MessageResponse, SessionHintCookie } from "@/utils/enum";
 
 export default function SignInForm() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const searchParams = useSearchParams();
   const { isLoading, error, setError, sendHttpRequest } = useHttp();
+  const signedInUser = useSelector((state: RootState) => state.auth.user);
+  const { sendHttpRequest: checkSession } = useHttp();
+
+  // Someone already signed in who lands here (Back after signing in, an old
+  // bookmark) goes on to where they were heading instead of seeing the form.
+  // Without a session the check fails quietly and the form stays.
+  useEffect(() => {
+    const destination = safeRedirect(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO));
+    if (signedInUser) {
+      router.replace(destination);
+      return;
+    }
+    if (!document.cookie.split("; ").some((cookie) => cookie.startsWith(`${SessionHintCookie.User}=`))) return;
+    checkSession({
+      requestConfig: { url: AUTH_API.ME, method: HttpMethod.Get },
+      successRes: (res) => {
+        dispatch(authActions.setAccount(res.data.data as SignedInAccount));
+        router.replace(destination);
+      },
+      errorRes: () => false,
+    });
+  }, [signedInUser, searchParams, router, dispatch, checkSession]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
