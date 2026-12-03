@@ -1,0 +1,122 @@
+"use client";
+
+import { SubmitEvent, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import AuthCard from "@/components/auth/AuthCard";
+import Button from "@/components/shared/Button";
+import FormError from "@/components/shared/FormError";
+import Input from "@/components/shared/Input";
+import Select from "@/components/shared/Select";
+import { useHttp } from "@/hooks/useHttp";
+import { AUTH_API, AUTH_RULES, ROUTES } from "@/constants/auth";
+import { invalidEmailMessage, signUpContent } from "@/resources/auth";
+import { PendingVerification } from "@/types/auth";
+import { PublicMarket } from "@/types/user";
+import { formText, verifyEmailUrl } from "@/utils/auth";
+import { HttpMethod } from "@/utils/enum";
+
+const TIME_ZONES = Intl.supportedValuesOf("timeZone");
+
+export default function SignUpForm() {
+  const router = useRouter();
+  const { isLoading, error, setError, sendHttpRequest } = useHttp();
+  const markets = useHttp();
+  const [availableMarkets, setAvailableMarkets] = useState<PublicMarket[]>([]);
+  const [country, setCountry] = useState("");
+  const market = availableMarkets.find((item) => item.country === country);
+  const timeZoneOptions = useMemo(() => TIME_ZONES.map((zone) => ({ value: zone, label: zone })), []);
+
+  const { sendHttpRequest: loadMarkets } = markets;
+  useEffect(() => {
+    loadMarkets({
+      requestConfig: { url: AUTH_API.MARKETS, method: HttpMethod.Get },
+      successRes: (res) => {
+        const list = res.data.data.markets as PublicMarket[];
+        setAvailableMarkets(list);
+        setCountry(list[0]?.country ?? "");
+      },
+    });
+  }, [loadMarkets]);
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const body = {
+      organizationName: formText(form, "organizationName"),
+      country,
+      currency: formText(form, "currency").toUpperCase(),
+      timezone: formText(form, "timezone"),
+      firstName: formText(form, "firstName"),
+      lastName: formText(form, "lastName"),
+      email: formText(form, "email"),
+      password: String(form.get("password") ?? ""),
+      confirmPassword: String(form.get("confirmPassword") ?? ""),
+    };
+
+    // Checked here for instant feedback; the API validates again.
+    if (!AUTH_RULES.EMAIL_PATTERN.test(body.email)) return setError(invalidEmailMessage);
+    if (body.password !== body.confirmPassword) return setError(signUpContent.passwordsDiffer);
+
+    sendHttpRequest({
+      requestConfig: { url: AUTH_API.SIGN_UP, method: HttpMethod.Post, body },
+      successRes: (res) => router.push(verifyEmailUrl((res.data.data as PendingVerification).email)),
+    });
+  };
+
+  return (
+    <AuthCard
+      title={signUpContent.title}
+      description={signUpContent.description}
+      footer={
+        <>
+          {signUpContent.switchPrompt}{" "}
+          <Link href={ROUTES.SIGN_IN} className="font-medium text-c0f766e">
+            {signUpContent.switchLink}
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+        <FormError message={error ?? markets.error} />
+        <Input label={signUpContent.organizationName} name="organizationName" autoComplete="organization" required />
+        <Select
+          label={signUpContent.country}
+          name="country"
+          value={country}
+          onChange={(event) => setCountry(event.target.value)}
+          options={availableMarkets.map((item) => ({ value: item.country, label: item.name }))}
+        />
+        {/* Keyed by country so the market's defaults fill in when it changes. */}
+        <div key={market?.country ?? "none"} className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label={signUpContent.currency}
+            name="currency"
+            defaultValue={market?.currency}
+            maxLength={3}
+            hint={signUpContent.currencyHint}
+            required
+          />
+          <Select label={signUpContent.timezone} name="timezone" defaultValue={market?.timezone} options={timeZoneOptions} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label={signUpContent.firstName} name="firstName" autoComplete="given-name" required />
+          <Input label={signUpContent.lastName} name="lastName" autoComplete="family-name" required />
+        </div>
+        <Input label={signUpContent.email} name="email" type="email" autoComplete="email" required />
+        <Input
+          label={signUpContent.password}
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          hint={signUpContent.passwordHint}
+          required
+        />
+        <Input label={signUpContent.confirmPassword} name="confirmPassword" type="password" autoComplete="new-password" required />
+        <Button type="submit" isLoading={isLoading} disabled={!market}>
+          {signUpContent.submit}
+        </Button>
+      </form>
+    </AuthCard>
+  );
+}
