@@ -1,0 +1,35 @@
+import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { HttpMethod, MessageResponse } from "@/utils/enum";
+
+type HttpRequestConfigType = {
+  url: string;
+  method: HttpMethod;
+  params?: Record<string, unknown>;
+  body?: unknown;
+};
+
+// Every API response: utils.customResponse in the backend.
+export interface ApiResponseBody<T = unknown> {
+  message: MessageResponse;
+  description: string;
+  data: T;
+}
+
+// The body of an error response from the API.
+export interface ApiErrorBody {
+  message?: MessageResponse;
+  description?: string;
+  data?: Record<string, unknown> | null;
+}
+
+export interface HttpRequestConfigProps {
+  requestConfig: HttpRequestConfigType;
+  successRes: (res: AxiosResponse) => void;
+  // Return false to prevent default error handling.
+  errorRes?: (error: AxiosResponse<ApiErrorBody>) => boolean | void;
+}
+
+// A request the refresh interceptor has already retried once.
+export interface RetriableRequestConfig extends InternalAxiosRequestConfig {
+  retried?: boolean;
+}

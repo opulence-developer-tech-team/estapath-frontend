@@ -1,26 +1,33 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Colours are named by their hex value, as in conversion-tool
+   (text-c0f172a, bg-c0f766e …). */
+@theme {
+  --color-c0f172a: #0f172a;
+  --color-c334155: #334155;
+  --color-c64748b: #64748b;
+  --color-c94a3b8: #94a3b8;
+  --color-ce2e8f0: #e2e8f0;
+  --color-cf1f5f9: #f1f5f9;
+  --color-cf8fafc: #f8fafc;
+  --color-cffffff: #ffffff;
+  --color-c0f766e: #0f766e;
+  --color-c115e59: #115e59;
+  --color-cccfbf1: #ccfbf1;
+  --color-cdc2626: #dc2626;
+  --color-cfef2f2: #fef2f2;
+  --color-c15803d: #15803d;
+  --color-cf0fdf4: #f0fdf4;
+  --color-cb45309: #b45309;
+  --color-cfffbeb: #fffbeb;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-cf8fafc font-sans text-c0f172a;
 }

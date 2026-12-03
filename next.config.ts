@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // A self-contained server for the Docker image (Dockerfile).
+  output: "standalone",
+  // Don't advertise the framework (X-Powered-By: Next.js).
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

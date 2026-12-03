@@ -1,0 +1,71 @@
+// Pages.
+export const ROUTES = {
+  HOME: "/",
+  DASHBOARD: "/dashboard",
+  SIGN_IN: "/sign-in",
+  SIGN_UP: "/sign-up",
+  VERIFY_EMAIL: "/verify-email",
+  FORGOT_PASSWORD: "/forgot-password",
+  RESET_PASSWORD: "/reset-password",
+  ACCEPT_INVITE: "/accept-invite",
+  SETTINGS_TEAM: "/settings/team",
+  SETTINGS_ORGANIZATION: "/settings/organization",
+  SETTINGS_SECURITY: "/settings/security",
+  SETTINGS_SUPPORT: "/settings/support-access",
+  PLATFORM_LOGIN: "/platform-admin/login",
+  PLATFORM_HOME: "/platform-admin",
+  PLATFORM_HEALTH: "/platform-admin/health",
+} as const;
+
+// Signed-in pages; the proxy sends visitors without a session to sign in.
+export const PROTECTED_PREFIXES = ["/dashboard", "/settings"] as const;
+export const PLATFORM_PREFIX = "/platform-admin";
+
+// Relative to /api/v1, which useHttp prepends.
+export const AUTH_API = {
+  SIGN_UP: "/auth/sign-up",
+  VERIFY_EMAIL: "/auth/verify-email",
+  RESEND_OTP: "/auth/resend-otp",
+  LOGIN: "/auth/login",
+  LOGOUT: "/auth/logout",
+  LOGOUT_EVERYWHERE: "/auth/logout-everywhere",
+  ME: "/auth/me",
+  REQUEST_PASSWORD_RESET: "/auth/request-password-reset",
+  RESET_PASSWORD: "/auth/reset-password",
+  MARKETS: "/markets",
+} as const;
+
+// Full paths, used by the axios refresh interceptor.
+export const REFRESH_PATHS = {
+  USER: "/api/v1/auth/refresh",
+  PLATFORM_ADMIN: "/api/v1/platform-admin/auth/refresh",
+} as const;
+
+// A 401 from these means "wrong credentials", not "session expired", so no
+// refresh is tried.
+export const NO_REFRESH_PATHS = [
+  "/api/v1/auth/login",
+  "/api/v1/auth/refresh",
+  "/api/v1/auth/sign-up",
+  "/api/v1/auth/verify-email",
+  "/api/v1/auth/logout",
+  "/api/v1/platform-admin/auth/login",
+  "/api/v1/platform-admin/auth/refresh",
+  "/api/v1/platform-admin/auth/logout",
+] as const;
+
+// Match the API's rules (estapath-backend/src/utils/validator.ts) so the
+// form can say what is wrong before sending.
+export const AUTH_RULES = {
+  PASSWORD_MIN_LENGTH: 8,
+  PASSWORD_MAX_LENGTH: 128,
+  OTP_LENGTH: 6,
+  EMAIL_PATTERN: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+} as const;
+
+export const AUTH_QUERY_KEYS = {
+  REDIRECT_TO: "redirectTo",
+  EMAIL: "email",
+  TOKEN: "token",
+  PASSWORD_CHANGED: "passwordChanged",
+} as const;

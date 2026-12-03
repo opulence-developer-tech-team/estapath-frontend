@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Secrets (in addition to .env* above)
+!.env.example
+*service-account*.json
+
+
+# Playwright
+/playwright-report/
+/test-results/

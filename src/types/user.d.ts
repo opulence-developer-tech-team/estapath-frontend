@@ -1,0 +1,116 @@
+import { InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
+
+// Mirrors IPublicUser in estapath-backend/src/user/interface.ts.
+export interface PublicUser {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: Role;
+  permissions: Permission[];
+  status: UserStatus;
+  emailVerified: boolean;
+  lastLoginAt?: string;
+  createdAt: string;
+}
+
+// Mirrors IPublicOrganization in estapath-backend/src/organization/interface.ts.
+export interface PublicOrganization {
+  id: string;
+  name: string;
+  country: string;
+  currency: string;
+  timezone: string;
+  locale: string;
+  status: OrganizationStatus;
+  currencyLocked: boolean;
+  createdAt: string;
+}
+
+export interface SignedInAccount {
+  user: PublicUser;
+  organization: PublicOrganization;
+}
+
+// Mirrors IPublicInvitation in estapath-backend/src/invitation/interface.ts.
+export interface PublicInvitation {
+  id: string;
+  email: string;
+  firstName?: string;
+  role: Role;
+  permissions: Permission[];
+  status: InvitationStatus;
+  expiresAt: string;
+  isExpired: boolean;
+  createdAt: string;
+}
+
+// GET /invitations/accept/:token
+export interface InvitationPreview {
+  email: string;
+  firstName?: string;
+  role: Role;
+  organizationName: string;
+}
+
+export interface SupportStaffMember {
+  id: string;
+  name: string;
+}
+
+// Mirrors IPublicSupportGrant in estapath-backend/src/supportAccess/interface.ts.
+export interface PublicSupportGrant {
+  id: string;
+  platformAdminId: string;
+  platformAdminName?: string;
+  reason: string;
+  status: SupportGrantStatus;
+  expiresAt: string;
+  revokedAt?: string;
+  createdAt: string;
+}
+
+export interface AuditEventRow {
+  _id: string;
+  action: string;
+  actorType: string;
+  details?: Record<string, unknown>;
+  createdAt: string;
+}
+
+// Mirrors IPublicMarket in estapath-backend/src/market/interface.ts.
+export interface PublicMarket {
+  country: string;
+  name: string;
+  currency: string;
+  timezone: string;
+  locale: string;
+  phoneCountryCode: string;
+}
+
+// Mirrors IPublicPlatformAdmin in estapath-backend/src/platformAdmin/interface.ts.
+export interface PublicPlatformAdmin {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: PlatformAdminRole;
+}
+
+export interface PlatformOrganizationRow extends PublicOrganization {
+  users: number;
+}
+
+// Mirrors IHealthReport in estapath-backend/src/health/interface.ts.
+export interface HealthReport {
+  status: ServiceHealth;
+  database: ServiceHealth;
+  redis: ServiceHealth;
+  uptimeSeconds: number;
+  time: string;
+}
+
+export interface PersonName {
+  firstName: string;
+  lastName: string;
+}
