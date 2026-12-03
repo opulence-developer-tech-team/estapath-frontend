@@ -1,0 +1,83 @@
+import { expect, test } from "@playwright/test";
+import { latestEmail, signIn, uniqueEmail } from "./helpers";
+
+const PASSWORD = "Str0ng!Passw0rd";
+
+test("a developer signs up, verifies their email and lands on their dashboard", async ({ page, request }) => {
+  const email = uniqueEmail("owner");
+  await page.goto("/sign-up");
+  await page.getByLabel("Company name").fill("Palm Grove Homes");
+  await expect(page.getByLabel("Currency")).toHaveValue("NGN");
+  await page.getByLabel("First name").fill("Ada");
+  await page.getByLabel("Last name").fill("Obi");
+  await page.getByLabel("Work email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page).toHaveURL(/\/verify-email/);
+  const { code } = await latestEmail(request, email);
+  await page.getByLabel("Code").fill(code!);
+  await page.getByRole("button", { name: "Verify email" }).click();
+
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByRole("heading", { name: "Welcome, Ada" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Team", exact: true })).toBeVisible();
+});
+
+test("signed-out visitors are sent to sign in, then back to the page they asked for", async ({ page }) => {
+  await page.goto("/settings/security");
+  await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fsettings%2Fsecurity/);
+  await page.getByLabel("Email").fill("owner@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("E2e!Passw0rd");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/settings\/security/);
+});
+
+test("a wrong password shows an error and stays on sign-in", async ({ page }) => {
+  await signIn(page, "owner@example.com", "Wrong!Passw0rd");
+  await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("sign out ends the session", async ({ page }) => {
+  await signIn(page, "rep2@example.com");
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("a user resets a forgotten password with the emailed code", async ({ page, request }) => {
+  // A fresh account, so the seeded passwords stay as they are.
+  const email = uniqueEmail("reset");
+  await page.goto("/sign-up");
+  await page.getByLabel("Company name").fill("Reset Homes");
+  await page.getByLabel("First name").fill("Bola");
+  await page.getByLabel("Last name").fill("Ade");
+  await page.getByLabel("Work email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/verify-email/);
+
+  // The sign-up code was sent moments ago; a reset code waits out the
+  // 30-second resend cooldown.
+  await page.waitForTimeout(31_000);
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await expect(page).toHaveURL(/\/reset-password/);
+
+  const { code } = await latestEmail(request, email);
+  const newPassword = "N3w!Passw0rd!";
+  await page.getByLabel("Code").fill(code!);
+  await page.getByLabel("New password", { exact: true }).fill(newPassword);
+  await page.getByLabel("Confirm new password").fill(newPassword);
+  await page.getByRole("button", { name: "Change password" }).click();
+
+  await expect(page).toHaveURL(/\/sign-in\?passwordChanged/);
+  await signIn(page, email, newPassword);
+  await expect(page).toHaveURL(/\/dashboard/);
+});
