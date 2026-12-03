@@ -38,9 +38,36 @@ test("an owner invites a sales rep, who accepts and signs in", async ({ page, br
   await expect(rep.getByRole("heading", { name: "Welcome, Kemi" })).toBeVisible();
 });
 
-test("a sales rep cannot open team settings", async ({ page }) => {
+// P1-QA: Company and Support access showed their forms to a rep who typed
+// the address; only Team (whose API call fails) said "no access".
+test("a sales rep cannot open team, company or support access settings", async ({ page }) => {
   await signIn(page, SEEDED.rep);
   await expect(page).toHaveURL(/\/dashboard/);
-  await page.goto("/settings/team");
-  await expect(page.getByText("You do not have access to this.").first()).toBeVisible();
+  for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {
+    await page.goto(address);
+    await expect(page.getByText("You do not have access to this.").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Save changes|Grant access|Send invitation/ })).toHaveCount(0);
+  }
+});
+
+// P1-QA: on a slow network the permission box didn't tick until the server
+// answered, so users tapped again and undid it.
+test("a permission box ticks at once, before the server answers", async ({ page }) => {
+  await signIn(page, SEEDED.owner);
+  await page.getByRole("link", { name: "Team", exact: true }).click();
+  const box = page.locator("li").filter({ hasText: "rep2@example.com" }).getByRole("checkbox", { name: "Export data" });
+  await expect(box).not.toBeChecked();
+
+  await page.route("**/api/v1/users/*/permissions", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  await box.click();
+  await expect(box).toBeChecked({ timeout: 1000 });
+  await expect(page.locator("li").filter({ hasText: "rep2@example.com" })).toHaveAttribute("aria-busy", "false", { timeout: 10_000 });
+  await page.unroute("**/api/v1/users/*/permissions");
+  await page.reload();
+  await expect(box).toBeChecked();
+  await box.click();
+  await expect(box).not.toBeChecked();
 });

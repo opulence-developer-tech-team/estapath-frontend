@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import StatusBadge from "@/components/shared/StatusBadge";
@@ -23,9 +24,22 @@ export default function TeamMemberRow({ member, isSelf, onChanged }: TeamMemberR
       successRes: (res) => onChanged(res.data.data.user as PublicUser),
     });
 
+  // The box ticks at once (on a slow network the reply can take seconds and
+  // a user would tap again); it goes back if the change is refused.
+  const [pendingPermissions, setPendingPermissions] = useState<Permission[] | null>(null);
+  const shownPermissions = pendingPermissions ?? member.permissions;
+
   const togglePermission = (permission: Permission, enabled: boolean) => {
-    const permissions = enabled ? [...member.permissions, permission] : member.permissions.filter((p) => p !== permission);
-    update("permissions", { permissions });
+    const permissions = enabled ? [...shownPermissions, permission] : shownPermissions.filter((p) => p !== permission);
+    setPendingPermissions(permissions);
+    sendHttpRequest({
+      requestConfig: { url: `${TEAM_API.USERS}/${member.id}/permissions`, method: HttpMethod.Patch, body: { permissions } },
+      successRes: (res) => {
+        setPendingPermissions(null);
+        onChanged(res.data.data.user as PublicUser);
+      },
+      errorRes: () => setPendingPermissions(null),
+    });
   };
 
   return (
@@ -81,7 +95,7 @@ export default function TeamMemberRow({ member, isSelf, onChanged }: TeamMemberR
               <input
                 type="checkbox"
                 className="size-4 accent-c0f766e"
-                checked={member.permissions.includes(permission)}
+                checked={shownPermissions.includes(permission)}
                 disabled={isLoading || isDeactivated}
                 onChange={(event) => togglePermission(permission, event.target.checked)}
               />

@@ -11,6 +11,7 @@ export const dashboardContent = {
   ],
   repSteps: [{ title: "Secure your account", description: "Sign out of other devices if you need to.", href: ROUTES.SETTINGS_SECURITY }],
   loadingAccount: "Loading your account…",
+  noAccess: "You do not have access to this.",
 };
 
 export const OWNER_NAV: NavItem[] = [
