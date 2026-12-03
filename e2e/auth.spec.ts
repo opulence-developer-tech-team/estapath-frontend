@@ -49,6 +49,24 @@ test("sign out ends the session", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
+// P1-QA: signing out made the signed-in layout reload the session, which
+// failed and sent the user to /sign-in?redirectTo=… with "Your session has
+// ended" in the page.
+test("signing out from a settings page is a clean sign-out, not an expired session", async ({ page }) => {
+  const sessionChecks: string[] = [];
+  await signIn(page, "owner@example.com");
+  await page.getByRole("link", { name: "Team", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Team" }).first()).toBeVisible();
+  page.on("request", (request) => {
+    if (/\/auth\/(me|refresh)$/.test(request.url())) sessionChecks.push(request.url());
+  });
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.waitForTimeout(1500);
+  expect(sessionChecks).toEqual([]);
+  await expect(page.getByText("Your session has ended")).toHaveCount(0);
+});
+
 test("a user resets a forgotten password with the emailed code", async ({ page, request }) => {
   // A fresh account, so the seeded passwords stay as they are.
   const email = uniqueEmail("reset");

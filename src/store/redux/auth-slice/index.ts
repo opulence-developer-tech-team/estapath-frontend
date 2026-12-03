@@ -5,6 +5,7 @@ import { PublicOrganization, PublicUser, SignedInAccount } from "@/types/user";
 const initialState: AuthState = {
   user: null,
   organization: null,
+  signedOut: false,
 };
 
 // The signed-in user and their organisation, loaded from GET /auth/me.
@@ -15,6 +16,7 @@ const authSlice = createSlice({
     setAccount(state, action: PayloadAction<SignedInAccount>) {
       state.user = action.payload.user;
       state.organization = action.payload.organization;
+      state.signedOut = false;
     },
     setUser(state, action: PayloadAction<PublicUser>) {
       state.user = action.payload;
@@ -22,8 +24,9 @@ const authSlice = createSlice({
     setOrganization(state, action: PayloadAction<PublicOrganization>) {
       state.organization = action.payload;
     },
+    // After signing out (here or everywhere).
     clear() {
-      return initialState;
+      return { ...initialState, signedOut: true };
     },
   },
 });
