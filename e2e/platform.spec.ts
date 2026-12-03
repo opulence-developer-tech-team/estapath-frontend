@@ -37,6 +37,30 @@ test("a platform admin finds an organisation by name", async ({ page }) => {
   await expect(page.getByText('No organisations match "No Such Company".')).toBeVisible();
 });
 
+// P1-QA: on slow 3G the page's first (unfiltered) list arrived after the
+// admin's search and replaced the results.
+test("a search result isn't replaced by an older list that arrives late", async ({ page }) => {
+  await page.goto("/platform-admin/login");
+  await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+  await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Demo Estates Ltd")).toBeVisible();
+
+  // The next unfiltered list is slow; the search right after it is not.
+  await page.route("**/api/v1/platform-admin/organizations?page=1", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  await page.reload();
+  const search = page.getByRole("search");
+  await search.getByLabel("Search by company name").fill("second homes");
+  await search.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("Second Homes Ltd")).toBeVisible();
+  await page.waitForTimeout(4000);
+  await expect(page.getByText("Second Homes Ltd")).toBeVisible();
+  await expect(page.getByText("Demo Estates Ltd")).toHaveCount(0);
+});
+
 test("an organisation user's session does not open the platform console", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(SEEDED.owner);

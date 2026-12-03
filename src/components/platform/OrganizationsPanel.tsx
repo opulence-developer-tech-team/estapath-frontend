@@ -1,6 +1,6 @@
 "use client";
 
-import { SubmitEvent, useCallback, useEffect, useState } from "react";
+import { SubmitEvent, useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import FormNotice from "@/components/shared/FormNotice";
@@ -31,14 +31,18 @@ export default function OrganizationsPanel() {
 
   const { sendHttpRequest: load } = list;
   // Newest first, a page at a time; the search matches any part of the name.
-  const refresh = useCallback(
-    () =>
-      load({
-        requestConfig: { url: PLATFORM_API.ORGANIZATIONS, method: HttpMethod.Get, params: { page, ...(search && { search }) } },
-        successRes: (res) => setListing(res.data.data as PlatformOrganizationPage),
-      }),
-    [load, page, search]
-  );
+  // Only the latest request's answer is shown: on a slow network an earlier
+  // list (say, before a search) can arrive after a later one.
+  const latestRequest = useRef(0);
+  const refresh = useCallback(() => {
+    const request = ++latestRequest.current;
+    load({
+      requestConfig: { url: PLATFORM_API.ORGANIZATIONS, method: HttpMethod.Get, params: { page, ...(search && { search }) } },
+      successRes: (res) => {
+        if (request === latestRequest.current) setListing(res.data.data as PlatformOrganizationPage);
+      },
+    });
+  }, [load, page, search]);
 
   useEffect(() => {
     refresh();
