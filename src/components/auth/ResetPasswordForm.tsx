@@ -19,7 +19,8 @@ export default function ResetPasswordForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const body = {
       email: formText(form, "email"),
       otp: formText(form, "otp"),
@@ -30,7 +31,12 @@ export default function ResetPasswordForm() {
 
     sendHttpRequest({
       requestConfig: { url: AUTH_API.RESET_PASSWORD, method: HttpMethod.Post, body },
-      successRes: () => router.replace(withQuery(ROUTES.SIGN_IN, { [AUTH_QUERY_KEYS.PASSWORD_CHANGED]: "1" })),
+      successRes: () => {
+        // Next keeps visited pages mounted: clear the form so a signed-out
+        // page never still holds a password (or code) someone could reuse.
+        formElement.reset();
+        router.replace(withQuery(ROUTES.SIGN_IN, { [AUTH_QUERY_KEYS.PASSWORD_CHANGED]: "1" }));
+      },
     });
   };
 

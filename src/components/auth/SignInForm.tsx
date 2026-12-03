@@ -27,13 +27,17 @@ export default function SignInForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const body = { email: formText(form, "email"), password: String(form.get("password") ?? "") };
     if (!AUTH_RULES.EMAIL_PATTERN.test(body.email)) return setError(invalidEmailMessage);
 
     sendHttpRequest({
       requestConfig: { url: AUTH_API.LOGIN, method: HttpMethod.Post, body },
       successRes: (res) => {
+        // Next keeps visited pages mounted: clear the form so a signed-out
+        // page never still holds a password (or code) someone could reuse.
+        formElement.reset();
         // Right password, unverified email: the API has sent a code.
         if (res.data.message === MessageResponse.VerifyEmail) {
           router.push(verifyEmailUrl((res.data.data as PendingVerification).email));

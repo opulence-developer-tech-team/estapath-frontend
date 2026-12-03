@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { latestEmail, signIn, uniqueEmail } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail } from "./helpers";
+
+const SEED_PASSWORD = SEEDED.password;
 
 const PASSWORD = "Str0ng!Passw0rd";
 
@@ -47,6 +49,33 @@ test("sign out ends the session", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in/);
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+// P1-QA (security): Next keeps visited pages mounted, so after signing out
+// the sign-in form still held the email and password; one tap signed the
+// next person on a shared phone into the previous account.
+test("after signing out, the sign-in form is empty", async ({ page }) => {
+  await signIn(page, "rep2@example.com");
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  const visible = { visible: true };
+  await expect(page.getByLabel("Email").filter(visible)).toHaveValue("");
+  await expect(page.getByLabel("Password", { exact: true }).filter(visible)).toHaveValue("");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Please enter a valid email address.")).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("after signing out of the platform console, its sign-in form is empty", async ({ page }) => {
+  await page.goto("/platform-admin/login");
+  await page.getByLabel("Email").fill("admin@example.com");
+  await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Organisations" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/platform-admin\/login/);
+  await expect(page.getByLabel("Password", { exact: true }).filter({ visible: true })).toHaveValue("");
 });
 
 // P1-QA: signing out made the signed-in layout reload the session, which

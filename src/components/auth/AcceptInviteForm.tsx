@@ -53,7 +53,8 @@ export default function AcceptInviteForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const body = {
       token,
       firstName: formText(form, "firstName"),
@@ -66,6 +67,9 @@ export default function AcceptInviteForm() {
     accept.sendHttpRequest({
       requestConfig: { url: TEAM_API.ACCEPT_INVITATION, method: HttpMethod.Post, body },
       successRes: (res) => {
+        // Next keeps visited pages mounted: clear the form so a signed-out
+        // page never still holds a password (or code) someone could reuse.
+        formElement.reset();
         dispatch(authActions.setAccount(res.data.data as SignedInAccount));
         router.replace(ROUTES.DASHBOARD);
       },

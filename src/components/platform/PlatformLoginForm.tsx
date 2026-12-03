@@ -24,7 +24,8 @@ export default function PlatformLoginForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     sendHttpRequest({
       requestConfig: {
         url: PLATFORM_API.LOGIN,
@@ -32,6 +33,9 @@ export default function PlatformLoginForm() {
         body: { email: formText(form, "email"), password: String(form.get("password") ?? "") },
       },
       successRes: (res) => {
+        // Next keeps visited pages mounted: clear the form so a signed-out
+        // page never still holds a password (or code) someone could reuse.
+        formElement.reset();
         dispatch(platformActions.setAdmin(res.data.data.admin as PublicPlatformAdmin));
         router.replace(ROUTES.PLATFORM_HOME);
       },

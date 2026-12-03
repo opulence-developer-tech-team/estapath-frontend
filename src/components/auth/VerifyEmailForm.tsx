@@ -49,10 +49,12 @@ export default function VerifyEmailForm() {
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice(null);
-    const otp = formText(new FormData(event.currentTarget), "otp");
+    const formElement = event.currentTarget;
+    const otp = formText(new FormData(formElement), "otp");
     verify.sendHttpRequest({
       requestConfig: { url: AUTH_API.VERIFY_EMAIL, method: HttpMethod.Post, body: { email, otp } },
       successRes: (res) => {
+        formElement.reset();
         dispatch(authActions.setAccount(res.data.data as SignedInAccount));
         router.replace(ROUTES.DASHBOARD);
       },

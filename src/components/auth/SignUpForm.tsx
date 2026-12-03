@@ -41,7 +41,8 @@ export default function SignUpForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const body = {
       organizationName: formText(form, "organizationName"),
       country,
@@ -60,7 +61,12 @@ export default function SignUpForm() {
 
     sendHttpRequest({
       requestConfig: { url: AUTH_API.SIGN_UP, method: HttpMethod.Post, body },
-      successRes: (res) => router.push(verifyEmailUrl((res.data.data as PendingVerification).email)),
+      successRes: (res) => {
+        // Next keeps visited pages mounted: clear the form so a signed-out
+        // page never still holds a password (or code) someone could reuse.
+        formElement.reset();
+        router.push(verifyEmailUrl((res.data.data as PendingVerification).email));
+      },
     });
   };
 
