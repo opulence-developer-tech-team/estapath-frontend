@@ -25,8 +25,9 @@ The API must be running: `npm run dev:memory` in estapath-backend gives you one 
 ## Checks
 
 ```bash
-npm run typecheck
+npm run typecheck            # generates Next's route types first, so it works on a fresh clone
 npm run lint
+npm test                     # unit tests (Vitest, tests/unit)
 npm run build
 npm run test:e2e             # Playwright, phone-sized viewport
 ```

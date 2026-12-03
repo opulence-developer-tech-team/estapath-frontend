@@ -1,9 +1,33 @@
 import { AUTH_QUERY_KEYS, ROUTES } from "@/constants/auth";
 
-// Only same-site paths, so a crafted link can't send a user elsewhere after
-// signing in.
-export const safeRedirect = (value: string | null): string =>
-  value && value.startsWith("/") && !value.startsWith("//") ? value : ROUTES.DASHBOARD;
+const DEL = 0x7f;
+const FIRST_PRINTABLE = 0x20;
+
+const hasBackslashOrControl = (value: string) =>
+  [...value].some((char) => char === "\\" || char.charCodeAt(0) < FIRST_PRINTABLE || char.charCodeAt(0) === DEL);
+
+// Both as written and percent-decoded ("/%5Cevil.com" is "/\evil.com").
+const isUnsafeText = (value: string) => {
+  try {
+    return hasBackslashOrControl(value) || hasBackslashOrControl(decodeURIComponent(value));
+  } catch {
+    return true;
+  }
+};
+
+// Only paths on this app's own origin, so a crafted ?redirectTo= link can't
+// send a user to another site after signing in. Browsers treat "\" like
+// "/" and drop control characters, so "/\evil.com" and "/\tevil.com" would
+// leave the site; both are refused, as is anything that resolves elsewhere.
+export const safeRedirect = (value: string | null, origin: string = window.location.origin): string => {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || isUnsafeText(value)) return ROUTES.DASHBOARD;
+
+  try {
+    return new URL(value, origin).origin === origin ? value : ROUTES.DASHBOARD;
+  } catch {
+    return ROUTES.DASHBOARD;
+  }
+};
 
 export const withQuery = (path: string, query: Record<string, string>) => `${path}?${new URLSearchParams(query)}`;
 
