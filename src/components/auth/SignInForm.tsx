@@ -1,9 +1,9 @@
 "use client";
 
-import { SubmitEvent, useEffect } from "react";
+import { SubmitEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import AuthCard from "@/components/auth/AuthCard";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -13,7 +13,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, ROUTES } from "@/constants/auth";
 import { invalidEmailMessage, signInContent } from "@/resources/auth";
 import { authActions } from "@/store/redux/auth-slice";
-import { AppDispatch, RootState } from "@/store/redux";
+import { AppDispatch } from "@/store/redux";
 import { PendingVerification } from "@/types/auth";
 import { SignedInAccount } from "@/types/user";
 import { formText, safeRedirect, verifyEmailUrl } from "@/utils/auth";
@@ -24,28 +24,23 @@ export default function SignInForm() {
   const dispatch = useDispatch<AppDispatch>();
   const searchParams = useSearchParams();
   const { isLoading, error, setError, sendHttpRequest } = useHttp();
-  const signedInUser = useSelector((state: RootState) => state.auth.user);
   const { sendHttpRequest: checkSession } = useHttp();
+  const [continueTo, setContinueTo] = useState<string | null>(null);
 
   // Someone already signed in who lands here (Back after signing in, an old
-  // bookmark) goes on to where they were heading instead of seeing the form.
-  // Without a session the check fails quietly and the form stays.
+  // bookmark) is told so, with a link on. Only the server can say the
+  // session is live (one ended elsewhere leaves cookies behind), and the
+  // page never navigates by itself: on a slow network the answer can arrive
+  // after the user has moved on. Without a session the form simply stays.
   useEffect(() => {
-    const destination = safeRedirect(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO));
-    if (signedInUser) {
-      router.replace(destination);
-      return;
-    }
     if (!document.cookie.split("; ").some((cookie) => cookie.startsWith(`${SessionHintCookie.User}=`))) return;
+    const destination = safeRedirect(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO));
     checkSession({
       requestConfig: { url: AUTH_API.ME, method: HttpMethod.Get },
-      successRes: (res) => {
-        dispatch(authActions.setAccount(res.data.data as SignedInAccount));
-        router.replace(destination);
-      },
+      successRes: () => setContinueTo(destination),
       errorRes: () => false,
     });
-  }, [signedInUser, searchParams, router, dispatch, checkSession]);
+  }, [searchParams, checkSession]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -88,6 +83,14 @@ export default function SignInForm() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <FormNotice message={searchParams.has(AUTH_QUERY_KEYS.PASSWORD_CHANGED) ? signInContent.passwordChanged : null} />
         <FormError message={error} />
+        {continueTo && (
+          <p role="status" className="rounded-lg bg-cf0fdf4 px-3 py-2 text-sm text-c15803d">
+            {signInContent.alreadySignedIn}{" "}
+            <Link href={continueTo} className="font-medium underline">
+              {signInContent.continue}
+            </Link>
+          </p>
+        )}
         <Input label={signInContent.email} name="email" type="email" autoComplete="email" required />
         <Input label={signInContent.password} name="password" type="password" autoComplete="current-password" required />
         <Link href={ROUTES.FORGOT_PASSWORD} className="-mt-1 self-end text-sm font-medium text-c0f766e">

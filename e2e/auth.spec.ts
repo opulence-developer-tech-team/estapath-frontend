@@ -130,8 +130,8 @@ test("a user resets a forgotten password with the emailed code", async ({ page, 
 });
 
 // P1-QA: opening the app (/) goes through /sign-in, so Back after signing in
-// showed a signed-in user the sign-in form.
-test("Back after signing in doesn't show a signed-in user the sign-in form", async ({ page }) => {
+// showed a signed-in user a bare sign-in form. It now says they're signed in.
+test("Back after signing in tells a signed-in user so, with a way on", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in/);
   // Opens sign-in again (a link or a typed address): one more history entry.
@@ -141,6 +141,60 @@ test("Back after signing in doesn't show a signed-in user the sign-in form", asy
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await page.goBack();
+  await expect(page).toHaveURL(/\/sign-in/);
+  await expect(page.getByText("You're already signed in.")).toBeVisible();
+  await page.getByRole("link", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
+});
+
+// P1-QA regression: the sign-in page once trusted the account kept in the
+// tab, so a device signed out from elsewhere bounced straight back into the
+// app (and was refused again) instead of staying on sign-in.
+test("a device signed out from elsewhere stays on sign-in", async ({ page, browser }) => {
+  const other = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  for (const device of [page, other]) {
+    await signIn(device, "owner2@example.com");
+    await expect(device).toHaveURL(/\/dashboard/);
+  }
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.getByRole("link", { name: "Security", exact: true }).click();
+  await page.getByRole("button", { name: "Sign out of all devices" }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+
+  const visits: string[] = [];
+  other.on("framenavigated", (frame) => {
+    if (frame === other.mainFrame()) visits.push(new URL(frame.url()).pathname);
+  });
+  await other.getByRole("link", { name: "Team", exact: true }).click();
+  await expect(other).toHaveURL(/\/sign-in/);
+  await other.waitForTimeout(4000);
+  await expect(other).toHaveURL(/\/sign-in/);
+  await expect(other.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(other.getByText("You're already signed in.")).toHaveCount(0);
+  // Team once (the click), then sign-in: no bouncing back into the app.
+  expect(visits.filter((path) => path === "/settings/team").length).toBeLessThanOrEqual(1);
+});
+
+// P1-QA regression: on a slow network the sign-in page's session check
+// answered after the user had signed in and moved on, and pulled them back
+// to the dashboard.
+test("a slow session check on the sign-in page doesn't pull the user back", async ({ page }) => {
+  await signIn(page, "owner2@example.com");
+  await expect(page).toHaveURL(/\/dashboard/);
+  let delayed = false;
+  await page.route("**/api/v1/auth/me", async (route) => {
+    if (!delayed) {
+      delayed = true;
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+    await route.continue();
+  });
+  await signIn(page, "owner2@example.com");
+  await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
+  await page.getByRole("link", { name: "Team", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Team" }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/settings\/team/);
+  await page.waitForTimeout(6000);
+  await expect(page).toHaveURL(/\/settings\/team/);
 });

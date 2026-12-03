@@ -42,6 +42,8 @@ export const signInContent = {
   switchPrompt: "New to Estapath?",
   switchLink: "Create an account",
   passwordChanged: "Password changed. Sign in with your new password.",
+  alreadySignedIn: "You're already signed in.",
+  continue: "Continue",
 };
 
 export const forgotPasswordContent = {

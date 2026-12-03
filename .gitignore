@@ -48,3 +48,6 @@ next-env.d.ts
 # Playwright
 /playwright-report/
 /test-results/
+
+# phase walkthrough results (the report goes to estapath-backend/docs/qa)
+/walkthrough-results
