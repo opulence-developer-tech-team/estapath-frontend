@@ -1,0 +1,190 @@
+import { expect, Page, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
+import { latestEmail, SEEDED, signIn, uniqueEmail } from "./helpers";
+
+// P1-SEC: security headers on every page, and text people type is always
+// shown as text.
+
+const PASSWORD = "Str0ng!Passw0rd";
+
+// Next keeps visited pages mounted but hidden, so only the visible field.
+const visibleField = (page: Page, label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
+
+// Each would run code if it ever reached the page as markup.
+const SCRIPT = "<script>alert(1)</script>";
+const IMG = '<img src=x onerror="alert(1)">';
+const SVG = '"><svg onload=alert(1)>';
+const LINK = "javascript:alert(1)";
+
+// Fails the test if anything typed ever runs: a dialog, or an element the
+// payloads would create.
+const guard = (page: Page) => {
+  page.on("dialog", (dialog) => {
+    throw new Error(`a dialog opened: ${dialog.message()}`);
+  });
+};
+
+const expectNothingInjected = async (page: Page) => {
+  expect(await page.locator("img[src='x'], svg[onload], script:text('alert(1)')").count()).toBe(0);
+  expect(await page.locator("a[href^='javascript:']").count()).toBe(0);
+};
+
+const cspViolations = (page: Page) => {
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+  });
+  return violations;
+};
+
+test("every page has a strict CSP with a fresh nonce, and the app runs under it", async ({ page }) => {
+  const violations = cspViolations(page);
+  const first = await page.goto("/sign-in");
+  const csp = first!.headers()["content-security-policy"];
+  const nonce = csp.match(/'nonce-([^']+)'/)![1];
+
+  const scriptSrc = csp.split("; ").find((part) => part.startsWith("script-src "))!;
+  expect(scriptSrc).toContain(`'nonce-${nonce}'`);
+  expect(scriptSrc).not.toContain("unsafe-inline");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain(`connect-src 'self' ${new URL(E2E.apiUrl).origin}`);
+
+  const headers = first!.headers();
+  expect(headers["permissions-policy"]).toContain("camera=()");
+  expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
+  expect(headers["x-frame-options"]).toBe("DENY");
+
+  // Every script in the page as served carries this request's nonce (the
+  // chunks they load later are trusted through 'strict-dynamic').
+  const scripts = (await first!.text()).match(/<script\b[^>]*>/g) ?? [];
+  expect(scripts.length).toBeGreaterThan(0);
+  expect(scripts.filter((tag) => !tag.includes(`nonce="${nonce}"`))).toEqual([]);
+
+  // A new request, a new nonce.
+  const second = await page.goto("/sign-up");
+  expect(second!.headers()["content-security-policy"]).not.toContain(nonce);
+
+  // The app works under the policy: sign in and open each settings page.
+  await signIn(page, SEEDED.owner);
+  await expect(page).toHaveURL(/\/dashboard/);
+  for (const name of ["Team", "Company", "Support access", "Security"]) {
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  expect(violations).toEqual([]);
+});
+
+// P1-SEC (ZAP): on slow 3G someone can tap Sign in before the page's
+// JavaScript has loaded. The browser then submits the form itself, which used
+// to be a GET with the password in the address (history, server logs).
+test("a form submitted before the page's JavaScript loads never puts the password in the address", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const [path, button] of [
+    ["/sign-in", "Sign in"],
+    ["/platform-admin/login", "Sign in"],
+  ]) {
+    await page.goto(path);
+    await page.getByLabel("Email").fill(SEEDED.owner);
+    await page.getByLabel("Password", { exact: true }).fill("Secret!Passw0rd");
+    // The button can't be pressed yet, and Enter doesn't submit either.
+    await expect(page.getByRole("button", { name: button })).toBeDisabled();
+    await page.getByLabel("Password", { exact: true }).press("Enter");
+    await page.waitForTimeout(500);
+    await page.waitForLoadState();
+    expect(page.url()).not.toContain("Passw0rd");
+    expect(page.url()).not.toContain("password");
+  }
+  await context.close();
+});
+
+test("Next's static files are sent with nosniff", async ({ page }) => {
+  const scripts: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/_next/static/")) scripts.push(response.headers()["x-content-type-options"] ?? "missing");
+  });
+  await page.goto("/sign-in");
+  await page.waitForLoadState("networkidle");
+  expect(scripts.length).toBeGreaterThan(0);
+  expect(scripts.every((value) => value === "nosniff")).toBe(true);
+  const favicon = await page.request.get("/favicon.ico");
+  expect(favicon.headers()["x-content-type-options"]).toBe("nosniff");
+});
+
+test("what people type in every text field is shown as plain text", async ({ page, browser, request }) => {
+  guard(page);
+
+  // Sign-up: company, first and last name.
+  const email = uniqueEmail("xss");
+  await page.goto("/sign-up");
+  await visibleField(page, "Company name").fill(IMG);
+  await page.getByLabel("First name").fill(SCRIPT);
+  await page.getByLabel("Last name").fill(LINK);
+  await page.getByLabel("Work email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/verify-email/);
+  await page.getByLabel("Code").fill((await latestEmail(request, email)).code!);
+  await page.getByRole("button", { name: "Verify email" }).click();
+  await expect(page.getByRole("heading", { name: `Welcome, ${SCRIPT}` })).toBeVisible();
+  await expectNothingInjected(page);
+
+  // Company settings: the name is shown in the field as typed; a new one saves.
+  await page.getByRole("link", { name: "Company", exact: true }).click();
+  await expect(visibleField(page, "Company name")).toHaveValue(IMG);
+  await visibleField(page, "Company name").fill(SVG);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Company details saved.")).toBeVisible();
+  await page.reload();
+  await expect(visibleField(page, "Company name")).toHaveValue(SVG);
+  await expectNothingInjected(page);
+
+  // Team: an invitation with a scripted first name; the invitee sees the
+  // company name as text.
+  await page.getByRole("link", { name: "Team", exact: true }).click();
+  const invite = page.locator("form", { has: page.getByRole("heading", { name: "Invite someone" }) });
+  const inviteeEmail = uniqueEmail("xss-invitee");
+  await invite.getByLabel("Email").fill(inviteeEmail);
+  await invite.getByLabel("First name (optional)").fill(IMG);
+  await invite.getByRole("button", { name: "Send invitation" }).click();
+  await expect(page.getByText(`Invitation sent to ${inviteeEmail}.`)).toBeVisible();
+  await expectNothingInjected(page);
+
+  const invitee = await (await browser.newContext()).newPage();
+  guard(invitee);
+  await invitee.goto((await latestEmail(request, inviteeEmail)).link!);
+  await expect(invitee.getByRole("heading", { name: `Join ${SVG}` })).toBeVisible();
+  await expect(invitee.getByLabel("First name")).toHaveValue(IMG);
+  await expectNothingInjected(invitee);
+
+  // Support access: the reason is listed as text.
+  await page.getByRole("link", { name: "Support access", exact: true }).click();
+  await page.getByLabel("What do you need help with?").fill(SCRIPT);
+  await page.getByRole("button", { name: "Grant access" }).click();
+  await expect(page.getByText("Access granted.")).toBeVisible();
+  await expect(page.getByText(SCRIPT, { exact: false }).first()).toBeVisible();
+  await expectNothingInjected(page);
+});
+
+test("the platform console shows typed company names as plain text", async ({ page }) => {
+  guard(page);
+  await page.goto("/platform-admin/login");
+  await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+  await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Organisations" })).toBeVisible();
+
+  const name = `${IMG} ${Date.now()}`;
+  await visibleField(page, "Company name").fill(name);
+  await page.getByLabel("Owner's email").fill(uniqueEmail("xss-owner"));
+  await page.getByLabel("Owner's first name (optional)").fill(SCRIPT);
+  await page.getByRole("button", { name: "Create and invite owner" }).click();
+  await expect(page.getByText("Organisation created and owner invited.")).toBeVisible();
+
+  const search = page.getByRole("search");
+  await search.getByLabel("Search by company name").fill(name);
+  await search.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText(name)).toBeVisible();
+  await expectNothingInjected(page);
+});

@@ -2,8 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 // End-to-end tests against the real API: the backend's in-memory server
 // (npm run dev:memory in estapath-backend, demo data seeded, emails kept in
-// memory) and this app, on their own ports so they don't clash with a dev
-// session. Phone-sized viewport: most users are on phones.
+// memory) and a production build of this app, on their own ports so they
+// don't clash with a dev session. Phone-sized viewport: most users are on
+// phones.
 const BACKEND_PATH = process.env.BACKEND_PATH || "../estapath-backend";
 export const E2E = {
   apiUrl: "http://localhost:4100",
@@ -42,9 +43,11 @@ export default defineConfig({
       },
     },
     {
-      command: "npx next dev -p 3100",
+      // A production build, as users get it: some behaviour differs from
+      // `next dev` (a page's redirect, the strict CSP), and only this catches it.
+      command: "npx next build && npx next start -p 3100",
       url: E2E.appUrl + "/sign-in",
-      timeout: 180_000,
+      timeout: 600_000,
       reuseExistingServer: false,
       env: { NEXT_PUBLIC_API_URL: E2E.apiUrl },
     },

@@ -36,6 +36,21 @@ test("signed-out visitors are sent to sign in, then back to the page they asked 
   await expect(page).toHaveURL(/\/settings\/security/);
 });
 
+// P1-SEC regression: once every page was rendered per request (for the CSP
+// nonce), "/" redirected inside the page instead of with HTTP 307. The
+// browser's router then remembered "/dashboard → sign-in", and signing in
+// went straight back to the sign-in form.
+test("opening the app at / and signing in lands on the dashboard", async ({ page }) => {
+  const opened = await page.goto("/");
+  expect(opened!.request().redirectedFrom()).not.toBeNull();
+  await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard/);
+  await page.getByLabel("Email").fill(SEEDED.owner);
+  await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByRole("heading", { name: /^Welcome, / })).toBeVisible();
+});
+
 test("a wrong password shows an error and stays on sign-in", async ({ page }) => {
   await signIn(page, "owner@example.com", "Wrong!Passw0rd");
   await expect(page.getByText("Email or password is incorrect.")).toBeVisible();

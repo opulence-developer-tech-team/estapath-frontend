@@ -43,3 +43,10 @@ export interface StatusBadgeProps {
 export interface AppLogoProps {
   href?: string;
 }
+
+// What the security headers depend on, per request (src/lib/security.ts).
+export interface SecurityHeaderOptions {
+  nonce: string;
+  // The page was requested over HTTPS (directly or behind a proxy).
+  https: boolean;
+}

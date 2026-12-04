@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import "./globals.css";
 import ClientProvider from "@/components/shared/ClientProvider";
 import { sharedContent } from "@/resources/shared";
@@ -20,7 +21,13 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Every page is rendered per request, so each carries that request's CSP
+// nonce (src/proxy.ts). A page prerendered at build time has no nonce, and
+// the strict CSP would block its scripts. Hence no static shell anywhere.
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await connection();
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">

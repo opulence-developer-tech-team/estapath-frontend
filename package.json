@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "walkthrough": "playwright test -c e2e/walkthrough/walkthrough.config.ts",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "scan:secrets": "gitleaks git . --redact --no-banner"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",

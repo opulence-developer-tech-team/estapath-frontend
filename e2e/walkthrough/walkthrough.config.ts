@@ -10,7 +10,16 @@ import { defineConfig, devices } from "@playwright/test";
 // Results: estapath-backend/docs/qa/phase-<N>-walkthrough.md and screenshots.
 const BACKEND_PATH = path.resolve(__dirname, "../..", process.env.BACKEND_PATH || "../estapath-backend");
 
+// WALKTHROUGH_MODE=production runs against the production-mode stack
+// (docker compose --profile production, RUNBOOK.md §3): emails are read from
+// the api-production service's JSON log, and results go to their own files.
+const production = process.env.WALKTHROUGH_MODE === "production";
+
 export const WALKTHROUGH = {
+  production,
+  apiService: production ? "api-production" : "api",
+  // "phone" and "desktop", or "phone-production" and "desktop-production".
+  projects: ["phone", "desktop"].map((name) => (production ? `${name}-production` : name)),
   appUrl: process.env.WALKTHROUGH_APP_URL || "http://localhost:3000",
   apiUrl: process.env.WALKTHROUGH_API_URL || "http://localhost:4000",
   backendPath: BACKEND_PATH,
@@ -39,7 +48,7 @@ export default defineConfig({
     trace: "off",
   },
   projects: [
-    { name: "phone", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    { name: WALKTHROUGH.projects[0], use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: WALKTHROUGH.projects[1], use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
   ],
 });

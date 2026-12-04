@@ -46,13 +46,25 @@ export interface InboxEmail {
   link: string | null;
 }
 
+// The API's log as text lines. In production mode the API writes JSON lines;
+// each one's message is unpacked into the lines it holds.
 const readApiLog = () =>
-  execFileSync("docker", ["compose", "logs", "api", "--no-color", "--no-log-prefix", "--since", "3h"], {
+  execFileSync("docker", ["compose", "logs", WALKTHROUGH.apiService, "--no-color", "--no-log-prefix", "--since", "3h"], {
     cwd: WALKTHROUGH.backendPath,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
     stdio: ["ignore", "pipe", "ignore"],
-  });
+  })
+    .split("\n")
+    .flatMap((line) => {
+      if (!line.startsWith("{")) return [line];
+      try {
+        return String((JSON.parse(line) as { msg?: string }).msg ?? "").split("\n");
+      } catch {
+        return [line];
+      }
+    })
+    .join("\n");
 
 const HEADER = /\[email:log\] To (\S+) — (.*)$/;
 
@@ -89,7 +101,7 @@ export const inboxCount = (address: string) => emailsTo(address).length;
 
 // ── Browsers ────────────────────────────────────────────────────────────────
 
-export const isPhone = (testInfo: TestInfo) => testInfo.project.name === "phone";
+export const isPhone = (testInfo: TestInfo) => testInfo.project.name.startsWith("phone");
 
 // Slow 3G on every page of the phone pass, including second browsers.
 const networks = new WeakMap<Page, CDPSession>();
