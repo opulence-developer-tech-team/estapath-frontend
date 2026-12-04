@@ -29,6 +29,8 @@ test("an owner adds an estate, edits it, archives and restores it", async ({ pag
 
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByText("Eleko, Ibeju-Lekki, Lagos")).toBeVisible();
+  await page.getByRole("link", { name: "About", exact: true }).click();
+  await expect(page.getByText("Dry land near the expressway.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open map" })).toHaveAttribute("href", "https://maps.example.com/palm");
 
   await page.getByRole("link", { name: "Edit", exact: true }).click();
@@ -74,4 +76,81 @@ test("a sales rep sees the estates but can't add or change them", async ({ page 
 
   await page.goto("/estates/new");
   await expect(alert(page)).toHaveText("You do not have access to this.");
+});
+
+// P2-S2: plots and units on a phone.
+
+test("an owner adds units, filters them, edits, reserves and removes one", async ({ page }) => {
+  const name = `Units ${Date.now()}`;
+  await signedIn(page, SEEDED.owner);
+  await page.goto("/estates/new");
+  await field(page, "Estate name").fill(name);
+  await page.getByRole("button", { name: "Add estate" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Units", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("No plots or units yet.", { exact: false })).toBeVisible();
+
+  const addUnit = async (label: string, size: string, price: string) => {
+    await page.getByRole("button", { name: "Add unit" }).click();
+    const form = page.getByRole("form", { name: "Add a plot or unit" });
+    await form.getByLabel("Plot or unit number").fill(label);
+    await form.getByLabel("Size", { exact: true }).fill(size);
+    await form.getByLabel("Price (NGN)").fill(price);
+    await form.getByRole("button", { name: "Add unit" }).click();
+    await expect(form).toHaveCount(0);
+  };
+  await addUnit("A-10", "600", "18,000,000");
+  await addUnit("A-2", "500", "15000000");
+
+  const units = page.getByRole("list", { name: "Units" });
+  await expect(units.locator("li").first()).toContainText("A-2");
+  await expect(units.locator("li").first()).toContainText("₦15,000,000");
+  await expect(units.locator("li").first()).toContainText("Plot · 500 m²");
+
+  // A price that isn't a number, and a duplicate number in another case.
+  await page.getByRole("button", { name: "Add unit" }).click();
+  const form = page.getByRole("form", { name: "Add a plot or unit" });
+  await form.getByLabel("Plot or unit number").fill("a-2");
+  await form.getByLabel("Size", { exact: true }).fill("500");
+  await form.getByLabel("Price (NGN)").fill("fifteen million");
+  await form.getByRole("button", { name: "Add unit" }).click();
+  await expect(alert(page)).toHaveText("Please enter the price as a number, for example 15000000.");
+  await form.getByLabel("Price (NGN)").fill("15000000");
+  await form.getByRole("button", { name: "Add unit" }).click();
+  await expect(alert(page)).toHaveText("This estate already has a plot or unit with this number.");
+  await form.getByRole("button", { name: "Cancel" }).click();
+
+  // Edit the price, reserve, filter.
+  const a2 = units.locator("li").filter({ hasText: "A-2" });
+  await a2.getByRole("button", { name: "Edit" }).click();
+  const edit = page.getByRole("form", { name: "Edit A-2" });
+  await expect(edit.getByLabel("Price (NGN)")).toHaveValue("15000000");
+  await edit.getByLabel("Price (NGN)").fill("16500000.50");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(a2).toContainText("₦16,500,000.50");
+
+  await a2.getByRole("button", { name: "Reserve" }).click();
+  await expect(a2).toContainText("Reserved");
+  const filters = page.getByRole("group", { name: "Show units" });
+  await filters.getByRole("button", { name: /^Reserved \d/ }).click();
+  await expect(units.locator("li")).toHaveCount(1);
+  await filters.getByRole("button", { name: /^All \d/ }).click();
+  await expect(units.locator("li")).toHaveCount(2);
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await units.locator("li").filter({ hasText: "A-10" }).getByRole("button", { name: "Remove" }).click();
+  await expect(units.locator("li")).toHaveCount(1);
+
+  // The estates list counts them.
+  await page.getByRole("link", { name: "Back to estates" }).click();
+  await expect(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: name })).toContainText("1 unit · 0 available");
+});
+
+test("a sales rep sees units and prices but no unit actions", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("list", { name: "Estates" }).locator("li").first().click();
+  await expect(page.getByRole("heading", { name: "Plots and units" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add unit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reserve" })).toHaveCount(0);
 });

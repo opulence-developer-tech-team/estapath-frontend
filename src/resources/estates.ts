@@ -42,6 +42,9 @@ export const estatesContent = {
   notFound: "Estate not found.",
   location: "Location",
   aboutTitle: "About",
+  tabsLabel: "Estate sections",
+  tabUnits: "Units",
+  tabAbout: "About",
   noDescription: "No description.",
 };
 

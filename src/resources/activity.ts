@@ -1,7 +1,8 @@
 import { ROLE_LABELS } from "@/resources/team";
+import { UNIT_STATUS_LABELS } from "@/resources/units";
 import { ActivityFilterOption } from "@/types/activity";
 import { PublicAuditEvent } from "@/types/user";
-import { ActorType, AuditAction, AuditEntity, AuditLogKind, Role, UnverifiedRemovalReason } from "@/utils/enum";
+import { ActorType, AuditAction, AuditEntity, AuditLogKind, Role, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
 
 export const activityContent = {
   organizationTitle: "Activity log",
@@ -28,6 +29,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.SupportAccess, label: "Support access" },
   { value: AuditEntity.Session, label: "Security alerts" },
   { value: AuditEntity.Estate, label: "Estates" },
+  { value: AuditEntity.Unit, label: "Plots and units" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -114,6 +116,16 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Archived the estate ${text(details.name)}`;
     case AuditAction.EstateRestored:
       return `Restored the estate ${text(details.name)}`;
+    case AuditAction.UnitCreated:
+      return `Added ${text(details.label)} to ${text(details.estateName)}`;
+    case AuditAction.UnitUpdated:
+      return text(details.previousLabel)
+        ? `Renamed ${text(details.previousLabel)} to ${text(details.label)} in ${text(details.estateName)}`
+        : `Edited ${text(details.label)} in ${text(details.estateName)}`;
+    case AuditAction.UnitStatusChanged:
+      return `Marked ${text(details.label)} in ${text(details.estateName)} as ${UNIT_STATUS_LABELS[details.status as UnitStatus]?.toLowerCase() ?? text(details.status)}`;
+    case AuditAction.UnitDeleted:
+      return `Removed ${text(details.label)} from ${text(details.estateName)}`;
     default:
       return event.action;
   }

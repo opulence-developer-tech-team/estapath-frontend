@@ -119,6 +119,10 @@ export enum AuditAction {
   EstateUpdated = "estate.updated",
   EstateArchived = "estate.archived",
   EstateRestored = "estate.restored",
+  UnitCreated = "unit.created",
+  UnitUpdated = "unit.updated",
+  UnitStatusChanged = "unit.status_changed",
+  UnitDeleted = "unit.deleted",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -145,6 +149,7 @@ export enum HttpMethod {
   Get = "GET",
   Post = "POST",
   Patch = "PATCH",
+  Delete = "DELETE",
 }
 
 // Which kind of session a request belongs to: decides the refresh endpoint
@@ -187,4 +192,20 @@ export enum BadgeTone {
 export enum EstateStatus {
   Active = "active",
   Archived = "archived",
+}
+
+// Mirrors UnitType in estapath-backend/src/unit/enum.ts.
+export enum UnitType {
+  Plot = "plot",
+  House = "house",
+  Apartment = "apartment",
+  Other = "other",
+}
+
+// Mirrors UnitStatus in estapath-backend/src/unit/enum.ts.
+export enum UnitStatus {
+  Available = "available",
+  Reserved = "reserved",
+  Sold = "sold",
+  Allocated = "allocated",
 }

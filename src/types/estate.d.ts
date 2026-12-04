@@ -53,7 +53,8 @@ export interface EstateCardProps {
 }
 
 export interface EstateShellProps {
-  children: (estate: PublicEstate) => React.ReactNode;
+  // `refresh` reloads the estate (its counts) after a change on the tab.
+  children: (estate: PublicEstate, refresh: () => void) => React.ReactNode;
 }
 
 export interface EstateAboutProps {

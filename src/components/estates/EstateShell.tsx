@@ -6,19 +6,20 @@ import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
+import NavLinks from "@/components/shared/NavLinks";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useEstate } from "@/hooks/useEstate";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
-import { estateApi, estateEditPage } from "@/constants/estate";
+import { estateAboutPage, estateApi, estateEditPage, estatePage } from "@/constants/estate";
 import { ESTATE_STATUS_LABELS, estatesContent } from "@/resources/estates";
 import { RootState } from "@/store/redux";
 import { EstateShellProps } from "@/types/estate";
 import { placeLine } from "@/utils/format";
-import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, Role } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, NavLayout, Role } from "@/utils/enum";
 
 // Every page under one estate: loads it, shows its name and place, the
-// Owner/Admin's Edit and Archive, then the page itself.
+// Owner/Admin's Edit and Archive, the estate's tabs, then the tab itself.
 export default function EstateShell({ children }: EstateShellProps) {
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const { id, estate, error, refresh } = useEstate();
@@ -62,6 +63,15 @@ export default function EstateShell({ children }: EstateShellProps) {
           </div>
         )}
       </header>
+      <nav aria-label={estatesContent.tabsLabel} className="-mx-2 mb-5 border-b border-cd5ddd9 sm:mx-0">
+        <NavLinks
+          layout={NavLayout.Tabs}
+          items={[
+            { href: estatePage(estate.id), label: estatesContent.tabUnits, exact: true },
+            { href: estateAboutPage(estate.id), label: estatesContent.tabAbout },
+          ]}
+        />
+      </nav>
       <div className="flex flex-col gap-4">
         <FormError message={action.error} />
         {archived && (
@@ -69,7 +79,7 @@ export default function EstateShell({ children }: EstateShellProps) {
             {estatesContent.archivedNotice}
           </p>
         )}
-        {children(estate)}
+        {children(estate, refresh)}
       </div>
     </>
   );

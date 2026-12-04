@@ -174,7 +174,18 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await page.getByLabel("Description (optional)").fill(IMG);
   await page.getByRole("button", { name: "Add estate" }).click();
   await expect(page.getByRole("heading", { level: 1, name: SCRIPT })).toBeVisible();
-  await expect(page.getByText(IMG)).toBeVisible();
+
+  // Units: the plot number is shown as text.
+  await page.getByRole("button", { name: "Add unit" }).click();
+  await page.getByLabel("Plot or unit number").fill(IMG);
+  await page.getByLabel("Size", { exact: true }).fill("500");
+  await page.getByLabel("Price (NGN)").fill("1500000");
+  await page.getByRole("button", { name: "Add unit" }).click();
+  await expect(page.getByRole("list", { name: "Units" }).getByText(IMG, { exact: true })).toBeVisible();
+  await expectNothingInjected(page);
+
+  await page.getByRole("link", { name: "About", exact: true }).click();
+  await expect(page.getByRole("region", { name: "About" }).getByText(IMG)).toBeVisible();
   await expectNothingInjected(page);
 });
 
