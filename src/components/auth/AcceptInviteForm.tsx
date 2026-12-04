@@ -7,10 +7,12 @@ import AuthCard from "@/components/auth/AuthCard";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
+import Spinner from "@/components/shared/Spinner";
 import { useHttp } from "@/hooks/useHttp";
 import { AUTH_QUERY_KEYS, ROUTES } from "@/constants/auth";
 import { TEAM_API } from "@/constants/team";
 import { acceptInviteContent, signUpContent } from "@/resources/auth";
+import { sharedContent } from "@/resources/shared";
 import { ROLE_LABELS } from "@/resources/team";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch } from "@/store/redux";
@@ -46,7 +48,10 @@ export default function AcceptInviteForm() {
   if (!invitation) {
     return (
       <AuthCard title={acceptInviteContent.checking}>
-        <div className="h-24 animate-pulse rounded-c12 bg-ce7ece9" />
+        <div role="status" className="flex items-center justify-center gap-3 py-8 text-c14 text-c55625c">
+          <Spinner className="size-5 text-c1a5c48" />
+          {sharedContent.loading}
+        </div>
       </AuthCard>
     );
   }

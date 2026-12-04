@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Button from "@/components/shared/Button";
+import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
+import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import { useHttp } from "@/hooks/useHttp";
@@ -46,22 +48,18 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
     <>
       <PageHeader title={title} description={description} />
       <div className="flex flex-col gap-4">
-        <div className="sm:max-w-xs">
+        <div className="sm:max-w-sm">
           <Select label={activityContent.filter} value={entity} onChange={(e) => changeFilter(e.target.value)} options={filters} />
         </div>
         <FormError message={error} />
 
-        {!page && isLoading && <p className="text-c14 text-c55625c">{activityContent.loading}</p>}
-        {page && events.length === 0 && (
-          <p className="rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4 text-c14 text-c55625c">
-            {entity ? activityContent.emptyFiltered : activityContent.empty}
-          </p>
-        )}
+        {!page && isLoading && <LoadingState message={activityContent.loading} />}
+        {page && events.length === 0 && <EmptyState message={entity ? activityContent.emptyFiltered : activityContent.empty} />}
 
         {events.length > 0 && (
           <ol aria-label={title} aria-busy={isLoading} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
             {events.map((event) => (
-              <li key={event.id} className="flex flex-col gap-1 p-4">
+              <li key={event.id} className="flex flex-col gap-1 p-4 sm:px-6">
                 <p className="text-c14 font-inter-500 break-words text-c13201b">{describeEvent(event, kind)}</p>
                 <p className="text-c12 text-c55625c">
                   {actorLabel(event, kind)} · <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
@@ -80,7 +78,7 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
             >
               {activityContent.newer}
             </Button>
-            <span className="text-c14 text-c55625c">{activityContent.pageNumber(cursors.length)}</span>
+            <span className="text-c14 text-c55625c tabular-nums">{activityContent.pageNumber(cursors.length)}</span>
             <Button
               variant={ButtonVariant.Secondary}
               disabled={!page.nextCursor || isLoading}

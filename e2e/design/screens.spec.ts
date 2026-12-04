@@ -1,10 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, Page, test } from "@playwright/test";
+import { BrowserContextOptions, expect, Locator, Page, test } from "@playwright/test";
 import { DESIGN } from "./design.config";
-import { SEEDED, seedPassword } from "../walkthrough/support";
+import { nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
+import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
-// The five screens the design is judged on (P1-UI step 4), full page.
+// Every Phase 1 screen, full page, at the project's size. Part 1 judged the
+// first five; part 2 adds the rest. The run leaves no data behind: the
+// invitation and the support grant it makes are revoked at the end.
 
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
@@ -30,39 +33,146 @@ const settle = async (page: Page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 
-test("design screens", async ({ page }, testInfo) => {
-  const project = testInfo.project.name;
-  const password = seedPassword();
-
-  await page.goto("/sign-in");
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
-  await settle(page);
-  await shot(page, project, "1-sign-in");
-
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Create account" })).toBeEnabled();
-  await settle(page);
-  await shot(page, project, "2-sign-up");
-
-  await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(SEEDED.owner);
+const signIn = async (page: Page, url: string, email: string, password: string) => {
+  await page.goto(url);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+};
+
+test("design screens", async ({ page, browser }, testInfo) => {
+  test.setTimeout(240_000);
+  const project = testInfo.project.name;
+  const isPhone = project === "phone";
+  const password = seedPassword();
+  const options = { ...(testInfo.project.use as BrowserContextOptions), baseURL: WALKTHROUGH.appUrl };
+  const guest = await (await browser.newContext(options)).newPage();
+  const staff = await (await browser.newContext(options)).newPage();
+  const stamp = `${project}-${Date.now().toString(36)}`;
+  const invitee = `design+${stamp}@example.com`;
+  const reason = `Design review ${stamp}`;
+
+  // Signed out.
+  await guest.goto("/sign-in");
+  await expect(guest.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  await settle(guest);
+  await shot(guest, project, "1-sign-in");
+
+  await guest.goto("/sign-up");
+  await expect(guest.getByRole("button", { name: "Create account" })).toBeEnabled();
+  await settle(guest);
+  await shot(guest, project, "2-sign-up");
+
+  await guest.goto(`/verify-email?email=${encodeURIComponent("ada@example.com")}`);
+  await expect(guest.getByRole("button", { name: "Verify email" })).toBeEnabled();
+  await settle(guest);
+  await shot(guest, project, "6-verify-email");
+
+  await guest.goto("/forgot-password");
+  await expect(guest.getByRole("button", { name: "Send code" })).toBeEnabled();
+  await settle(guest);
+  await shot(guest, project, "7-forgot-password");
+
+  await guest.goto(`/reset-password?email=${encodeURIComponent("ada@example.com")}`);
+  await expect(guest.getByRole("button", { name: "Change password" })).toBeEnabled();
+  await settle(guest);
+  await shot(guest, project, "8-reset-password");
+
+  // Company owner.
+  await signIn(page, "/sign-in", SEEDED.owner, password);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Welcome", { timeout: 20_000 });
   await settle(page);
   await shot(page, project, "3-dashboard");
 
-  await page.getByRole("navigation").getByRole("link", { name: "Team", exact: true }).click();
+  if (isPhone) {
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await expect(page.getByRole("button", { name: "Sign out", exact: true }).filter({ visible: true })).toBeVisible();
+    await page.screenshot({ path: path.join(DESIGN.outDir, project, "3b-account-menu.png") });
+    await expectContrast(page, "3b-account-menu");
+    await page.keyboard.press("Escape");
+  }
+
+  await page.getByRole("navigation").getByRole("link", { name: "Team", exact: true }).filter({ visible: true }).click();
   await expect(page.locator("li").filter({ hasText: SEEDED.rep }).filter({ visible: true }).first()).toBeVisible();
+  await page.getByLabel("Email").filter({ visible: true }).fill(invitee);
+  await page.getByLabel("First name (optional)").filter({ visible: true }).fill("Ngozi");
+  await page.getByRole("button", { name: "Send invitation" }).click();
+  await expect(page.locator("li").filter({ hasText: invitee }).filter({ visible: true })).toBeVisible();
   await settle(page);
   await shot(page, project, "4-team");
 
-  await page.goto("/platform-admin/login");
-  await page.getByLabel("Email").fill(SEEDED.platformAdmin);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Organisations" })).toBeVisible();
-  await expect(page.locator("main li").first()).toBeVisible();
+  const link = (await nextEmail(invitee, 0)).link ?? "";
+  await guest.goto(link);
+  await expect(guest.getByRole("heading", { name: /^Join / })).toBeVisible({ timeout: 20_000 });
+  await settle(guest);
+  await shot(guest, project, "9-accept-invite");
+
+  await page.goto("/settings/organization");
+  await expect(page.getByLabel("Company name")).toHaveValue(SEEDED.demoOrg);
   await settle(page);
-  await shot(page, project, "5-platform-organisations");
+  await shot(page, project, "10-company");
+
+  await page.goto("/settings/security");
+  await expect(page.getByRole("button", { name: "Sign out of all devices" })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "11-security");
+
+  await page.goto("/settings/support-access");
+  await page.getByLabel("What do you need help with?").fill(reason);
+  await page.getByRole("button", { name: "Grant access" }).click();
+  await expect(page.locator("li").filter({ hasText: reason }).filter({ visible: true })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "12-support-access");
+
+  await page.goto("/settings/activity");
+  await expect(page.getByRole("list", { name: "Activity log" }).locator("li").first()).toBeVisible();
+  await settle(page);
+  await shot(page, project, "13-activity-log");
+
+  // Platform staff.
+  await signIn(staff, "/platform-admin/login", SEEDED.platformAdmin, password);
+  await expect(staff.getByRole("heading", { name: "Organisations", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(staff.locator("main li").first()).toBeVisible();
+  await settle(staff);
+  await shot(staff, project, "5-platform-organisations");
+
+  await staff.goto("/platform-admin/health");
+  await expect(staff.getByText("Database", { exact: true })).toBeVisible();
+  await settle(staff);
+  await shot(staff, project, "14-platform-health");
+
+  await staff.goto("/platform-admin/support");
+  const grant = staff.locator("li").filter({ hasText: reason });
+  await expect(grant).toBeVisible();
+  await settle(staff);
+  await shot(staff, project, "15-platform-support");
+
+  await grant.getByRole("link", { name: /Open team/ }).click();
+  await expect(staff.getByRole("note")).toBeVisible();
+  await expect(staff.locator("li").filter({ hasText: SEEDED.rep }).first()).toBeVisible();
+  await settle(staff);
+  await shot(staff, project, "16-platform-support-team");
+
+  await staff.goto("/platform-admin/log");
+  await expect(staff.getByRole("list", { name: "Platform log" }).locator("li").first()).toBeVisible();
+  await settle(staff);
+  await shot(staff, project, "17-platform-log");
+
+  // Leave no live access or invitation behind (including any an earlier,
+  // failed run left).
+  const revokeAll = async (rows: Locator) => {
+    const live = rows.filter({ has: page.getByRole("button", { name: "Revoke" }) });
+    for (let left = await live.count(); left > 0; left -= 1) {
+      await live.first().getByRole("button", { name: "Revoke" }).click();
+      await expect(live).toHaveCount(left - 1);
+    }
+  };
+  await page.goto("/settings/support-access");
+  const granted = page.getByRole("region", { name: "Access you've granted" }).locator("li").filter({ hasText: "Design review" });
+  await expect(granted.filter({ hasText: reason })).toBeVisible();
+  await revokeAll(granted);
+  await page.goto("/settings/team");
+  const invitations = page.getByRole("region", { name: "Pending invitations" }).locator("li").filter({ hasText: "design+" });
+  await expect(invitations.filter({ hasText: invitee })).toBeVisible();
+  await revokeAll(invitations);
 });

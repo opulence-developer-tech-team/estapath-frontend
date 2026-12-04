@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { SubmitEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthCard from "@/components/auth/AuthCard";
@@ -8,7 +9,7 @@ import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import { useHttp } from "@/hooks/useHttp";
 import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, ROUTES } from "@/constants/auth";
-import { resetPasswordContent, signUpContent } from "@/resources/auth";
+import { forgotPasswordContent, resetPasswordContent, signUpContent } from "@/resources/auth";
 import { formText, withQuery } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
 
@@ -41,7 +42,15 @@ export default function ResetPasswordForm() {
   };
 
   return (
-    <AuthCard title={resetPasswordContent.title} description={resetPasswordContent.description}>
+    <AuthCard
+      title={resetPasswordContent.title}
+      description={resetPasswordContent.description}
+      footer={
+        <Link href={ROUTES.SIGN_IN} className="font-inter-600 text-c1a5c48 underline underline-offset-4">
+          {forgotPasswordContent.back}
+        </Link>
+      }
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error} />
         <Input label={resetPasswordContent.email} name="email" type="email" defaultValue={email} autoComplete="email" required />
@@ -52,7 +61,7 @@ export default function ResetPasswordForm() {
           autoComplete="one-time-code"
           maxLength={AUTH_RULES.OTP_LENGTH}
           required
-          className="tracking-[0.4em]"
+          className="text-center text-c20 font-inter-600 tabular-nums tracking-[0.4em]"
         />
         <Input
           label={resetPasswordContent.newPassword}

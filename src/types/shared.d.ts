@@ -58,6 +58,13 @@ export interface AppLogoProps {
   href?: string;
   // On a dark background (desktop sign-in panel, platform header).
   onDark?: boolean;
+  // Headers: only the mark on screens under 400 px.
+  compact?: boolean;
+}
+
+export interface LogoMarkProps {
+  size?: number;
+  onDark?: boolean;
 }
 
 // What the security headers depend on, per request (src/lib/security.ts).

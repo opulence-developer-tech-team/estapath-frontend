@@ -18,3 +18,9 @@ export interface InvitationRowProps {
 export interface InviteFormProps {
   onInvited: () => void;
 }
+
+export interface AccountMenuProps {
+  user: PublicUser;
+  onSignOut: () => void;
+  isSigningOut: boolean;
+}

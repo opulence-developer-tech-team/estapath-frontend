@@ -31,9 +31,13 @@ export default function SecuritySettings() {
   return (
     <>
       <PageHeader title={securityContent.title} description={securityContent.description} />
-      <section className="flex max-w-xl flex-col gap-3 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4">
-        <h2 className="font-inter-500">{securityContent.logoutEverywhereTitle}</h2>
-        <p className="text-c14 text-c55625c">{securityContent.logoutEverywhereDescription}</p>
+      <section aria-labelledby="sign-out-everywhere" className="flex max-w-2xl flex-col gap-4 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6">
+        <div>
+          <h2 id="sign-out-everywhere" className="text-c18 font-inter-700 text-c13201b">
+            {securityContent.logoutEverywhereTitle}
+          </h2>
+          <p className="mt-1 text-c14 text-c55625c">{securityContent.logoutEverywhereDescription}</p>
+        </div>
         <FormError message={error} />
         <Button variant={ButtonVariant.Danger} isLoading={isLoading} onClick={logoutEverywhere} className="sm:self-start">
           {securityContent.logoutEverywhere}

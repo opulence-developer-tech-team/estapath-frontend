@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { latestEmail, SEEDED, signIn, uniqueEmail } from "./helpers";
+import { clickSignOut } from "./signOut";
 
 test("login works for each role, and each sees their own menu", async ({ page }) => {
   await signIn(page, SEEDED.owner);
   await expect(page.getByRole("heading", { name: "Welcome, Adaeze" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Team", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await clickSignOut(page);
 
   await signIn(page, SEEDED.rep);
   await expect(page.getByRole("heading", { name: "Welcome, Tunde" })).toBeVisible();

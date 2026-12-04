@@ -1,4 +1,5 @@
 import { expect, Page, test, TestInfo } from "@playwright/test";
+import { clickSignOut } from "../signOut";
 import {
   alert,
   apiAs,
@@ -91,7 +92,7 @@ const expectSentToSignIn = async (page: Page) => {
 };
 
 const signOut = async (page: Page) => {
-  await button(page, "Sign out").click();
+  await clickSignOut(page);
   await expectSentToSignIn(page);
 };
 
@@ -796,9 +797,12 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
   });
   await s.step("Open Health", "Database and Redis are up", async () => {
     await navTo(page, "Health");
-    await expect(page.locator("dl")).toContainText("Database");
-    await expect(page.locator("dl div").filter({ hasText: "Database" })).toContainText("up");
-    await expect(page.locator("dl div").filter({ hasText: "Redis" })).toContainText("up");
+    // Visible only: the Organisations page stays mounted (hidden) and its
+    // phone cards are lists of terms too.
+    const services = page.locator("dl").filter({ visible: true });
+    await expect(services).toContainText("Database");
+    await expect(services.locator("div").filter({ hasText: "Database" })).toContainText("up");
+    await expect(services.locator("div").filter({ hasText: "Redis" })).toContainText("up");
     await s.shot(page, "health");
     await navTo(page, "Organisations");
   });
@@ -824,7 +828,7 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await expectSignedIn(ngozi.page, "Ngozi");
     await expect(ngozi.page.getByRole("navigation").getByRole("link", { name: "Team" })).toBeVisible();
   });
-  await s.step("The header shows the company and the role (phone too)", "Company name and 'Owner/Admin' visible next to Sign out", async () => {
+  await s.step("The header shows the company and the role (phone too)", "Company name and 'Owner/Admin' visible beside the account menu (phone) or Sign out", async () => {
     const summary = ngozi.page.getByTestId("account-summary");
     await expect(summary).toBeVisible();
     await expect(summary).toContainText(newOrg.slice(0, 12));

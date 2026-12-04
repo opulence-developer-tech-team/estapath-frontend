@@ -55,7 +55,7 @@ export default function PlatformShell({ children }: ChildrenProps) {
       <header className="sticky top-0 z-30 bg-c13201b text-cffffff">
         <div className="mx-auto flex h-16 max-w-c6xl items-center justify-between gap-3 px-4 sm:h-c18 md:px-8">
           <span className="flex shrink-0 items-center gap-3">
-            <AppLogo href={ROUTES.PLATFORM_HOME} onDark />
+            <AppLogo href={ROUTES.PLATFORM_HOME} onDark compact />
             <span className="hidden rounded-full bg-ca24b0b px-2.5 py-1 text-c12 font-inter-600 sm:inline">{platformContent.consoleBadge}</span>
           </span>
           <div className="flex min-w-0 items-center gap-3">

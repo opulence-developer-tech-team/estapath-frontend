@@ -1,15 +1,19 @@
 "use client";
 
 import { SubmitEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import Button from "@/components/shared/Button";
+import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
 import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
+import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useHttp } from "@/hooks/useHttp";
-import { SUPPORT_GRANT_HOURS, TEAM_API } from "@/constants/team";
+import { ROUTES } from "@/constants/auth";
+import { SUPPORT_GRANT_HOURS, SUPPORT_PAGE, TEAM_API } from "@/constants/team";
 import { supportAccessContent } from "@/resources/settings";
 import { PublicAuditEvent, PublicSupportGrant, SupportStaffMember } from "@/types/user";
 import { actorLabel, describeEvent } from "@/resources/activity";
@@ -27,8 +31,8 @@ export default function SupportAccessSettings() {
   const grantRequest = useHttp();
   const revokeRequest = useHttp();
   const [staff, setStaff] = useState<SupportStaffMember[]>([]);
-  const [grants, setGrants] = useState<PublicSupportGrant[]>([]);
-  const [activity, setActivity] = useState<PublicAuditEvent[]>([]);
+  const [grants, setGrants] = useState<PublicSupportGrant[] | null>(null);
+  const [activity, setActivity] = useState<PublicAuditEvent[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { sendHttpRequest: load } = loader;
@@ -73,18 +77,29 @@ export default function SupportAccessSettings() {
       successRes: refresh,
     });
 
+  // Live grants, then only the latest ended ones (the API sends newest first).
+  const shownGrants = grants && [
+    ...grants.filter((grant) => grant.status === SupportGrantStatus.Active),
+    ...grants.filter((grant) => grant.status !== SupportGrantStatus.Active).slice(0, SUPPORT_PAGE.ENDED_GRANTS),
+  ];
+  const shownActivity = activity?.slice(0, SUPPORT_PAGE.ACTIVITY);
+
   return (
     <>
       <PageHeader title={supportAccessContent.title} description={supportAccessContent.description} />
-      <div className="flex flex-col gap-6">
-        <form onSubmit={handleGrant} className="flex flex-col gap-4 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4" noValidate>
+      <div className="flex flex-col gap-8">
+        <form onSubmit={handleGrant} className="flex flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+          <div>
+            <h2 className="text-c18 font-inter-700 text-c13201b">{supportAccessContent.grantTitle}</h2>
+            <p className="mt-1 text-c14 text-c55625c">{supportAccessContent.grantDescription}</p>
+          </div>
           <FormError message={grantRequest.error ?? loader.error} />
           <FormNotice message={notice} />
           {staff.length === 0 ? (
             <p className="text-c14 text-c55625c">{supportAccessContent.noStaff}</p>
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <Select
                   label={supportAccessContent.staff}
                   name="platformAdminId"
@@ -105,25 +120,29 @@ export default function SupportAccessSettings() {
           )}
         </form>
 
-        <section>
-          <h2 className="mb-2 font-inter-500">{supportAccessContent.grantsTitle}</h2>
+        <section aria-labelledby="grants-heading">
+          <h2 id="grants-heading" className="mb-3 text-c18 font-inter-700 text-c13201b">
+            {supportAccessContent.grantsTitle}
+          </h2>
           <FormError message={revokeRequest.error} />
-          {grants.length === 0 ? (
-            <p className="text-c14 text-c55625c">{supportAccessContent.noGrants}</p>
+          {shownGrants === null ? (
+            <LoadingState message={supportAccessContent.loading} />
+          ) : shownGrants.length === 0 ? (
+            <EmptyState message={supportAccessContent.noGrants} />
           ) : (
             <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
-              {grants.map((grant) => (
-                <li key={grant.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+              {shownGrants.map((grant) => (
+                <li key={grant.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                   <div className="min-w-0">
-                    <p className="font-inter-500">
-                      {grant.platformAdminName}{" "}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-c16 font-inter-600 text-c13201b">{grant.platformAdminName}</p>
                       <StatusBadge
                         label={grant.status}
                         tone={grant.status === SupportGrantStatus.Active ? BadgeTone.Good : BadgeTone.Neutral}
                       />
-                    </p>
-                    <p className="text-c14 text-c55625c">
-                      {grant.reason} · {supportAccessContent.until(formatDateTime(grant.expiresAt))}
+                    </div>
+                    <p className="mt-1 text-c14 break-words text-c55625c">
+                      {grant.reason} · <time dateTime={grant.expiresAt}>{supportAccessContent.until(formatDateTime(grant.expiresAt))}</time>
                     </p>
                   </div>
                   {grant.status === SupportGrantStatus.Active && (
@@ -137,22 +156,33 @@ export default function SupportAccessSettings() {
           )}
         </section>
 
-        <section>
-          <h2 className="mb-2 font-inter-500">{supportAccessContent.activityTitle}</h2>
-          {activity.length === 0 ? (
-            <p className="text-c14 text-c55625c">{supportAccessContent.noActivity}</p>
+        <section aria-labelledby="support-activity-heading">
+          <h2 id="support-activity-heading" className="mb-3 text-c18 font-inter-700 text-c13201b">
+            {supportAccessContent.activityTitle}
+          </h2>
+          {!shownActivity ? (
+            <LoadingState message={supportAccessContent.loading} />
+          ) : shownActivity.length === 0 ? (
+            <EmptyState message={supportAccessContent.noActivity} />
           ) : (
-            <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card text-c14">
-              {activity.map((event) => (
-                <li key={event.id} className="flex flex-col gap-1 p-3">
-                  <span className="break-words">{describeEvent(event, AuditLogKind.Organization)}</span>
-                  <span className="text-c12 text-c55625c">
-                    {actorLabel(event, AuditLogKind.Organization)} ·{" "}
-                    <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
-                  </span>
+            <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+              {shownActivity.map((event) => (
+                <li key={event.id} className="flex flex-col gap-1 p-4 sm:px-6">
+                  <p className="text-c14 font-inter-500 break-words text-c13201b">{describeEvent(event, AuditLogKind.Organization)}</p>
+                  <p className="text-c12 text-c55625c">
+                    {actorLabel(event, AuditLogKind.Organization)} · <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
+                  </p>
                 </li>
               ))}
             </ul>
+          )}
+          {activity && activity.length > SUPPORT_PAGE.ACTIVITY && (
+            <Link
+              href={ROUTES.SETTINGS_ACTIVITY}
+              className="mt-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4"
+            >
+              {supportAccessContent.seeAllActivity}
+            </Link>
           )}
         </section>
       </div>

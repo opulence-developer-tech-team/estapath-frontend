@@ -8,6 +8,7 @@ export const sharedContent = {
   showPassword: "Show",
   hidePassword: "Hide",
   signOut: "Sign out",
+  accountMenu: "Account menu",
   save: "Save changes",
   cancel: "Cancel",
   // Desktop sign-in panel.

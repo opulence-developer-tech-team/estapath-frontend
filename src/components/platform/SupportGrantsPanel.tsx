@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
+import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import { useHttp } from "@/hooks/useHttp";
 import { PLATFORM_API, supportTeamPage } from "@/constants/platform";
@@ -27,24 +29,22 @@ export default function SupportGrantsPanel() {
     <>
       <PageHeader title={platformContent.supportTitle} description={platformContent.supportDescription} />
       <FormError message={error} />
-      {!grants && !error && <p className="text-c14 text-c55625c">{platformContent.loading}</p>}
-      {grants?.length === 0 && (
-        <p className="rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4 text-c14 text-c55625c">{platformContent.noGrants}</p>
-      )}
+      {!grants && !error && <LoadingState message={platformContent.loading} />}
+      {grants?.length === 0 && <EmptyState message={platformContent.noGrants} />}
       {grants && grants.length > 0 && (
         <ul aria-label={platformContent.supportTitle} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
           {grants.map((grant) => (
-            <li key={grant.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <li key={grant.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0">
-                <p className="font-inter-500 break-words">{grant.organizationName}</p>
-                <p className="text-c14 break-words text-c55625c">
-                  {grant.reason} · {platformContent.until(formatDateTime(grant.expiresAt))}
+                <p className="text-c16 font-inter-600 break-words text-c13201b">{grant.organizationName}</p>
+                <p className="mt-1 text-c14 break-words text-c55625c">
+                  {grant.reason} · <time dateTime={grant.expiresAt}>{platformContent.until(formatDateTime(grant.expiresAt))}</time>
                 </p>
               </div>
               <Link
                 href={supportTeamPage(grant.organizationId)}
                 aria-label={`${platformContent.openTeam}: ${grant.organizationName ?? ""}`}
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-c12 border border-cd5ddd9 px-4 text-c14 font-inter-500 hover:bg-ce7ece9"
+                className="inline-flex h-12 shrink-0 items-center justify-center rounded-c12 border border-cd5ddd9 bg-cffffff px-5 text-c16 font-inter-600 text-c13201b hover:border-c7b8882 hover:bg-cf4f6f5"
               >
                 {platformContent.openTeam}
               </Link>

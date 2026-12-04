@@ -14,3 +14,10 @@ export const SUPPORT_GRANT_HOURS = {
   DEFAULT: 72,
   OPTIONS: [24, 72, 168, 720],
 } as const;
+
+// How much of its history the Support access page shows; the full record is
+// in the Activity log.
+export const SUPPORT_PAGE = {
+  ENDED_GRANTS: 5,
+  ACTIVITY: 10,
+};

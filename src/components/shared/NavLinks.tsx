@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -29,13 +30,54 @@ const LINK_CLASSES: Record<NavLayout, Record<NavTheme, { base: string; active: s
   },
 };
 
+// Fades over the clipped edge of the tab row, in the header's own colour.
+const FADE_FROM: Record<NavTheme, string> = {
+  [NavTheme.Light]: "from-cffffff",
+  [NavTheme.Dark]: "from-c13201b",
+};
+
 // The menu: the page you're on is marked (aria-current) as well as coloured.
+// As tabs (phones), the row scrolls sideways: a fade shows there is more,
+// and the current tab is scrolled into view.
 export default function NavLinks({ items, layout, theme = NavTheme.Light }: NavLinksProps) {
   const pathname = usePathname();
   const classes = LINK_CLASSES[layout][theme];
+  const isTabs = layout === NavLayout.Tabs;
+  const list = useRef<HTMLUListElement>(null);
+  const [more, setMore] = useState({ left: false, right: false });
 
-  return (
-    <ul className={cn(layout === NavLayout.Tabs ? "flex gap-1 overflow-x-auto px-2 whitespace-nowrap [scrollbar-width:none]" : "flex flex-col gap-1")}>
+  const measure = useCallback(() => {
+    const row = list.current;
+    if (!row) return;
+    const left = row.scrollLeft > 1;
+    const right = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+    setMore((was) => (was.left === left && was.right === right ? was : { left, right }));
+  }, []);
+
+  useEffect(() => {
+    const row = list.current;
+    if (!isTabs || !row) return;
+    const current = row.querySelector<HTMLElement>('[aria-current="page"]');
+    if (current) {
+      const target = current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
+      row.scrollLeft = Math.max(0, target);
+    }
+    measure();
+  }, [isTabs, pathname, measure]);
+
+  useEffect(() => {
+    if (!isTabs) return;
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [isTabs, measure]);
+
+  const fadeFrom = FADE_FROM[theme];
+  const menu = (
+    <ul
+      ref={list}
+      onScroll={isTabs ? measure : undefined}
+      className={cn(isTabs ? "flex gap-1 overflow-x-auto px-2 whitespace-nowrap [scrollbar-width:none]" : "flex flex-col gap-1")}
+    >
       {items.map((item) => {
         const active = pathname === item.href;
         return (
@@ -47,5 +89,22 @@ export default function NavLinks({ items, layout, theme = NavTheme.Light }: NavL
         );
       })}
     </ul>
+  );
+
+  if (!isTabs) return menu;
+  return (
+    <div className="relative">
+      {menu}
+      <span
+        aria-hidden
+        data-testid="tabs-fade-left"
+        className={cn("pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r to-transparent transition-opacity", fadeFrom, more.left ? "opacity-100" : "opacity-0")}
+      />
+      <span
+        aria-hidden
+        data-testid="tabs-fade-right"
+        className={cn("pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l to-transparent transition-opacity", fadeFrom, more.right ? "opacity-100" : "opacity-0")}
+      />
+    </div>
   );
 }

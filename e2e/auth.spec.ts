@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { latestEmail, SEEDED, signIn, uniqueEmail } from "./helpers";
+import { clickSignOut } from "./signOut";
 
 const SEED_PASSWORD = SEEDED.password;
 
@@ -60,7 +61,7 @@ test("a wrong password shows an error and stays on sign-in", async ({ page }) =>
 test("sign out ends the session", async ({ page }) => {
   await signIn(page, "rep2@example.com");
   await expect(page).toHaveURL(/\/dashboard/);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await clickSignOut(page);
   await expect(page).toHaveURL(/\/sign-in/);
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/sign-in/);
@@ -72,7 +73,7 @@ test("sign out ends the session", async ({ page }) => {
 test("after signing out, the sign-in form is empty", async ({ page }) => {
   await signIn(page, "rep2@example.com");
   await expect(page).toHaveURL(/\/dashboard/);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await clickSignOut(page);
   await expect(page).toHaveURL(/\/sign-in/);
   const visible = { visible: true };
   await expect(page.getByLabel("Email").filter(visible)).toHaveValue("");
@@ -88,7 +89,7 @@ test("after signing out of the platform console, its sign-in form is empty", asy
   await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Organisations" })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await clickSignOut(page);
   await expect(page).toHaveURL(/\/platform-admin\/login/);
   await expect(page.getByLabel("Password", { exact: true }).filter({ visible: true })).toHaveValue("");
 });
@@ -104,7 +105,7 @@ test("signing out from a settings page is a clean sign-out, not an expired sessi
   page.on("request", (request) => {
     if (/\/auth\/(me|refresh)$/.test(request.url())) sessionChecks.push(request.url());
   });
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await clickSignOut(page);
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.waitForTimeout(1500);
   expect(sessionChecks).toEqual([]);

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
+import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useHttp } from "@/hooks/useHttp";
@@ -13,7 +15,7 @@ import { platformContent } from "@/resources/platform";
 import { ROLE_LABELS } from "@/resources/team";
 import { teamContent } from "@/resources/settings";
 import { PublicSupportGrant, PublicUser } from "@/types/user";
-import { fullName } from "@/utils/format";
+import { fullName, initials } from "@/utils/format";
 import { BadgeTone, HttpMethod, UserStatus } from "@/utils/enum";
 
 // One organisation's team, read-only, under the staff member's grant. The
@@ -44,25 +46,32 @@ export default function SupportTeamView() {
 
   return (
     <>
-      <Link href={ROUTES.PLATFORM_SUPPORT} className="mb-4 inline-flex h-11 items-center text-c14 text-c1a5c48 underline">
+      <Link
+        href={ROUTES.PLATFORM_SUPPORT}
+        className="mb-4 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4"
+      >
         {platformContent.backToSupport}
       </Link>
       <PageHeader title={organizationName ? platformContent.teamTitle(organizationName) : platformContent.teamFallbackTitle} />
-      <p role="note" className="mb-4 rounded-c12 border border-cf3d58a bg-cfff6df p-3 text-c14 text-c7a4a04">
+      <p role="note" className="mb-6 rounded-c12 border border-cf3d58a bg-cfff6df px-4 py-3 text-c14 font-inter-500 text-c7a4a04">
         {platformContent.readOnlyNotice}
       </p>
       <FormError message={team.error} />
-      {!users && !team.error && <p className="text-c14 text-c55625c">{platformContent.loading}</p>}
-      {users?.length === 0 && <p className="text-c14 text-c55625c">{platformContent.noTeam}</p>}
+      {!users && !team.error && <LoadingState message={platformContent.loading} />}
+      {users?.length === 0 && <EmptyState message={platformContent.noTeam} />}
       {users && users.length > 0 && (
         <ul aria-label={platformContent.teamFallbackTitle} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
           {users.map((user) => (
-            <li key={user.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
-              <div className="min-w-0">
-                <p className="truncate font-inter-500">{fullName(user)}</p>
-                <p className="truncate text-c14 text-c55625c">
-                  {user.email} · {ROLE_LABELS[user.role]}
-                </p>
+            <li key={user.id} className="flex items-start justify-between gap-3 p-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-ce6f0ec text-c14 font-inter-700 text-c1a5c48">
+                  {initials(user)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-c16 font-inter-600 text-c13201b">{fullName(user)}</p>
+                  <p className="truncate text-c14 text-c55625c">{user.email}</p>
+                  <p className="text-c14 text-c55625c">{ROLE_LABELS[user.role]}</p>
+                </div>
               </div>
               <StatusBadge
                 label={user.status === UserStatus.Deactivated ? teamContent.deactivated : teamContent.active}

@@ -47,19 +47,25 @@ export default function OrganizationSettings() {
   return (
     <>
       <PageHeader title={organizationContent.title} description={organizationContent.description} />
-      <form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-4 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+        <div>
+          <h2 className="text-c18 font-inter-700 text-c13201b">{organizationContent.detailsTitle}</h2>
+          <p className="mt-1 text-c14 text-c55625c">{organizationContent.detailsDescription}</p>
+        </div>
         <FormError message={error} />
         <FormNotice message={notice} />
         <Input label={organizationContent.name} name="name" defaultValue={organization.name} required />
-        <Input label={organizationContent.country} value={organization.country} readOnly disabled />
-        <Input
-          label={organizationContent.currency}
-          name="currency"
-          defaultValue={organization.currency}
-          maxLength={3}
-          disabled={organization.currencyLocked}
-          hint={organization.currencyLocked ? organizationContent.currencyLocked : organizationContent.currencyHint}
-        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Input label={organizationContent.country} value={organization.country} readOnly disabled />
+          <Input
+            label={organizationContent.currency}
+            name="currency"
+            defaultValue={organization.currency}
+            maxLength={3}
+            disabled={organization.currencyLocked}
+            hint={organization.currencyLocked ? organizationContent.currencyLocked : organizationContent.currencyHint}
+          />
+        </div>
         <Select label={organizationContent.timezone} name="timezone" defaultValue={organization.timezone} options={timeZones} />
         <Button type="submit" isLoading={isLoading} className="sm:self-start">
           {sharedContent.save}

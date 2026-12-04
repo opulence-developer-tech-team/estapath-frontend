@@ -143,6 +143,7 @@
   /* Accent: warm amber, used sparingly (logo mark, highlights) */
   --color-ca24b0b: #a24b0b; /* 5.9:1 on white */
   --color-cfdf1e6: #fdf1e6;
+  --color-cf3a64b: #f3a64b; /* the accent on dark green (logo path, icons) */
 
   /* Money and status: each pair passes AA; always shown with a word too */
   --color-c17643a: #17643a; /* paid, active, success text */

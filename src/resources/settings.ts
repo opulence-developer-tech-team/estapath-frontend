@@ -39,6 +39,8 @@ export const organizationContent = {
   timezone: "Time zone",
   country: "Country",
   saved: "Company details saved.",
+  detailsTitle: "Company details",
+  detailsDescription: "Shown to your team and on everything you send to buyers.",
 };
 
 export const securityContent = {
@@ -67,4 +69,8 @@ export const supportAccessContent = {
   activityTitle: "Activity",
   noActivity: "No support activity yet.",
   noStaff: "No support staff are available right now.",
+  seeAllActivity: "See all in the Activity log",
+  grantTitle: "Give access",
+  grantDescription: "Choose who, why and for how long. You can revoke it at any time.",
+  loading: "Loading support access…",
 };
