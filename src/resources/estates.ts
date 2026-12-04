@@ -45,6 +45,7 @@ export const estatesContent = {
   tabsLabel: "Estate sections",
   tabUnits: "Units",
   tabPlans: "Payment plans",
+  tabInfo: "Property information",
   tabAbout: "About",
   noDescription: "No description.",
 };

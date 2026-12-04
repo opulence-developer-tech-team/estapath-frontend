@@ -1,0 +1,195 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import Button from "@/components/shared/Button";
+import EmptyState from "@/components/shared/EmptyState";
+import FormError from "@/components/shared/FormError";
+import LoadingState from "@/components/shared/LoadingState";
+import StatusBadge from "@/components/shared/StatusBadge";
+import PropertyInfoEditor from "@/components/propertyInfo/PropertyInfoEditor";
+import PropertyInfoReview from "@/components/propertyInfo/PropertyInfoReview";
+import PropertyInfoView from "@/components/propertyInfo/PropertyInfoView";
+import { useHttp } from "@/hooks/useHttp";
+import { useMarket } from "@/hooks/useMarket";
+import { ESTATE_API, propertyInfoApi } from "@/constants/estate";
+import { propertyInfoContent, VERSION_STATUS_LABELS } from "@/resources/propertyInfo";
+import { RootState } from "@/store/redux";
+import { PublicPaymentPlan } from "@/types/paymentPlan";
+import { PropertyInfoPanelProps, PublicVersion, VersionSummary } from "@/types/propertyInfo";
+import { formatDateTime } from "@/utils/format";
+import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, PropertyInfoStatus, Role } from "@/utils/enum";
+
+enum Mode {
+  View = "view",
+  Edit = "edit",
+  Review = "review",
+}
+
+const VERSION_TONES: Record<PropertyInfoStatus, BadgeTone> = {
+  [PropertyInfoStatus.Approved]: BadgeTone.Good,
+  [PropertyInfoStatus.Draft]: BadgeTone.Pending,
+  [PropertyInfoStatus.Discarded]: BadgeTone.Neutral,
+};
+
+// The estate's property information: the approved version everyone sees;
+// for Owner/Admins, the open draft to edit, review and approve or discard,
+// and the version history.
+export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPanelProps) {
+  const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
+  const canChange = isOwner && estate.status === EstateStatus.Active;
+  const { market } = useMarket();
+  const { sendHttpRequest: load, error: loadError } = useHttp();
+  const action = useHttp();
+  const [versions, setVersions] = useState<VersionSummary[] | null>(null);
+  const [approved, setApproved] = useState<PublicVersion | null>(null);
+  const [draft, setDraft] = useState<PublicVersion | null>(null);
+  const [plans, setPlans] = useState<PublicPaymentPlan[]>([]);
+  const [mode, setMode] = useState(Mode.View);
+
+  const fetchVersion = useCallback(
+    (summary: VersionSummary | undefined, set: (version: PublicVersion | null) => void) => {
+      if (!summary) return set(null);
+      load({ requestConfig: { url: propertyInfoApi(summary.id), method: HttpMethod.Get }, successRes: (res) => set(res.data.data.version as PublicVersion) });
+    },
+    [load]
+  );
+
+  const refresh = useCallback(() => {
+    load({
+      requestConfig: { url: ESTATE_API.PROPERTY_INFO, method: HttpMethod.Get, params: { estateId: estate.id } },
+      successRes: (res) => {
+        const list = res.data.data.versions as VersionSummary[];
+        fetchVersion(
+          list.find((version) => version.status === PropertyInfoStatus.Approved),
+          setApproved
+        );
+        fetchVersion(
+          list.find((version) => version.status === PropertyInfoStatus.Draft),
+          setDraft
+        );
+        setVersions(list);
+      },
+    });
+    load({
+      requestConfig: { url: ESTATE_API.PAYMENT_PLANS, method: HttpMethod.Get, params: { estateId: estate.id } },
+      successRes: (res) => setPlans(res.data.data.paymentPlans as PublicPaymentPlan[]),
+    });
+  }, [load, fetchVersion, estate.id]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const changed = () => {
+    setMode(Mode.View);
+    refresh();
+    onChange();
+  };
+
+  const startDraft = () =>
+    action.sendHttpRequest({
+      requestConfig: { url: ESTATE_API.PROPERTY_INFO, method: HttpMethod.Post, body: { estateId: estate.id } },
+      successRes: (res) => {
+        setDraft(res.data.data.version as PublicVersion);
+        setMode(Mode.Edit);
+        refresh();
+        onChange();
+      },
+    });
+
+  const discard = () => {
+    if (!draft || !window.confirm(propertyInfoContent.confirmDiscard)) return;
+    action.sendHttpRequest({ requestConfig: { url: `${propertyInfoApi(draft.id)}/discard`, method: HttpMethod.Patch }, successRes: changed });
+  };
+
+  const draftSummary = versions?.find((version) => version.status === PropertyInfoStatus.Draft);
+  const approvedSummary = versions?.find((version) => version.status === PropertyInfoStatus.Approved);
+  const ready = versions && market && (!draftSummary || draft) && (!approvedSummary || approved);
+
+  if (!ready) return loadError ? <FormError message={loadError} /> : <LoadingState message={propertyInfoContent.loading} />;
+
+  if (mode === Mode.Edit && draft) {
+    return <PropertyInfoEditor key={draft.updatedAt} draft={draft} market={market} plans={plans} onSaved={changed} onCancel={() => setMode(Mode.View)} />;
+  }
+  if (mode === Mode.Review && draft) {
+    const basedOn = approved && draft.basedOnVersion === approved.version ? approved : null;
+    return <PropertyInfoReview draft={draft} basedOn={basedOn} market={market} plans={plans} onApproved={changed} onBack={() => setMode(Mode.View)} />;
+  }
+
+  return (
+    <section aria-labelledby="estate-info" className="flex flex-col gap-4">
+      <div>
+        <h2 id="estate-info" className="text-c18 font-inter-700 text-c13201b">
+          {propertyInfoContent.title}
+        </h2>
+        <p className="mt-1 text-c14 text-c55625c">{propertyInfoContent.intro}</p>
+      </div>
+      <FormError message={action.error} />
+
+      {isOwner && draft && (
+        <div role="region" aria-label={propertyInfoContent.draftHeading(draft.version)} className="flex flex-col gap-3 rounded-c16 border border-c1d4b99 bg-ce4edfb p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-c16 font-inter-700 text-c13201b">{propertyInfoContent.draftHeading(draft.version)}</p>
+            <StatusBadge label={VERSION_STATUS_LABELS[draft.status]} tone={BadgeTone.Pending} />
+          </div>
+          <p className="text-c14 text-c33413b">{propertyInfoContent.draftBasedOn(draft.basedOnVersion)}</p>
+          {canChange && (
+            <div className="grid gap-2 sm:flex">
+              <Button onClick={() => setMode(Mode.Review)}>{propertyInfoContent.review}</Button>
+              <Button variant={ButtonVariant.Secondary} onClick={() => setMode(Mode.Edit)}>
+                {propertyInfoContent.continueEditing}
+              </Button>
+              <Button variant={ButtonVariant.Danger} isLoading={action.isLoading} onClick={discard}>
+                {propertyInfoContent.discard}
+              </Button>
+            </div>
+          )}
+          {!canChange && (
+            <Button variant={ButtonVariant.Danger} className="self-start" isLoading={action.isLoading} onClick={discard}>
+              {propertyInfoContent.discard}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {canChange && !draft && (
+        <Button className="self-start" isLoading={action.isLoading} onClick={startDraft}>
+          {approved ? propertyInfoContent.startEditing : propertyInfoContent.startFirst}
+        </Button>
+      )}
+
+      {approved ? (
+        <div role="region" aria-label={propertyInfoContent.approvedHeading(approved.version)} className="rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <p className="text-c16 font-inter-700 text-c13201b">{propertyInfoContent.approvedHeading(approved.version)}</p>
+            <StatusBadge label={VERSION_STATUS_LABELS[approved.status]} tone={BadgeTone.Good} />
+            {approved.approvedAt && <span className="text-c14 text-c55625c">{propertyInfoContent.approvedOn(formatDateTime(approved.approvedAt))}</span>}
+          </div>
+          <PropertyInfoView content={approved.content} market={market} plans={plans} />
+        </div>
+      ) : (
+        <EmptyState message={isOwner ? propertyInfoContent.noneApproved : propertyInfoContent.noneApprovedRep} />
+      )}
+
+      {isOwner && versions.length > 0 && (
+        <section aria-labelledby="info-history" className="flex flex-col gap-2">
+          <h3 id="info-history" className="text-c16 font-inter-700 text-c13201b">
+            {propertyInfoContent.history}
+          </h3>
+          <ul aria-label={propertyInfoContent.historyLabel} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff">
+            {versions.map((version) => (
+              <li key={version.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-c14">
+                <span className="font-inter-600 tabular-nums text-c13201b">v{version.version}</span>
+                <span className="flex items-center gap-2 text-c55625c">
+                  {formatDateTime(version.approvedAt ?? version.updatedAt)}
+                  <StatusBadge label={VERSION_STATUS_LABELS[version.status]} tone={VERSION_TONES[version.status]} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </section>
+  );
+}

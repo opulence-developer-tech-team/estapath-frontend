@@ -1,0 +1,316 @@
+"use client";
+
+import { SubmitEvent, useState } from "react";
+import Button from "@/components/shared/Button";
+import EditorRows from "@/components/propertyInfo/EditorRows";
+import FormError from "@/components/shared/FormError";
+import Input from "@/components/shared/Input";
+import Select from "@/components/shared/Select";
+import TextArea from "@/components/shared/TextArea";
+import { useHttp } from "@/hooks/useHttp";
+import { propertyInfoApi } from "@/constants/estate";
+import { UNIT_TYPE_LABELS } from "@/resources/units";
+import { depositText, instalmentText } from "@/resources/paymentPlans";
+import {
+  editorContent,
+  INFRASTRUCTURE_STATUS_LABELS,
+  propertyInfoContent,
+  SECTION_LABELS,
+  TITLE_STATUS_LABELS,
+  WEEKDAY_LABELS,
+} from "@/resources/propertyInfo";
+import { EditorState, PropertyInfoEditorProps } from "@/types/propertyInfo";
+import { fromEditor, toEditor } from "@/utils/propertyInfo";
+import { ButtonVariant, HttpMethod, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
+
+const options = <T extends string>(labels: Record<T, string>) => (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
+
+// Rows in each section, as limited by the API (07 §3).
+const LIMITS = { prices: 50, paymentPlans: 20, titleDocuments: 20, infrastructure: 30, approvedOffers: 20, faqs: 50 };
+
+type ListKey = keyof typeof LIMITS;
+
+// Edits a draft section by section; Save sends the whole content.
+export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCancel }: PropertyInfoEditorProps) {
+  const { sendHttpRequest, isLoading, error } = useHttp();
+  const [state, setState] = useState<EditorState>(() => toEditor(draft.content));
+  const [formError, setFormError] = useState<string | null>(null);
+  const currency = market.currency;
+  const titleOptions = [...market.titleDocuments.map((document) => ({ value: document.code, label: document.label }))];
+  const planOptions = [{ value: "", label: editorContent.choosePlan }, ...plans.map((plan) => ({ value: plan.id, label: plan.name }))];
+
+  // Change one field of one row.
+  const setRow = <K extends ListKey>(key: K, index: number, patch: Partial<EditorState[K][number]>) =>
+    setState((current) => ({ ...current, [key]: current[key].map((row, at) => (at === index ? { ...row, ...patch } : row)) }));
+  const addRow = <K extends ListKey>(key: K, row: EditorState[K][number]) => setState((current) => ({ ...current, [key]: [...current[key], row] }));
+  const removeRow = (key: ListKey, index: number) => setState((current) => ({ ...current, [key]: current[key].filter((_, at) => at !== index) }));
+  const setInspection = (patch: Partial<EditorState["inspection"]>) => setState((current) => ({ ...current, inspection: { ...current.inspection, ...patch } }));
+
+  // Picking a plan fills in a plain description to start from.
+  const choosePlan = (index: number, id: string) => {
+    const plan = plans.find((item) => item.id === id);
+    const summary = plan ? `${depositText(plan, market.locale)} deposit, then ${instalmentText(plan, market.locale).toLowerCase()}` : "";
+    setRow("paymentPlans", index, { paymentPlanId: id, ...(summary && !state.paymentPlans[index].summary && { summary }) });
+  };
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const result = fromEditor(state, currency);
+    if ("badPriceRow" in result) {
+      setFormError(propertyInfoContent.badPrice(result.badPriceRow));
+      return;
+    }
+    setFormError(null);
+    sendHttpRequest({ requestConfig: { url: propertyInfoApi(draft.id), method: HttpMethod.Patch, body: result }, successRes: onSaved });
+  };
+
+  const rows = (key: ListKey, labels: { add: string; row: (n: number) => string; hint: string }, add: () => void, row: (index: number) => React.ReactNode) => (
+    <EditorRows
+      title={SECTION_LABELS[key]}
+      hint={labels.hint}
+      count={state[key].length}
+      max={LIMITS[key]}
+      addLabel={labels.add}
+      rowLabel={labels.row}
+      onAdd={add}
+      onRemove={(index) => removeRow(key, index)}
+    >
+      {row}
+    </EditorRows>
+  );
+
+  const title = propertyInfoContent.editorTitle(draft.version);
+
+  return (
+    <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-5 rounded-c16 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+      <h2 className="text-c18 font-inter-700 text-c13201b">{title}</h2>
+      <FormError message={formError ?? error} />
+
+      {rows(
+        "prices",
+        editorContent.prices,
+        () => addRow("prices", { unitType: UnitType.Plot, sizeLabel: "", price: "", note: "" }),
+        (index) => (
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Select
+                label={editorContent.unitType}
+                value={state.prices[index].unitType}
+                onChange={(event) => setRow("prices", index, { unitType: event.target.value as UnitType })}
+                options={options(UNIT_TYPE_LABELS)}
+              />
+              <Input
+                label={editorContent.sizeLabel}
+                value={state.prices[index].sizeLabel}
+                onChange={(event) => setRow("prices", index, { sizeLabel: event.target.value })}
+                maxLength={60}
+              />
+              <Input
+                label={editorContent.price(currency)}
+                value={state.prices[index].price}
+                onChange={(event) => setRow("prices", index, { price: event.target.value })}
+                inputMode="decimal"
+                className="tabular-nums"
+                autoComplete="off"
+              />
+            </div>
+            <Input label={editorContent.note} value={state.prices[index].note} onChange={(event) => setRow("prices", index, { note: event.target.value })} maxLength={300} />
+          </>
+        )
+      )}
+
+      {rows(
+        "paymentPlans",
+        editorContent.paymentPlans,
+        () => addRow("paymentPlans", { paymentPlanId: "", summary: "" }),
+        (index) => (
+          <>
+            <Select label={editorContent.plan} value={state.paymentPlans[index].paymentPlanId} onChange={(event) => choosePlan(index, event.target.value)} options={planOptions} />
+            <Input
+              label={editorContent.summary}
+              value={state.paymentPlans[index].summary}
+              onChange={(event) => setRow("paymentPlans", index, { summary: event.target.value })}
+              maxLength={300}
+            />
+          </>
+        )
+      )}
+
+      {rows(
+        "titleDocuments",
+        editorContent.titleDocuments,
+        () => addRow("titleDocuments", { type: market.titleDocuments[0]?.code ?? "", status: TitleDocumentStatus.Obtained, note: "" }),
+        (index) => (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                label={editorContent.documentType}
+                value={state.titleDocuments[index].type}
+                onChange={(event) => setRow("titleDocuments", index, { type: event.target.value })}
+                options={titleOptions}
+              />
+              <Select
+                label={editorContent.documentStatus}
+                value={state.titleDocuments[index].status}
+                onChange={(event) => setRow("titleDocuments", index, { status: event.target.value as TitleDocumentStatus })}
+                options={options(TITLE_STATUS_LABELS)}
+              />
+            </div>
+            <Input
+              label={editorContent.note}
+              value={state.titleDocuments[index].note}
+              onChange={(event) => setRow("titleDocuments", index, { note: event.target.value })}
+              maxLength={300}
+            />
+          </>
+        )
+      )}
+
+      {rows(
+        "infrastructure",
+        editorContent.infrastructure,
+        () => addRow("infrastructure", { item: "", status: InfrastructureStatus.Done, note: "" }),
+        (index) => (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={editorContent.item}
+                value={state.infrastructure[index].item}
+                onChange={(event) => setRow("infrastructure", index, { item: event.target.value })}
+                maxLength={120}
+              />
+              <Select
+                label={editorContent.itemStatus}
+                value={state.infrastructure[index].status}
+                onChange={(event) => setRow("infrastructure", index, { status: event.target.value as InfrastructureStatus })}
+                options={options(INFRASTRUCTURE_STATUS_LABELS)}
+              />
+            </div>
+            <Input
+              label={editorContent.note}
+              value={state.infrastructure[index].note}
+              onChange={(event) => setRow("infrastructure", index, { note: event.target.value })}
+              maxLength={300}
+            />
+          </>
+        )
+      )}
+
+      <fieldset className="flex flex-col gap-4 border-t border-ce7ece9 pt-5">
+        <legend className="text-c16 font-inter-700 text-c13201b">{SECTION_LABELS.inspection}</legend>
+        <div role="group" aria-label={editorContent.inspectionDays} className="flex flex-col gap-2">
+          <p className="text-c14 font-inter-500 text-c13201b">{editorContent.inspectionDays}</p>
+          <div className="flex flex-wrap gap-2">
+            {Object.values(Weekday).map((day) => (
+              <label
+                key={day}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-c12 border border-cd5ddd9 bg-cffffff px-3 text-c14 text-c33413b has-checked:border-c1a5c48 has-checked:bg-ce6f0ec has-checked:text-c13201b"
+              >
+                <input
+                  type="checkbox"
+                  className="size-4 accent-c1a5c48"
+                  checked={state.inspection.days.includes(day)}
+                  onChange={(event) =>
+                    setInspection({
+                      days: event.target.checked
+                        ? Object.values(Weekday).filter((item) => item === day || state.inspection.days.includes(item))
+                        : state.inspection.days.filter((item) => item !== day),
+                    })
+                  }
+                />
+                {WEEKDAY_LABELS[day]}
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label={editorContent.inspectionTimes}
+            hint={editorContent.inspectionTimesHint}
+            value={state.inspection.times}
+            onChange={(event) => setInspection({ times: event.target.value })}
+            maxLength={120}
+          />
+          <Input label={editorContent.meetingPoint} value={state.inspection.meetingPoint} onChange={(event) => setInspection({ meetingPoint: event.target.value })} maxLength={300} />
+        </div>
+        <label className="inline-flex min-h-11 items-center gap-3 text-c14 text-c13201b">
+          <input
+            type="checkbox"
+            className="size-5 accent-c1a5c48"
+            checked={state.inspection.videoAvailable}
+            onChange={(event) => setInspection({ videoAvailable: event.target.checked })}
+          />
+          {editorContent.videoAvailable}
+        </label>
+      </fieldset>
+
+      {rows(
+        "approvedOffers",
+        editorContent.approvedOffers,
+        () => addRow("approvedOffers", { code: "", description: "", validUntil: "" }),
+        (index) => (
+          <>
+            <Input
+              label={editorContent.offerDescription}
+              value={state.approvedOffers[index].description}
+              onChange={(event) => setRow("approvedOffers", index, { description: event.target.value })}
+              maxLength={300}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={editorContent.offerCode}
+                value={state.approvedOffers[index].code}
+                onChange={(event) => setRow("approvedOffers", index, { code: event.target.value })}
+                maxLength={40}
+              />
+              <Input
+                label={editorContent.validUntil}
+                type="date"
+                value={state.approvedOffers[index].validUntil}
+                onChange={(event) => setRow("approvedOffers", index, { validUntil: event.target.value })}
+              />
+            </div>
+          </>
+        )
+      )}
+
+      {rows(
+        "faqs",
+        editorContent.faqs,
+        () => addRow("faqs", { question: "", answer: "" }),
+        (index) => (
+          <>
+            <Input label={editorContent.question} value={state.faqs[index].question} onChange={(event) => setRow("faqs", index, { question: event.target.value })} maxLength={300} />
+            <TextArea
+              label={editorContent.answer}
+              value={state.faqs[index].answer}
+              onChange={(event) => setRow("faqs", index, { answer: event.target.value })}
+              maxLength={2000}
+              rows={3}
+            />
+          </>
+        )
+      )}
+
+      <div className="border-t border-ce7ece9 pt-5">
+        <TextArea
+          label={editorContent.locationDescription}
+          hint={editorContent.locationDescriptionHint}
+          value={state.locationDescription}
+          onChange={(event) => setState((current) => ({ ...current, locationDescription: event.target.value }))}
+          maxLength={2000}
+          rows={4}
+        />
+      </div>
+
+      <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-cd5ddd9 bg-cffffff px-4 py-3 sm:static sm:mx-0 sm:flex sm:border-0 sm:p-0">
+        <Button type="submit" isLoading={isLoading}>
+          {propertyInfoContent.save}
+        </Button>
+        <Button variant={ButtonVariant.Secondary} onClick={onCancel}>
+          {propertyInfoContent.cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}

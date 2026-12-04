@@ -31,6 +31,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Estate, label: "Estates" },
   { value: AuditEntity.Unit, label: "Plots and units" },
   { value: AuditEntity.PaymentPlan, label: "Payment plans" },
+  { value: AuditEntity.PropertyInfo, label: "Property information" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -139,6 +140,14 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Stopped offering the payment plan ${text(details.name)} in ${text(details.estateName)}`;
     case AuditAction.PaymentPlanDeleted:
       return `Removed the payment plan ${text(details.name)} from ${text(details.estateName)}`;
+    case AuditAction.PropertyInfoDraftCreated:
+      return `Started draft v${String(details.version)} of the property information for ${text(details.estateName)}`;
+    case AuditAction.PropertyInfoDraftUpdated:
+      return `Edited draft v${String(details.version)} of the property information for ${text(details.estateName)}`;
+    case AuditAction.PropertyInfoApproved:
+      return `Approved v${String(details.version)} of the property information for ${text(details.estateName)}`;
+    case AuditAction.PropertyInfoDiscarded:
+      return `Discarded draft v${String(details.version)} of the property information for ${text(details.estateName)}`;
     default:
       return event.action;
   }

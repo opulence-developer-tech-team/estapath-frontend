@@ -1,0 +1,151 @@
+import StatusBadge from "@/components/shared/StatusBadge";
+import { UNIT_TYPE_LABELS } from "@/resources/units";
+import {
+  INFRASTRUCTURE_STATUS_LABELS,
+  propertyInfoContent,
+  SECTION_LABELS,
+  TITLE_STATUS_LABELS,
+  WEEKDAY_LABELS,
+} from "@/resources/propertyInfo";
+import { PropertyInfoSection, PropertyInfoViewProps } from "@/types/propertyInfo";
+import { formatMoney } from "@/utils/money";
+import { isEmptyContent } from "@/utils/propertyInfo";
+import { BadgeTone, InfrastructureStatus, TitleDocumentStatus } from "@/utils/enum";
+
+const TITLE_TONES: Record<TitleDocumentStatus, BadgeTone> = {
+  [TitleDocumentStatus.Obtained]: BadgeTone.Good,
+  [TitleDocumentStatus.InProgress]: BadgeTone.Pending,
+  [TitleDocumentStatus.NotStarted]: BadgeTone.Neutral,
+};
+
+const INFRA_TONES: Record<InfrastructureStatus, BadgeTone> = {
+  [InfrastructureStatus.Done]: BadgeTone.Good,
+  [InfrastructureStatus.InProgress]: BadgeTone.Pending,
+  [InfrastructureStatus.Planned]: BadgeTone.Neutral,
+};
+
+// Property information as buyers would be told it, section by section.
+// Empty sections are left out; changed ones are marked on the approve view.
+export default function PropertyInfoView({ content, market, plans, changed = [] }: PropertyInfoViewProps) {
+  if (isEmptyContent(content)) return <p className="text-c16 text-c55625c">{propertyInfoContent.nothingWritten}</p>;
+
+  const locale = market.locale;
+  const documentLabel = (code: string) => market.titleDocuments.find((document) => document.code === code)?.label ?? code;
+  const planName = (id: string) => plans.find((plan) => plan.id === id)?.name;
+  const date = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
+
+  const section = (key: PropertyInfoSection, shown: boolean, body: React.ReactNode) =>
+    shown && (
+      <section key={key} aria-labelledby={`info-${key}`} className="border-t border-ce7ece9 pt-4 first:border-t-0 first:pt-0">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <h3 id={`info-${key}`} className="text-c16 font-inter-700 text-c13201b">
+            {SECTION_LABELS[key]}
+          </h3>
+          {changed.includes(key) && <StatusBadge label={propertyInfoContent.changedBadge} tone={BadgeTone.Pending} />}
+        </div>
+        {body}
+      </section>
+    );
+
+  const { inspection } = content;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {section(
+        "prices",
+        content.prices.length > 0,
+        <ul className="flex flex-col gap-2">
+          {content.prices.map((line, index) => (
+            <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-3 text-c14">
+              <span className="text-c33413b">
+                {UNIT_TYPE_LABELS[line.unitType]}
+                {line.sizeLabel && ` · ${line.sizeLabel}`}
+                {line.note && <span className="text-c55625c"> ({line.note})</span>}
+              </span>
+              <span className="font-inter-700 tabular-nums text-c13201b">{formatMoney(line.priceMinor, line.currency, locale)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {section(
+        "paymentPlans",
+        content.paymentPlans.length > 0,
+        <ul className="flex flex-col gap-1 text-c14 text-c33413b">
+          {content.paymentPlans.map((line) => (
+            <li key={line.paymentPlanId}>
+              {planName(line.paymentPlanId) && <span className="font-inter-600 text-c13201b">{planName(line.paymentPlanId)}: </span>}
+              {line.summary}
+            </li>
+          ))}
+        </ul>
+      )}
+      {section(
+        "titleDocuments",
+        content.titleDocuments.length > 0,
+        <ul className="flex flex-col gap-2">
+          {content.titleDocuments.map((line, index) => (
+            <li key={index} className="flex flex-wrap items-center justify-between gap-2 text-c14 text-c33413b">
+              <span>
+                {documentLabel(line.type)}
+                {line.note && <span className="text-c55625c"> ({line.note})</span>}
+              </span>
+              <StatusBadge label={TITLE_STATUS_LABELS[line.status]} tone={TITLE_TONES[line.status]} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {section(
+        "infrastructure",
+        content.infrastructure.length > 0,
+        <ul className="flex flex-col gap-2">
+          {content.infrastructure.map((line, index) => (
+            <li key={index} className="flex flex-wrap items-center justify-between gap-2 text-c14 text-c33413b">
+              <span>
+                {line.item}
+                {line.note && <span className="text-c55625c"> ({line.note})</span>}
+              </span>
+              <StatusBadge label={INFRASTRUCTURE_STATUS_LABELS[line.status]} tone={INFRA_TONES[line.status]} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {section(
+        "inspection",
+        inspection.days.length > 0 || Boolean(inspection.times) || Boolean(inspection.meetingPoint),
+        <p className="text-c14 text-c33413b">
+          {[inspection.days.map((day) => WEEKDAY_LABELS[day]).join(", "), inspection.times, inspection.meetingPoint && `Meet at ${inspection.meetingPoint}`]
+            .filter(Boolean)
+            .join(" · ")}
+          {inspection.videoAvailable && ". Video inspection available."}
+        </p>
+      )}
+      {section(
+        "approvedOffers",
+        content.approvedOffers.length > 0,
+        <ul className="flex flex-col gap-1 text-c14 text-c33413b">
+          {content.approvedOffers.map((line, index) => (
+            <li key={index}>
+              {line.code && <span className="font-inter-600 text-c13201b">{line.code}: </span>}
+              {line.description}
+              {line.validUntil && <span className="text-c55625c"> (until {date(line.validUntil)})</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {section(
+        "faqs",
+        content.faqs.length > 0,
+        <dl className="flex flex-col gap-3 text-c14">
+          {content.faqs.map((line, index) => (
+            <div key={index}>
+              <dt className="font-inter-600 text-c13201b">{line.question}</dt>
+              <dd className="mt-0.5 whitespace-pre-line text-c33413b">{line.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {section("locationDescription", Boolean(content.locationDescription), <p className="whitespace-pre-line text-c14 text-c33413b">{content.locationDescription}</p>)}
+    </div>
+  );
+}
+

@@ -221,3 +221,104 @@ test("an owner adds payment plans, edits one, stops offering it and removes one"
   await page.getByRole("link", { name: "Back to estates" }).click();
   await expect(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: name })).toContainText("0 payment plans");
 });
+
+// P2-S4: property information on a phone.
+
+test("an owner writes, approves, changes and re-approves property information; a draft can be discarded", async ({ page }) => {
+  const name = `Info ${Date.now()}`;
+  await signedIn(page, SEEDED.owner);
+  await page.goto("/estates/new");
+  await field(page, "Estate name").fill(name);
+  await page.getByRole("button", { name: "Add estate" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  // A payment plan to describe.
+  await page.getByRole("link", { name: "Payment plans", exact: true }).click();
+  await page.getByRole("button", { name: "Add plan" }).click();
+  const planForm = page.getByRole("form", { name: "Add a payment plan" });
+  await planForm.getByLabel("Plan name").fill("12 months");
+  await planForm.getByLabel("Deposit (%)").fill("30");
+  await planForm.getByRole("button", { name: "Add plan" }).click();
+  await expect(planForm).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Property information", exact: true }).click();
+  await expect(page.getByText("No approved information yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Write the information" }).click();
+
+  let editor = page.getByRole("form", { name: "Edit draft version 1" });
+  await editor.getByRole("button", { name: "Add price" }).click();
+  const price = editor.getByRole("group", { name: "Price 1" });
+  await price.getByLabel("Size", { exact: true }).fill("500 sqm");
+  await price.getByLabel("Price (NGN)").fill("fifteen");
+  await editor.getByRole("button", { name: "Save draft" }).click();
+  await expect(alert(page)).toHaveText("Price 1: please enter the price as a number, for example 15000000.");
+  await price.getByLabel("Price (NGN)").fill("15000000");
+
+  await editor.getByRole("button", { name: "Add payment plan" }).click();
+  const plan = editor.getByRole("group", { name: "Payment plan 1" });
+  await plan.getByLabel("Plan").selectOption({ label: "12 months" });
+  await expect(plan.getByLabel("How to describe it")).toHaveValue("30% of the price deposit, then 12 monthly instalments, the balance split equally");
+
+  await editor.getByRole("button", { name: "Add title document" }).click();
+  await editor.getByRole("group", { name: "Title document 1" }).getByLabel("Document").selectOption({ label: "Certificate of Occupancy (C of O)" });
+  await editor.getByRole("group", { name: "Inspection days" }).getByLabel("Saturday").check();
+  await editor.getByLabel("Times").fill("10am to 2pm");
+  await editor.getByRole("button", { name: "Add question" }).click();
+  const faq = editor.getByRole("group", { name: "Question 1" });
+  await faq.getByLabel("Question", { exact: true }).fill("Is the land dry?");
+  await faq.getByLabel("Answer").fill("Yes, all of it.");
+  await editor.getByRole("button", { name: "Save draft" }).click();
+  await expect(editor).toHaveCount(0);
+
+  const draft = page.getByRole("region", { name: "Draft version 1" });
+  await expect(draft).toContainText("Not used by the AI until approved.");
+  await draft.getByRole("button", { name: "Review and approve" }).click();
+  let review = page.getByRole("region", { name: "Review draft version 1" });
+  await expect(review.getByRole("status")).toHaveText("This is the first version: everything below will be used.");
+  await expect(review).toContainText("₦15,000,000");
+  await review.getByRole("button", { name: "Approve this version" }).click();
+
+  let approved = page.getByRole("region", { name: "Approved version 1" });
+  await expect(approved).toContainText("₦15,000,000");
+  await expect(approved).toContainText("Certificate of Occupancy (C of O)");
+  await expect(approved).toContainText("Saturday · 10am to 2pm");
+  await expect(approved).toContainText("Is the land dry?");
+
+  // Change the price and approve version 2.
+  await page.getByRole("button", { name: "Edit information" }).click();
+  editor = page.getByRole("form", { name: "Edit draft version 2" });
+  await expect(editor.getByRole("group", { name: "Price 1" }).getByLabel("Price (NGN)")).toHaveValue("15000000");
+  await editor.getByRole("group", { name: "Price 1" }).getByLabel("Price (NGN)").fill("16000000");
+  await editor.getByRole("button", { name: "Save draft" }).click();
+  await page.getByRole("region", { name: "Draft version 2" }).getByRole("button", { name: "Review and approve" }).click();
+  review = page.getByRole("region", { name: "Review draft version 2" });
+  await expect(review.getByRole("status")).toHaveText("Changed since version 1: Prices");
+  await review.getByRole("button", { name: "Approve this version" }).click();
+  approved = page.getByRole("region", { name: "Approved version 2" });
+  await expect(approved).toContainText("₦16,000,000");
+
+  // Start version 3 and discard it.
+  await page.getByRole("button", { name: "Edit information" }).click();
+  await page.getByRole("form", { name: "Edit draft version 3" }).getByRole("button", { name: "Cancel" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("region", { name: "Draft version 3" }).getByRole("button", { name: "Discard draft" }).click();
+  await expect(page.getByRole("region", { name: "Draft version 3" })).toHaveCount(0);
+  const history = page.getByRole("list", { name: "Versions" }).locator("li");
+  await expect(history).toHaveCount(3);
+  await expect(history.nth(0)).toContainText("v3");
+  await expect(history.nth(0)).toContainText("Discarded");
+  await expect(history.nth(1)).toContainText("Approved");
+
+  await page.getByRole("link", { name: "Back to estates" }).click();
+  await expect(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: name })).toContainText("Information v2 approved");
+});
+
+test("a sales rep sees only approved property information, with no way to change it", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: /^Info / }).first().click();
+  await page.getByRole("link", { name: "Property information", exact: true }).click();
+  await expect(page.getByRole("region", { name: /^Approved version \d+$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Edit information|Write the information|Discard draft/ })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Versions" })).toHaveCount(0);
+});

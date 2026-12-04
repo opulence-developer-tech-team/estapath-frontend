@@ -193,6 +193,25 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expect(page.getByRole("list", { name: "Payment plans" }).getByText(SCRIPT, { exact: true })).toBeVisible();
   await expectNothingInjected(page);
 
+  // Property information: questions and answers are shown as text, in the
+  // editor, on the approve view and once approved.
+  await page.getByRole("link", { name: "Property information", exact: true }).click();
+  await page.getByRole("button", { name: "Write the information" }).click();
+  await page.getByRole("button", { name: "Add question" }).click();
+  await page.getByLabel("Question", { exact: true }).fill(IMG);
+  await page.getByLabel("Answer").fill(SCRIPT);
+  await page.getByLabel("How to describe the location").fill(LINK);
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.getByRole("button", { name: "Review and approve" }).click();
+  await expect(page.getByRole("region", { name: "Review draft version 1" }).getByText(SCRIPT, { exact: true })).toBeVisible();
+  await expectNothingInjected(page);
+  await page.getByRole("button", { name: "Approve this version" }).click();
+  const approved = page.getByRole("region", { name: "Approved version 1" });
+  await expect(approved.getByText(IMG, { exact: true })).toBeVisible();
+  await expect(approved.getByText(LINK, { exact: true })).toBeVisible();
+  await expect(approved.getByRole("link")).toHaveCount(0);
+  await expectNothingInjected(page);
+
   await page.getByRole("link", { name: "About", exact: true }).click();
   await expect(page.getByRole("region", { name: "About" }).getByText(IMG)).toBeVisible();
   await expectNothingInjected(page);

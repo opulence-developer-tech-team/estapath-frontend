@@ -128,6 +128,10 @@ export enum AuditAction {
   PaymentPlanActivated = "payment_plan.activated",
   PaymentPlanDeactivated = "payment_plan.deactivated",
   PaymentPlanDeleted = "payment_plan.deleted",
+  PropertyInfoDraftCreated = "property_info.draft_created",
+  PropertyInfoDraftUpdated = "property_info.draft_updated",
+  PropertyInfoApproved = "property_info.approved",
+  PropertyInfoDiscarded = "property_info.discarded",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -228,4 +232,33 @@ export enum InstalmentAmountRule {
 
 export enum PlanFrequency {
   Monthly = "monthly",
+}
+
+// Mirrors the enums in estapath-backend/src/propertyInfo/enum.ts.
+export enum PropertyInfoStatus {
+  Draft = "draft",
+  Approved = "approved",
+  Discarded = "discarded",
+}
+
+export enum TitleDocumentStatus {
+  Obtained = "obtained",
+  InProgress = "in_progress",
+  NotStarted = "not_started",
+}
+
+export enum InfrastructureStatus {
+  Done = "done",
+  InProgress = "in_progress",
+  Planned = "planned",
+}
+
+export enum Weekday {
+  Monday = "monday",
+  Tuesday = "tuesday",
+  Wednesday = "wednesday",
+  Thursday = "thursday",
+  Friday = "friday",
+  Saturday = "saturday",
+  Sunday = "sunday",
 }
