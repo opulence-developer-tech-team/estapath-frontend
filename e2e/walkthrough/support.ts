@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Browser, BrowserContext, CDPSession, expect, Locator, Page, TestInfo } from "@playwright/test";
 import { WALKTHROUGH } from "./walkthrough.config";
-import { StepRecord, StepStatus } from "./types";
+import { A11yReport, StepRecord, StepStatus } from "./types";
 
 // ── Accounts ────────────────────────────────────────────────────────────────
 
@@ -168,26 +168,28 @@ export const apiAs = (person: Person) => ({
 
 // ── Recording ───────────────────────────────────────────────────────────────
 
-const resultsFile = (project: string) => path.join(WALKTHROUGH.resultsDir, `${project}.json`);
+// One results file per project and phase, so each phase's spec starts its
+// own afresh and the report writes each phase's document.
+export const resultsFile = (project: string, phase: number) => path.join(WALKTHROUGH.resultsDir, `${project}-phase-${phase}.json`);
 
-const readResults = (project: string): StepRecord[] => {
+export const readResults = (project: string, phase: number): StepRecord[] => {
   try {
-    return JSON.parse(fs.readFileSync(resultsFile(project), "utf8")) as StepRecord[];
+    return JSON.parse(fs.readFileSync(resultsFile(project, phase), "utf8")) as StepRecord[];
   } catch {
     return [];
   }
 };
 
-export const resetResults = (project: string) => {
+export const resetResults = (project: string, phase = 1) => {
   fs.mkdirSync(WALKTHROUGH.resultsDir, { recursive: true });
-  fs.writeFileSync(resultsFile(project), "[]");
+  fs.writeFileSync(resultsFile(project, phase), "[]");
 };
 
 const save = (record: StepRecord) => {
   fs.mkdirSync(WALKTHROUGH.resultsDir, { recursive: true });
-  const all = readResults(record.project);
+  const all = readResults(record.project, record.phase);
   all.push(record);
-  fs.writeFileSync(resultsFile(record.project), JSON.stringify(all, null, 2));
+  fs.writeFileSync(resultsFile(record.project, record.phase), JSON.stringify(all, null, 2));
 };
 
 const firstLine = (error: unknown) =>
@@ -248,11 +250,11 @@ export class Scenario {
       fullPage: true,
       mask: [page.locator('input[type="password"], input[name="otp"], input[autocomplete="one-time-code"]'), ...extraMask],
     });
-    const all = readResults(this.project);
+    const all = readResults(this.project, this.phase);
     const last = [...all].reverse().find((record) => record.scenario === this.id);
     if (last) {
       last.screenshot = path.relative(WALKTHROUGH.qaDir, file);
-      fs.writeFileSync(resultsFile(this.project), JSON.stringify(all, null, 2));
+      fs.writeFileSync(resultsFile(this.project, this.phase), JSON.stringify(all, null, 2));
     }
   }
 
@@ -277,3 +279,45 @@ export class Scenario {
 export const seeText = (page: Page, text: string | RegExp) => expect(page.getByText(text).first()).toBeVisible();
 export const seeHeading = (page: Page, name: string | RegExp) =>
   expect(page.getByRole("heading", { name }).first()).toBeVisible();
+
+// ── Accessibility ───────────────────────────────────────────────────────────
+
+// Labels on every field, names on every button, and a visible focus style
+// on everything reachable with Tab.
+export const auditScreen = async (page: Page): Promise<A11yReport> => {
+  const labels = await page.evaluate(() => {
+    const visible = (el: Element) => !!(el as HTMLElement).offsetParent || (el as HTMLElement).getClientRects().length > 0;
+    const describe = (el: Element) => `${el.tagName.toLowerCase()}${el.getAttribute("name") ? `[name=${el.getAttribute("name")}]` : ""}`;
+    const unlabeled = [...document.querySelectorAll("input, select, textarea")]
+      .filter(visible)
+      .filter((el) => {
+        const input = el as HTMLInputElement;
+        return !(input.labels && input.labels.length) && !input.getAttribute("aria-label") && !input.getAttribute("aria-labelledby");
+      })
+      .map(describe);
+    const unnamedButtons = [...document.querySelectorAll("button, a[href]")]
+      .filter(visible)
+      .filter((el) => !(el.textContent ?? "").trim() && !el.getAttribute("aria-label"))
+      .map(describe);
+    return { unlabeled, unnamedButtons };
+  });
+
+  const noFocusStyle: string[] = [];
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  for (let i = 0; i < 25; i += 1) {
+    await page.keyboard.press("Tab");
+    const info = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return null;
+      const style = getComputedStyle(el);
+      const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+      const ring = style.boxShadow && style.boxShadow !== "none";
+      const text = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.tagName).trim().slice(0, 30);
+      return { key: `${el.tagName.toLowerCase()} "${text}"`, visible: outline || !!ring };
+    });
+    if (!info) break;
+    if (!info.visible && !noFocusStyle.includes(info.key)) noFocusStyle.push(info.key);
+  }
+  return { ...labels, noFocusStyle };
+};
+

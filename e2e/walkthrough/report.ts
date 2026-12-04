@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { WALKTHROUGH } from "./walkthrough.config";
+import { readResults } from "./support";
 import { StepRecord, StepStatus } from "./types";
 
 // Writes the step tables of docs/qa/phase-<N>-walkthrough.md from the run's
-// results, between the results markers. Everything else in the file (bugs
+// results, one file per phase that ran, between the results markers. Everything else in the file (bugs
 // found, questions) is written by hand and kept.
 // Production-mode runs have their own section.
 const SECTION = WALKTHROUGH.production ? "results-production" : "results";
@@ -14,12 +15,14 @@ const ICON: Record<StepStatus, string> = { [StepStatus.Pass]: "✅ pass", [StepS
 
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
-const readProject = (project: string): StepRecord[] => {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(WALKTHROUGH.resultsDir, `${project}.json`), "utf8")) as StepRecord[];
-  } catch {
-    return [];
-  }
+// The phases with results for this run's projects (phase-1, phase-2 …).
+const phasesRun = () => {
+  const names = fs.existsSync(WALKTHROUGH.resultsDir) ? fs.readdirSync(WALKTHROUGH.resultsDir) : [];
+  const phases = names.flatMap((name) => {
+    const match = name.match(/^(.+)-phase-(\d+)\.json$/);
+    return match && WALKTHROUGH.projects.includes(match[1]) ? [Number(match[2])] : [];
+  });
+  return [...new Set(phases)].sort((a, b) => a - b);
 };
 
 const tableFor = (project: string, records: StepRecord[]) => {
@@ -48,11 +51,15 @@ const tableFor = (project: string, records: StepRecord[]) => {
 };
 
 export default async function report() {
-  const projects = WALKTHROUGH.projects;
-  const all = projects.map((project) => ({ project, records: readProject(project) })).filter((p) => p.records.length);
+  for (const phase of phasesRun()) writePhase(phase);
+}
+
+const writePhase = (phase: number) => {
+  const all = WALKTHROUGH.projects
+    .map((project) => ({ project, records: readResults(project, phase) }))
+    .filter((p) => p.records.length);
   if (!all.length) return;
 
-  const phase = all[0].records[0].phase;
   const file = path.join(WALKTHROUGH.qaDir, `phase-${phase}-walkthrough.md`);
   const generated = [
     START,
@@ -70,4 +77,4 @@ export default async function report() {
     : `${existing}\n\n${generated}\n`;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, updated);
-}
+};

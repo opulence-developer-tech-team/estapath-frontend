@@ -5,7 +5,7 @@ import { DESIGN } from "./design.config";
 import { nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
-// Every Phase 1 screen, full page, at the project's size. Part 1 judged the
+// Every Phase 1 and Phase 2 screen, full page, at the project's size. Part 1 judged the
 // first five; part 2 adds the rest. The run leaves no data behind: the
 // invitation and the support grant it makes are revoked at the end.
 
@@ -128,6 +128,64 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await expect(page.getByRole("list", { name: "Activity log" }).locator("li").first()).toBeVisible();
   await settle(page);
   await shot(page, project, "13-activity-log");
+
+  // Phase 2: the seeded estates (RUNBOOK §5). Forms are opened, never
+  // saved; the editor and approve view use Riverside Gardens' seeded draft,
+  // so the run changes nothing.
+  const visible = (locator: Locator) => locator.filter({ visible: true }).first();
+  const estateTab = async (label: string) => {
+    await page.getByRole("navigation", { name: "Estate sections" }).getByRole("link", { name: label, exact: true }).click();
+    await expect(page.getByRole("navigation", { name: "Estate sections" }).getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+  };
+
+  await page.goto("/estates");
+  await expect(visible(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: "Palm Grove Estate" }))).toBeVisible();
+  await settle(page);
+  await shot(page, project, "18-estates");
+
+  await visible(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: "Palm Grove Estate" })).click();
+  await expect(page.getByRole("list", { name: "Units" }).locator("li")).toHaveCount(12);
+  await settle(page);
+  await shot(page, project, "19-estate-units");
+
+  await page.getByRole("button", { name: "Add unit", exact: true }).click();
+  await expect(page.getByRole("form", { name: "Add a plot or unit" })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "20-unit-form");
+
+  await estateTab("Payment plans");
+  await expect(page.getByRole("list", { name: "Payment plans" }).locator("li")).toHaveCount(3);
+  await settle(page);
+  await shot(page, project, "21-payment-plans");
+
+  await page.getByRole("button", { name: "Add plan", exact: true }).click();
+  await expect(page.getByRole("form", { name: "Add a payment plan" })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "22-plan-form");
+
+  await estateTab("Property information");
+  await expect(page.getByRole("region", { name: "Approved version 1" })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "23-property-information");
+
+  await page.goto("/estates");
+  await visible(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: "Riverside Gardens" })).click();
+  await estateTab("Property information");
+  await page.getByRole("button", { name: "Continue editing" }).click();
+  await expect(page.getByRole("form", { name: /^Edit draft version \d+$/ })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "24-information-editor");
+
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Review and approve" }).click();
+  await expect(page.getByRole("region", { name: /^Review draft version \d+$/ })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "25-information-review");
+
+  await page.goto("/estates/new");
+  await expect(visible(page.getByRole("button", { name: "Add estate" }))).toBeEnabled();
+  await settle(page);
+  await shot(page, project, "26-estate-form");
 
   // Platform staff.
   await signIn(staff, "/platform-admin/login", SEEDED.platformAdmin, password);

@@ -15,6 +15,8 @@ export default defineConfig({
   testMatch: /screens\.spec\.ts/,
   workers: 1,
   retries: 0,
+  // The hosted test database answers in seconds, not milliseconds.
+  expect: { timeout: 20_000 },
   reporter: [["list"]],
   outputDir: path.resolve(__dirname, "../../test-results/design"),
   use: { baseURL: WALKTHROUGH.appUrl, ...devices["Desktop Chrome"] },

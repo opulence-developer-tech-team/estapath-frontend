@@ -18,3 +18,10 @@ export interface StepRecord {
   seconds: number;
   screenshot?: string;
 }
+
+// Labels, button names and focus styles on one screen (accessibility checks).
+export interface A11yReport {
+  unlabeled: string[];
+  unnamedButtons: string[];
+  noFocusStyle: string[];
+}

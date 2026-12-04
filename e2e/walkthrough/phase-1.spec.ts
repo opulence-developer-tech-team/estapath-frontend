@@ -3,6 +3,7 @@ import { clickSignOut } from "../signOut";
 import {
   alert,
   apiAs,
+  auditScreen,
   CHANGED_PASSWORD,
   inboxCount,
   isPhone,
@@ -462,9 +463,10 @@ test("3. Team", async ({ browser }, testInfo) => {
     await expectSignedIn(repPerson.page, rep.firstName);
   });
 
-  await s.step("Rep's menu", "Only Home and Security", async () => {
+  // Phase 2 added Estates (read only for reps).
+  await s.step("Rep's menu", "Only Home, Estates and Security", async () => {
     const links = await repPerson.page.getByRole("navigation").getByRole("link").allInnerTexts();
-    expect(links).toEqual(["Home", "Security"]);
+    expect(links).toEqual(["Home", "Estates", "Security"]);
   });
   await s.step("Rep types the Team, Company and Support access addresses", "Each says 'You do not have access to this.'; no team data", async () => {
     for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {
@@ -1163,51 +1165,6 @@ test("7. Real-user behaviour on forms", async ({ browser }, testInfo) => {
 });
 
 // ── 8. Accessibility ────────────────────────────────────────────────────────
-
-interface A11yReport {
-  unlabeled: string[];
-  unnamedButtons: string[];
-  noFocusStyle: string[];
-}
-
-// Labels on every field, names on every button, and a visible focus style
-// on everything reachable with Tab.
-const auditScreen = async (page: Page): Promise<A11yReport> => {
-  const labels = await page.evaluate(() => {
-    const visible = (el: Element) => !!(el as HTMLElement).offsetParent || (el as HTMLElement).getClientRects().length > 0;
-    const describe = (el: Element) => `${el.tagName.toLowerCase()}${el.getAttribute("name") ? `[name=${el.getAttribute("name")}]` : ""}`;
-    const unlabeled = [...document.querySelectorAll("input, select, textarea")]
-      .filter(visible)
-      .filter((el) => {
-        const input = el as HTMLInputElement;
-        return !(input.labels && input.labels.length) && !input.getAttribute("aria-label") && !input.getAttribute("aria-labelledby");
-      })
-      .map(describe);
-    const unnamedButtons = [...document.querySelectorAll("button, a[href]")]
-      .filter(visible)
-      .filter((el) => !(el.textContent ?? "").trim() && !el.getAttribute("aria-label"))
-      .map(describe);
-    return { unlabeled, unnamedButtons };
-  });
-
-  const noFocusStyle: string[] = [];
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  for (let i = 0; i < 25; i += 1) {
-    await page.keyboard.press("Tab");
-    const info = await page.evaluate(() => {
-      const el = document.activeElement as HTMLElement | null;
-      if (!el || el === document.body) return null;
-      const style = getComputedStyle(el);
-      const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
-      const ring = style.boxShadow && style.boxShadow !== "none";
-      const text = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || el.tagName).trim().slice(0, 30);
-      return { key: `${el.tagName.toLowerCase()} "${text}"`, visible: outline || !!ring };
-    });
-    if (!info) break;
-    if (!info.visible && !noFocusStyle.includes(info.key)) noFocusStyle.push(info.key);
-  }
-  return { ...labels, noFocusStyle };
-};
 
 test("8. Accessibility", async ({ browser }, testInfo) => {
   const s = new Scenario(testInfo, "8", "Accessibility");
