@@ -950,8 +950,16 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await expect(log.locator("li").filter({ hasText: "Suspended the company account" }).first()).toContainText("(Estapath support)");
   });
   await s.step("Activity log, Everything: go to older entries and back", "Older shows page 2 with different entries; Newer returns to page 1", async () => {
+    // The last filter's entries stay on screen (aria-busy) until the
+    // unfiltered page arrives: wait for it before noting the first entry.
+    const everything = demoOwner.page.waitForResponse((res) => {
+      const url = new URL(res.url());
+      return url.pathname.endsWith("/api/v1/audit-events") && !url.searchParams.has("entity") && !url.searchParams.has("cursor");
+    });
     await field(demoOwner.page, "Show").selectOption({ label: "Everything" });
+    await everything;
     const log = demoOwner.page.getByRole("list", { name: "Activity log" });
+    await expect(log).toHaveAttribute("aria-busy", "false");
     await expect(log.locator("li").first()).toBeVisible();
     const pages = demoOwner.page.getByRole("navigation", { name: "Activity log pages" });
     if ((await pages.count()) === 0) return "Fewer than 25 entries: one page.";
