@@ -40,6 +40,11 @@ export interface UnitRowProps {
   locale: string;
   canChange: boolean;
   busy: boolean;
+  // Phone: the row is compact and its actions open when tapped.
+  // Desktop: the row is a table line with its actions always shown.
+  isDesktop: boolean;
+  open: boolean;
+  onToggle: () => void;
   onEdit: () => void;
   onStatus: (status: UnitStatus) => void;
   onRemove: () => void;

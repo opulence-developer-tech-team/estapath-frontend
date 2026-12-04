@@ -15,6 +15,14 @@ const axios = Axios.create({
 
 const CONFLICT = 409;
 const UNAUTHORIZED = 401;
+const SERVICE_UNAVAILABLE = 503;
+const UNAVAILABLE_RETRY_DELAY_MS = 1000;
+// Axios's codes for a request that timed out or never reached the server.
+const NO_ANSWER_CODES = ["ECONNABORTED", "ETIMEDOUT", "ERR_NETWORK"];
+
+// The service was unavailable: a 503, a timeout, or no connection.
+export const isUnavailable = (error: unknown) =>
+  isAxiosError(error) && (error.response?.status === SERVICE_UNAVAILABLE || (!error.response && NO_ANSWER_CODES.includes(error.code ?? "")));
 
 // One refresh at a time per session kind: requests that fail together wait
 // for the same refresh instead of each rotating the token.
@@ -54,6 +62,20 @@ axios.interceptors.response.use(undefined, async (error: AxiosError) => {
 
   config.retried = true;
   if (!(await refreshSession(refreshPathFor(url)))) throw error;
+  return axios.request(config);
+});
+
+// A GET only reads, so it is safe to send twice: when the service is
+// unavailable, wait a moment and send it once more before showing the
+// message (P2-FIX). Writes are never repeated on their own; the message's
+// Try again button lets the person send them again.
+axios.interceptors.response.use(undefined, async (error: AxiosError) => {
+  const config = error.config as RetriableRequestConfig | undefined;
+  const isGet = (config?.method ?? "get").toLowerCase() === "get";
+  if (!config || !isGet || config.retriedUnavailable || !isUnavailable(error)) throw error;
+
+  config.retriedUnavailable = true;
+  await new Promise((resolve) => setTimeout(resolve, UNAVAILABLE_RETRY_DELAY_MS));
   return axios.request(config);
 });
 

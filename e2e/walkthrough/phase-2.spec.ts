@@ -70,6 +70,14 @@ const openTab = async (page: Page, label: string) => {
 
 const units = (page: Page) => page.getByRole("list", { name: "Units" });
 const unitRow = (page: Page, label: string) => units(page).locator("li").filter({ has: page.getByText(label, { exact: true }) }).first();
+// A unit's action button. On a phone the row is compact and is tapped first
+// to open its actions (P2-FIX); on a desktop they are always shown.
+const unitAction = async (page: Page, label: string, name: string) => {
+  const row = unitRow(page, label);
+  const closed = row.locator("button[aria-expanded=false]");
+  if (await closed.count()) await closed.click();
+  return button(row, name);
+};
 const plans = (page: Page) => page.getByRole("list", { name: "Payment plans" });
 const planCard = (page: Page, name: string) => plans(page).locator("li").filter({ has: page.getByText(name, { exact: true }) }).first();
 
@@ -266,8 +274,26 @@ test("11. Plots and units", async ({ browser }, testInfo) => {
     await expect(units(page).locator("li").filter({ has: page.getByText("A-3", { exact: true }) })).toHaveCount(1);
     await expect(units(page).locator("li")).toHaveCount(3);
   });
+  await s.step("Search for plot a2", "Only A-2 is listed; clearing the search lists all 3", async () => {
+    const search = page.getByLabel("Search by plot number").filter({ visible: true });
+    await search.fill("a2");
+    await expect(units(page).locator("li")).toHaveCount(1);
+    await expect(unitRow(page, "A-2")).toBeVisible();
+    await search.fill("");
+    await expect(units(page).locator("li")).toHaveCount(3);
+  });
+  await s.step("Look at a row's actions", "Phone: a compact row that opens Edit, Reserve, Remove when tapped. Desktop: a table with them on each line", async () => {
+    const row = unitRow(page, "A-2");
+    const toggle = row.locator("button[aria-expanded]");
+    if (await toggle.count()) {
+      await expect(button(row, "Edit")).toHaveCount(0);
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    }
+    for (const name of ["Edit", "Reserve", "Remove"]) await expect(button(row, name)).toBeVisible();
+  });
   await s.step("Edit A-2's price to 16,500,000.50", "Shown as ₦16,500,000.50", async () => {
-    await button(unitRow(page, "A-2"), "Edit").click();
+    await (await unitAction(page, "A-2", "Edit")).click();
     const edit = form(page, "Edit A-2");
     await expect(field(edit, "Price (NGN)")).toHaveValue("15000000");
     await field(edit, "Price (NGN)").fill("16,500,000.50");
@@ -275,7 +301,7 @@ test("11. Plots and units", async ({ browser }, testInfo) => {
     await expect(unitRow(page, "A-2")).toContainText("₦16,500,000.50");
   });
   await s.step("Reserve A-2 and filter by Reserved", "A-2 marked Reserved; the filter shows only it", async () => {
-    await button(unitRow(page, "A-2"), "Reserve").click();
+    await (await unitAction(page, "A-2", "Reserve")).click();
     await expect(unitRow(page, "A-2")).toContainText("Reserved");
     const filters = page.getByRole("group", { name: "Show units" });
     await filters.getByRole("button", { name: /^Reserved \d/ }).click();
@@ -284,7 +310,7 @@ test("11. Plots and units", async ({ browser }, testInfo) => {
     await expect(units(page).locator("li")).toHaveCount(3);
   });
   await s.step("Remove A-10 (confirm)", "A-10 is no longer listed", async () => {
-    await button(unitRow(page, "A-10"), "Remove").click();
+    await (await unitAction(page, "A-10", "Remove")).click();
     await expect(units(page).locator("li")).toHaveCount(2);
   });
   await s.shot(page, "units");
@@ -672,5 +698,64 @@ test("17. Archive", async ({ browser }, testInfo) => {
     await expect(estateCard(page, state.estate!)).toContainText("Archived");
   });
   await s.shot(page, "archived");
+  await owner.context.close();
+});
+
+// ── 18. Service briefly unavailable ─────────────────────────────────────────
+// P2-FIX: what a person sees when the API can't reach its database. The
+// API's 503 is played by the browser here (the test database stays up).
+
+const UNAVAILABLE_MESSAGE = "Service temporarily unavailable, please try again.";
+const UNAVAILABLE_RESPONSE = {
+  status: 503,
+  contentType: "application/json",
+  headers: { "Retry-After": "5" },
+  body: JSON.stringify({ message: "unavailable", description: UNAVAILABLE_MESSAGE, data: null }),
+};
+const ESTATES_API = (url: URL) => url.pathname === "/api/v1/estates";
+const LOGIN_API = (url: URL) => url.pathname === "/api/v1/auth/login";
+
+test("18. Service unavailable", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "18", "Service briefly unavailable (Owner/Admin)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  let calls = 0;
+
+  await s.step("Sign in while the service is down", "The message with Try again; sign-in is not sent again on its own", async () => {
+    await page.route(LOGIN_API, (route) => {
+      calls += 1;
+      return route.fulfill(UNAVAILABLE_RESPONSE);
+    });
+    await page.goto("/sign-in");
+    await field(page, "Email").fill(SEEDED.owner);
+    await field(page, "Password").fill(seedPassword());
+    await button(page, "Sign in").click();
+    await expect(alert(page)).toContainText(UNAVAILABLE_MESSAGE);
+    await expect(button(page, "Try again")).toBeVisible();
+    expect(calls).toBe(1);
+  }, { critical: true });
+  await s.shot(page, "unavailable-sign-in");
+  await s.step("The service is back: Try again", "Signed in", async () => {
+    await page.unroute(LOGIN_API);
+    await button(page, "Try again").click();
+    await expect(page.getByRole("heading", { level: 1, name: /^Welcome, Adaeze/ })).toBeVisible();
+  }, { critical: true });
+  await s.step("Open Estates while the service is down", "Loaded again once on its own, then the message with Try again", async () => {
+    calls = 0;
+    await page.route(ESTATES_API, (route) => {
+      calls += 1;
+      return route.fulfill(UNAVAILABLE_RESPONSE);
+    });
+    await navTo(page, "Estates");
+    await expect(alert(page)).toContainText(UNAVAILABLE_MESSAGE);
+    expect(calls).toBe(2);
+  });
+  await s.shot(page, "unavailable-estates");
+  await s.step("The service is back: Try again", "The estates are listed; the message is gone", async () => {
+    await page.unroute(ESTATES_API);
+    await button(page, "Try again").click();
+    await expect(estateCard(page, SEEDED_ESTATES.palm)).toBeVisible();
+    await expect(page.locator("p[role=alert]").filter({ visible: true })).toHaveCount(0);
+  });
   await owner.context.close();
 });

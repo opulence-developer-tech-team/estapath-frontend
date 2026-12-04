@@ -29,7 +29,12 @@ export interface HttpRequestConfigProps {
   errorRes?: (error: AxiosResponse<ApiErrorBody>) => boolean | void;
 }
 
-// A request the refresh interceptor has already retried once.
+// A request the refresh interceptor has already retried once, and a GET
+// already sent again after the service was unavailable (P2-FIX).
 export interface RetriableRequestConfig extends InternalAxiosRequestConfig {
   retried?: boolean;
+  retriedUnavailable?: boolean;
 }
+
+// Sends a failed request again (retryStore).
+export type RetryRequest = () => void;

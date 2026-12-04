@@ -3,6 +3,9 @@ export const sharedContent = {
   appDescription: "The AI sales assistant for property developers.",
   genericError: "Something went wrong. Please try again.",
   networkError: "Network error. Please check your internet connection.",
+  // The API answered 503 or didn't answer in time (P2-FIX); same words as the API.
+  serviceUnavailable: "Service temporarily unavailable, please try again.",
+  tryAgain: "Try again",
   sessionExpired: "Your session has ended. Please sign in again.",
   loading: "Loading…",
   showPassword: "Show",

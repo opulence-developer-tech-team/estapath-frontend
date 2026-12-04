@@ -152,6 +152,17 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await expect(page.getByRole("form", { name: "Add a plot or unit" })).toBeVisible();
   await settle(page);
   await shot(page, project, "20-unit-form");
+  await page.getByRole("form", { name: "Add a plot or unit" }).getByRole("button", { name: "Cancel" }).click();
+
+  // P2-FIX: a phone row opened (its actions); the desktop table shows them anyway.
+  const b2 = page.getByRole("list", { name: "Units" }).locator("li").filter({ hasText: "B-2" }).first();
+  const toggle = b2.locator("button[aria-expanded]");
+  if (await toggle.count()) await toggle.click();
+  await expect(page.getByRole("group", { name: "Actions for B-2" })).toBeVisible();
+  await page.getByLabel("Search by plot number").filter({ visible: true }).fill("B");
+  await expect(page.getByRole("list", { name: "Units" }).locator("li")).toHaveCount(4);
+  await settle(page);
+  await shot(page, project, "27-units-search-and-actions");
 
   await estateTab("Payment plans");
   await expect(page.getByRole("list", { name: "Payment plans" }).locator("li")).toHaveCount(3);
@@ -186,6 +197,21 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await expect(visible(page.getByRole("button", { name: "Add estate" }))).toBeEnabled();
   await settle(page);
   await shot(page, project, "26-estate-form");
+
+  // P2-FIX: the API can't reach its database (a 503, played by the browser).
+  const estatesApi = (url: URL) => url.pathname === "/api/v1/estates";
+  await page.route(estatesApi, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "unavailable", description: "Service temporarily unavailable, please try again.", data: null }),
+    })
+  );
+  await page.goto("/estates");
+  await expect(visible(page.getByRole("button", { name: "Try again" }))).toBeVisible();
+  await settle(page);
+  await shot(page, project, "28-service-unavailable");
+  await page.unroute(estatesApi);
 
   // Platform staff.
   await signIn(staff, "/platform-admin/login", SEEDED.platformAdmin, password);

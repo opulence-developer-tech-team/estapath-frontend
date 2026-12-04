@@ -1,8 +1,9 @@
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 
-import axios from "@/lib/axios";
+import axios, { isUnavailable } from "@/lib/axios";
+import { retryStore } from "@/lib/retryStore";
 import { ApiErrorBody, HttpRequestConfigProps } from "@/types/http";
 import { AUTH_QUERY_KEYS, NO_REFRESH_PATHS, PLATFORM_PREFIX, ROUTES } from "@/constants/auth";
 import { sharedContent } from "@/resources/shared";
@@ -13,9 +14,18 @@ export const useHttp = () => {
 
   const router = useRouter();
   const pathname = usePathname();
+  // This hook's entry in the retry store (the Try again button).
+  const retryKey = useRef(Symbol("request"));
+
+  useEffect(() => {
+    const key = retryKey.current;
+    return () => retryStore.clear(key);
+  }, []);
 
   const sendHttpRequest = useCallback(
-    async ({ successRes, errorRes, requestConfig }: HttpRequestConfigProps) => {
+    async function send(props: HttpRequestConfigProps) {
+      const { successRes, errorRes, requestConfig } = props;
+      retryStore.clear(retryKey.current);
       setError(null);
       setIsLoading(true);
 
@@ -39,12 +49,17 @@ export const useHttp = () => {
 
         let errorMessage = sharedContent.genericError;
 
-        // A request that fails or times out is almost always a bad connection.
-        if (error?.code === "ERR_NETWORK" || error?.code === "ECONNABORTED") {
+        // No answer at all is almost always a bad connection; a timeout or a
+        // 503 means the service is briefly unavailable. Both offer Try again,
+        // which sends this same request again.
+        if (error?.code === "ERR_NETWORK") {
           errorMessage = sharedContent.networkError;
+        } else if (isUnavailable(error)) {
+          errorMessage = sharedContent.serviceUnavailable;
         } else if (error?.response?.data?.description) {
           errorMessage = error.response.data.description;
         }
+        if (isUnavailable(error)) retryStore.set(retryKey.current, () => void send(props));
 
         // The refresh interceptor already tried; the session is over.
         const url = error?.config?.url ?? "";

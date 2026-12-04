@@ -10,6 +10,12 @@ export const unitsContent = {
   empty: "No plots or units yet.",
   emptyOwner: "No plots or units yet. Add each plot or house with its size and price.",
   emptyFiltered: "None with this status.",
+  // Search (P2-FIX: estates can have hundreds of plots).
+  search: "Search by plot number",
+  searchPlaceholder: "For example C-147",
+  emptySearch: (query: string) => `No plot or unit matches “${query}”.`,
+  // Desktop column headings.
+  columns: { unit: "Plot or unit", size: "Type and size", price: "Price", status: "Status", actions: "Actions" },
   // Form
   addTitle: "Add a plot or unit",
   editTitle: (label: string) => `Edit ${label}`,
@@ -31,6 +37,7 @@ export const unitsContent = {
   confirmRemove: (label: string) => `Remove ${label}? It is kept in your records but no longer listed.`,
   fromSale: "Set by a sale",
   rowActions: (label: string) => `Actions for ${label}`,
+  closeActions: "Close",
 };
 
 export const UNIT_TYPE_LABELS: Record<UnitType, string> = {
@@ -59,3 +66,6 @@ export const sizeUnitLabel = (code: string, value?: number) => {
   const label = SIZE_UNIT_LABELS[code] ?? code;
   return value !== undefined && value !== 1 && /^[a-z]+$/.test(label) ? `${label}s` : label;
 };
+
+// "C-147", "c147" and "C 147" all find C-147: letters and digits only, any case.
+export const unitSearchKey = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

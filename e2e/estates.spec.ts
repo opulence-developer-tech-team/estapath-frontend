@@ -120,16 +120,21 @@ test("an owner adds units, filters them, edits, reserves and removes one", async
   await expect(alert(page)).toHaveText("This estate already has a plot or unit with this number.");
   await form.getByRole("button", { name: "Cancel" }).click();
 
-  // Edit the price, reserve, filter.
+  // On a phone the rows are compact: tapping one opens its actions.
   const a2 = units.locator("li").filter({ hasText: "A-2" });
-  await a2.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("group", { name: "Actions for A-2" })).toHaveCount(0);
+  await a2.locator("button[aria-expanded]").click();
+  await expect(a2.locator("button[aria-expanded]")).toHaveAttribute("aria-expanded", "true");
+
+  // Edit the price, reserve, filter.
+  await a2.getByRole("button", { name: "Edit", exact: true }).click();
   const edit = page.getByRole("form", { name: "Edit A-2" });
   await expect(edit.getByLabel("Price (NGN)")).toHaveValue("15000000");
   await edit.getByLabel("Price (NGN)").fill("16500000.50");
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(a2).toContainText("₦16,500,000.50");
 
-  await a2.getByRole("button", { name: "Reserve" }).click();
+  await a2.getByRole("button", { name: "Reserve", exact: true }).click();
   await expect(a2).toContainText("Reserved");
   const filters = page.getByRole("group", { name: "Show units" });
   await filters.getByRole("button", { name: /^Reserved \d/ }).click();
@@ -137,8 +142,12 @@ test("an owner adds units, filters them, edits, reserves and removes one", async
   await filters.getByRole("button", { name: /^All \d/ }).click();
   await expect(units.locator("li")).toHaveCount(2);
 
+  const a10 = units.locator("li").filter({ hasText: "A-10" });
+  await a10.locator("button[aria-expanded]").click();
+  // One row open at a time.
+  await expect(page.getByRole("group", { name: "Actions for A-2" })).toHaveCount(0);
   page.once("dialog", (dialog) => dialog.accept());
-  await units.locator("li").filter({ hasText: "A-10" }).getByRole("button", { name: "Remove" }).click();
+  await a10.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(units.locator("li")).toHaveCount(1);
 
   // The estates list counts them.

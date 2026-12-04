@@ -1,24 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
+import Input from "@/components/shared/Input";
 import LoadingState from "@/components/shared/LoadingState";
 import UnitForm from "@/components/units/UnitForm";
-import UnitRow from "@/components/units/UnitRow";
+import UnitRow, { unitColumns } from "@/components/units/UnitRow";
 import { useHttp } from "@/hooks/useHttp";
 import { useMarket } from "@/hooks/useMarket";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ESTATE_API, unitApi } from "@/constants/estate";
-import { UNIT_STATUS_LABELS, unitsContent } from "@/resources/units";
+import { UNIT_STATUS_LABELS, unitSearchKey, unitsContent } from "@/resources/units";
 import { RootState } from "@/store/redux";
 import { PublicUnit, UnitsPanelProps } from "@/types/unit";
 import { cn } from "@/lib/utils";
 import { EstateStatus, HttpMethod, Role, UnitStatus } from "@/utils/enum";
 
-// The estate's plots and units with a status filter. Owner/Admins add, edit,
-// reserve and remove them here while the estate is active.
+// The estate's plots and units, searchable by number and filtered by status.
+// Owner/Admins add, edit, reserve and remove them here while the estate is
+// active. Phones get compact rows that open their actions when tapped;
+// desktops get a table (P2-FIX, estates with hundreds of plots).
 export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const canChange = isOwner && estate.status === EstateStatus.Active;
@@ -27,8 +31,14 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
   const action = useHttp();
   const [units, setUnits] = useState<PublicUnit[] | null>(null);
   const [filter, setFilter] = useState<UnitStatus | "">("");
+  const [search, setSearch] = useState("");
+  // Typing stays quick with hundreds of rows: the list follows a moment later.
+  const deferredSearch = useDeferredValue(search);
   // null: no form; "new": adding; otherwise the id being edited.
   const [editing, setEditing] = useState<string | null>(null);
+  // Phone: the one row whose actions are open.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const isDesktop = useMediaQuery("(min-width: 768px)");
 
   const refresh = useCallback(
     () =>
@@ -57,8 +67,13 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
     action.sendHttpRequest({ requestConfig: { url: unitApi(unit.id), method: HttpMethod.Delete }, successRes: changed });
   };
 
-  const count = (status: UnitStatus | "") => (units ?? []).filter((unit) => !status || unit.status === status).length;
-  const shown = (units ?? []).filter((unit) => !filter || unit.status === filter);
+  // The search narrows everything, and the counts show what it found.
+  const matching = useMemo(() => {
+    const key = unitSearchKey(deferredSearch);
+    return key ? (units ?? []).filter((unit) => unitSearchKey(unit.label).includes(key)) : (units ?? []);
+  }, [units, deferredSearch]);
+  const count = (status: UnitStatus | "") => matching.filter((unit) => !status || unit.status === status).length;
+  const shown = matching.filter((unit) => !filter || unit.status === filter);
   const filters: (UnitStatus | "")[] = ["", ...Object.values(UnitStatus)];
   const locale = market?.locale;
 
@@ -80,6 +95,15 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
       {units && units.length === 0 && editing !== "new" && <EmptyState message={canChange ? unitsContent.emptyOwner : unitsContent.empty} />}
       {units && units.length > 0 && (
         <>
+          <Input
+            label={unitsContent.search}
+            type="search"
+            inputMode="search"
+            autoComplete="off"
+            placeholder={unitsContent.searchPlaceholder}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
           <div role="group" aria-label={unitsContent.filterLabel} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
             {filters.map((status) => (
               <button
@@ -98,28 +122,42 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
             ))}
           </div>
           {shown.length === 0 ? (
-            <EmptyState message={unitsContent.emptyFiltered} />
+            <EmptyState message={deferredSearch.trim() ? unitsContent.emptySearch(deferredSearch.trim()) : unitsContent.emptyFiltered} />
           ) : (
-            <ul aria-label={unitsContent.listLabel} className="grid gap-3 md:grid-cols-2">
-              {shown.map((unit) =>
-                editing === unit.id && market ? (
-                  <li key={unit.id} className="md:col-span-2">
-                    <UnitForm estateId={estate.id} market={market} unit={unit} onSaved={changed} onCancel={() => setEditing(null)} />
-                  </li>
-                ) : (
-                  <UnitRow
-                    key={unit.id}
-                    unit={unit}
-                    locale={locale ?? "en"}
-                    canChange={canChange}
-                    busy={action.isLoading}
-                    onEdit={() => setEditing(unit.id)}
-                    onStatus={(status) => setStatus(unit, status)}
-                    onRemove={() => remove(unit)}
-                  />
-                )
+            <div className="overflow-hidden rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+              {isDesktop && (
+                <div aria-hidden className={cn(unitColumns(canChange), "border-b border-ce7ece9 bg-cf4f6f5 px-4 py-2.5 text-c12 font-inter-600 uppercase text-c55625c")}>
+                  <span>{unitsContent.columns.unit}</span>
+                  <span>{unitsContent.columns.size}</span>
+                  <span className="text-right">{unitsContent.columns.price}</span>
+                  <span>{unitsContent.columns.status}</span>
+                  {canChange && <span>{unitsContent.columns.actions}</span>}
+                </div>
               )}
-            </ul>
+              <ul aria-label={unitsContent.listLabel} className="divide-y divide-ce7ece9">
+                {shown.map((unit) =>
+                  editing === unit.id && market ? (
+                    <li key={unit.id} className="p-3">
+                      <UnitForm estateId={estate.id} market={market} unit={unit} onSaved={changed} onCancel={() => setEditing(null)} />
+                    </li>
+                  ) : (
+                    <UnitRow
+                      key={unit.id}
+                      unit={unit}
+                      locale={locale ?? "en"}
+                      canChange={canChange}
+                      busy={action.isLoading}
+                      isDesktop={isDesktop}
+                      open={openId === unit.id}
+                      onToggle={() => setOpenId((current) => (current === unit.id ? null : unit.id))}
+                      onEdit={() => setEditing(unit.id)}
+                      onStatus={(status) => setStatus(unit, status)}
+                      onRemove={() => remove(unit)}
+                    />
+                  )
+                )}
+              </ul>
+            </div>
           )}
         </>
       )}
