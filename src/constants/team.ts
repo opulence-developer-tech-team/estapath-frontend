@@ -7,6 +7,7 @@ export const TEAM_API = {
   SUPPORT_STAFF: "/support-access/staff",
   SUPPORT_GRANTS: "/support-access/grants",
   SUPPORT_ACTIVITY: "/support-access/activity",
+  AUDIT_EVENTS: "/audit-events",
 } as const;
 
 export const SUPPORT_GRANT_HOURS = {

@@ -270,6 +270,16 @@ test("1. Sign-up", async ({ browser }, testInfo) => {
     await expect(visitor.page).toHaveURL(/\/sign-up/);
     return `Shown: "${await alert(visitor.page).innerText()}"`;
   });
+  await s.step("Sign up again with an email still waiting for its code (under 24 hours)", "Same error: only an account left unverified for over 24 hours can be taken over", async () => {
+    const waiting = qaEmail("waiting", testInfo.project.name, ID);
+    await fillSignUp(visitor.page, { ...owner, email: waiting, company: `QA Waiting ${ID}` });
+    await button(visitor.page, "Create account").click();
+    await expect(visitor.page).toHaveURL(/\/verify-email/);
+    await fillSignUp(visitor.page, { ...owner, email: waiting, company: `QA Waiting Again ${ID}` });
+    await button(visitor.page, "Create account").click();
+    await expect(alert(visitor.page)).toContainText(/already exists/i);
+    return "The 24-hour takeover and the 7-day clean-up are covered by API tests (time can't pass in a walkthrough).";
+  });
   await s.step("Sign up with a seeded demo owner's email", "Same error", async () => {
     await fillSignUp(visitor.page, { ...owner, email: SEEDED.owner, company: `QA Duplicate ${ID}` });
     await button(visitor.page, "Create account").click();
@@ -578,6 +588,12 @@ test("3. Team", async ({ browser }, testInfo) => {
     await expect(alert(stranger.page)).toBeVisible();
     await expect(button(stranger.page, "Join team")).toHaveCount(0);
   });
+  await s.step("Owner comes back to the Team tab (no reload) after the invitation was accepted", "The invitation leaves Pending invitations by itself", async () => {
+    await expect(page.locator("section").filter({ hasText: "Pending invitations" }).getByText(twice)).toBeVisible();
+    // Switching back to the tab: the browser fires focus on the window.
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(page.locator("section").filter({ hasText: "Pending invitations" }).getByText(twice)).toHaveCount(0);
+  });
   await s.step("Owner reloads Team after the invitation was accepted", "The new member is listed; the invitation is no longer pending", async () => {
     await page.reload();
     await expect(row(page, twice)).toContainText("Active");
@@ -808,6 +824,13 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await expectSignedIn(ngozi.page, "Ngozi");
     await expect(ngozi.page.getByRole("navigation").getByRole("link", { name: "Team" })).toBeVisible();
   });
+  await s.step("The header shows the company and the role (phone too)", "Company name and 'Owner/Admin' visible next to Sign out", async () => {
+    const summary = ngozi.page.getByTestId("account-summary");
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText(newOrg.slice(0, 12));
+    await expect(summary).toContainText("Owner/Admin");
+    await s.shot(ngozi.page, "header-company-role");
+  });
 
   await s.step("Demo Estates owner is signed in", "Dashboard", async () => {
     await signIn(demoOwner.page, SEEDED.owner, password);
@@ -846,7 +869,6 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
   }
 
   // Support access.
-  let orgId = "";
   await s.step("Demo owner grants support access to a named admin for 72 hours", "'Access granted.'; listed as active", async () => {
     await navTo(demoOwner.page, "Support access");
     const staff = demoOwner.page.getByLabel("Support person");
@@ -860,22 +882,24 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await expect(row(demoOwner.page, `QA walkthrough ${ID}`)).toContainText(/active/i);
     return `Support people offered: ${names.join(", ")}.`;
   });
-  s.gap(
-    "Platform admin reads the Demo Estates team, read-only",
-    "A screen in the platform console shows the team under support access",
-    "No such screen: the platform console has only Organisations and Health. Checked through the API instead (next step). See Questions."
-  );
-  await s.step("API check: admin reads the team; any write is refused", "Read: 200 with the team. Write with the admin's session: 401/403", async () => {
+  let orgId = "";
+  const teamUrl = () => `/platform-admin/support/${orgId}`;
+  await s.step("Platform admin opens Support access, then the Demo Estates team", "Demo Estates Ltd listed with the reason; its team shown read-only with a notice", async () => {
+    await navTo(page, "Support access");
+    await seeHeading(page, "Support access");
+    const grant = row(page, SEEDED.demoOrg);
+    await expect(grant).toContainText(`QA walkthrough ${ID}`);
+    await grant.getByRole("link", { name: /Open team \(read-only\)/ }).click();
+    await seeHeading(page, `${SEEDED.demoOrg}: team`);
+    await expect(page.getByRole("note")).toContainText("Read-only support view");
+    await expect(row(page, SEEDED.rep)).toContainText("Sales rep");
+    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+    orgId = page.url().split("/").pop()!;
+    await s.shot(page, "support-team-view");
+  }, { critical: true });
+  await s.step("Attack: with the admin's session, try to change the Demo team", "Every write refused (401/403/404/405)", async () => {
     const api = apiAs(admin);
-    // The list is newest first, 25 a page: Demo Estates is found by search.
-    const listing = await api.get(`/platform-admin/organizations?search=${encodeURIComponent(SEEDED.demoOrg)}`);
-    const organizations = (await listing.json()).data.organizations as { id: string; name: string }[];
-    orgId = organizations.find((o) => o.name === SEEDED.demoOrg)!.id;
-    const read = await api.get(`/platform-admin/support/organizations/${orgId}/team`);
-    const body = await read.text();
-    expect(read.status()).toBe(200);
-    expect(body).toContain(SEEDED.rep);
-    const users = JSON.parse(body).data.users as { id: string; email: string }[];
+    const users = (await (await api.get(`/platform-admin/support/organizations/${orgId}/team`)).json()).data.users as { id: string; email: string }[];
     const repId = users.find((u) => u.email === SEEDED.rep)!.id;
     const writes = [
       await api.write("patch", `/users/${repId}/role`, { role: "owner_admin" }),
@@ -883,43 +907,74 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
       await api.write("post", `/invitations`, { email: `support-${ID}@example.com`, role: "sales_rep" }),
     ].map((res) => res.status());
     expect(writes.every((status) => [401, 403, 404, 405].includes(status))).toBe(true);
-    return `Read 200; writes refused with ${writes.join(", ")}.`;
+    return `Writes refused with ${writes.join(", ")}.`;
   });
-  await s.step("Demo owner sees the admin's read in Activity", "Activity lists the support read", async () => {
+  await s.step("Demo owner sees the admin's view in Support access → Activity", "'Viewed your team (read-only)' by the named support person", async () => {
     await demoOwner.page.reload();
-    await expect(demoOwner.page.getByText("No support activity yet.")).toHaveCount(0);
-    await expect(demoOwner.page.locator("section").filter({ hasText: "Activity" }).locator("li").first()).toBeVisible();
+    const activity = demoOwner.page.locator("section").filter({ hasText: "Activity" });
+    await expect(activity.getByText("Viewed your team (read-only)").first()).toBeVisible();
+    await expect(activity.locator("li").first()).toContainText("(Estapath support)");
   });
   await s.shot(demoOwner.page, "support-activity");
-  await s.step("Owner revokes; admin reads again at once", "Grant shows revoked; the admin's read is refused (403)", async () => {
+  await s.step("Owner revokes; the admin opens the team again", "Grant shows revoked; the admin is told there is no access and sees no team", async () => {
     await row(demoOwner.page, `QA walkthrough ${ID}`).getByRole("button", { name: "Revoke" }).click();
     await expect(row(demoOwner.page, `QA walkthrough ${ID}`)).toContainText(/revoked/i);
-    const read = await apiAs(admin).get(`/platform-admin/support/organizations/${orgId}/team`);
-    expect(read.status()).toBe(403);
+    await page.goto(teamUrl());
+    await expect(alert(page)).toContainText("No active support access");
+    await expect(page.getByText(SEEDED.rep)).toHaveCount(0);
+    await navTo(page, "Support access");
+    await expect(page.locator("main").getByText(`QA walkthrough ${ID}`)).toHaveCount(0);
   });
 
-  s.gap(
-    "Check each action in the audit log",
-    "An audit log screen lists organisation created, suspended, reactivated, support access granted, read and revoked",
-    "No audit log screen for the platform admin or the owner (only the support Activity list). Checked through the API instead (next step). See Questions."
-  );
-  await s.step("API check: audit logs have each action", "Created (new company's log); suspended, reactivated, support granted, read, revoked (Demo Estates' log); admin sign-in (platform log)", async () => {
-    const platform = JSON.stringify((await (await apiAs(admin).get("/platform-admin/audit-events")).json()).data);
-    const demoLog = JSON.stringify((await (await apiAs(demoOwner).get("/audit-events?limit=200")).json()).data);
-    const newLog = JSON.stringify((await (await apiAs(ngozi).get("/audit-events?limit=200")).json()).data);
-    const checks = {
-      "organisation created": newLog.includes("organization.created"),
-      suspended: demoLog.includes("organization.suspended"),
-      reactivated: demoLog.includes("organization.reactivated"),
-      "support granted": demoLog.includes("support_access.granted"),
-      "support read": demoLog.includes("support_access.request"),
-      "support revoked": demoLog.includes("support_access.revoked"),
-      "platform admin sign-in": platform.includes("platform_admin.logged_in"),
-    };
-    const missing = Object.entries(checks).filter(([, ok]) => !ok).map(([name]) => name);
-    expect(missing, `missing: ${missing.join(", ")}`).toEqual([]);
-    const platformHasOrgActions = /organization\.(created|suspended|reactivated)/.test(platform);
-    return `All found. The platform log itself ${platformHasOrgActions ? "also lists" : "does not list"} the organisation actions (see Questions).`;
+  await s.step("Demo owner opens Activity log, filtered to Support access", "Granted, viewed and revoked, each with who and when", async () => {
+    await navTo(demoOwner.page, "Activity log");
+    await seeHeading(demoOwner.page, "Activity log");
+    await field(demoOwner.page, "Show").selectOption({ label: "Support access" });
+    const log = demoOwner.page.getByRole("list", { name: "Activity log" });
+    await expect(log.getByText(/^Granted support access to .+QA walkthrough/).first()).toBeVisible();
+    await expect(log.getByText("Viewed your team (read-only)").first()).toBeVisible();
+    await expect(log.getByText("Revoked support access").first()).toBeVisible();
+    await s.shot(demoOwner.page, "activity-log-support");
+  });
+  await s.step("Activity log, Company details: the suspension and reactivation", "Both listed, the suspension with its reason, by Estapath support", async () => {
+    await field(demoOwner.page, "Show").selectOption({ label: "Company details" });
+    const log = demoOwner.page.getByRole("list", { name: "Activity log" });
+    await expect(log.getByText("Suspended the company account: “QA walkthrough check”").first()).toBeVisible();
+    await expect(log.getByText("Reactivated the company account").first()).toBeVisible();
+    await expect(log.locator("li").filter({ hasText: "Suspended the company account" }).first()).toContainText("(Estapath support)");
+  });
+  await s.step("Activity log, Everything: go to older entries and back", "Older shows page 2 with different entries; Newer returns to page 1", async () => {
+    await field(demoOwner.page, "Show").selectOption({ label: "Everything" });
+    const log = demoOwner.page.getByRole("list", { name: "Activity log" });
+    await expect(log.locator("li").first()).toBeVisible();
+    const pages = demoOwner.page.getByRole("navigation", { name: "Activity log pages" });
+    if ((await pages.count()) === 0) return "Fewer than 25 entries: one page.";
+    const first = (await log.locator("li").first().textContent()) ?? "";
+    await pages.getByRole("button", { name: "Older" }).click();
+    await expect(pages).toContainText("Page 2");
+    await expect(log.locator("li").first()).not.toHaveText(first);
+    await pages.getByRole("button", { name: "Newer" }).click();
+    await expect(pages).toContainText("Page 1");
+    await expect(log.locator("li").first()).toHaveText(first);
+    return "Paged forward and back.";
+  });
+  await s.step("New company's owner opens Activity log", "'Created the company account' by Estapath support", async () => {
+    await navTo(ngozi.page, "Activity log");
+    const created = ngozi.page.getByRole("list", { name: "Activity log" }).locator("li").filter({ hasText: "Created the company account" });
+    await expect(created).toContainText("(Estapath support)");
+  });
+  await s.step("Platform admin opens Platform log", "Sign-in, the new organisation, the suspension (with reason), reactivation and support views, each naming the organisation", async () => {
+    await navTo(page, "Platform log");
+    await seeHeading(page, "Platform log");
+    await field(page, "Show").selectOption({ label: "Organisations" });
+    const log = page.getByRole("list", { name: "Platform log" });
+    await expect(log.getByText(`Created ${newOrg}`).first()).toBeVisible();
+    await expect(log.getByText(`Suspended ${SEEDED.demoOrg}: “QA walkthrough check”`).first()).toBeVisible();
+    await expect(log.getByText(`Reactivated ${SEEDED.demoOrg}`).first()).toBeVisible();
+    await expect(log.getByText(`Viewed ${SEEDED.demoOrg}'s team (support access, read-only)`).first()).toBeVisible();
+    await s.shot(page, "platform-log");
+    await field(page, "Show").selectOption({ label: "Staff sign-ins" });
+    await expect(log.getByText("Signed in to the platform console").first()).toBeVisible();
   });
   await ngozi.context.close();
   await demoOwner.context.close();
@@ -1235,6 +1290,10 @@ test("8. Accessibility", async ({ browser }, testInfo) => {
     await navTo(page, "Security");
     await button(page, "Sign out of all devices").waitFor();
   });
+  await check("Activity log", async () => {
+    await navTo(page, "Activity log");
+    await page.getByRole("list", { name: "Activity log" }).waitFor();
+  });
   await check("Platform login", async () => {
     await signOut(page);
     await page.goto("/platform-admin/login");
@@ -1250,6 +1309,14 @@ test("8. Accessibility", async ({ browser }, testInfo) => {
   await check("Platform health", async () => {
     await navTo(page, "Health");
     await seeText(page, "Database");
+  });
+  await check("Platform support access", async () => {
+    await navTo(page, "Support access");
+    await seeHeading(page, "Support access");
+  });
+  await check("Platform log", async () => {
+    await navTo(page, "Platform log");
+    await page.getByRole("list", { name: "Platform log" }).waitFor();
   });
   await s.shot(page, "platform-health-keyboard");
   await user.context.close();

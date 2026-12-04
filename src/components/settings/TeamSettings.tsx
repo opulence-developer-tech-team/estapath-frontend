@@ -8,6 +8,7 @@ import InviteForm from "@/components/settings/InviteForm";
 import InvitationRow from "@/components/settings/InvitationRow";
 import TeamMemberRow from "@/components/settings/TeamMemberRow";
 import { useHttp } from "@/hooks/useHttp";
+import { useWindowFocus } from "@/hooks/useWindowFocus";
 import { TEAM_API } from "@/constants/team";
 import { teamContent } from "@/resources/settings";
 import { RootState } from "@/store/redux";
@@ -40,6 +41,11 @@ export default function TeamSettings() {
     });
     refreshInvitations();
   }, [loadUsers, refreshInvitations]);
+
+  // Pending invitations change when someone accepts on their own device, so
+  // they reload when the owner comes back to this page (QA2 answer 6). No
+  // polling.
+  useWindowFocus(refreshInvitations);
 
   const replaceMember = (updated: PublicUser) => setMembers((list) => list.map((m) => (m.id === updated.id ? updated : m)));
 

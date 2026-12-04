@@ -1,0 +1,111 @@
+import { ROLE_LABELS } from "@/resources/team";
+import { ActivityFilterOption } from "@/types/activity";
+import { PublicAuditEvent } from "@/types/user";
+import { ActorType, AuditAction, AuditEntity, AuditLogKind, Role, UnverifiedRemovalReason } from "@/utils/enum";
+
+export const activityContent = {
+  organizationTitle: "Activity log",
+  organizationDescription: "Every change to your company account, who made it and when. Support access is included.",
+  platformTitle: "Platform log",
+  platformDescription: "Staff sign-ins and every action taken on organisations.",
+  filter: "Show",
+  empty: "Nothing recorded yet.",
+  emptyFiltered: "Nothing of this type yet.",
+  newer: "Newer",
+  older: "Older",
+  loading: "Loading…",
+  pageNumber: (page: number) => `Page ${page}`,
+  formerMember: "A former team member",
+  system: "Estapath",
+  staff: (name?: string) => (name ? `${name} (Estapath support)` : "Estapath support"),
+};
+
+export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
+  { value: "", label: "Everything" },
+  { value: AuditEntity.User, label: "Team members and sign-ins" },
+  { value: AuditEntity.Invitation, label: "Invitations" },
+  { value: AuditEntity.Organization, label: "Company details" },
+  { value: AuditEntity.SupportAccess, label: "Support access" },
+  { value: AuditEntity.Session, label: "Security alerts" },
+];
+
+export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
+  { value: "", label: "Everything" },
+  { value: AuditEntity.Organization, label: "Organisations" },
+  { value: AuditEntity.PlatformAdmin, label: "Staff sign-ins" },
+  { value: AuditEntity.User, label: "Removed sign-ups" },
+];
+
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+const roleLabel = (value: unknown) => ROLE_LABELS[value as Role] ?? text(value);
+const withReason = (sentence: string, reason: unknown) => (text(reason) ? `${sentence}: “${text(reason)}”` : sentence);
+
+// Who did it, in words.
+export const actorLabel = (event: PublicAuditEvent, kind: AuditLogKind) => {
+  if (event.actorType === ActorType.PlatformAdmin) {
+    return kind === AuditLogKind.Organization ? activityContent.staff(event.actorName) : (event.actorName ?? activityContent.staff());
+  }
+  if (event.actorType === ActorType.User) return event.actorName ?? activityContent.formerMember;
+  return activityContent.system;
+};
+
+// What happened, in words. Platform events name the organisation from their
+// details; organisation events name the person or invitation they were about.
+export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): string => {
+  const details = event.details ?? {};
+  const subject = event.subjectName ?? "someone";
+  const company = kind === AuditLogKind.Platform ? text(details.organizationName) || "an organisation" : "the company account";
+
+  switch (event.action) {
+    case AuditAction.OrganizationCreated:
+      return kind === AuditLogKind.Platform ? `Created ${company}` : "Created the company account";
+    case AuditAction.OrganizationUpdated:
+      return `Updated company details (${Object.keys(details).join(", ") || "no changes"})`;
+    case AuditAction.OrganizationSuspended:
+      return withReason(`Suspended ${company}`, details.reason);
+    case AuditAction.OrganizationReactivated:
+      return `Reactivated ${company}`;
+    case AuditAction.UserSignedUp:
+      return "Signed up";
+    case AuditAction.UserEmailVerified:
+      return "Verified their email";
+    case AuditAction.UserLoggedIn:
+      return "Signed in";
+    case AuditAction.UserLoggedOut:
+      return "Signed out";
+    case AuditAction.UserLoggedOutEverywhere:
+      return "Signed out of every device";
+    case AuditAction.UserPasswordReset:
+      return "Reset their password";
+    case AuditAction.UserRoleChanged:
+      return `Changed ${subject}'s role to ${roleLabel(details.to)}`;
+    case AuditAction.UserPermissionsChanged:
+      return `Changed ${subject}'s permissions`;
+    case AuditAction.UserDeactivated:
+      return `Deactivated ${subject}`;
+    case AuditAction.UserReactivated:
+      return `Reactivated ${subject}`;
+    case AuditAction.UnverifiedAccountRemoved:
+      return `Removed an unverified sign-up for ${company} (${details.reason === UnverifiedRemovalReason.TakenOver ? "a new sign-up used the same email" : "not verified within 7 days"})`;
+    case AuditAction.SessionReuseDetected:
+      return "Signed someone out everywhere after an old sign-in token was reused";
+    case AuditAction.InvitationCreated:
+      return `Invited ${subject} as ${roleLabel(details.role)}`;
+    case AuditAction.InvitationResent:
+      return `Resent the invitation to ${subject}`;
+    case AuditAction.InvitationRevoked:
+      return `Revoked the invitation to ${subject}`;
+    case AuditAction.InvitationAccepted:
+      return "Accepted an invitation and joined the team";
+    case AuditAction.PlatformAdminLoggedIn:
+      return "Signed in to the platform console";
+    case AuditAction.SupportAccessGranted:
+      return withReason(`Granted support access to ${event.subjectName ?? "Estapath support"}`, details.reason);
+    case AuditAction.SupportAccessRevoked:
+      return "Revoked support access";
+    case AuditAction.SupportAccessRequest:
+      return kind === AuditLogKind.Platform ? `Viewed ${company}'s team (support access, read-only)` : "Viewed your team (read-only)";
+    default:
+      return event.action;
+  }
+};

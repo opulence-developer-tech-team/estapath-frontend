@@ -12,9 +12,12 @@ export const ROUTES = {
   SETTINGS_ORGANIZATION: "/settings/organization",
   SETTINGS_SECURITY: "/settings/security",
   SETTINGS_SUPPORT: "/settings/support-access",
+  SETTINGS_ACTIVITY: "/settings/activity",
   PLATFORM_LOGIN: "/platform-admin/login",
   PLATFORM_HOME: "/platform-admin",
   PLATFORM_HEALTH: "/platform-admin/health",
+  PLATFORM_SUPPORT: "/platform-admin/support",
+  PLATFORM_LOG: "/platform-admin/log",
 } as const;
 
 // Signed-in pages; the proxy sends visitors without a session to sign in.

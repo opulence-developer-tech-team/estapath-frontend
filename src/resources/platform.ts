@@ -35,10 +35,22 @@ export const platformContent = {
   healthDescription: "Database and queue status.",
   database: "Database",
   redis: "Redis",
+  supportTitle: "Support access",
+  supportDescription: "Companies that have let you see their account, read-only, for a limited time. Every view is recorded in their activity log and the platform log.",
+  noGrants: "No company has granted you access right now.",
+  until: (date: string) => `Until ${date}`,
+  openTeam: "Open team (read-only)",
+  teamTitle: (name: string) => `${name}: team`,
+  teamFallbackTitle: "Team",
+  readOnlyNotice: "Read-only support view. This visit is recorded in the company's activity log.",
+  backToSupport: "Back to support access",
+  noTeam: "No team members.",
   uptime: (seconds: number) => `Up for ${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`,
 };
 
 export const PLATFORM_NAV: NavItem[] = [
   { href: ROUTES.PLATFORM_HOME, label: "Organisations" },
+  { href: ROUTES.PLATFORM_SUPPORT, label: "Support access" },
+  { href: ROUTES.PLATFORM_LOG, label: "Platform log" },
   { href: ROUTES.PLATFORM_HEALTH, label: "Health" },
 ];

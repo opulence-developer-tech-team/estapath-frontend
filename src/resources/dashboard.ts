@@ -18,6 +18,7 @@ export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home" },
   { href: ROUTES.SETTINGS_TEAM, label: "Team" },
   { href: ROUTES.SETTINGS_ORGANIZATION, label: "Company" },
+  { href: ROUTES.SETTINGS_ACTIVITY, label: "Activity log" },
   { href: ROUTES.SETTINGS_SUPPORT, label: "Support access" },
   { href: ROUTES.SETTINGS_SECURITY, label: "Security" },
 ];

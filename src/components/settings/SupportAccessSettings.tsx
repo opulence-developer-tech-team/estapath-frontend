@@ -11,10 +11,11 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { useHttp } from "@/hooks/useHttp";
 import { SUPPORT_GRANT_HOURS, TEAM_API } from "@/constants/team";
 import { supportAccessContent } from "@/resources/settings";
-import { AuditEventRow, PublicSupportGrant, SupportStaffMember } from "@/types/user";
+import { PublicAuditEvent, PublicSupportGrant, SupportStaffMember } from "@/types/user";
+import { actorLabel, describeEvent } from "@/resources/activity";
 import { formText } from "@/utils/auth";
 import { formatDateTime } from "@/utils/format";
-import { BadgeTone, ButtonVariant, HttpMethod, SupportGrantStatus } from "@/utils/enum";
+import { AuditLogKind, BadgeTone, ButtonVariant, HttpMethod, SupportGrantStatus } from "@/utils/enum";
 
 const DURATION_OPTIONS = SUPPORT_GRANT_HOURS.OPTIONS.map((hours) => ({
   value: String(hours),
@@ -27,7 +28,7 @@ export default function SupportAccessSettings() {
   const revokeRequest = useHttp();
   const [staff, setStaff] = useState<SupportStaffMember[]>([]);
   const [grants, setGrants] = useState<PublicSupportGrant[]>([]);
-  const [activity, setActivity] = useState<AuditEventRow[]>([]);
+  const [activity, setActivity] = useState<PublicAuditEvent[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
   const { sendHttpRequest: load } = loader;
@@ -42,7 +43,7 @@ export default function SupportAccessSettings() {
     });
     load({
       requestConfig: { url: TEAM_API.SUPPORT_ACTIVITY, method: HttpMethod.Get },
-      successRes: (res) => setActivity(res.data.data.events as AuditEventRow[]),
+      successRes: (res) => setActivity(res.data.data.events as PublicAuditEvent[]),
     });
   }, [load]);
 
@@ -143,9 +144,12 @@ export default function SupportAccessSettings() {
           ) : (
             <ul className="divide-y divide-cf1f5f9 rounded-xl border border-ce2e8f0 bg-cffffff text-sm">
               {activity.map((event) => (
-                <li key={event._id} className="flex flex-wrap justify-between gap-2 p-3">
-                  <span>{event.action}</span>
-                  <span className="text-c64748b">{formatDateTime(event.createdAt)}</span>
+                <li key={event.id} className="flex flex-col gap-1 p-3">
+                  <span className="break-words">{describeEvent(event, AuditLogKind.Organization)}</span>
+                  <span className="text-xs text-c64748b">
+                    {actorLabel(event, AuditLogKind.Organization)} ·{" "}
+                    <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
+                  </span>
                 </li>
               ))}
             </ul>

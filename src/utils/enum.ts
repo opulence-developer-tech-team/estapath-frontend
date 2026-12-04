@@ -75,6 +75,64 @@ export enum ServiceHealth {
   NotConfigured = "not_configured",
 }
 
+// Mirrors AuditEntity in estapath-backend/src/auditEvent/enum.ts.
+export enum AuditEntity {
+  Organization = "organization",
+  User = "user",
+  Invitation = "invitation",
+  Session = "session",
+  PlatformAdmin = "platform_admin",
+  SupportAccess = "support_access",
+}
+
+// Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
+export enum AuditAction {
+  OrganizationCreated = "organization.created",
+  OrganizationUpdated = "organization.updated",
+  OrganizationSuspended = "organization.suspended",
+  OrganizationReactivated = "organization.reactivated",
+  UserSignedUp = "user.signed_up",
+  UserEmailVerified = "user.email_verified",
+  UserLoggedIn = "user.logged_in",
+  UserLoggedOut = "user.logged_out",
+  UserLoggedOutEverywhere = "user.logged_out_everywhere",
+  UserPasswordReset = "user.password_reset",
+  UserRoleChanged = "user.role_changed",
+  UserPermissionsChanged = "user.permissions_changed",
+  UserDeactivated = "user.deactivated",
+  UserReactivated = "user.reactivated",
+  UnverifiedAccountRemoved = "user.unverified_removed",
+  SessionReuseDetected = "session.reuse_detected",
+  InvitationCreated = "invitation.created",
+  InvitationResent = "invitation.resent",
+  InvitationRevoked = "invitation.revoked",
+  InvitationAccepted = "invitation.accepted",
+  PlatformAdminLoggedIn = "platform_admin.logged_in",
+  SupportAccessGranted = "support_access.granted",
+  SupportAccessRevoked = "support_access.revoked",
+  SupportAccessRequest = "support_access.request",
+}
+
+// Mirrors ActorType in estapath-backend/src/utils/enum.ts.
+export enum ActorType {
+  User = "user",
+  Ai = "ai",
+  System = "system",
+  PlatformAdmin = "platform_admin",
+}
+
+// Mirrors UnverifiedRemovalReason in estapath-backend/src/unverifiedAccount/enum.ts.
+export enum UnverifiedRemovalReason {
+  TakenOver = "taken_over",
+  Expired = "expired",
+}
+
+// Which log a list shows: an organisation's own, or the platform's.
+export enum AuditLogKind {
+  Organization = "organization",
+  Platform = "platform",
+}
+
 export enum HttpMethod {
   Get = "GET",
   Post = "POST",

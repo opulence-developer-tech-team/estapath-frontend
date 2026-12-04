@@ -1,4 +1,4 @@
-import { InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
+import { ActorType, AuditAction, AuditEntity, InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
 
 // Mirrors IPublicUser in estapath-backend/src/user/interface.ts.
 export interface PublicUser {
@@ -61,6 +61,8 @@ export interface SupportStaffMember {
 // Mirrors IPublicSupportGrant in estapath-backend/src/supportAccess/interface.ts.
 export interface PublicSupportGrant {
   id: string;
+  organizationId: string;
+  organizationName?: string;
   platformAdminId: string;
   platformAdminName?: string;
   reason: string;
@@ -70,12 +72,26 @@ export interface PublicSupportGrant {
   createdAt: string;
 }
 
-export interface AuditEventRow {
-  _id: string;
-  action: string;
-  actorType: string;
+// Mirrors IPublicAuditEvent in estapath-backend/src/auditEvent/interface.ts.
+export interface PublicAuditEvent {
+  id: string;
+  scope: string;
+  organizationId?: string;
+  action: AuditAction;
+  entity: AuditEntity;
+  entityId: string;
+  actorType: ActorType;
+  actorId?: string;
+  actorName?: string;
+  subjectName?: string;
   details?: Record<string, unknown>;
   createdAt: string;
+}
+
+// Mirrors IAuditEventPage in estapath-backend/src/auditEvent/interface.ts.
+export interface AuditEventPage {
+  events: PublicAuditEvent[];
+  nextCursor: string | null;
 }
 
 // Mirrors IPublicMarket in estapath-backend/src/market/interface.ts.

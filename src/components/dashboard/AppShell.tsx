@@ -36,17 +36,20 @@ export default function AppShell({ children }: ChildrenProps) {
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-ce2e8f0 bg-cffffff">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <AppLogo href={ROUTES.DASHBOARD} />
+          <span className="shrink-0">
+            <AppLogo href={ROUTES.DASHBOARD} />
+          </span>
           <div className="flex min-w-0 items-center gap-3">
-            <div className="hidden min-w-0 text-right sm:block">
+            {/* Shown on phones too (QA2 answer 5): which company, as whom. */}
+            <div data-testid="account-summary" className="min-w-0 text-right">
               <p className="truncate text-sm font-medium">{organization?.name}</p>
-              <p className="text-xs text-c64748b">{user && ROLE_LABELS[user.role]}</p>
+              <p className="truncate text-xs text-c64748b">{user && ROLE_LABELS[user.role]}</p>
             </div>
             <button
               type="button"
               onClick={signOut}
               disabled={isLoading}
-              className="h-11 rounded-lg border border-ce2e8f0 px-3 text-sm hover:bg-cf1f5f9"
+              className="h-11 shrink-0 rounded-lg border border-ce2e8f0 px-3 text-sm hover:bg-cf1f5f9"
             >
               {sharedContent.signOut}
             </button>
