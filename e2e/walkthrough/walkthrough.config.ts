@@ -1,0 +1,45 @@
+import path from "node:path";
+import { defineConfig, devices } from "@playwright/test";
+
+// The phase walkthroughs: a real user's run through everything built so far,
+// against the Docker stack (`docker compose up` in estapath-backend) and its
+// test database. Not part of `npm run test:e2e`.
+//
+//   npm run walkthrough
+//
+// Results: estapath-backend/docs/qa/phase-<N>-walkthrough.md and screenshots.
+const BACKEND_PATH = path.resolve(__dirname, "../..", process.env.BACKEND_PATH || "../estapath-backend");
+
+export const WALKTHROUGH = {
+  appUrl: process.env.WALKTHROUGH_APP_URL || "http://localhost:3000",
+  apiUrl: process.env.WALKTHROUGH_API_URL || "http://localhost:4000",
+  backendPath: BACKEND_PATH,
+  qaDir: path.join(BACKEND_PATH, "docs/qa"),
+  // Not under test-results/: Playwright empties that folder at the start of
+  // every run, including a normal e2e run started while a walkthrough runs.
+  resultsDir: path.resolve(__dirname, "../../walkthrough-results"),
+  // Slow 3G for the phone pass: about 400 kbps down and up, 400 ms latency.
+  slow3g: { latency: 400, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (400 * 1024) / 8 },
+};
+
+export default defineConfig({
+  testDir: ".",
+  testMatch: /phase-\d+\.spec\.ts/,
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  timeout: 60 * 60_000,
+  expect: { timeout: 30_000 },
+  reporter: [["list"]],
+  globalTeardown: "./report.ts",
+  use: {
+    baseURL: WALKTHROUGH.appUrl,
+    actionTimeout: 30_000,
+    navigationTimeout: 90_000,
+    trace: "off",
+  },
+  projects: [
+    { name: "phone", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+  ],
+});

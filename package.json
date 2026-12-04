@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "walkthrough": "playwright test -c e2e/walkthrough/walkthrough.config.ts",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

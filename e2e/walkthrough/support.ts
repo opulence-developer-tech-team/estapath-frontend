@@ -1,0 +1,267 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { Browser, BrowserContext, CDPSession, expect, Locator, Page, TestInfo } from "@playwright/test";
+import { WALKTHROUGH } from "./walkthrough.config";
+import { StepRecord, StepStatus } from "./types";
+
+// ── Accounts ────────────────────────────────────────────────────────────────
+
+// Seeded demo accounts. Their password is SEED_PASSWORD in the backend's
+// .env: read here to type into the sign-in form, never printed or saved.
+export const SEEDED = {
+  owner: "owner@example.com",
+  rep: "rep1@example.com",
+  owner2: "owner2@example.com",
+  platformAdmin: "admin@example.com",
+  demoOrg: "Demo Estates Ltd",
+  secondOrg: "Second Homes Ltd",
+};
+
+export const seedPassword = (): string => {
+  const envFile = path.join(WALKTHROUGH.backendPath, ".env");
+  const line = fs
+    .readFileSync(envFile, "utf8")
+    .split(/\r?\n/)
+    .find((entry) => entry.startsWith("SEED_PASSWORD="));
+  const value = line?.slice("SEED_PASSWORD=".length).trim().replace(/^["']|["']$/g, "");
+  if (!value) throw new Error("SEED_PASSWORD is not set in the backend .env; the walkthrough needs the demo accounts.");
+  return value;
+};
+
+// Passwords for accounts the walkthrough creates (not secrets: test data).
+export const NEW_PASSWORD = "Walk!Thr0ugh-2026";
+export const CHANGED_PASSWORD = "Chang3d!Walk-2026";
+
+export const runId = () => `${Date.now().toString(36)}`;
+export const qaEmail = (scenario: string, project: string, id: string) => `qa+${scenario}-${project}-${id}@example.com`;
+
+// ── Inbox: emails printed by the API's log transport ────────────────────────
+
+export interface InboxEmail {
+  to: string;
+  subject: string;
+  body: string;
+  code: string | null;
+  link: string | null;
+}
+
+const readApiLog = () =>
+  execFileSync("docker", ["compose", "logs", "api", "--no-color", "--no-log-prefix", "--since", "3h"], {
+    cwd: WALKTHROUGH.backendPath,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+
+const HEADER = /\[email:log\] To (\S+) — (.*)$/;
+
+export const emailsTo = (address: string): InboxEmail[] => {
+  const lines = readApiLog().split("\n");
+  const emails: InboxEmail[] = [];
+  lines.forEach((line, index) => {
+    const match = line.match(HEADER);
+    if (!match || match[1].toLowerCase() !== address.toLowerCase()) return;
+    const body = lines[index + 1] ?? "";
+    emails.push({
+      to: match[1],
+      subject: match[2].trim(),
+      body,
+      code: body.match(/\b(\d{6})\b/)?.[1] ?? null,
+      link: body.match(/<(https?:\/\/[^>]*accept-invite[^>]*)>/)?.[1] ?? null,
+    });
+  });
+  return emails;
+};
+
+// Waits for the email after the first `already` ones, like refreshing an inbox.
+export const nextEmail = async (address: string, already: number, timeoutMs = 30_000): Promise<InboxEmail> => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const emails = emailsTo(address);
+    if (emails.length > already) return emails[emails.length - 1];
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`No new email arrived for ${address}`);
+};
+
+export const inboxCount = (address: string) => emailsTo(address).length;
+
+// ── Browsers ────────────────────────────────────────────────────────────────
+
+export const isPhone = (testInfo: TestInfo) => testInfo.project.name === "phone";
+
+// Slow 3G on every page of the phone pass, including second browsers.
+const networks = new WeakMap<Page, CDPSession>();
+
+export const throttle = async (page: Page, testInfo: TestInfo) => {
+  if (!isPhone(testInfo)) return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, ...WALKTHROUGH.slow3g });
+  networks.set(page, cdp);
+};
+
+// Drops or restores the connection. On the phone pass the slow-3G setting
+// controls the network, so "offline" has to go through it too.
+export const setOnline = async (person: Person, online: boolean) => {
+  await person.context.setOffline(!online);
+  const cdp = networks.get(person.page);
+  if (cdp) await cdp.send("Network.emulateNetworkConditions", { offline: !online, ...WALKTHROUGH.slow3g });
+};
+
+export interface Person {
+  context: BrowserContext;
+  page: Page;
+}
+
+// A separate browser (its own cookies), e.g. a second device or another user.
+export const newPerson = async (browser: Browser, testInfo: TestInfo, storageState?: string | object): Promise<Person> => {
+  const { viewport, hasTouch, userAgent, deviceScaleFactor } = testInfo.project.use;
+  const context = await browser.newContext({
+    baseURL: WALKTHROUGH.appUrl,
+    viewport,
+    hasTouch,
+    userAgent,
+    deviceScaleFactor,
+    ...(storageState && { storageState: storageState as never }),
+  });
+  const page = await context.newPage();
+  await throttle(page, testInfo);
+  page.on("dialog", (dialog) => (dialog.type() === "prompt" ? dialog.accept("QA walkthrough check") : dialog.accept()));
+  return { context, page };
+};
+
+// Clicks a nav link, opening the menu first if the screen hides it.
+export const navTo = async (page: Page, label: string) => {
+  await page.getByRole("navigation").getByRole("link", { name: label, exact: true }).click();
+};
+
+// The form error and success messages on the screen the user is looking at
+// (Next keeps visited pages mounted but hidden).
+export const alert = (page: Page) => page.locator("p[role=alert]").filter({ visible: true }).first();
+export const notice = (page: Page) => page.locator("p[role=status]").filter({ visible: true }).first();
+
+// API calls with a person's own cookies, for attack checks only (another
+// company's IDs, a rep calling Owner/Admin endpoints). Writes carry the
+// app's Origin, as a browser on the app would.
+export const apiAs = (person: Person) => ({
+  get: (url: string) => person.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1${url}`),
+  write: (method: "post" | "patch" | "delete", url: string, data?: unknown) =>
+    person.context.request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, {
+      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json" },
+      ...(data !== undefined && { data }),
+    }),
+});
+
+// ── Recording ───────────────────────────────────────────────────────────────
+
+const resultsFile = (project: string) => path.join(WALKTHROUGH.resultsDir, `${project}.json`);
+
+const readResults = (project: string): StepRecord[] => {
+  try {
+    return JSON.parse(fs.readFileSync(resultsFile(project), "utf8")) as StepRecord[];
+  } catch {
+    return [];
+  }
+};
+
+export const resetResults = (project: string) => {
+  fs.mkdirSync(WALKTHROUGH.resultsDir, { recursive: true });
+  fs.writeFileSync(resultsFile(project), "[]");
+};
+
+const save = (record: StepRecord) => {
+  fs.mkdirSync(WALKTHROUGH.resultsDir, { recursive: true });
+  const all = readResults(record.project);
+  all.push(record);
+  fs.writeFileSync(resultsFile(record.project), JSON.stringify(all, null, 2));
+};
+
+const firstLine = (error: unknown) =>
+  String(error instanceof Error ? error.message : error)
+    .replace(/\u001b\[[0-9;]*m/g, "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(" ")
+    .slice(0, 300);
+
+// One scenario: numbered steps with expected and actual results, and a
+// screenshot of the end state.
+export class Scenario {
+  private count = 0;
+
+  constructor(
+    private readonly testInfo: TestInfo,
+    private readonly id: string,
+    private readonly title: string,
+    private readonly phase = 1
+  ) {}
+
+  private get project() {
+    return this.testInfo.project.name;
+  }
+
+  // Runs a step. A failed step is recorded and the scenario carries on, so
+  // one bug doesn't hide the rest; `critical` steps stop the scenario.
+  async step(name: string, expected: string, run: () => Promise<string | void>, options: { critical?: boolean } = {}) {
+    this.count += 1;
+    const ref = `${this.id}.${this.count}`;
+    const started = Date.now();
+    try {
+      const actual = (await run()) || "As expected.";
+      save(this.record(ref, name, expected, actual, StepStatus.Pass, started));
+      return true;
+    } catch (error) {
+      save(this.record(ref, name, expected, firstLine(error), StepStatus.Fail, started));
+      if (options.critical) throw error;
+      return false;
+    }
+  }
+
+  // A step that can't be done through the screens because no screen exists.
+  gap(name: string, expected: string, actual: string) {
+    this.count += 1;
+    save(this.record(`${this.id}.${this.count}`, name, expected, actual, StepStatus.Gap, Date.now()));
+  }
+
+  // Screenshot of the end state. Codes and passwords are masked.
+  async shot(page: Page, name: string, extraMask: Locator[] = []) {
+    const file = path.join(WALKTHROUGH.qaDir, "screenshots", `phase-${this.phase}`, this.project, `${this.id}-${name}.png`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    await page.screenshot({
+      path: file,
+      fullPage: true,
+      mask: [page.locator('input[type="password"], input[name="otp"], input[autocomplete="one-time-code"]'), ...extraMask],
+    });
+    const all = readResults(this.project);
+    const last = [...all].reverse().find((record) => record.scenario === this.id);
+    if (last) {
+      last.screenshot = path.relative(WALKTHROUGH.qaDir, file);
+      fs.writeFileSync(resultsFile(this.project), JSON.stringify(all, null, 2));
+    }
+  }
+
+  private record(ref: string, name: string, expected: string, actual: string, status: StepStatus, started: number): StepRecord {
+    return {
+      phase: this.phase,
+      project: this.project,
+      scenario: this.id,
+      scenarioTitle: this.title,
+      ref,
+      step: name,
+      expected,
+      actual,
+      status,
+      seconds: Math.round((Date.now() - started) / 100) / 10,
+    };
+  }
+}
+
+// ── Small waits that read like a user looking at the screen ─────────────────
+
+export const seeText = (page: Page, text: string | RegExp) => expect(page.getByText(text).first()).toBeVisible();
+export const seeHeading = (page: Page, name: string | RegExp) =>
+  expect(page.getByRole("heading", { name }).first()).toBeVisible();
