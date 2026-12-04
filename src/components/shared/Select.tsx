@@ -7,14 +7,14 @@ export default function Select({ label, options, className, id, ...props }: Sele
   const selectId = id ?? generatedId;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={selectId} className="text-sm font-medium text-c334155">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={selectId} className="text-c14 font-inter-500 text-c13201b">
         {label}
       </label>
       <select
         id={selectId}
         className={cn(
-          "h-11 w-full rounded-lg border border-ce2e8f0 bg-cffffff px-3 text-base text-c0f172a outline-none focus:border-c0f766e focus:ring-2 focus:ring-cccfbf1",
+          "h-12 w-full rounded-c12 border border-c7b8882 bg-cffffff px-4 text-c16 text-c13201b outline-none focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf4f6f5",
           className
         )}
         {...props}

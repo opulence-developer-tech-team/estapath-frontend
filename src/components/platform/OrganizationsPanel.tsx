@@ -2,7 +2,9 @@
 
 import { SubmitEvent, useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/shared/Button";
+import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
+import LoadingState from "@/components/shared/LoadingState";
 import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
 import PageHeader from "@/components/shared/PageHeader";
@@ -16,6 +18,9 @@ import { PlatformOrganizationPage, PlatformOrganizationRow, PublicMarket } from 
 import { formText } from "@/utils/auth";
 import { formatDateTime } from "@/utils/format";
 import { BadgeTone, ButtonVariant, HttpMethod, OrganizationStatus } from "@/utils/enum";
+
+// Desktop columns: company, market, users, created, status, action.
+const ROW_GRID = "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto]";
 
 export default function OrganizationsPanel() {
   const list = useHttp();
@@ -102,15 +107,100 @@ export default function OrganizationsPanel() {
   return (
     <>
       <PageHeader title={platformContent.organizationsTitle} description={platformContent.organizationsDescription} />
-      <div className="flex flex-col gap-6">
-        <form onSubmit={handleCreate} className="flex flex-col gap-4 rounded-xl border border-ce2e8f0 bg-cffffff p-4" noValidate>
+      <div className="flex flex-col gap-8">
+        <section aria-labelledby="organisations-list" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <h2 id="organisations-list" className="text-c18 font-inter-700 text-c13201b">
+              {platformContent.listTitle}{" "}
+              {listing && <span className="font-inter-500 text-c55625c tabular-nums">({listing.total})</span>}
+            </h2>
+            <form onSubmit={handleSearch} role="search" className="flex items-end gap-2 md:w-md">
+              <div className="flex-1">
+                <Input label={platformContent.search} name="search" type="search" defaultValue={search} />
+              </div>
+              <Button type="submit" variant={ButtonVariant.Secondary}>
+                {platformContent.searchSubmit}
+              </Button>
+            </form>
+          </div>
+          <FormError message={list.error ?? action.error} />
+          {!listing && list.isLoading ? (
+            <LoadingState message={platformContent.loading} />
+          ) : organizations.length === 0 ? (
+            <EmptyState message={search ? platformContent.noMatches(search) : platformContent.empty} />
+          ) : (
+            <div className="overflow-hidden rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+              <div aria-hidden className={`hidden gap-4 border-b border-ce7ece9 bg-cf4f6f5 px-5 py-3 text-c12 font-inter-600 tracking-wide text-c55625c uppercase md:grid ${ROW_GRID}`}>
+                <span>{platformContent.columns.company}</span>
+                <span>{platformContent.columns.market}</span>
+                <span className="text-right">{platformContent.columns.users}</span>
+                <span>{platformContent.columns.created}</span>
+                <span>{platformContent.columns.status}</span>
+                <span />
+              </div>
+              <ul className="divide-y divide-ce7ece9">
+                {organizations.map((organization) => {
+                  const isActive = organization.status === OrganizationStatus.Active;
+                  return (
+                    <li key={organization.id} className={`flex flex-col gap-3 p-4 md:grid md:items-center md:gap-4 md:px-5 ${ROW_GRID}`}>
+                      <div className="flex min-w-0 items-start justify-between gap-3 md:block">
+                        <p className="text-c16 font-inter-600 break-words text-c13201b">{organization.name}</p>
+                        <span className="md:hidden">
+                          <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
+                        </span>
+                      </div>
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-c14 md:contents">
+                        <dt className="text-c55625c md:hidden">{platformContent.columns.market}</dt>
+                        <dd className="text-right text-c33413b md:text-left">
+                          {organization.country} · {organization.currency}
+                        </dd>
+                        <dt className="text-c55625c md:hidden">{platformContent.columns.users}</dt>
+                        <dd className="text-right text-c33413b">
+                          <data value={organization.users}>{platformContent.users(organization.users)}</data>
+                        </dd>
+                        <dt className="text-c55625c md:hidden">{platformContent.columns.created}</dt>
+                        <dd className="text-right text-c33413b md:text-left">
+                          <time dateTime={organization.createdAt}>{formatDateTime(organization.createdAt)}</time>
+                        </dd>
+                      </dl>
+                      <span className="hidden md:block">
+                        <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
+                      </span>
+                      <Button
+                        variant={isActive ? ButtonVariant.Danger : ButtonVariant.Secondary}
+                        disabled={action.isLoading}
+                        className="h-11 md:justify-self-end"
+                        onClick={() => setStatus(organization)}
+                      >
+                        {isActive ? platformContent.suspend : platformContent.reactivate}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          {listing && listing.total > listing.pageSize && (
+            <nav aria-label="Organisation pages" className="flex items-center justify-between gap-2 text-c14">
+              <Button variant={ButtonVariant.Secondary} disabled={page <= 1 || list.isLoading} onClick={() => setPage(page - 1)}>
+                {platformContent.previous}
+              </Button>
+              <span className="text-c55625c tabular-nums">{platformContent.pageOf(page, pages, listing.total)}</span>
+              <Button variant={ButtonVariant.Secondary} disabled={page >= pages || list.isLoading} onClick={() => setPage(page + 1)}>
+                {platformContent.next}
+              </Button>
+            </nav>
+          )}
+        </section>
+
+        <form onSubmit={handleCreate} className="flex flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
           <div>
-            <h2 className="font-medium">{platformContent.createTitle}</h2>
-            <p className="text-sm text-c64748b">{platformContent.createDescription}</p>
+            <h2 className="text-c18 font-inter-700 text-c13201b">{platformContent.createTitle}</h2>
+            <p className="mt-1 text-c14 text-c55625c">{platformContent.createDescription}</p>
           </div>
           <FormError message={create.error} />
           <FormNotice message={notice} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <Input label={platformContent.name} name="name" required />
             <Select
               label={platformContent.country}
@@ -124,62 +214,6 @@ export default function OrganizationsPanel() {
             {platformContent.create}
           </Button>
         </form>
-
-        <section className="flex flex-col gap-3">
-          <form onSubmit={handleSearch} role="search" className="flex items-end gap-2">
-            <div className="flex-1">
-              <Input label={platformContent.search} name="search" type="search" defaultValue={search} />
-            </div>
-            <Button type="submit" variant={ButtonVariant.Secondary}>
-              {platformContent.searchSubmit}
-            </Button>
-          </form>
-          <FormError message={list.error ?? action.error} />
-          {organizations.length === 0 ? (
-            <p className="text-sm text-c64748b">{search ? platformContent.noMatches(search) : platformContent.empty}</p>
-          ) : (
-            <ul className="divide-y divide-cf1f5f9 rounded-xl border border-ce2e8f0 bg-cffffff">
-              {organizations.map((organization) => {
-                const isActive = organization.status === OrganizationStatus.Active;
-                return (
-                  <li key={organization.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="font-medium">
-                        {organization.name}{" "}
-                        <StatusBadge
-                          label={isActive ? platformContent.active : platformContent.suspended}
-                          tone={isActive ? BadgeTone.Good : BadgeTone.Bad}
-                        />
-                      </p>
-                      <p className="text-sm text-c64748b">
-                        {organization.country} · {organization.currency} · {platformContent.users(organization.users)} ·{" "}
-                        {formatDateTime(organization.createdAt)}
-                      </p>
-                    </div>
-                    <Button
-                      variant={isActive ? ButtonVariant.Danger : ButtonVariant.Secondary}
-                      disabled={action.isLoading}
-                      onClick={() => setStatus(organization)}
-                    >
-                      {isActive ? platformContent.suspend : platformContent.reactivate}
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {listing && listing.total > listing.pageSize && (
-            <nav aria-label="Organisation pages" className="flex items-center justify-between gap-2 text-sm">
-              <Button variant={ButtonVariant.Secondary} disabled={page <= 1 || list.isLoading} onClick={() => setPage(page - 1)}>
-                {platformContent.previous}
-              </Button>
-              <span className="text-c64748b">{platformContent.pageOf(page, pages, listing.total)}</span>
-              <Button variant={ButtonVariant.Secondary} disabled={page >= pages || list.isLoading} onClick={() => setPage(page + 1)}>
-                {platformContent.next}
-              </Button>
-            </nav>
-          )}
-        </section>
       </div>
     </>
   );

@@ -44,7 +44,7 @@ export default function PlatformLoginForm() {
 
   return (
     <AuthCard title={platformContent.loginTitle} description={platformContent.loginDescription}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error} />
         <Input label={platformContent.email} name="email" type="email" autoComplete="username" required />
         <Input label={platformContent.password} name="password" type="password" autoComplete="current-password" required />

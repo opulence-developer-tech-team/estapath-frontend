@@ -10,4 +10,8 @@ export const sharedContent = {
   signOut: "Sign out",
   save: "Save changes",
   cancel: "Cancel",
+  // Desktop sign-in panel.
+  authPanelTitle: "Every buyer and every payment, in one calm place.",
+  authPanelText: "Estapath follows up with your buyers, keeps payment plans on track and shows your team what needs doing today.",
+  authPanelFooter: "For property developers and their sales teams.",
 };

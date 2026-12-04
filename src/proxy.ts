@@ -55,5 +55,5 @@ function withSecurityHeaders(response: NextResponse, options: SecurityHeaderOpti
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|assets/).*)"],
 };

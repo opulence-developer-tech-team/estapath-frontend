@@ -44,23 +44,23 @@ export default function SupportTeamView() {
 
   return (
     <>
-      <Link href={ROUTES.PLATFORM_SUPPORT} className="mb-4 inline-flex h-11 items-center text-sm text-c0f766e underline">
+      <Link href={ROUTES.PLATFORM_SUPPORT} className="mb-4 inline-flex h-11 items-center text-c14 text-c1a5c48 underline">
         {platformContent.backToSupport}
       </Link>
       <PageHeader title={organizationName ? platformContent.teamTitle(organizationName) : platformContent.teamFallbackTitle} />
-      <p role="note" className="mb-4 rounded-lg border border-cfde68a bg-cfffbeb p-3 text-sm text-c78350f">
+      <p role="note" className="mb-4 rounded-c12 border border-cf3d58a bg-cfff6df p-3 text-c14 text-c7a4a04">
         {platformContent.readOnlyNotice}
       </p>
       <FormError message={team.error} />
-      {!users && !team.error && <p className="text-sm text-c64748b">{platformContent.loading}</p>}
-      {users?.length === 0 && <p className="text-sm text-c64748b">{platformContent.noTeam}</p>}
+      {!users && !team.error && <p className="text-c14 text-c55625c">{platformContent.loading}</p>}
+      {users?.length === 0 && <p className="text-c14 text-c55625c">{platformContent.noTeam}</p>}
       {users && users.length > 0 && (
-        <ul aria-label={platformContent.teamFallbackTitle} className="divide-y divide-cf1f5f9 rounded-xl border border-ce2e8f0 bg-cffffff">
+        <ul aria-label={platformContent.teamFallbackTitle} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
           {users.map((user) => (
             <li key={user.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
               <div className="min-w-0">
-                <p className="truncate font-medium">{fullName(user)}</p>
-                <p className="truncate text-sm text-c64748b">
+                <p className="truncate font-inter-500">{fullName(user)}</p>
+                <p className="truncate text-c14 text-c55625c">
                   {user.email} · {ROLE_LABELS[user.role]}
                 </p>
               </div>

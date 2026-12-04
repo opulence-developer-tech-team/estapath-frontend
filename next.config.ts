@@ -12,6 +12,12 @@ const nextConfig: NextConfig = {
     return [
       { source: "/_next/static/:path*", headers: nosniff },
       { source: "/favicon.ico", headers: nosniff },
+      // Self-hosted fonts (src/app/globals.css). Their names have no hash, so
+      // a week rather than "immutable", in case a file is ever replaced.
+      {
+        source: "/assets/fonts/:path*",
+        headers: [...nosniff, { key: "Cache-Control", value: "public, max-age=604800" }],
+      },
     ];
   },
   cacheComponents: true,

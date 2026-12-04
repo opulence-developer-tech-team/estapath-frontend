@@ -77,13 +77,13 @@ export default function SignUpForm() {
       footer={
         <>
           {signUpContent.switchPrompt}{" "}
-          <Link href={ROUTES.SIGN_IN} className="font-medium text-c0f766e">
+          <Link href={ROUTES.SIGN_IN} className="font-inter-600 text-c1a5c48 underline underline-offset-4">
             {signUpContent.switchLink}
           </Link>
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error ?? markets.error} />
         <Input label={signUpContent.organizationName} name="organizationName" autoComplete="organization" required />
         <Select
@@ -94,7 +94,7 @@ export default function SignUpForm() {
           options={availableMarkets.map((item) => ({ value: item.country, label: item.name }))}
         />
         {/* Keyed by country so the market's defaults fill in when it changes. */}
-        <div key={market?.country ?? "none"} className="grid gap-4 sm:grid-cols-2">
+        <div key={market?.country ?? "none"} className="grid gap-5 sm:grid-cols-2">
           <Input
             label={signUpContent.currency}
             name="currency"
@@ -105,7 +105,7 @@ export default function SignUpForm() {
           />
           <Select label={signUpContent.timezone} name="timezone" defaultValue={market?.timezone} options={timeZoneOptions} />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Input label={signUpContent.firstName} name="firstName" autoComplete="given-name" required />
           <Input label={signUpContent.lastName} name="lastName" autoComplete="family-name" required />
         </div>

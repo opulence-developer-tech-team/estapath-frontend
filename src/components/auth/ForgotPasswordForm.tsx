@@ -34,12 +34,12 @@ export default function ForgotPasswordForm() {
       title={forgotPasswordContent.title}
       description={forgotPasswordContent.description}
       footer={
-        <Link href={ROUTES.SIGN_IN} className="font-medium text-c0f766e">
+        <Link href={ROUTES.SIGN_IN} className="font-inter-600 text-c1a5c48 underline underline-offset-4">
           {forgotPasswordContent.back}
         </Link>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error} />
         <Input label={forgotPasswordContent.email} name="email" type="email" autoComplete="email" required />
         <Button type="submit" isLoading={isLoading}>

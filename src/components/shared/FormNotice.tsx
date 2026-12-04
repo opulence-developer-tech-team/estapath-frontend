@@ -5,7 +5,7 @@ export default function FormNotice({ message }: FormErrorProps) {
   if (!message) return null;
 
   return (
-    <p role="status" className="rounded-lg bg-cf0fdf4 px-3 py-2 text-sm text-c15803d">
+    <p role="status" className="rounded-c12 border border-c17643a/30 bg-ce3f4e8 px-4 py-3 text-c14 font-inter-500 text-c17643a">
       {message}
     </p>
   );

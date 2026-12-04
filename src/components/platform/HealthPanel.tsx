@@ -29,7 +29,7 @@ export default function HealthPanel() {
       <PageHeader title={platformContent.healthTitle} description={platformContent.healthDescription} />
       <FormError message={error} />
       {report && (
-        <dl className="grid max-w-xl gap-3 rounded-xl border border-ce2e8f0 bg-cffffff p-4 text-sm">
+        <dl className="grid max-w-xl gap-3 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4 text-c14">
           {[
             [platformContent.database, report.database],
             [platformContent.redis, report.redis],
@@ -41,7 +41,7 @@ export default function HealthPanel() {
               </dd>
             </div>
           ))}
-          <p className="text-c64748b">{platformContent.uptime(report.uptimeSeconds)}</p>
+          <p className="text-c55625c">{platformContent.uptime(report.uptimeSeconds)}</p>
         </dl>
       )}
     </>

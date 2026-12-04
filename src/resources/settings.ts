@@ -1,5 +1,6 @@
 export const teamContent = {
   title: "Team",
+  membersTitle: "Members",
   description: "Invite sales reps, choose what they can do, and remove access.",
   you: "(you)",
   role: "Role",
@@ -11,6 +12,7 @@ export const teamContent = {
   active: "Active",
   confirmDeactivate: (name: string) => `Deactivate ${name}? They will be signed out of every device at once.`,
   inviteTitle: "Invite someone",
+  inviteDescription: "They get an email with a link to set their password. Links last 7 days.",
   inviteEmail: "Email",
   inviteFirstName: "First name (optional)",
   inviteRole: "Role",
@@ -19,6 +21,8 @@ export const teamContent = {
   pendingTitle: "Pending invitations",
   noPending: "No pending invitations.",
   expires: (date: string) => `Expires ${date}`,
+  expiresPrefix: "Expires",
+  pending: "Pending",
   expired: "Expired",
   resend: "Resend",
   revoke: "Revoke",

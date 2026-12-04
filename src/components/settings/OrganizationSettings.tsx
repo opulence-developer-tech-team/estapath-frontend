@@ -47,7 +47,7 @@ export default function OrganizationSettings() {
   return (
     <>
       <PageHeader title={organizationContent.title} description={organizationContent.description} />
-      <form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-4 rounded-xl border border-ce2e8f0 bg-cffffff p-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-4 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4" noValidate>
         <FormError message={error} />
         <FormNotice message={notice} />
         <Input label={organizationContent.name} name="name" defaultValue={organization.name} required />

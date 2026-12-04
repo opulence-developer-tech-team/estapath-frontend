@@ -1,0 +1,25 @@
+import path from "node:path";
+import { defineConfig, devices } from "@playwright/test";
+import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
+
+// Design screenshots (P1-UI): the same screens at phone and desktop size,
+// against the running Docker stack. DESIGN_SHOTS=before|after picks the folder.
+//
+//   DESIGN_SHOTS=after npm run design:shots
+export const DESIGN = {
+  outDir: path.join(WALKTHROUGH.backendPath, "docs/design/p1-ui", process.env.DESIGN_SHOTS || "after"),
+};
+
+export default defineConfig({
+  testDir: ".",
+  testMatch: /screens\.spec\.ts/,
+  workers: 1,
+  retries: 0,
+  reporter: [["list"]],
+  outputDir: path.resolve(__dirname, "../../test-results/design"),
+  use: { baseURL: WALKTHROUGH.appUrl, ...devices["Desktop Chrome"] },
+  projects: [
+    { name: "phone", use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+    { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
+  ],
+});

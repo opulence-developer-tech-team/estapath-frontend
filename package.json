@@ -11,7 +11,8 @@
     "test:e2e": "playwright test",
     "walkthrough": "playwright test -c e2e/walkthrough/walkthrough.config.ts",
     "typecheck": "next typegen && tsc --noEmit",
-    "scan:secrets": "gitleaks git . --redact --no-banner"
+    "scan:secrets": "gitleaks git . --redact --no-banner",
+    "design:shots": "playwright test -c e2e/design/design.config.ts"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",

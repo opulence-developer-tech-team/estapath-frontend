@@ -74,26 +74,26 @@ export default function SignInForm() {
       footer={
         <>
           {signInContent.switchPrompt}{" "}
-          <Link href={ROUTES.SIGN_UP} className="font-medium text-c0f766e">
+          <Link href={ROUTES.SIGN_UP} className="font-inter-600 text-c1a5c48 underline underline-offset-4">
             {signInContent.switchLink}
           </Link>
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormNotice message={searchParams.has(AUTH_QUERY_KEYS.PASSWORD_CHANGED) ? signInContent.passwordChanged : null} />
         <FormError message={error} />
         {continueTo && (
-          <p role="status" className="rounded-lg bg-cf0fdf4 px-3 py-2 text-sm text-c15803d">
+          <p role="status" className="rounded-c12 border border-c17643a/30 bg-ce3f4e8 px-4 py-3 text-c14 font-inter-500 text-c17643a">
             {signInContent.alreadySignedIn}{" "}
-            <Link href={continueTo} className="font-medium underline">
+            <Link href={continueTo} className="font-inter-500 underline">
               {signInContent.continue}
             </Link>
           </p>
         )}
         <Input label={signInContent.email} name="email" type="email" autoComplete="email" required />
         <Input label={signInContent.password} name="password" type="password" autoComplete="current-password" required />
-        <Link href={ROUTES.FORGOT_PASSWORD} className="-mt-1 self-end text-sm font-medium text-c0f766e">
+        <Link href={ROUTES.FORGOT_PASSWORD} className="-mt-1 inline-flex min-h-11 items-center self-end text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
           {signInContent.forgot}
         </Link>
         <Button type="submit" isLoading={isLoading}>

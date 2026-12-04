@@ -1,4 +1,4 @@
-import { BadgeTone, ButtonVariant } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, NavLayout, NavTheme } from "@/utils/enum";
 
 export interface ClientProviderProps {
   children: React.ReactNode;
@@ -25,6 +25,14 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
   options: SelectOption[];
 }
 
+export interface SpinnerProps {
+  className?: string;
+}
+
+export interface MessageStateProps {
+  message: string;
+}
+
 export interface PageHeaderProps {
   title: string;
   description?: string;
@@ -35,6 +43,12 @@ export interface NavItem {
   label: string;
 }
 
+export interface NavLinksProps {
+  items: NavItem[];
+  layout: NavLayout;
+  theme?: NavTheme;
+}
+
 export interface StatusBadgeProps {
   label: string;
   tone: BadgeTone;
@@ -42,6 +56,8 @@ export interface StatusBadgeProps {
 
 export interface AppLogoProps {
   href?: string;
+  // On a dark background (desktop sign-in panel, platform header).
+  onDark?: boolean;
 }
 
 // What the security headers depend on, per request (src/lib/security.ts).

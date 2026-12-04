@@ -46,7 +46,7 @@ export default function AcceptInviteForm() {
   if (!invitation) {
     return (
       <AuthCard title={acceptInviteContent.checking}>
-        <div className="h-24 animate-pulse rounded-lg bg-cf1f5f9" />
+        <div className="h-24 animate-pulse rounded-c12 bg-ce7ece9" />
       </AuthCard>
     );
   }
@@ -81,10 +81,10 @@ export default function AcceptInviteForm() {
       title={acceptInviteContent.title(invitation.organizationName)}
       description={acceptInviteContent.description(ROLE_LABELS[invitation.role])}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={accept.error} />
         <Input label={acceptInviteContent.email} value={invitation.email} readOnly disabled />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Input label={acceptInviteContent.firstName} name="firstName" defaultValue={invitation.firstName} autoComplete="given-name" required />
           <Input label={acceptInviteContent.lastName} name="lastName" autoComplete="family-name" required />
         </div>

@@ -13,8 +13,8 @@ export default function Input({ label, hint, className, type = "text", id, ...pr
   const isPassword = type === "password";
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium text-c334155">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={inputId} className="text-c14 font-inter-500 text-c13201b">
         {label}
       </label>
       <div className="relative">
@@ -23,8 +23,8 @@ export default function Input({ label, hint, className, type = "text", id, ...pr
           type={isPassword && revealed ? "text" : type}
           aria-describedby={hint ? `${inputId}-hint` : undefined}
           className={cn(
-            "h-11 w-full rounded-lg border border-ce2e8f0 bg-cffffff px-3 text-base text-c0f172a outline-none transition-colors placeholder:text-c94a3b8 focus:border-c0f766e focus:ring-2 focus:ring-cccfbf1 disabled:opacity-60",
-            isPassword && "pr-16",
+            "h-12 w-full rounded-c12 border border-c7b8882 bg-cffffff px-4 text-c16 text-c13201b outline-none transition-colors placeholder:text-c55625c focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf4f6f5 disabled:text-c55625c",
+            isPassword && "pr-20",
             className
           )}
           {...props}
@@ -33,14 +33,14 @@ export default function Input({ label, hint, className, type = "text", id, ...pr
           <button
             type="button"
             onClick={() => setRevealed((value) => !value)}
-            className="absolute right-1 top-1/2 h-9 -translate-y-1/2 rounded-md px-3 text-sm text-c64748b hover:text-c0f172a"
+            className="absolute right-1.5 top-1/2 h-10 -translate-y-1/2 rounded-c10 px-3 text-c14 font-inter-500 text-c1a5c48 hover:bg-ce6f0ec"
           >
             {revealed ? sharedContent.hidePassword : sharedContent.showPassword}
           </button>
         )}
       </div>
       {hint && (
-        <p id={`${inputId}-hint`} className="text-xs text-c64748b">
+        <p id={`${inputId}-hint`} className="text-c14 text-c55625c">
           {hint}
         </p>
       )}

@@ -10,6 +10,10 @@ export const platformContent = {
   loading: "Loading…",
   organizationsTitle: "Organisations",
   organizationsDescription: "Every developer on Estapath.",
+  consoleBadge: "Platform",
+  // Not "Organisations": that is the page title (and what tests look for).
+  listTitle: "Companies",
+  columns: { company: "Company", market: "Market", users: "Users", created: "Created", status: "Status" },
   createTitle: "Create an organisation",
   createDescription: "For a developer you're onboarding. Their owner gets an email to set a password.",
   name: "Company name",

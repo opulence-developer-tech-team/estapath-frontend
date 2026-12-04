@@ -10,6 +10,9 @@ export const dashboardContent = {
     { title: "Check your company details", description: "Name, currency and time zone.", href: ROUTES.SETTINGS_ORGANIZATION },
   ],
   repSteps: [{ title: "Secure your account", description: "Sign out of other devices if you need to.", href: ROUTES.SETTINGS_SECURITY }],
+  nextSteps: "Get set up",
+  comingTitle: "Coming next",
+  comingText: "Estates and units, then buyers, payment plans and reminders. Each arrives on this page as it's built.",
   loadingAccount: "Loading your account…",
   noAccess: "You do not have access to this.",
 };

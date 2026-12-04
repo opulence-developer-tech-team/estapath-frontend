@@ -42,7 +42,7 @@ export default function ResetPasswordForm() {
 
   return (
     <AuthCard title={resetPasswordContent.title} description={resetPasswordContent.description}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error} />
         <Input label={resetPasswordContent.email} name="email" type="email" defaultValue={email} autoComplete="email" required />
         <Input

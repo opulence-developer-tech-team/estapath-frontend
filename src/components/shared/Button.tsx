@@ -5,11 +5,12 @@ import { ButtonProps } from "@/types/shared";
 import { ButtonVariant } from "@/utils/enum";
 import { sharedContent } from "@/resources/shared";
 import { useHydrated } from "@/hooks/useHydrated";
+import Spinner from "@/components/shared/Spinner";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  [ButtonVariant.Primary]: "bg-c0f766e text-cffffff hover:bg-c115e59",
-  [ButtonVariant.Secondary]: "bg-cffffff text-c0f172a border border-ce2e8f0 hover:bg-cf1f5f9",
-  [ButtonVariant.Danger]: "bg-cffffff text-cdc2626 border border-ce2e8f0 hover:bg-cfef2f2",
+  [ButtonVariant.Primary]: "bg-c1a5c48 text-cffffff hover:bg-c134636",
+  [ButtonVariant.Secondary]: "bg-cffffff text-c13201b border border-cd5ddd9 hover:border-c7b8882 hover:bg-cf4f6f5",
+  [ButtonVariant.Danger]: "bg-cffffff text-cb42318 border border-cd5ddd9 hover:border-cb42318 hover:bg-cfdeceb",
 };
 
 export default function Button({
@@ -31,13 +32,20 @@ export default function Button({
       disabled={disabled || isLoading || (type === "submit" && !hydrated)}
       aria-busy={isLoading}
       className={cn(
-        "inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-c12 px-5 text-c16 font-inter-600 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
         VARIANT_CLASSES[variant],
         className
       )}
       {...props}
     >
-      {isLoading ? sharedContent.loading : children}
+      {isLoading ? (
+        <>
+          <Spinner />
+          {sharedContent.loading}
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }

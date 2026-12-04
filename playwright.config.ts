@@ -15,7 +15,7 @@ export const E2E = {
 export default defineConfig({
   testDir: "./e2e",
   // The phase walkthroughs run against the Docker stack with their own config.
-  testIgnore: ["walkthrough/**"],
+  testIgnore: ["walkthrough/**", "design/**"],
   fullyParallel: false,
   workers: 1,
   retries: 0,

@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import AppLogo from "@/components/shared/AppLogo";
 import FormError from "@/components/shared/FormError";
-import { cn } from "@/lib/utils";
+import LoadingState from "@/components/shared/LoadingState";
+import NavLinks from "@/components/shared/NavLinks";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
 import { PLATFORM_API } from "@/constants/platform";
@@ -16,11 +16,10 @@ import { platformActions } from "@/store/redux/platform-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { ChildrenProps } from "@/types/dashboard";
 import { PublicPlatformAdmin } from "@/types/user";
-import { HttpMethod } from "@/utils/enum";
+import { HttpMethod, NavLayout, NavTheme } from "@/utils/enum";
 
 // Platform admin pages: loads the signed-in admin, then the shell.
 export default function PlatformShell({ children }: ChildrenProps) {
-  const pathname = usePathname();
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const admin = useSelector((state: RootState) => state.platform.admin);
@@ -44,43 +43,37 @@ export default function PlatformShell({ children }: ChildrenProps) {
     });
 
   if (!admin) {
-    return <div className="p-6">{error ? <FormError message={error} /> : <p className="text-sm text-c64748b">{platformContent.loading}</p>}</div>;
+    return (
+      <div className="mx-auto w-full max-w-c6xl p-6">
+        {error ? <FormError message={error} /> : <LoadingState message={platformContent.loading} />}
+      </div>
+    );
   }
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-ce2e8f0 bg-c0f172a text-cffffff">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <span className="[&_a]:text-cffffff">
-            <AppLogo href={ROUTES.PLATFORM_HOME} />
+      <header className="sticky top-0 z-30 bg-c13201b text-cffffff">
+        <div className="mx-auto flex h-16 max-w-c6xl items-center justify-between gap-3 px-4 sm:h-c18 md:px-8">
+          <span className="flex shrink-0 items-center gap-3">
+            <AppLogo href={ROUTES.PLATFORM_HOME} onDark />
+            <span className="hidden rounded-full bg-ca24b0b px-2.5 py-1 text-c12 font-inter-600 sm:inline">{platformContent.consoleBadge}</span>
           </span>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm sm:inline">{admin.email}</span>
-            <button type="button" onClick={signOut} className="h-11 rounded-lg border border-c334155 px-3 text-sm">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="hidden truncate text-c14 text-cb9cdc4 sm:inline">{admin.email}</span>
+            <button
+              type="button"
+              onClick={signOut}
+              className="h-11 shrink-0 rounded-c12 border border-cb9cdc4/40 px-3 text-c14 font-inter-600 text-cffffff hover:bg-cffffff/10"
+            >
               {sharedContent.signOut}
             </button>
           </div>
         </div>
-        <nav aria-label="Platform" className="mx-auto max-w-5xl overflow-x-auto px-2">
-          <ul className="flex gap-1">
-            {PLATFORM_NAV.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={pathname === item.href ? "page" : undefined}
-                  className={cn(
-                    "inline-flex h-11 items-center border-b-2 border-transparent px-3 text-sm text-c94a3b8",
-                    pathname === item.href && "border-cccfbf1 text-cffffff"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <nav aria-label="Platform" className="mx-auto max-w-c6xl md:px-6">
+          <NavLinks items={PLATFORM_NAV} layout={NavLayout.Tabs} theme={NavTheme.Dark} />
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-c6xl flex-1 px-4 py-6 md:px-8 lg:py-8">{children}</main>
     </div>
   );
 }

@@ -77,11 +77,11 @@ export default function SupportAccessSettings() {
     <>
       <PageHeader title={supportAccessContent.title} description={supportAccessContent.description} />
       <div className="flex flex-col gap-6">
-        <form onSubmit={handleGrant} className="flex flex-col gap-4 rounded-xl border border-ce2e8f0 bg-cffffff p-4" noValidate>
+        <form onSubmit={handleGrant} className="flex flex-col gap-4 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4" noValidate>
           <FormError message={grantRequest.error ?? loader.error} />
           <FormNotice message={notice} />
           {staff.length === 0 ? (
-            <p className="text-sm text-c64748b">{supportAccessContent.noStaff}</p>
+            <p className="text-c14 text-c55625c">{supportAccessContent.noStaff}</p>
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -106,23 +106,23 @@ export default function SupportAccessSettings() {
         </form>
 
         <section>
-          <h2 className="mb-2 font-medium">{supportAccessContent.grantsTitle}</h2>
+          <h2 className="mb-2 font-inter-500">{supportAccessContent.grantsTitle}</h2>
           <FormError message={revokeRequest.error} />
           {grants.length === 0 ? (
-            <p className="text-sm text-c64748b">{supportAccessContent.noGrants}</p>
+            <p className="text-c14 text-c55625c">{supportAccessContent.noGrants}</p>
           ) : (
-            <ul className="divide-y divide-cf1f5f9 rounded-xl border border-ce2e8f0 bg-cffffff">
+            <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
               {grants.map((grant) => (
                 <li key={grant.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="font-medium">
+                    <p className="font-inter-500">
                       {grant.platformAdminName}{" "}
                       <StatusBadge
                         label={grant.status}
                         tone={grant.status === SupportGrantStatus.Active ? BadgeTone.Good : BadgeTone.Neutral}
                       />
                     </p>
-                    <p className="text-sm text-c64748b">
+                    <p className="text-c14 text-c55625c">
                       {grant.reason} · {supportAccessContent.until(formatDateTime(grant.expiresAt))}
                     </p>
                   </div>
@@ -138,15 +138,15 @@ export default function SupportAccessSettings() {
         </section>
 
         <section>
-          <h2 className="mb-2 font-medium">{supportAccessContent.activityTitle}</h2>
+          <h2 className="mb-2 font-inter-500">{supportAccessContent.activityTitle}</h2>
           {activity.length === 0 ? (
-            <p className="text-sm text-c64748b">{supportAccessContent.noActivity}</p>
+            <p className="text-c14 text-c55625c">{supportAccessContent.noActivity}</p>
           ) : (
-            <ul className="divide-y divide-cf1f5f9 rounded-xl border border-ce2e8f0 bg-cffffff text-sm">
+            <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card text-c14">
               {activity.map((event) => (
                 <li key={event.id} className="flex flex-col gap-1 p-3">
                   <span className="break-words">{describeEvent(event, AuditLogKind.Organization)}</span>
-                  <span className="text-xs text-c64748b">
+                  <span className="text-c12 text-c55625c">
                     {actorLabel(event, AuditLogKind.Organization)} ·{" "}
                     <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
                   </span>

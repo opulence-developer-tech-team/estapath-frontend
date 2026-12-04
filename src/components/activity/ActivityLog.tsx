@@ -51,19 +51,19 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
         </div>
         <FormError message={error} />
 
-        {!page && isLoading && <p className="text-sm text-c64748b">{activityContent.loading}</p>}
+        {!page && isLoading && <p className="text-c14 text-c55625c">{activityContent.loading}</p>}
         {page && events.length === 0 && (
-          <p className="rounded-xl border border-ce2e8f0 bg-cffffff p-4 text-sm text-c64748b">
+          <p className="rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4 text-c14 text-c55625c">
             {entity ? activityContent.emptyFiltered : activityContent.empty}
           </p>
         )}
 
         {events.length > 0 && (
-          <ol aria-label={title} aria-busy={isLoading} className="divide-y divide-cf1f5f9 rounded-xl border border-ce2e8f0 bg-cffffff">
+          <ol aria-label={title} aria-busy={isLoading} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
             {events.map((event) => (
               <li key={event.id} className="flex flex-col gap-1 p-4">
-                <p className="text-sm font-medium break-words text-c0f172a">{describeEvent(event, kind)}</p>
-                <p className="text-xs text-c64748b">
+                <p className="text-c14 font-inter-500 break-words text-c13201b">{describeEvent(event, kind)}</p>
+                <p className="text-c12 text-c55625c">
                   {actorLabel(event, kind)} · <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
                 </p>
               </li>
@@ -80,7 +80,7 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
             >
               {activityContent.newer}
             </Button>
-            <span className="text-sm text-c64748b">{activityContent.pageNumber(cursors.length)}</span>
+            <span className="text-c14 text-c55625c">{activityContent.pageNumber(cursors.length)}</span>
             <Button
               variant={ButtonVariant.Secondary}
               disabled={!page.nextCursor || isLoading}

@@ -38,11 +38,14 @@ export default function InviteForm({ onInvited }: InviteFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-xl border border-ce2e8f0 bg-cffffff p-4" noValidate>
-      <h2 className="font-medium">{teamContent.inviteTitle}</h2>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+      <div>
+        <h2 className="text-c18 font-inter-700 text-c13201b">{teamContent.inviteTitle}</h2>
+        <p className="mt-1 text-c14 text-c55625c">{teamContent.inviteDescription}</p>
+      </div>
       <FormError message={error} />
       <FormNotice message={notice} />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-3">
         <Input label={teamContent.inviteEmail} name="email" type="email" autoComplete="off" required />
         <Input label={teamContent.inviteFirstName} name="firstName" autoComplete="off" />
         <Select label={teamContent.inviteRole} name="role" defaultValue={Role.SalesRep} options={ROLE_OPTIONS} />

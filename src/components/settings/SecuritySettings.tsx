@@ -31,9 +31,9 @@ export default function SecuritySettings() {
   return (
     <>
       <PageHeader title={securityContent.title} description={securityContent.description} />
-      <section className="flex max-w-xl flex-col gap-3 rounded-xl border border-ce2e8f0 bg-cffffff p-4">
-        <h2 className="font-medium">{securityContent.logoutEverywhereTitle}</h2>
-        <p className="text-sm text-c64748b">{securityContent.logoutEverywhereDescription}</p>
+      <section className="flex max-w-xl flex-col gap-3 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card p-4">
+        <h2 className="font-inter-500">{securityContent.logoutEverywhereTitle}</h2>
+        <p className="text-c14 text-c55625c">{securityContent.logoutEverywhereDescription}</p>
         <FormError message={error} />
         <Button variant={ButtonVariant.Danger} isLoading={isLoading} onClick={logoutEverywhere} className="sm:self-start">
           {securityContent.logoutEverywhere}

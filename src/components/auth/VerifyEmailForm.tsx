@@ -38,8 +38,8 @@ export default function VerifyEmailForm() {
   if (!email) {
     return (
       <AuthCard title={verifyEmailContent.title}>
-        <p className="text-sm text-c64748b">{verifyEmailContent.missingEmail}</p>
-        <Link href={ROUTES.SIGN_IN} className="mt-4 inline-block text-sm font-medium text-c0f766e">
+        <p className="text-c14 text-c55625c">{verifyEmailContent.missingEmail}</p>
+        <Link href={ROUTES.SIGN_IN} className="mt-4 inline-block text-c14 font-inter-500 text-c1a5c48">
           {signInContent.title}
         </Link>
       </AuthCard>
@@ -74,7 +74,7 @@ export default function VerifyEmailForm() {
 
   return (
     <AuthCard title={verifyEmailContent.title} description={`${verifyEmailContent.description} ${email}.`}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={verify.error ?? resend.error} />
         <FormNotice message={notice} />
         <Input
@@ -91,12 +91,12 @@ export default function VerifyEmailForm() {
           {verifyEmailContent.submit}
         </Button>
       </form>
-      <p className="mt-4 text-sm text-c64748b">
+      <p className="mt-4 text-c14 text-c55625c">
         {verifyEmailContent.resendPrompt}{" "}
         {secondsLeft > 0 ? (
           verifyEmailContent.resendIn(secondsLeft)
         ) : (
-          <button type="button" onClick={resendCode} disabled={resend.isLoading} className="font-medium text-c0f766e">
+          <button type="button" onClick={resendCode} disabled={resend.isLoading} className="font-inter-600 text-c1a5c48 underline underline-offset-4">
             {verifyEmailContent.resend}
           </button>
         )}

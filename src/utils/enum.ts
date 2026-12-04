@@ -146,14 +146,31 @@ export enum SessionKind {
   PlatformAdmin = "platform_admin",
 }
 
+// How a menu is laid out: tabs under the header (phone) or a sidebar (desktop).
+export enum NavLayout {
+  Tabs = "tabs",
+  Sidebar = "sidebar",
+}
+
+// Which shell a menu sits in (the platform console's header is dark).
+export enum NavTheme {
+  Light = "light",
+  Dark = "dark",
+}
+
 export enum ButtonVariant {
   Primary = "primary",
   Secondary = "secondary",
   Danger = "danger",
 }
 
+// Badge colours. Good is also "paid"; the money states (Phase 4) each have
+// their own so they can be told apart at a glance.
 export enum BadgeTone {
   Neutral = "neutral",
   Good = "good",
   Bad = "bad",
+  Pending = "pending",
+  Overdue = "overdue",
+  Rejected = "rejected",
 }
