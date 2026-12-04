@@ -28,7 +28,7 @@ test("an owner adds an estate, edits it, archives and restores it", async ({ pag
   await page.getByRole("button", { name: "Add estate" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(page.getByText("Eleko, Ibeju-Lekki, Lagos")).toBeVisible();
+  await expect(page.getByText("Eleko, Ibeju-Lekki, Lagos").filter({ visible: true })).toBeVisible();
   await page.getByRole("link", { name: "About", exact: true }).click();
   await expect(page.getByText("Dry land near the expressway.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open map" })).toHaveAttribute("href", "https://maps.example.com/palm");
@@ -146,13 +146,23 @@ test("an owner adds units, filters them, edits, reserves and removes one", async
   await expect(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: name })).toContainText("1 unit · 0 available");
 });
 
+// The seeded estates (RUNBOOK §5).
+const openSeededEstate = async (page: Page, name: string) => {
+  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: name }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+};
+
 test("a sales rep sees units and prices but no unit actions", async ({ page }) => {
   await signedIn(page, SEEDED.rep);
-  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
-  await page.getByRole("list", { name: "Estates" }).locator("li").first().click();
+  await openSeededEstate(page, "Palm Grove Estate");
   await expect(page.getByRole("heading", { name: "Plots and units" })).toBeVisible();
+  const a1 = page.getByRole("list", { name: "Units" }).locator("li").filter({ hasText: "A-1" }).first();
+  await expect(a1).toContainText("₦15,000,000");
+  await expect(a1).toContainText("Plot · 500 m²");
   await expect(page.getByRole("button", { name: "Add unit" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Reserve" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reserve", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
 // P2-S3: payment plans on a phone.
@@ -315,10 +325,17 @@ test("an owner writes, approves, changes and re-approves property information; a
 
 test("a sales rep sees only approved property information, with no way to change it", async ({ page }) => {
   await signedIn(page, SEEDED.rep);
-  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
-  await page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: /^Info / }).first().click();
+  await openSeededEstate(page, "Palm Grove Estate");
   await page.getByRole("link", { name: "Property information", exact: true }).click();
-  await expect(page.getByRole("region", { name: /^Approved version \d+$/ })).toBeVisible();
+  const approved = page.getByRole("region", { name: "Approved version 1" });
+  await expect(approved).toContainText("Certificate of Occupancy (C of O)");
+  await expect(approved).toContainText("₦18,500,000");
+
+  // An estate with a draft only shows nothing approved, and not the draft.
+  await openSeededEstate(page, "Riverside Gardens");
+  await page.getByRole("link", { name: "Property information", exact: true }).click();
+  await expect(page.getByText("No approved information yet. Ask an Owner or Admin to add and approve it.")).toBeVisible();
+  await expect(page.getByText("Launch price, to be confirmed")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Edit information|Write the information|Discard draft/ })).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Versions" })).toHaveCount(0);
 });
