@@ -19,6 +19,7 @@ export const dashboardContent = {
 
 export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home" },
+  { href: ROUTES.ESTATES, label: "Estates" },
   { href: ROUTES.SETTINGS_TEAM, label: "Team" },
   { href: ROUTES.SETTINGS_ORGANIZATION, label: "Company" },
   { href: ROUTES.SETTINGS_ACTIVITY, label: "Activity log" },
@@ -28,5 +29,6 @@ export const OWNER_NAV: NavItem[] = [
 
 export const REP_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home" },
+  { href: ROUTES.ESTATES, label: "Estates" },
   { href: ROUTES.SETTINGS_SECURITY, label: "Security" },
 ];

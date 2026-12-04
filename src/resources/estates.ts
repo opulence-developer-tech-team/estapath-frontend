@@ -1,0 +1,51 @@
+import { EstateStatus } from "@/utils/enum";
+
+export const estatesContent = {
+  title: "Estates",
+  ownerDescription: "Your estates, their plots and houses, payment plans and the property information your team and the AI may use.",
+  repDescription: "The estates you sell, with their plots, prices and approved property information.",
+  add: "Add estate",
+  loading: "Loading estates…",
+  empty: "No estates yet.",
+  emptyOwner: "No estates yet. Add your first estate to start adding plots and prices.",
+  showArchived: "Show archived estates",
+  hideArchived: "Hide archived estates",
+  units: (count: number) => `${count} ${count === 1 ? "unit" : "units"}`,
+  available: (count: number) => `${count} available`,
+  plans: (count: number) => `${count} payment ${count === 1 ? "plan" : "plans"}`,
+  infoApproved: (version: number) => `Information v${version} approved`,
+  infoNone: "No approved information",
+  infoDraft: "Draft waiting",
+  // Form
+  newTitle: "Add an estate",
+  newDescription: "Name and location. You add plots, prices and payment plans next.",
+  editTitle: "Edit estate",
+  name: "Estate name",
+  region: "State or region",
+  chooseRegion: "Choose…",
+  city: "City or town",
+  area: "Area",
+  address: "Address or landmark",
+  mapUrl: "Map link (optional)",
+  mapUrlHint: "A Google Maps or other map link buyers can open.",
+  description: "Description (optional)",
+  descriptionHint: "For your team. What buyers and the AI may be told goes in the property information.",
+  create: "Add estate",
+  back: "Back to estates",
+  // Detail
+  edit: "Edit",
+  archive: "Archive",
+  restore: "Restore",
+  confirmArchive: "Archive this estate? It stays in your records and can be restored.",
+  archivedNotice: "This estate is archived. It is kept with its records but hidden from new work.",
+  openMap: "Open map",
+  notFound: "Estate not found.",
+  location: "Location",
+  aboutTitle: "About",
+  noDescription: "No description.",
+};
+
+export const ESTATE_STATUS_LABELS: Record<EstateStatus, string> = {
+  [EstateStatus.Active]: "Active",
+  [EstateStatus.Archived]: "Archived",
+};

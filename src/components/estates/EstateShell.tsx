@@ -1,0 +1,76 @@
+"use client";
+
+import Link from "next/link";
+import { useSelector } from "react-redux";
+import Button from "@/components/shared/Button";
+import ButtonLink from "@/components/shared/ButtonLink";
+import FormError from "@/components/shared/FormError";
+import LoadingState from "@/components/shared/LoadingState";
+import StatusBadge from "@/components/shared/StatusBadge";
+import { useEstate } from "@/hooks/useEstate";
+import { useHttp } from "@/hooks/useHttp";
+import { ROUTES } from "@/constants/auth";
+import { estateApi, estateEditPage } from "@/constants/estate";
+import { ESTATE_STATUS_LABELS, estatesContent } from "@/resources/estates";
+import { RootState } from "@/store/redux";
+import { EstateShellProps } from "@/types/estate";
+import { placeLine } from "@/utils/format";
+import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, Role } from "@/utils/enum";
+
+// Every page under one estate: loads it, shows its name and place, the
+// Owner/Admin's Edit and Archive, then the page itself.
+export default function EstateShell({ children }: EstateShellProps) {
+  const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
+  const { id, estate, error, refresh } = useEstate();
+  const action = useHttp();
+
+  const setStatus = (archive: boolean) => {
+    if (archive && !window.confirm(estatesContent.confirmArchive)) return;
+    action.sendHttpRequest({
+      requestConfig: { url: `${estateApi(id)}/${archive ? "archive" : "restore"}`, method: HttpMethod.Patch },
+      successRes: refresh,
+    });
+  };
+
+  if (!estate) {
+    return error ? <FormError message={error} /> : <LoadingState message={estatesContent.loading} />;
+  }
+
+  const archived = estate.status === EstateStatus.Archived;
+
+  return (
+    <>
+      <Link href={ROUTES.ESTATES} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+        {estatesContent.back}
+      </Link>
+      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c13201b">{estate.name}</h1>
+            {archived && <StatusBadge label={ESTATE_STATUS_LABELS[estate.status]} tone={BadgeTone.Neutral} />}
+          </div>
+          {placeLine(estate.location) && <p className="mt-1 text-c16 text-c55625c">{placeLine(estate.location)}</p>}
+        </div>
+        {isOwner && (
+          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+            <ButtonLink href={estateEditPage(estate.id)} variant={ButtonVariant.Secondary}>
+              {estatesContent.edit}
+            </ButtonLink>
+            <Button variant={archived ? ButtonVariant.Secondary : ButtonVariant.Danger} isLoading={action.isLoading} onClick={() => setStatus(!archived)}>
+              {archived ? estatesContent.restore : estatesContent.archive}
+            </Button>
+          </div>
+        )}
+      </header>
+      <div className="flex flex-col gap-4">
+        <FormError message={action.error} />
+        {archived && (
+          <p role="note" className="rounded-c12 border border-cf3d58a bg-cfff6df px-4 py-3 text-c14 font-inter-500 text-c7a4a04">
+            {estatesContent.archivedNotice}
+          </p>
+        )}
+        {children(estate)}
+      </div>
+    </>
+  );
+}

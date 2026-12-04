@@ -165,6 +165,17 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expect(page.getByText("Access granted.")).toBeVisible();
   await expect(page.getByText(SCRIPT, { exact: false }).first()).toBeVisible();
   await expectNothingInjected(page);
+
+  // Estates (Phase 2): name, area and description are shown as text.
+  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: "Add estate" }).click();
+  await page.getByLabel("Estate name").fill(SCRIPT);
+  await page.getByLabel("Area").fill(LINK);
+  await page.getByLabel("Description (optional)").fill(IMG);
+  await page.getByRole("button", { name: "Add estate" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: SCRIPT })).toBeVisible();
+  await expect(page.getByText(IMG)).toBeVisible();
+  await expectNothingInjected(page);
 });
 
 test("the platform console shows typed company names as plain text", async ({ page }) => {

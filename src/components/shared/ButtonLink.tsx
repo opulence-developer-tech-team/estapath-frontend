@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { ButtonLinkProps } from "@/types/shared";
+import { ButtonVariant } from "@/utils/enum";
+
+// A link that looks like a Button (same sizes and colours), for actions that
+// open another page.
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  [ButtonVariant.Primary]: "bg-c1a5c48 text-cffffff hover:bg-c134636",
+  [ButtonVariant.Secondary]: "bg-cffffff text-c13201b border border-cd5ddd9 hover:border-c7b8882 hover:bg-cf4f6f5",
+  [ButtonVariant.Danger]: "bg-cffffff text-cb42318 border border-cd5ddd9 hover:border-cb42318 hover:bg-cfdeceb",
+};
+
+export default function ButtonLink({ href, variant = ButtonVariant.Primary, className, children }: ButtonLinkProps) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-c12 px-5 text-c16 font-inter-600 transition-colors",
+        VARIANT_CLASSES[variant],
+        className
+      )}
+    >
+      {children}
+    </Link>
+  );
+}

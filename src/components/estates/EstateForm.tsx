@@ -1,0 +1,86 @@
+"use client";
+
+import { SubmitEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Button from "@/components/shared/Button";
+import FormError from "@/components/shared/FormError";
+import Input from "@/components/shared/Input";
+import PageHeader from "@/components/shared/PageHeader";
+import Select from "@/components/shared/Select";
+import TextArea from "@/components/shared/TextArea";
+import { useHttp } from "@/hooks/useHttp";
+import { useMarket } from "@/hooks/useMarket";
+import { ROUTES } from "@/constants/auth";
+import { ESTATE_API, estateApi, estatePage } from "@/constants/estate";
+import { estatesContent } from "@/resources/estates";
+import { sharedContent } from "@/resources/shared";
+import { EstateFormProps, PublicEstate } from "@/types/estate";
+import { formText } from "@/utils/auth";
+import { HttpMethod } from "@/utils/enum";
+
+// Add an estate, or edit one (when `estate` is given).
+export default function EstateForm({ estate }: EstateFormProps) {
+  const router = useRouter();
+  const { market } = useMarket();
+  const { sendHttpRequest, isLoading, error } = useHttp();
+  const regions = [{ value: "", label: estatesContent.chooseRegion }, ...(market?.regions ?? []).map((region) => ({ value: region, label: region }))];
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const body = {
+      name: formText(form, "name"),
+      location: {
+        region: formText(form, "region"),
+        city: formText(form, "city"),
+        area: formText(form, "area"),
+        address: formText(form, "address"),
+        mapUrl: formText(form, "mapUrl"),
+      },
+      description: formText(form, "description"),
+    };
+    sendHttpRequest({
+      requestConfig: { url: estate ? estateApi(estate.id) : ESTATE_API.ESTATES, method: estate ? HttpMethod.Patch : HttpMethod.Post, body },
+      successRes: (res) => router.push(estatePage((res.data.data.estate as PublicEstate).id)),
+    });
+  };
+
+  return (
+    <>
+      <Link
+        href={estate ? estatePage(estate.id) : ROUTES.ESTATES}
+        className="mb-4 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4"
+      >
+        {estate ? estate.name : estatesContent.back}
+      </Link>
+      <PageHeader title={estate ? estatesContent.editTitle : estatesContent.newTitle} description={estate ? undefined : estatesContent.newDescription} />
+      <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+        <FormError message={error} />
+        <Input label={estatesContent.name} name="name" defaultValue={estate?.name} required maxLength={120} autoComplete="off" />
+        <div className="grid gap-5 sm:grid-cols-2">
+          {/* Keyed so the saved region is selected once the list arrives. */}
+          <Select key={market ? "ready" : "loading"} label={estatesContent.region} name="region" defaultValue={estate?.location.region ?? ""} options={regions} />
+          <Input label={estatesContent.city} name="city" defaultValue={estate?.location.city} maxLength={80} />
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Input label={estatesContent.area} name="area" defaultValue={estate?.location.area} maxLength={120} />
+          <Input label={estatesContent.address} name="address" defaultValue={estate?.location.address} maxLength={300} />
+        </div>
+        <Input
+          label={estatesContent.mapUrl}
+          name="mapUrl"
+          type="url"
+          inputMode="url"
+          defaultValue={estate?.location.mapUrl}
+          hint={estatesContent.mapUrlHint}
+          maxLength={500}
+        />
+        <TextArea label={estatesContent.description} name="description" defaultValue={estate?.description} hint={estatesContent.descriptionHint} maxLength={4000} rows={4} />
+        <Button type="submit" isLoading={isLoading} className="sm:self-start">
+          {estate ? sharedContent.save : estatesContent.create}
+        </Button>
+      </form>
+    </>
+  );
+}

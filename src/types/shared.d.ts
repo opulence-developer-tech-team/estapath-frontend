@@ -41,6 +41,8 @@ export interface PageHeaderProps {
 export interface NavItem {
   href: string;
   label: string;
+  // Active only on this exact page (an estate's first tab), not its sub-pages.
+  exact?: boolean;
 }
 
 export interface NavLinksProps {
@@ -72,4 +74,16 @@ export interface SecurityHeaderOptions {
   nonce: string;
   // The page was requested over HTTPS (directly or behind a proxy).
   https: boolean;
+}
+
+export interface ButtonLinkProps {
+  href: string;
+  variant?: ButtonVariant;
+  className?: string;
+  children: React.ReactNode;
+}
+
+export interface TextAreaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label: string;
+  hint?: string;
 }

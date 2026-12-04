@@ -79,7 +79,8 @@ export default function NavLinks({ items, layout, theme = NavTheme.Light }: NavL
       className={cn(isTabs ? "flex gap-1 overflow-x-auto px-2 whitespace-nowrap [scrollbar-width:none]" : "flex flex-col gap-1")}
     >
       {items.map((item) => {
-        const active = pathname === item.href;
+        // A section stays marked on its sub-pages (an estate under Estates).
+        const active = pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
         return (
           <li key={item.href} className="shrink-0">
             <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(classes.base, active && classes.active)}>

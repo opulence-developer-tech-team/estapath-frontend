@@ -83,6 +83,10 @@ export enum AuditEntity {
   Session = "session",
   PlatformAdmin = "platform_admin",
   SupportAccess = "support_access",
+  Estate = "estate",
+  Unit = "unit",
+  PaymentPlan = "payment_plan",
+  PropertyInfo = "property_info",
 }
 
 // Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
@@ -111,6 +115,10 @@ export enum AuditAction {
   SupportAccessGranted = "support_access.granted",
   SupportAccessRevoked = "support_access.revoked",
   SupportAccessRequest = "support_access.request",
+  EstateCreated = "estate.created",
+  EstateUpdated = "estate.updated",
+  EstateArchived = "estate.archived",
+  EstateRestored = "estate.restored",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -173,4 +181,10 @@ export enum BadgeTone {
   Pending = "pending",
   Overdue = "overdue",
   Rejected = "rejected",
+}
+
+// Mirrors EstateStatus in estapath-backend/src/estate/enum.ts.
+export enum EstateStatus {
+  Active = "active",
+  Archived = "archived",
 }

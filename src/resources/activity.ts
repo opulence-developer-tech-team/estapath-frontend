@@ -27,6 +27,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Organization, label: "Company details" },
   { value: AuditEntity.SupportAccess, label: "Support access" },
   { value: AuditEntity.Session, label: "Security alerts" },
+  { value: AuditEntity.Estate, label: "Estates" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -105,6 +106,14 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return "Revoked support access";
     case AuditAction.SupportAccessRequest:
       return kind === AuditLogKind.Platform ? `Viewed ${company}'s team (support access, read-only)` : "Viewed your team (read-only)";
+    case AuditAction.EstateCreated:
+      return `Added the estate ${text(details.name)}`;
+    case AuditAction.EstateUpdated:
+      return text(details.previousName) ? `Renamed the estate ${text(details.previousName)} to ${text(details.name)}` : `Edited the estate ${text(details.name)}`;
+    case AuditAction.EstateArchived:
+      return `Archived the estate ${text(details.name)}`;
+    case AuditAction.EstateRestored:
+      return `Restored the estate ${text(details.name)}`;
     default:
       return event.action;
   }
