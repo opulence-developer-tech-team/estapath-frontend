@@ -39,3 +39,19 @@ export const fromMinorUnits = (minor: number, currency: string) => {
   const fraction = text.slice(-exponent).replace(/0+$/, "");
   return fraction ? `${whole}.${fraction}` : whole;
 };
+
+// Percentages are whole basis points: "30" → 3000, "12.5" → 1250 (at most
+// two decimals, at most 100%). Null when it isn't one.
+export const toBasisPoints = (text: string): number | null => {
+  const match = /^(\d+)(?:\.(\d{0,2}))?$/.exec(text.replace(/[\s%]/g, ""));
+  if (!match) return null;
+  const points = Number(match[1] + (match[2] ?? "").padEnd(2, "0"));
+  return points <= 10_000 ? points : null;
+};
+
+// 1250 → "12.5": a percentage field's value.
+export const fromBasisPoints = (points: number) => String(points / 100);
+
+// 1250 → "12.5%" in the viewer's locale.
+export const formatPercent = (points: number, locale?: string) =>
+  new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2 }).format(points / 10_000);

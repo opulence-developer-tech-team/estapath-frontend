@@ -44,6 +44,7 @@ export const estatesContent = {
   aboutTitle: "About",
   tabsLabel: "Estate sections",
   tabUnits: "Units",
+  tabPlans: "Payment plans",
   tabAbout: "About",
   noDescription: "No description.",
 };

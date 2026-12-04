@@ -123,6 +123,11 @@ export enum AuditAction {
   UnitUpdated = "unit.updated",
   UnitStatusChanged = "unit.status_changed",
   UnitDeleted = "unit.deleted",
+  PaymentPlanCreated = "payment_plan.created",
+  PaymentPlanUpdated = "payment_plan.updated",
+  PaymentPlanActivated = "payment_plan.activated",
+  PaymentPlanDeactivated = "payment_plan.deactivated",
+  PaymentPlanDeleted = "payment_plan.deleted",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -208,4 +213,19 @@ export enum UnitStatus {
   Reserved = "reserved",
   Sold = "sold",
   Allocated = "allocated",
+}
+
+// Mirrors the enums in estapath-backend/src/paymentPlan/enum.ts.
+export enum DepositType {
+  Fixed = "fixed",
+  Percent = "percent",
+}
+
+export enum InstalmentAmountRule {
+  FixedAmount = "fixed_amount",
+  EqualSplit = "equal_split",
+}
+
+export enum PlanFrequency {
+  Monthly = "monthly",
 }

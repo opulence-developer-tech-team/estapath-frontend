@@ -11,7 +11,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { useEstate } from "@/hooks/useEstate";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
-import { estateAboutPage, estateApi, estateEditPage, estatePage } from "@/constants/estate";
+import { estateAboutPage, estateApi, estateEditPage, estatePage, estatePlansPage } from "@/constants/estate";
 import { ESTATE_STATUS_LABELS, estatesContent } from "@/resources/estates";
 import { RootState } from "@/store/redux";
 import { EstateShellProps } from "@/types/estate";
@@ -68,6 +68,7 @@ export default function EstateShell({ children }: EstateShellProps) {
           layout={NavLayout.Tabs}
           items={[
             { href: estatePage(estate.id), label: estatesContent.tabUnits, exact: true },
+            { href: estatePlansPage(estate.id), label: estatesContent.tabPlans },
             { href: estateAboutPage(estate.id), label: estatesContent.tabAbout },
           ]}
         />

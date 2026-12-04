@@ -154,3 +154,70 @@ test("a sales rep sees units and prices but no unit actions", async ({ page }) =
   await expect(page.getByRole("button", { name: "Add unit" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Reserve" })).toHaveCount(0);
 });
+
+// P2-S3: payment plans on a phone.
+
+test("an owner adds payment plans, edits one, stops offering it and removes one", async ({ page }) => {
+  const name = `Plans ${Date.now()}`;
+  await signedIn(page, SEEDED.owner);
+  await page.goto("/estates/new");
+  await field(page, "Estate name").fill(name);
+  await page.getByRole("button", { name: "Add estate" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.getByRole("link", { name: "Payment plans", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Payment plans", level: 2 })).toBeVisible();
+
+  // 30% deposit, 12 equal instalments.
+  await page.getByRole("button", { name: "Add plan" }).click();
+  let form = page.getByRole("form", { name: "Add a payment plan" });
+  await form.getByLabel("Plan name").fill("12 months");
+  await form.getByLabel("Deposit (%)").fill("30");
+  await form.getByLabel("Number of monthly instalments").fill("12");
+  await form.getByRole("button", { name: "Add plan" }).click();
+  await expect(form).toHaveCount(0);
+
+  // Fixed deposit and fixed monthly amount; a bad percentage first.
+  await page.getByRole("button", { name: "Add plan" }).click();
+  form = page.getByRole("form", { name: "Add a payment plan" });
+  await form.getByLabel("Plan name").fill("Fixed 24");
+  await form.getByLabel("Deposit (%)").fill("120");
+  await form.getByRole("button", { name: "Add plan" }).click();
+  await expect(alert(page)).toHaveText("Please enter the deposit as a percentage from 0 to 100, for example 30.");
+  await form.getByLabel("Deposit type").selectOption("Fixed amount");
+  await form.getByLabel("Deposit (NGN)").fill("2,000,000");
+  await form.getByLabel("Number of monthly instalments").fill("24");
+  await form.getByLabel("Monthly amount").selectOption("A fixed amount each month");
+  await form.getByLabel("Each instalment (NGN)").fill("500000");
+  await form.getByRole("button", { name: "Add plan" }).click();
+  await expect(form).toHaveCount(0);
+
+  const plans = page.getByRole("list", { name: "Payment plans" });
+  const twelve = plans.locator("li").filter({ hasText: "12 months" });
+  await expect(twelve).toContainText("30% of the price");
+  await expect(twelve).toContainText("12 monthly instalments, the balance split equally");
+  const fixed = plans.locator("li").filter({ hasText: "Fixed 24" });
+  await expect(fixed).toContainText("₦2,000,000");
+  await expect(fixed).toContainText("24 monthly instalments of ₦500,000");
+
+  // Edit: outright.
+  await twelve.getByRole("button", { name: "Edit" }).click();
+  form = page.getByRole("form", { name: "Edit 12 months" });
+  await expect(form.getByLabel("Deposit (%)")).toHaveValue("30");
+  await form.getByLabel("Plan name").fill("Outright");
+  await form.getByLabel("Deposit (%)").fill("100");
+  await form.getByLabel("Number of monthly instalments").fill("0");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  const outright = plans.locator("li").filter({ hasText: "Outright" });
+  await expect(outright).toContainText("Nothing more: paid in full");
+
+  await outright.getByRole("button", { name: "Stop offering" }).click();
+  await expect(outright).toContainText("Not offered");
+  await expect(plans.locator("li").last()).toContainText("Outright");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await fixed.getByRole("button", { name: "Remove" }).click();
+  await expect(plans.locator("li")).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Back to estates" }).click();
+  await expect(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: name })).toContainText("0 payment plans");
+});

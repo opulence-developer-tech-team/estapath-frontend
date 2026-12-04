@@ -30,6 +30,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Session, label: "Security alerts" },
   { value: AuditEntity.Estate, label: "Estates" },
   { value: AuditEntity.Unit, label: "Plots and units" },
+  { value: AuditEntity.PaymentPlan, label: "Payment plans" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -126,6 +127,18 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Marked ${text(details.label)} in ${text(details.estateName)} as ${UNIT_STATUS_LABELS[details.status as UnitStatus]?.toLowerCase() ?? text(details.status)}`;
     case AuditAction.UnitDeleted:
       return `Removed ${text(details.label)} from ${text(details.estateName)}`;
+    case AuditAction.PaymentPlanCreated:
+      return `Added the payment plan ${text(details.name)} to ${text(details.estateName)}`;
+    case AuditAction.PaymentPlanUpdated:
+      return text(details.previousName)
+        ? `Renamed the payment plan ${text(details.previousName)} to ${text(details.name)} in ${text(details.estateName)}`
+        : `Edited the payment plan ${text(details.name)} in ${text(details.estateName)}`;
+    case AuditAction.PaymentPlanActivated:
+      return `Started offering the payment plan ${text(details.name)} in ${text(details.estateName)}`;
+    case AuditAction.PaymentPlanDeactivated:
+      return `Stopped offering the payment plan ${text(details.name)} in ${text(details.estateName)}`;
+    case AuditAction.PaymentPlanDeleted:
+      return `Removed the payment plan ${text(details.name)} from ${text(details.estateName)}`;
     default:
       return event.action;
   }

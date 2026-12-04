@@ -184,6 +184,15 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expect(page.getByRole("list", { name: "Units" }).getByText(IMG, { exact: true })).toBeVisible();
   await expectNothingInjected(page);
 
+  // Payment plans: the plan name is shown as text.
+  await page.getByRole("link", { name: "Payment plans", exact: true }).click();
+  await page.getByRole("button", { name: "Add plan" }).click();
+  await page.getByLabel("Plan name").fill(SCRIPT);
+  await page.getByLabel("Deposit (%)").fill("30");
+  await page.getByRole("button", { name: "Add plan" }).click();
+  await expect(page.getByRole("list", { name: "Payment plans" }).getByText(SCRIPT, { exact: true })).toBeVisible();
+  await expectNothingInjected(page);
+
   await page.getByRole("link", { name: "About", exact: true }).click();
   await expect(page.getByRole("region", { name: "About" }).getByText(IMG)).toBeVisible();
   await expectNothingInjected(page);

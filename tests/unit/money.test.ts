@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currencyExponent, formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
+import { currencyExponent, formatMoney, formatPercent, fromBasisPoints, fromMinorUnits, toBasisPoints, toMinorUnits } from "@/utils/money";
 
 // Prices are whole minor units; typed text is turned into them exactly.
 
@@ -34,5 +34,16 @@ describe("money", () => {
   it("formats prices, with minor digits only when there are some", () => {
     expect(formatMoney(1_500_000_000, "NGN", "en-NG")).toBe("₦15,000,000");
     expect(formatMoney(1_650_000_050, "NGN", "en-NG")).toBe("₦16,500,000.50");
+  });
+
+  it("reads percentages as whole basis points", () => {
+    expect(toBasisPoints("30")).toBe(3000);
+    expect(toBasisPoints("12.5")).toBe(1250);
+    expect(toBasisPoints("0.25%")).toBe(25);
+    expect(toBasisPoints("100")).toBe(10_000);
+    for (const text of ["", "101", "12.345", "-5", "ten"]) expect(toBasisPoints(text), text).toBeNull();
+    expect(fromBasisPoints(1250)).toBe("12.5");
+    expect(formatPercent(3000, "en-NG")).toBe("30%");
+    expect(formatPercent(1250, "en-NG")).toBe("12.5%");
   });
 });
