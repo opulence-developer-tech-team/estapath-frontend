@@ -24,6 +24,9 @@ const expectContrast = async (page: Page, name: string) => {
 };
 
 const shot = async (page: Page, project: string, name: string) => {
+  // From the top: a full-page shot taken while scrolled down draws the
+  // sticky header in the middle of the page.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path.join(DESIGN.outDir, project, `${name}.png`), fullPage: true });
   await expectContrast(page, name);
 };
