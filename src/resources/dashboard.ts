@@ -56,6 +56,7 @@ export const dashboardContent = {
 export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },
   { href: ROUTES.BUYERS, label: "Buyers", icon: IconName.Buyers },
+  { href: ROUTES.PAYMENTS, label: "Payments", icon: IconName.Money },
   { href: ROUTES.INSPECTIONS, label: "Inspections", icon: IconName.Calendar },
   { href: ROUTES.ESTATES, label: "Estates", icon: IconName.Estate },
   { href: ROUTES.CAMPAIGNS, label: "Campaigns", icon: IconName.Megaphone },
@@ -65,6 +66,9 @@ export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.SETTINGS_SUPPORT, label: "Support access", icon: IconName.Support },
   { href: ROUTES.SETTINGS_SECURITY, label: "Security", icon: IconName.Shield },
 ];
+
+// A sales rep who may record or verify payments also gets Payments, after Buyers.
+export const REP_PAYMENTS_NAV: NavItem = { href: ROUTES.PAYMENTS, label: "Payments", icon: IconName.Money };
 
 export const REP_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },

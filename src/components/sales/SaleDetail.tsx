@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSelector } from "react-redux";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import ScheduleList from "@/components/sales/ScheduleList";
+import SaleAsOf from "@/components/payments/SaleAsOf";
+import SalePayments from "@/components/payments/SalePayments";
 import { SaleStatusBadge } from "@/components/sales/SaleStatusBadge";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -17,6 +19,8 @@ import { useMarket } from "@/hooks/useMarket";
 import { useSale } from "@/hooks/useSale";
 import { buyerPage } from "@/constants/buyer";
 import { saleApplyUnappliedApi, saleCancelPage, salePlanChangePage } from "@/constants/sale";
+import { saleRefundPage } from "@/constants/payment";
+import { paymentsContent } from "@/resources/payments";
 import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { SaleDetailData } from "@/types/sale";
@@ -46,6 +50,8 @@ export default function SaleDetail() {
   const apply = useHttp();
   const idempotencyHeaders = useIdempotencyKey();
   const [notice, setNotice] = useState<string | null>(null);
+  // Bumped when money moves here, so the payments list reloads.
+  const [version, setVersion] = useState(0);
 
   if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={salesContent.loadingSale} />;
   const { sale, unappliedMinor } = data;
@@ -61,6 +67,7 @@ export default function SaleDetail() {
       successRes: (res) => {
         const next = res.data.data as SaleDetailData;
         setData(next);
+        setVersion((was) => was + 1);
         setNotice(salesContent.applied(money(next.appliedMinor ?? 0)));
       },
     });
@@ -93,6 +100,19 @@ export default function SaleDetail() {
             <p className="font-inter-600 text-c0f172a">{salesContent.cancelledOn(formatDateInZone(sale.cancelledAt, timezone, locale))}</p>
             {sale.cancelReason && <p>{salesContent.reason(sale.cancelReason)}</p>}
             {figures.paidMinor > 0 && <p className="tabular-nums">{salesContent.moneyOnCancelled(money(figures.paidMinor))}</p>}
+          </section>
+        )}
+
+        {/* The refund step: after a cancellation with money paid, or a plan
+            change that left credit. */}
+        {isOwner && ((!sale.isActive && figures.paidMinor > 0) || figures.creditMinor > 0) && (
+          <section aria-label={paymentsContent.refundStepLink} className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-c14 tabular-nums text-c0f172a">
+              {!sale.isActive ? paymentsContent.refundStep(money(figures.paidMinor)) : paymentsContent.refundStepCredit(money(figures.creditMinor))}
+            </p>
+            <ButtonLink href={saleRefundPage(sale.id)} variant={ButtonVariant.Secondary} className="sm:shrink-0">
+              {paymentsContent.refundStepLink}
+            </ButtonLink>
           </section>
         )}
 
@@ -131,6 +151,10 @@ export default function SaleDetail() {
         <BuyerCard id="sale-schedule" title={salesContent.scheduleTitle}>
           <ScheduleList instalments={sale.instalments} currency={sale.currency} locale={locale} />
         </BuyerCard>
+
+        <SalePayments sale={sale} timezone={timezone} locale={locale} version={version} />
+
+        <SaleAsOf sale={sale} timezone={timezone} locale={locale} />
 
         {sale.isActive &&
           (isOwner ? (

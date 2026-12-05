@@ -1,0 +1,291 @@
+import crypto from "crypto";
+import { expect, Page, test } from "@playwright/test";
+import { SEEDED, signIn, greeting } from "./helpers";
+import { clickSignOut } from "./signOut";
+
+// P4-S3 on a phone: recording a payment with its receipt, verifying it,
+// the duplicate warning, correcting an outcome, matching an unmatched
+// payment, reverse versus refund, the refund step after a cancellation,
+// "as of" a past day, and who may do what. Every scenario makes its own QA
+// buyer and sale (never a seeded one).
+
+const card = (page: Page, title: string) => page.getByRole("region", { name: title });
+const localPhone = () => `0809${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`;
+// A tiny valid PNG (1×1) with random bytes after its end: unique each time.
+const ONE_PIXEL = Buffer.from(
+  "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a3a3d6f80000000049454e44ae426082",
+  "hex"
+);
+const receipt = () => ({ name: "transfer.png", mimeType: "image/png", buffer: Buffer.concat([ONE_PIXEL, crypto.randomBytes(16)]) });
+
+const signedIn = async (page: Page, email: string) => {
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+};
+
+// A QA buyer with a sale: Palm Grove, first unit, ₦15,000,000 on 12 months
+// (₦4,500,000 deposit due today). Returns the sale page's path.
+const buyerWithSale = async (page: Page, name: string) => {
+  await page.goto("/buyers/new");
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Phone number").fill(localPhone());
+  await page.getByLabel("Where did they come from?").selectOption({ label: "Referral" });
+  await page.getByRole("button", { name: "Add buyer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await card(page, "Stage").getByRole("link", { name: "Record a sale" }).click();
+  const form = page.getByRole("form", { name: "Record a sale" });
+  await form.getByLabel("Estate").selectOption({ label: "Palm Grove Estate" });
+  const unit = form.getByLabel("Unit", { exact: true });
+  await expect(unit.locator("option")).not.toHaveCount(1);
+  await unit.selectOption({ index: 1 });
+  await form.getByLabel("How they pay").selectOption({ label: "Plan: 12 months" });
+  await form.getByRole("button", { name: "Show the schedule" }).click();
+  await form.getByRole("button", { name: "Save the sale" }).click();
+  await expect(page).toHaveURL(/\/sales\/[a-f0-9]{24}$/);
+  return new URL(page.url()).pathname;
+};
+
+const recordOnSale = async (page: Page, salePath: string, amount: string, file = receipt()) => {
+  await page.goto(salePath);
+  await card(page, "Payments").getByRole("link", { name: "Record a payment" }).click();
+  const form = page.getByRole("form", { name: "Record a payment" });
+  await form.getByLabel("Amount (NGN)").fill(amount);
+  await form.getByLabel("How it was paid").selectOption({ label: "Bank transfer" });
+  await form.getByLabel("Sender's name (optional)").fill("QA Sender");
+  await form.getByLabel("Receipt (optional)").setInputFiles(file);
+  await expect(form.getByText("Receipt added: transfer.png")).toBeVisible();
+  return form;
+};
+
+test("record a payment with its receipt, confirm it, and see it on the sale", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signedIn(page, SEEDED.owner);
+  const salePath = await buyerWithSale(page, `QA Pay Buyer ${Date.now()}`);
+  await expect(card(page, "Payments")).toContainText("No payments yet.");
+
+  const file = receipt();
+  const form = await recordOnSale(page, salePath, "4500000", file);
+  await expect(form.getByRole("img", { name: "The payment's receipt" })).toBeVisible();
+  await form.getByRole("button", { name: "Save the payment" }).click();
+
+  // The payment page: waiting, with its receipt and the decisions.
+  await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/);
+  const paymentPath = new URL(page.url()).pathname;
+  await expect(page.getByRole("heading", { level: 1, name: "Payment of ₦4,500,000" })).toBeVisible();
+  await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
+  await expect(card(page, "Receipt").getByRole("img", { name: "The payment's receipt" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Payment confirmed.")).toBeVisible();
+  await expect(page.locator("header").getByText("Confirmed", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Where the money is" })).toContainText("₦4,500,000");
+
+  // The sale: the deposit is paid; the payment is listed as confirmed.
+  await page.goto(salePath);
+  const figures = page.getByRole("region", { name: "Where it stands" });
+  await expect(figures.getByText("Paid", { exact: true }).locator("..")).toContainText("₦4,500,000");
+  const payments = card(page, "Payments");
+  await expect(payments.getByRole("link", { name: "₦4,500,000" })).toBeVisible();
+  await expect(payments.getByText("Confirmed", { exact: true })).toBeVisible();
+
+  // The same receipt again: the upload warns and links the first payment.
+  const again = await recordOnSale(page, salePath, "100000", file);
+  await expect(again.getByRole("alert")).toContainText("already on another payment");
+  await expect(again.getByRole("link", { name: "View that payment" })).toHaveAttribute("href", paymentPath);
+  await again.getByRole("button", { name: "Save the payment" }).click();
+  await expect(page.getByRole("region", { name: "Possible duplicates" })).toBeVisible();
+
+  // Reject it (a reason is required), then correct the outcome.
+  await page.getByRole("button", { name: "Reject" }).click();
+  const rejectForm = page.getByRole("form", { name: "Reject" });
+  await rejectForm.getByRole("button", { name: "Reject the payment" }).click();
+  await expect(page.getByText("Please say why.")).toBeVisible();
+  await rejectForm.getByLabel("Why is it rejected?").fill("Same money as the deposit");
+  await rejectForm.getByRole("button", { name: "Reject the payment" }).click();
+  await expect(page.locator("header").getByText("Rejected", { exact: true })).toBeVisible();
+  await card(page, "Correct the outcome").getByRole("button", { name: "Change it to confirmed" }).click();
+  const correct = page.getByRole("form", { name: "Correct the outcome" });
+  await correct.getByLabel("Why is it being corrected?").fill("A second, separate transfer after all");
+  await correct.getByRole("button", { name: "Save the correction" }).click();
+  await expect(page.getByText("Outcome corrected.")).toBeVisible();
+  await expect(page.locator("header").getByText("Confirmed", { exact: true })).toBeVisible();
+  await expect(card(page, "History")).toContainText("Correction: Confirmed");
+  await expect(card(page, "History")).toContainText("Reason: A second, separate transfer after all");
+});
+
+test("a file that isn't an image is refused", async ({ page }) => {
+  await signedIn(page, SEEDED.owner);
+  await page.goto("/payments/new");
+  const form = page.getByRole("form", { name: "Record a payment" });
+  await form.getByLabel("Receipt (optional)").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: Buffer.from("%PDF-1.7 not an image") });
+  await expect(form.getByRole("alert")).toContainText("A receipt must be a photo or screenshot (JPEG, PNG or WebP).");
+  await expect(form.getByText(/Receipt added/)).toHaveCount(0);
+});
+
+test("an unmatched payment is matched to a buyer and sale, then verified", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signedIn(page, SEEDED.owner);
+  const name = `QA Match Buyer ${Date.now()}`;
+  const salePath = await buyerWithSale(page, name);
+
+  await page.goto("/payments");
+  await page.getByRole("link", { name: "Record a payment" }).click();
+  const form = page.getByRole("form", { name: "Record a payment" });
+  await expect(form).toContainText("No buyer chosen");
+  await form.getByLabel("Amount (NGN)").fill("250000");
+  await form.getByLabel("How it was paid").selectOption({ label: "Cash" });
+  await form.getByLabel("Reference (optional)").fill(`QA unmatched ${Date.now()}`);
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
+  const paymentPath = new URL(page.url()).pathname;
+
+  // In the Unmatched tab, not in To verify.
+  await page.goto("/payments?list=unmatched");
+  await expect(page.getByRole("list", { name: "Unmatched" }).locator(`a[href="${paymentPath}"]`)).toBeVisible();
+
+  await page.goto(paymentPath);
+  await card(page, "Match to a buyer").getByRole("button", { name: "Match to a buyer" }).click();
+  const match = page.getByRole("form", { name: "Match to a buyer" });
+  await match.getByLabel("Find the buyer").fill(name);
+  await match.getByRole("button", { name: `Choose ${name}` }).click();
+  await expect(match.getByLabel("Sale")).not.toHaveValue("");
+  await match.getByRole("button", { name: "Save the match" }).click();
+  await expect(page.getByText("Payment matched.")).toBeVisible();
+  await expect(card(page, "Details").getByRole("link", { name })).toBeVisible();
+
+  // Now it waits in the queue, with Confirm beside it.
+  await page.goto("/payments");
+  const queue = page.getByRole("list", { name: "To verify" });
+  const item = queue.getByRole("listitem").filter({ has: page.locator(`a[href="${paymentPath}"]`) });
+  await item.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Payment confirmed.")).toBeVisible();
+  await expect(queue.locator(`a[href="${paymentPath}"]`)).toHaveCount(0);
+  await page.goto(salePath);
+  await expect(card(page, "Payments").getByText("Confirmed", { exact: true })).toBeVisible();
+});
+
+test("reverse and refund are separate; a cancelled sale offers the refund step", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signedIn(page, SEEDED.owner);
+  const salePath = await buyerWithSale(page, `QA Refund Buyer ${Date.now()}`);
+  const form = await recordOnSale(page, salePath, "5000000");
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Payment confirmed.")).toBeVisible();
+  const paymentPath = new URL(page.url()).pathname;
+
+  // Reverse: the money never came. Part of it, with a reason.
+  await page.getByRole("link", { name: "Reverse: the money never came" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Reverse the payment" })).toBeVisible();
+  await expect(page.getByText("a bounced transfer or cheque")).toBeVisible();
+  const reverse = page.getByRole("form", { name: "Reverse the payment" });
+  await reverse.getByLabel("Amount to reverse (NGN)").fill("1000000");
+  await reverse.getByRole("button", { name: "Reverse the payment" }).click();
+  await expect(reverse.getByRole("alert")).toContainText("Please say why.");
+  await reverse.getByLabel("Why is it being reversed?").fill("Part of the transfer bounced");
+  await reverse.getByRole("button", { name: "Reverse the payment" }).click();
+  await expect(page).toHaveURL(new RegExp(`${paymentPath}$`));
+  await expect(page.locator("header").getByText("Partly reversed")).toBeVisible();
+
+  // Cancel the sale: the refund step is offered on the sale page.
+  await page.goto(salePath);
+  await page.getByRole("link", { name: "Cancel the sale" }).click();
+  const cancel = page.getByRole("form", { name: "Cancel the sale" });
+  await cancel.getByLabel("Why is the sale cancelled?").fill("Buyer withdrew");
+  await cancel.getByRole("button", { name: "Cancel the sale" }).click();
+  await expect(page.locator("header").getByText("Cancelled", { exact: true })).toBeVisible();
+  await expect(page.getByText("₦4,000,000 paid on this sale can be refunded.")).toBeVisible();
+  await page.getByRole("link", { name: "Refund money" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Refund money from this sale" })).toBeVisible();
+  await page.getByRole("link", { name: "Refund from this payment" }).click();
+
+  // Refund: money paid back. From instalments (nothing in credit), with payout details.
+  await expect(page.getByText("For money that did arrive")).toBeVisible();
+  const refund = page.getByRole("form", { name: "Refund money" });
+  await expect(refund.getByLabel("Also take it from instalments already paid")).toBeChecked();
+  await expect(refund.getByLabel("Amount to refund (NGN)")).toHaveValue("4000000");
+  await refund.getByLabel("Why is it being refunded?").fill("Sale cancelled");
+  await refund.getByRole("button", { name: "Record the refund" }).click();
+  await expect(refund.getByRole("alert")).toContainText("Please enter the payout reference.");
+  await refund.getByLabel("Payout reference").fill(`QA-PAYOUT-${Date.now()}`);
+  await refund.getByRole("button", { name: "Record the refund" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Refund money from this sale" })).toBeVisible();
+  await expect(page.getByText("No confirmed payment on this sale has money left to refund.")).toBeVisible();
+  await page.goto(paymentPath);
+  await expect(card(page, "History")).toContainText("Refunded ₦4,000,000");
+  await expect(card(page, "History")).toContainText("Reversed ₦1,000,000");
+});
+
+test("as of a past day, as recorded and as corrected", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signedIn(page, SEEDED.owner);
+  const salePath = await buyerWithSale(page, `QA AsOf Buyer ${Date.now()}`);
+  const form = await recordOnSale(page, salePath, "4500000");
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Payment confirmed.")).toBeVisible();
+  await page.goto(salePath);
+  const asOf = card(page, "Where it stood on a day");
+  const today = await asOf.getByLabel("Day", { exact: true }).getAttribute("max");
+  await asOf.getByLabel("Day", { exact: true }).fill(today!);
+  await asOf.getByRole("button", { name: "Show" }).click();
+  await expect(asOf.getByRole("region", { name: /As corrected since/ })).toContainText("₦4,500,000");
+  await asOf.getByLabel("View").selectOption({ label: "As recorded then" });
+  await asOf.getByRole("button", { name: "Show" }).click();
+  await expect(asOf.getByRole("region", { name: /As recorded then/ })).toBeVisible();
+  await asOf.getByRole("button", { name: "Back to today" }).click();
+  await expect(asOf.getByRole("region")).toHaveCount(0);
+});
+
+test("who may do what: a rep who records payments, a rep who doesn't, and the Q22 setting", async ({ page }) => {
+  // rep1 may record payments: Payments is in the menu, with Unmatched only.
+  await signedIn(page, SEEDED.rep);
+  await expect(page.getByRole("navigation", { name: "Main" }).first().getByRole("link", { name: "Payments" })).toBeVisible();
+  await page.goto("/payments");
+  await expect(page.getByRole("heading", { level: 1, name: "Payments" })).toBeVisible();
+  await expect(page.getByText("Money that came in without a buyer")).toBeVisible();
+  await expect(page.getByRole("link", { name: "To verify" })).toHaveCount(0);
+  await clickSignOut(page);
+
+  // rep2 may not: no menu entry, and the page says so.
+  await signedIn(page, "rep2@example.com");
+  await expect(page.getByRole("link", { name: "Payments" })).toHaveCount(0);
+  await page.goto("/payments");
+  await expect(page.getByText("Your role doesn't include payments.")).toBeVisible();
+  await page.goto("/payments/new");
+  await expect(page.getByText("Your role doesn't include payments.")).toBeVisible();
+  await clickSignOut(page);
+
+  // The Owner/Admin turns Q22 on and off again.
+  await signedIn(page, SEEDED.owner);
+  await page.goto("/settings/organization");
+  const setting = page.getByRole("form", { name: "Verifying payments" });
+  const box = setting.getByLabel("Require a different person to verify");
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await setting.getByRole("button", { name: "Save this setting" }).click();
+  await expect(setting.getByText("Saved.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("form", { name: "Verifying payments" }).getByLabel("Require a different person to verify")).toBeChecked();
+  await page.getByRole("form", { name: "Verifying payments" }).getByLabel("Require a different person to verify").uncheck();
+  await page.getByRole("form", { name: "Verifying payments" }).getByRole("button", { name: "Save this setting" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+});
+
+test("another organisation's payment address shows nothing", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signedIn(page, SEEDED.owner);
+  await page.goto("/payments/new");
+  const form = page.getByRole("form", { name: "Record a payment" });
+  await form.getByLabel("Amount (NGN)").fill("1000");
+  await form.getByLabel("How it was paid").selectOption({ label: "Cash" });
+  await form.getByLabel("Reference (optional)").fill(`QA isolation ${Date.now()}`);
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/);
+  const paymentPath = new URL(page.url()).pathname;
+  await clickSignOut(page);
+
+  await signedIn(page, "owner2@example.com");
+  await page.goto(paymentPath);
+  await expect(page.getByText("Payment not found.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Payment of/ })).toHaveCount(0);
+});

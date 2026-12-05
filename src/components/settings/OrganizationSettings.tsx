@@ -8,6 +8,7 @@ import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
+import VerificationSetting from "@/components/settings/VerificationSetting";
 import { useHttp } from "@/hooks/useHttp";
 import { TEAM_API } from "@/constants/team";
 import { organizationContent } from "@/resources/settings";
@@ -71,6 +72,7 @@ export default function OrganizationSettings() {
           {sharedContent.save}
         </Button>
       </form>
+      <VerificationSetting />
     </>
   );
 }

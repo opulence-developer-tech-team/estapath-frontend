@@ -24,6 +24,8 @@ export interface PublicOrganization {
   locale: string;
   status: OrganizationStatus;
   currencyLocked: boolean;
+  // Q22: payments are verified by someone other than whoever recorded them.
+  requireDifferentVerifier: boolean;
   createdAt: string;
 }
 

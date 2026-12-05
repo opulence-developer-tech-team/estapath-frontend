@@ -7,13 +7,13 @@ import AppLogo from "@/components/shared/AppLogo";
 import NavLinks from "@/components/shared/NavLinks";
 import { useHttp } from "@/hooks/useHttp";
 import { AUTH_API, ROUTES } from "@/constants/auth";
-import { OWNER_NAV, REP_NAV } from "@/resources/dashboard";
+import { OWNER_NAV, REP_NAV, REP_PAYMENTS_NAV } from "@/resources/dashboard";
 import { sharedContent } from "@/resources/shared";
 import { ROLE_LABELS } from "@/resources/team";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { ChildrenProps } from "@/types/dashboard";
-import { HttpMethod, NavLayout, Role } from "@/utils/enum";
+import { HttpMethod, NavLayout, Permission, Role } from "@/utils/enum";
 
 // Signed-in pages (achurr's layout): a sticky header with the company and
 // role, then the menu as a sidebar on desktop and as tabs on a phone.
@@ -22,7 +22,8 @@ export default function AppShell({ children }: ChildrenProps) {
   const dispatch = useDispatch<AppDispatch>();
   const { user, organization } = useSelector((state: RootState) => state.auth);
   const { sendHttpRequest, isLoading } = useHttp();
-  const nav = user?.role === Role.OwnerAdmin ? OWNER_NAV : REP_NAV;
+  const handlesPayments = user?.permissions.some((permission) => permission === Permission.RecordPayments || permission === Permission.VerifyPayments);
+  const nav = user?.role === Role.OwnerAdmin ? OWNER_NAV : handlesPayments ? [REP_NAV[0], REP_NAV[1], REP_PAYMENTS_NAV, ...REP_NAV.slice(2)] : REP_NAV;
 
   const signOut = () =>
     sendHttpRequest({

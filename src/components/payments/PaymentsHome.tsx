@@ -1,0 +1,122 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useSelector } from "react-redux";
+import PaymentSummary from "@/components/payments/PaymentSummary";
+import VerifyItem from "@/components/payments/VerifyItem";
+import ButtonLink from "@/components/shared/ButtonLink";
+import EmptyState from "@/components/shared/EmptyState";
+import FormError from "@/components/shared/FormError";
+import FormNotice from "@/components/shared/FormNotice";
+import LoadingState from "@/components/shared/LoadingState";
+import PageHeader from "@/components/shared/PageHeader";
+import { useHttp } from "@/hooks/useHttp";
+import { useMarket } from "@/hooks/useMarket";
+import { usePermission } from "@/hooks/usePermission";
+import { ROUTES } from "@/constants/auth";
+import { PAYMENT_API, recordPaymentPage } from "@/constants/payment";
+import { PAYMENT_LIST_LABELS, paymentsContent } from "@/resources/payments";
+import { RootState } from "@/store/redux";
+import { PublicPayment } from "@/types/payment";
+import { cn } from "@/lib/utils";
+import { HttpMethod, PaymentList, Permission } from "@/utils/enum";
+
+// /payments: the verification queue (oldest first) and the unmatched list,
+// as two tabs. Whoever may record payments has Record a payment here.
+export default function PaymentsHome() {
+  const params = useSearchParams();
+  const canVerify = usePermission(Permission.VerifyPayments);
+  const canRecord = usePermission(Permission.RecordPayments);
+  const lists = [...(canVerify ? [PaymentList.Verification] : []), ...(canRecord ? [PaymentList.Unmatched] : [])];
+  const asked = params.get("list") as PaymentList | null;
+  const list = asked && lists.includes(asked) ? asked : lists[0];
+  const timezone = useSelector((state: RootState) => state.auth.organization?.timezone) ?? "UTC";
+  const { market } = useMarket();
+  const { sendHttpRequest, error } = useHttp();
+  const [data, setData] = useState<{ list: PaymentList; payments: PublicPayment[]; total: number } | null>(null);
+  // Messages belong to the tab they were given on. A stale one: someone
+  // else decided first; their outcome stands and the queue reloads.
+  const [message, setMessage] = useState<{ list: PaymentList; notice?: string; stale?: string } | null>(null);
+
+  const load = useCallback(() => {
+    if (!list) return;
+    sendHttpRequest({
+      requestConfig: { url: PAYMENT_API.PAYMENTS, method: HttpMethod.Get, params: { list } },
+      successRes: (res) => setData({ list, ...(res.data.data as { payments: PublicPayment[]; total: number }) }),
+    });
+  }, [sendHttpRequest, list]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (!list) return <FormError message={paymentsContent.noAccess} />;
+  const current = data?.list === list ? data : null;
+  const shown = message?.list === list ? message : null;
+
+  const decided = (payment: PublicPayment, text: string) => {
+    setMessage({ list, notice: text });
+    setData((was) => (was ? { ...was, payments: was.payments.filter((row) => row.id !== payment.id), total: was.total - 1 } : was));
+  };
+
+  return (
+    <>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <PageHeader title={paymentsContent.title} description={paymentsContent.description} />
+        {canRecord && (
+          <ButtonLink href={recordPaymentPage()} className="sm:shrink-0">
+            {paymentsContent.record}
+          </ButtonLink>
+        )}
+      </div>
+      {lists.length > 1 && (
+        <nav aria-label={paymentsContent.title} className="mb-4 flex gap-1 border-b border-ce2e8f0">
+          {lists.map((value) => (
+            <Link
+              key={value}
+              href={`${ROUTES.PAYMENTS}?list=${value}`}
+              aria-current={value === list ? "page" : undefined}
+              className={cn(
+                "inline-flex h-11 items-center border-b-2 border-transparent px-3 text-c14 font-inter-500 text-c5b6b80 hover:text-c0f172a",
+                value === list && "border-c1a5c48 font-inter-600 text-c1a5c48"
+              )}
+            >
+              {PAYMENT_LIST_LABELS[value]}
+            </Link>
+          ))}
+        </nav>
+      )}
+      <div className="flex flex-col gap-3">
+        <p className="text-c14 text-c5b6b80">{list === PaymentList.Verification ? paymentsContent.queueHint : paymentsContent.unmatchedHint}</p>
+        <FormNotice message={shown?.notice ?? null} />
+        <FormError message={shown?.stale ?? null} />
+        {!current || !market ? (
+          error ? <FormError message={error} /> : <LoadingState message={paymentsContent.loading} />
+        ) : current.payments.length === 0 ? (
+          <EmptyState message={list === PaymentList.Verification ? paymentsContent.queueEmpty : paymentsContent.unmatchedEmpty} />
+        ) : (
+          <>
+            {current.total > current.payments.length && <p className="text-c14 tabular-nums text-c5b6b80">{paymentsContent.showingOf(current.payments.length, current.total)}</p>}
+            <ul aria-label={PAYMENT_LIST_LABELS[list]} className="flex flex-col gap-3">
+              {current.payments.map((payment) =>
+                list === PaymentList.Verification ? (
+                  <VerifyItem key={payment.id} payment={payment} timezone={timezone} locale={market.locale} onDecided={decided} onStale={(text) => {
+                      setMessage({ list, stale: text });
+                      load();
+                    }}
+                  />
+                ) : (
+                  <li key={payment.id} className="rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card">
+                    <PaymentSummary payment={payment} timezone={timezone} locale={market.locale} />
+                  </li>
+                )
+              )}
+            </ul>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
