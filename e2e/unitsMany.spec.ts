@@ -1,6 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn } from "./helpers";
+import { SEEDED, signIn, greeting } from "./helpers";
 
 // P2-FIX: an estate with 300 plots stays usable on a phone. The plots are
 // added through the API first; the page must show all of them quickly, and
@@ -16,7 +16,7 @@ const search = (page: Page) => page.getByLabel("Search by plot number").filter({
 test("300 plots: the list loads quickly, search finds C-147, and tapping it opens its actions", async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   await signIn(page, SEEDED.owner);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 
   // Seed: one estate with C-1 … C-300 (the page's cookies sign these in).
   const created = await page.request.post(api("/estates"), {

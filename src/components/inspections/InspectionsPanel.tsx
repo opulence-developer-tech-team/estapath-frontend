@@ -72,20 +72,25 @@ export default function InspectionsPanel() {
       <div className="flex flex-col gap-6">
         {groups.map((group) => (
           <section key={group.title} aria-labelledby={`inspections-${group.title}`} className="flex flex-col gap-2">
-            <h2 id={`inspections-${group.title}`} className="text-c16 font-inter-700 text-c13201b">
-              {group.title} <span className="tabular-nums text-c55625c">{group.items.length}</span>
+            <h2 id={`inspections-${group.title}`} className="text-c16 font-inter-700 text-c0f172a">
+              {group.title} <span className="tabular-nums text-c5b6b80">{group.items.length}</span>
             </h2>
-            <div className="overflow-hidden rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
-              <ul aria-label={group.title} className="divide-y divide-ce7ece9">
+            <div className="overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
+              <ul aria-label={group.title} className="divide-y divide-cf1f5f9">
                 {group.items.map((inspection) => (
                   <li key={inspection.id}>
                     <Link
                       href={buyerPage(inspection.buyer.id)}
-                      className="flex min-h-16 flex-col gap-1 px-4 py-3 transition-colors hover:bg-cf4f6f5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ce6f0ec md:grid md:grid-cols-[10rem_minmax(0,1.4fr)_minmax(0,1.6fr)_7rem] md:items-center md:gap-4"
+                      className="flex min-h-16 flex-col gap-1 px-4 py-3 transition-colors hover:bg-cf8fafc focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ce6f0ec md:grid md:grid-cols-[10rem_minmax(0,1.4fr)_minmax(0,1.6fr)_7rem] md:items-center md:gap-4"
                     >
-                      <span className="text-c14 font-inter-600 tabular-nums text-c13201b">{formatInZone(inspection.scheduledAt, timezone, organization?.locale)}</span>
-                      <span className="truncate text-c16 font-inter-700 text-c13201b">{inspection.buyer.name}</span>
-                      <span className="truncate text-c14 text-c33413b">
+                      <span className="flex items-center justify-between gap-3 md:block">
+                        <span className="text-c14 font-inter-600 tabular-nums text-c0f172a">{formatInZone(inspection.scheduledAt, timezone, organization?.locale)}</span>
+                        <span className="shrink-0 md:hidden">
+                          <InspectionStatusBadge status={inspection.status} />
+                        </span>
+                      </span>
+                      <span className="truncate text-c16 font-inter-700 text-c0f172a">{inspection.buyer.name}</span>
+                      <span className="truncate text-c14 text-c334155">
                         {INSPECTION_TYPE_LABELS[inspection.type]} · {[inspection.estate.name, inspection.unit?.label].filter(Boolean).join(" · ")}
                         {inspection.handledBy && role === Role.OwnerAdmin && ` · ${inspection.handledBy.name}`}
                       </span>

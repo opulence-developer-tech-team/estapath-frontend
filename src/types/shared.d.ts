@@ -1,4 +1,4 @@
-import { BadgeTone, ButtonVariant, NavLayout, NavTheme } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, IconName, NavLayout, NavTheme } from "@/utils/enum";
 
 export interface ClientProviderProps {
   children: React.ReactNode;
@@ -41,6 +41,8 @@ export interface PageHeaderProps {
 export interface NavItem {
   href: string;
   label: string;
+  // Shown beside the label in the desktop sidebar.
+  icon?: IconName;
   // Active only on this exact page (an estate's first tab), not its sub-pages.
   exact?: boolean;
 }
@@ -54,6 +56,11 @@ export interface NavLinksProps {
 export interface StatusBadgeProps {
   label: string;
   tone: BadgeTone;
+}
+
+export interface IconProps {
+  name: IconName;
+  className?: string;
 }
 
 export interface AppLogoProps {

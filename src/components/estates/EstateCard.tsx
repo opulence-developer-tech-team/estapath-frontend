@@ -16,12 +16,12 @@ export default function EstateCard({ estate }: EstateCardProps) {
     <li>
       <Link
         href={estatePage(estate.id)}
-        className="group flex h-full flex-col gap-3 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card transition-colors hover:border-c1a5c48 sm:p-5"
+        className="group flex h-full flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card transition-colors hover:border-c1a5c48 sm:p-5"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-c18 font-inter-700 break-words text-c13201b">{estate.name}</p>
-            {placeLine(estate.location) && <p className="mt-0.5 text-c14 text-c55625c">{placeLine(estate.location)}</p>}
+            <p className="text-c18 font-inter-700 break-words text-c0f172a">{estate.name}</p>
+            {placeLine(estate.location) && <p className="mt-0.5 text-c14 text-c5b6b80">{placeLine(estate.location)}</p>}
           </div>
           {estate.status === EstateStatus.Archived ? (
             <StatusBadge label={ESTATE_STATUS_LABELS[estate.status]} tone={BadgeTone.Neutral} />
@@ -32,7 +32,7 @@ export default function EstateCard({ estate }: EstateCardProps) {
           )}
         </div>
         {summary && (
-          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-ce7ece9 pt-3 text-c14 text-c33413b">
+          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-cf1f5f9 pt-3 text-c14 text-c334155">
             <span className="tabular-nums">
               {estatesContent.units(summary.units.total)} · {estatesContent.available(summary.units.available)}
             </span>

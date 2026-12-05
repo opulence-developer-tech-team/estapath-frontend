@@ -1,5 +1,5 @@
 import { expect, Page, Route, test } from "@playwright/test";
-import { SEEDED, signIn } from "./helpers";
+import { SEEDED, signIn, greeting } from "./helpers";
 
 // P2-FIX: when the API answers 503 (its database is unreachable) or doesn't
 // answer in time, the app says so with a Try again button; a GET is sent
@@ -24,7 +24,7 @@ const LOGIN = (url: URL) => url.pathname === "/api/v1/auth/login";
 
 const signedIn = async (page: Page) => {
   await signIn(page, SEEDED.owner);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 };
 
 test("a page whose first load gets a 503 is loaded again on its own", async ({ page }) => {
@@ -74,7 +74,7 @@ test("sign-in during an outage shows the message, is not repeated on its own, an
 
   await page.unroute(LOGIN);
   await tryAgain(page).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 });
 
 test("a request that times out shows the same message with Try again", async ({ page }) => {
@@ -90,5 +90,5 @@ test("a request that times out shows the same message with Try again", async ({ 
 
   await page.unroute(LOGIN);
   await tryAgain(page).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 });

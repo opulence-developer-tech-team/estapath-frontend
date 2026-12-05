@@ -1,5 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn } from "./helpers";
+import { SEEDED, signIn, greeting } from "./helpers";
 
 // Visited pages stay mounted but hidden, so fields and messages are looked
 // up among the visible ones only.
@@ -7,7 +7,7 @@ const field = (page: Page, label: string) => page.getByLabel(label, { exact: tru
 const alert = (page: Page) => page.locator("p[role=alert]").filter({ visible: true });
 const signedIn = async (page: Page, email: string) => {
   await signIn(page, email);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 };
 
 // P2-S1: estates on a phone.

@@ -38,8 +38,8 @@ export default function CampaignsPanel() {
       {!campaigns && !error && <LoadingState message={campaignsContent.loading} />}
       {campaigns && campaigns.length === 0 && <EmptyState message={campaignsContent.empty} />}
       {campaigns && campaigns.length > 0 && (
-        <div className="overflow-hidden rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
-          <ul aria-label={campaignsContent.listLabel} className="divide-y divide-ce7ece9">
+        <div className="overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
+          <ul aria-label={campaignsContent.listLabel} className="divide-y divide-cf1f5f9">
             {campaigns.map((campaign) => (
               <CampaignRow key={campaign.id} campaign={campaign} />
             ))}

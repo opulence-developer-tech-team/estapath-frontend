@@ -38,7 +38,7 @@ import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { fromZonedInput } from "@/utils/format";
 import { BuyerLocationType, BuyerStage, CampaignStatus, CapturedVia, EstateStatus, HttpMethod, MessageResponse, PreferredChannel, Role, UnitType } from "@/utils/enum";
 
-const CHECKBOX = "size-5 shrink-0 rounded border-c7b8882 accent-c1a5c48";
+const CHECKBOX = "size-5 shrink-0 rounded border-c7c8ba1 accent-c1a5c48";
 
 // Add a buyer, or edit one (when `buyer` is given). The name, number and
 // source come first; everything else is under "More details". A number
@@ -190,12 +190,12 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
       <form
         ref={formRef}
         onSubmit={handleSubmit}
-        className="flex max-w-2xl flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6"
+        className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6"
         noValidate
       >
         <FormError message={error} />
         {duplicate && (
-          <div role="alert" className="flex flex-col gap-2 rounded-c12 border border-cfbe6e6 bg-cfdeceb p-4 text-c14 text-c13201b">
+          <div role="alert" className="flex flex-col gap-2 rounded-c12 border border-cfbe6e6 bg-cfdeceb p-4 text-c14 text-c0f172a">
             <p className="font-inter-600">{buyersContent.duplicateTitle}</p>
             {duplicate.canOpen && duplicate.name ? (
               <Link href={buyerPage(duplicate.id)} className="inline-flex min-h-11 items-center font-inter-600 text-c1a5c48 underline underline-offset-4">
@@ -207,14 +207,14 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
           </div>
         )}
         {similar && (
-          <div role="alert" className="flex flex-col gap-3 rounded-c12 border border-cd5ddd9 bg-cf4f6f5 p-4 text-c14 text-c13201b">
+          <div role="alert" className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cf8fafc p-4 text-c14 text-c0f172a">
             <p className="font-inter-600">{buyersContent.similarTitle}</p>
             <p>{buyersContent.similarText}</p>
             <ul className="flex flex-col gap-1">
               {similar.map((other) => (
                 <li key={other.id} className="flex items-center justify-between gap-3">
                   <span>
-                    {other.name} <span className="tabular-nums text-c55625c">{other.phoneHint}</span>
+                    {other.name} <span className="tabular-nums text-c5b6b80">{other.phoneHint}</span>
                   </span>
                   {other.canOpen && (
                     <Link href={buyerPage(other.id)} className="inline-flex min-h-11 items-center font-inter-600 text-c1a5c48 underline underline-offset-4">
@@ -283,7 +283,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
                   aria-describedby={campaignRep && assignee === campaignRep.value ? "assignee-from-campaign" : undefined}
                 />
                 {campaignRep && assignee === campaignRep.value && (
-                  <p id="assignee-from-campaign" className="text-c14 text-c55625c">
+                  <p id="assignee-from-campaign" className="text-c14 text-c5b6b80">
                     {buyersContent.assignFromCampaign(campaignRep.label)}
                   </p>
                 )}
@@ -291,7 +291,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
             )}
           </>
         )}
-        <details className="group rounded-c12 border border-ce7ece9 open:pb-1" open={!isNew}>
+        <details className="group rounded-c12 border border-cf1f5f9 open:pb-1" open={!isNew}>
           <summary className="flex min-h-12 cursor-pointer items-center px-4 text-c16 font-inter-600 text-c1a5c48">{sharedContent.moreDetails}</summary>
           <div className="flex flex-col gap-5 px-4 pb-4">
             {isNew && (
@@ -356,10 +356,10 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
               />
             </div>
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-c14 font-inter-500 text-c13201b">{buyersContent.interestTypes}</legend>
+              <legend className="mb-2 text-c14 font-inter-500 text-c0f172a">{buyersContent.interestTypes}</legend>
               <div className="flex flex-wrap gap-x-5">
                 {Object.values(UnitType).map((value) => (
-                  <label key={value} className="flex min-h-11 items-center gap-2 text-c16 text-c13201b">
+                  <label key={value} className="flex min-h-11 items-center gap-2 text-c16 text-c0f172a">
                     <input type="checkbox" name="unitTypes" value={value} defaultChecked={buyer?.interests.unitTypes.includes(value)} className={CHECKBOX} />
                     {INTEREST_TYPE_LABELS[value]}
                   </label>
@@ -368,10 +368,10 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
             </fieldset>
             {estates.length > 0 && (
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-c14 font-inter-500 text-c13201b">{buyersContent.interestEstates}</legend>
+                <legend className="mb-2 text-c14 font-inter-500 text-c0f172a">{buyersContent.interestEstates}</legend>
                 <div className="flex flex-col">
                   {estates.map((estate) => (
-                    <label key={estate.id} className="flex min-h-11 items-center gap-2 text-c16 text-c13201b">
+                    <label key={estate.id} className="flex min-h-11 items-center gap-2 text-c16 text-c0f172a">
                       <input
                         type="checkbox"
                         name="estateIds"

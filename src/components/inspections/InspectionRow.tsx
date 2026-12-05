@@ -81,22 +81,22 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
     <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="block text-c16 font-inter-700 text-c13201b">
+          <span className="block text-c16 font-inter-700 text-c0f172a">
             {INSPECTION_TYPE_LABELS[inspection.type]} · <span className="tabular-nums">{formatInZone(inspection.scheduledAt, timezone, organization?.locale)}</span>
           </span>
-          <span className="block break-words text-c14 text-c33413b">{where}</span>
-          {inspection.handledBy && <span className="block text-c14 text-c55625c">{inspectionsContent.handledByLine(inspection.handledBy.name)}</span>}
+          <span className="block break-words text-c14 text-c334155">{where}</span>
+          {inspection.handledBy && <span className="block text-c14 text-c5b6b80">{inspectionsContent.handledByLine(inspection.handledBy.name)}</span>}
         </span>
         <InspectionStatusBadge status={inspection.status} />
       </span>
       {outcome && (
-        <span className="flex flex-col gap-1 text-c14 text-c33413b">
+        <span className="flex flex-col gap-1 text-c14 text-c334155">
           {outcome.interestLevel && <span>{inspectionsContent.interestLine(INTEREST_LABELS[outcome.interestLevel])}</span>}
           {outcome.objections.length > 0 && <span className="break-words">{inspectionsContent.concernsLine(outcome.objections.join(", "))}</span>}
           {outcome.notes && <span className="whitespace-pre-line break-words">{outcome.notes}</span>}
         </span>
       )}
-      {inspection.cancelReason && <span className="break-words text-c14 text-c33413b">{inspectionsContent.cancelledBecause(inspection.cancelReason)}</span>}
+      {inspection.cancelReason && <span className="break-words text-c14 text-c334155">{inspectionsContent.cancelledBecause(inspection.cancelReason)}</span>}
       <FormError message={error} />
       {scheduled && !panel && (
         <span className="flex flex-wrap items-center gap-x-4">
@@ -115,8 +115,8 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
         </span>
       )}
       {panel === Panel.Outcome && (
-        <form onSubmit={saveOutcome} aria-label={inspectionsContent.outcomeTitle} className="flex flex-col gap-4 rounded-c12 border border-ce7ece9 bg-cf4f6f5 p-4" noValidate>
-          <p className="text-c16 font-inter-700 text-c13201b">{inspectionsContent.outcomeTitle}</p>
+        <form onSubmit={saveOutcome} aria-label={inspectionsContent.outcomeTitle} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
+          <p className="text-c16 font-inter-700 text-c0f172a">{inspectionsContent.outcomeTitle}</p>
           <Select
             label={inspectionsContent.interest}
             name="interestLevel"
@@ -140,7 +140,7 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
         </form>
       )}
       {panel === Panel.Cancel && (
-        <form onSubmit={saveCancel} className="flex flex-col gap-4 rounded-c12 border border-ce7ece9 bg-cf4f6f5 p-4" noValidate>
+        <form onSubmit={saveCancel} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
           <Input label={inspectionsContent.cancelReason} name="cancelReason" maxLength={300} autoComplete="off" required />
           <div className="flex gap-3">
             <Button type="submit" variant={ButtonVariant.Danger} isLoading={isLoading}>

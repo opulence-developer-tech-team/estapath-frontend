@@ -83,7 +83,8 @@ test("design screens", async ({ page, browser }, testInfo) => {
 
   // Company owner.
   await signIn(page, "/sign-in", SEEDED.owner, password);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Welcome", { timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), /, { timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible({ timeout: 20_000 });
   await settle(page);
   await shot(page, project, "3-dashboard");
 
@@ -279,8 +280,22 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await settle(page);
   await shot(page, project, "37-campaign-form");
 
+  // P3-UI: the dashboard as a sales rep sees it (their own buyers only), and
+  // a company with no buyers yet (Second Homes has none seeded).
+  const rep = await (await browser.newContext(options)).newPage();
+  await signIn(rep, "/sign-in", SEEDED.rep, password);
+  await expect(rep.getByRole("heading", { name: "Needs attention" })).toBeVisible({ timeout: 20_000 });
+  await settle(rep);
+  await shot(rep, project, "38-dashboard-rep");
+
+  const newCompany = await (await browser.newContext(options)).newPage();
+  await signIn(newCompany, "/sign-in", SEEDED.owner2, password);
+  await expect(newCompany.getByRole("heading", { name: "Your dashboard fills in as buyers arrive" })).toBeVisible({ timeout: 20_000 });
+  await settle(newCompany);
+  await shot(newCompany, project, "39-dashboard-empty");
+
   // Platform staff.
-  await signIn(staff, "/platform-admin/login", SEEDED.platformAdmin, password);
+  await signIn(staff,"/platform-admin/login", SEEDED.platformAdmin, password);
   await expect(staff.getByRole("heading", { name: "Organisations", exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(staff.locator("main li").first()).toBeVisible();
   await settle(staff);

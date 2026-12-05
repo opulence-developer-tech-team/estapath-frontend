@@ -112,53 +112,57 @@
   unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
 }
 
-/* ── Theme tokens (P1-UI) ───────────────────────────────────────────────────
-   Named as in conversion-tool: colours by their hex value (text-c13201b,
+/* ── Theme tokens (P1-UI, recoloured in P3-UI) ──────────────────────────────
+   Named as in conversion-tool: colours by their hex value (text-c0f172a,
    bg-c1a5c48 …), fonts by family and weight (font-inter-600), shadows by
-   use. Calm and trustworthy: deep green primary, one warm accent, neutral
-   greys with a hint of green. Every text colour passes WCAG AA (4.5:1) on
-   the backgrounds it is used on; input borders and focus rings pass 3:1.
-   Contrast table: docs/design/p1-ui/README.md in estapath-backend. */
+   use. P3-UI direction (docs/design/p3-ui/README.md in estapath-backend):
+   about 85% white and cool slate, 10% the green primary (buttons, links and
+   the active menu item only), 5% status and accent. Every text colour
+   passes WCAG AA (4.5:1) on the surfaces it is used on; input borders and
+   focus rings pass 3:1. Ratios below are against white (#ffffff), the page
+   (#f8fafc) and the hover fill (#f1f5f9). */
 @theme {
-  /* Neutrals: text */
-  --color-c13201b: #13201b; /* headings and main text: 16.8:1 on white */
-  --color-c33413b: #33413b; /* body text: 10.7:1 */
-  --color-c55625c: #55625c; /* secondary text: 6.4:1 on white, 5.9:1 on the page */
-  /* Neutrals: lines and surfaces */
-  --color-c7b8882: #7b8882; /* input borders, placeholders: 3.7:1 */
-  --color-cd5ddd9: #d5ddd9; /* card borders */
-  --color-ce7ece9: #e7ece9; /* dividers, hover fill */
-  --color-cedf1ef: #edf1ef; /* neutral badge, quiet fill */
-  --color-cf4f6f5: #f4f6f5; /* page background */
-  --color-cffffff: #ffffff;
-  --color-c3a4842: #3a4842; /* neutral badge text */
+  /* Neutrals: text (slate) */
+  --color-c0f172a: #0f172a; /* headings and main text: 17.9:1 white, 17.1:1 page, 16.3:1 hover; dark panels */
+  --color-c334155: #334155; /* body text, neutral badge text: 10.4:1 white, 9.9:1 page, 9.5:1 hover */
+  --color-c5b6b80: #5b6b80; /* secondary text: 5.4:1 white, 5.2:1 page, 5.0:1 hover, 4.4:1 on borders (lines only) */
+  --color-ccbd5e1: #cbd5e1; /* secondary text on the dark panels (#0f172a): 12.0:1 */
+  /* Neutrals: lines and surfaces (slate) */
+  --color-c7c8ba1: #7c8ba1; /* input borders: 3.5:1 white, 3.3:1 page */
+  --color-ce2e8f0: #e2e8f0; /* card borders */
+  --color-cf1f5f9: #f1f5f9; /* dividers, hover fill, neutral badge */
+  --color-cf8fafc: #f8fafc; /* page background */
+  --color-cffffff: #ffffff; /* cards */
 
-  /* Primary: deep green */
-  --color-c1a5c48: #1a5c48; /* buttons, links, active nav: 7.9:1 with white */
-  --color-c134636: #134636; /* primary hover, dark header */
-  --color-ce6f0ec: #e6f0ec; /* primary tint: selected rows, focus halo */
-  --color-c2f7d63: #2f7d63; /* focus ring: 5:1 on white */
-  --color-cb9cdc4: #b9cdc4; /* secondary text on the dark header: 8.1:1 */
+  /* Primary: deep green, for buttons, links and the active menu item only */
+  --color-c1a5c48: #1a5c48; /* 7.9:1 with white; 7.2:1 on hover fill */
+  --color-c134636: #134636; /* primary hover: 10.7:1 with white */
+  --color-ce6f0ec: #e6f0ec; /* primary tint: active menu item, focus halo (primary on it 6.8:1) */
+  --color-c2f7d63: #2f7d63; /* focus ring: 5.0:1 white, 4.7:1 page, 4.5:1 hover */
 
-  /* Accent: warm amber, used sparingly (logo mark, highlights) */
-  --color-ca24b0b: #a24b0b; /* 5.9:1 on white */
-  --color-cfdf1e6: #fdf1e6;
-  --color-cf3a64b: #f3a64b; /* the accent on dark green (logo path, icons) */
+  /* Accent: warm amber, only for the logo path and rare highlights */
+  --color-ca24b0b: #a24b0b; /* logo path on light: 5.9:1 on white */
+  --color-cf3a64b: #f3a64b; /* logo path on dark */
 
-  /* Money and status: each pair passes AA; always shown with a word too */
-  --color-c17643a: #17643a; /* paid, active, success text */
-  --color-ce3f4e8: #e3f4e8;
-  --color-c1d4b99: #1d4b99; /* pending */
+  /* Status: each pair passes AA; a badge always shows an icon and a word */
+  --color-c047857: #047857; /* paid, active, success: 5.2:1 on its tint, 5.5:1 white (clearly not the primary) */
+  --color-cecfdf5: #ecfdf5;
+  --color-c1d4b99: #1d4b99; /* pending: 7.1:1 on its tint */
   --color-ce4edfb: #e4edfb;
-  --color-c9a3b0c: #9a3b0c; /* overdue */
-  --color-cfdecdc: #fdecdc;
-  --color-ca81e1e: #a81e1e; /* rejected */
+  --color-cbe123c: #be123c; /* overdue: 5.7:1 on its tint, 6.3:1 white */
+  --color-cfff1f2: #fff1f2;
+  --color-ca81e1e: #a81e1e; /* rejected: 6.1:1 on its tint */
   --color-cfbe6e6: #fbe6e6;
-  --color-cb42318: #b42318; /* errors, danger actions */
+  --color-cb42318: #b42318; /* errors, danger actions: 5.8:1 on its tint, 6.6:1 white */
   --color-cfdeceb: #fdeceb;
-  --color-c7a4a04: #7a4a04; /* warnings (read-only notice) */
+  --color-c7a4a04: #7a4a04; /* warnings (read-only notice): 6.9:1 on its tint */
   --color-cfff6df: #fff6df;
   --color-cf3d58a: #f3d58a;
+
+  /* AI: reserved for AI-drafted content from Phase 5; not used yet. Violet,
+     not blue, because pending is blue. */
+  --color-c5b21b6: #5b21b6; /* 8.2:1 on its tint, 7.6:1 on #ede9fe */
+  --color-cf5f3ff: #f5f3ff;
 
   /* Fonts */
   --font-inter-400: "Inter-Regular", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -190,13 +194,13 @@
 
   /* Radius */
   --radius-c10: 10px; /* badges, small controls */
-  --radius-c12: 12px; /* inputs and buttons */
-  --radius-c16: 16px; /* cards */
+  --radius-c12: 12px; /* inputs, buttons and cards */
   --radius-c20: 20px; /* auth card */
 
   /* Shadows */
-  --shadow-card: 0 1px 2px 0 rgb(19 32 27 / 0.04);
-  --shadow-raised: 0 1px 2px 0 rgb(19 32 27 / 0.06), 0 8px 24px -8px rgb(19 32 27 / 0.12);
+  /* Very light, slate-tinted */
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-raised: 0 1px 2px 0 rgb(15 23 42 / 0.05), 0 8px 24px -8px rgb(15 23 42 / 0.10);
 }
 
 html {
@@ -205,7 +209,7 @@ html {
 }
 
 body {
-  @apply bg-cf4f6f5 font-inter-400 text-c16 text-c13201b;
+  @apply bg-cf8fafc font-inter-400 text-c16 text-c0f172a;
 }
 
 /* Amounts, dates, times and counts line up in columns (tabular figures). */

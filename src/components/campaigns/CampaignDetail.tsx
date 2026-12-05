@@ -94,10 +94,10 @@ export default function CampaignDetail() {
       <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c13201b">{campaign.name}</h1>
+            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c0f172a">{campaign.name}</h1>
             <CampaignStatusBadge status={campaign.status} />
           </div>
-          <p className="mt-1 text-c16 font-inter-600 tabular-nums text-c33413b">{campaign.refCode}</p>
+          <p className="mt-1 text-c16 font-inter-600 tabular-nums text-c334155">{campaign.refCode}</p>
         </div>
         <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
           <ButtonLink href={campaignEditPage(campaign.id)} variant={ButtonVariant.Secondary}>
@@ -123,8 +123,8 @@ export default function CampaignDetail() {
               .filter(([, value]) => value)
               .map(([label, value]) => (
                 <div key={label} className="contents">
-                  <dt className="text-c14 font-inter-500 text-c55625c">{label}</dt>
-                  <dd className="mb-2 break-words text-c16 tabular-nums text-c13201b sm:mb-0">{value}</dd>
+                  <dt className="text-c14 font-inter-500 text-c5b6b80">{label}</dt>
+                  <dd className="mb-2 break-words text-c16 tabular-nums text-c0f172a sm:mb-0">{value}</dd>
                 </div>
               ))}
           </dl>

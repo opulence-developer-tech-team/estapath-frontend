@@ -1,3 +1,5 @@
+import { BuyerSummary, StageCounts } from "@/types/buyer";
+import { PublicInspection } from "@/types/inspection";
 import { PublicInvitation, PublicUser } from "@/types/user";
 
 export interface ChildrenProps {
@@ -23,4 +25,51 @@ export interface AccountMenuProps {
   user: PublicUser;
   onSignOut: () => void;
   isSigningOut: boolean;
+}
+
+// Mirrors IDashboard in estapath-backend/src/dashboard/interface.ts.
+export interface DashboardList<T> {
+  count: number;
+  items: T[];
+}
+
+export interface DashboardSummary {
+  monthStart: string;
+  weekStart: string;
+  weekEnd: string;
+  todayStart: string;
+  enquiredThisMonth: number;
+  inspectionsThisWeek: number;
+  stageCounts: StageCounts;
+  attention: {
+    overdueNextActions: DashboardList<BuyerSummary>;
+    inspectionsToday: DashboardList<PublicInspection>;
+    unassigned?: DashboardList<BuyerSummary>;
+  };
+  recentBuyers: BuyerSummary[];
+}
+
+export interface KeyNumbersProps {
+  summary: DashboardSummary;
+  locale?: string;
+  timezone?: string;
+}
+
+export interface AttentionPanelProps {
+  summary: DashboardSummary;
+  isOwner: boolean;
+  locale?: string;
+  timezone?: string;
+}
+
+export interface RecentBuyersProps {
+  buyers: BuyerSummary[];
+  showAssignee: boolean;
+  locale?: string;
+  timezone?: string;
+  now: number;
+}
+
+export interface DashboardEmptyProps {
+  isOwner: boolean;
 }

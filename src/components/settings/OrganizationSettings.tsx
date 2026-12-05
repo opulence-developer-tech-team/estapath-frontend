@@ -47,10 +47,10 @@ export default function OrganizationSettings() {
   return (
     <>
       <PageHeader title={organizationContent.title} description={organizationContent.description} />
-      <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+      <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <div>
-          <h2 className="text-c18 font-inter-700 text-c13201b">{organizationContent.detailsTitle}</h2>
-          <p className="mt-1 text-c14 text-c55625c">{organizationContent.detailsDescription}</p>
+          <h2 className="text-c18 font-inter-700 text-c0f172a">{organizationContent.detailsTitle}</h2>
+          <p className="mt-1 text-c14 text-c5b6b80">{organizationContent.detailsDescription}</p>
         </div>
         <FormError message={error} />
         <FormNotice message={notice} />

@@ -110,9 +110,9 @@ export default function OrganizationsPanel() {
       <div className="flex flex-col gap-8">
         <section aria-labelledby="organisations-list" className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-            <h2 id="organisations-list" className="text-c18 font-inter-700 text-c13201b">
+            <h2 id="organisations-list" className="text-c18 font-inter-700 text-c0f172a">
               {platformContent.listTitle}{" "}
-              {listing && <span className="font-inter-500 text-c55625c tabular-nums">({listing.total})</span>}
+              {listing && <span className="font-inter-500 text-c5b6b80 tabular-nums">({listing.total})</span>}
             </h2>
             <form onSubmit={handleSearch} role="search" className="flex items-end gap-2 md:w-md">
               <div className="flex-1">
@@ -129,8 +129,8 @@ export default function OrganizationsPanel() {
           ) : organizations.length === 0 ? (
             <EmptyState message={search ? platformContent.noMatches(search) : platformContent.empty} />
           ) : (
-            <div className="overflow-hidden rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
-              <div aria-hidden className={`hidden gap-4 border-b border-ce7ece9 bg-cf4f6f5 px-5 py-3 text-c12 font-inter-600 tracking-wide text-c55625c uppercase md:grid ${ROW_GRID}`}>
+            <div className="overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
+              <div aria-hidden className={`hidden gap-4 border-b border-cf1f5f9 bg-cf8fafc px-5 py-3 text-c12 font-inter-600 tracking-wide text-c5b6b80 uppercase md:grid ${ROW_GRID}`}>
                 <span>{platformContent.columns.company}</span>
                 <span>{platformContent.columns.market}</span>
                 <span className="text-right">{platformContent.columns.users}</span>
@@ -138,28 +138,28 @@ export default function OrganizationsPanel() {
                 <span>{platformContent.columns.status}</span>
                 <span />
               </div>
-              <ul className="divide-y divide-ce7ece9">
+              <ul className="divide-y divide-cf1f5f9">
                 {organizations.map((organization) => {
                   const isActive = organization.status === OrganizationStatus.Active;
                   return (
                     <li key={organization.id} className={`flex flex-col gap-3 p-4 md:grid md:items-center md:gap-4 md:px-5 ${ROW_GRID}`}>
                       <div className="flex min-w-0 items-start justify-between gap-3 md:block">
-                        <p className="text-c16 font-inter-600 break-words text-c13201b">{organization.name}</p>
+                        <p className="text-c16 font-inter-600 break-words text-c0f172a">{organization.name}</p>
                         <span className="md:hidden">
                           <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
                         </span>
                       </div>
                       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-c14 md:contents">
-                        <dt className="text-c55625c md:hidden">{platformContent.columns.market}</dt>
-                        <dd className="text-right text-c33413b md:text-left">
+                        <dt className="text-c5b6b80 md:hidden">{platformContent.columns.market}</dt>
+                        <dd className="text-right text-c334155 md:text-left">
                           {organization.country} · {organization.currency}
                         </dd>
-                        <dt className="text-c55625c md:hidden">{platformContent.columns.users}</dt>
-                        <dd className="text-right text-c33413b">
+                        <dt className="text-c5b6b80 md:hidden">{platformContent.columns.users}</dt>
+                        <dd className="text-right text-c334155">
                           <data value={organization.users}>{platformContent.users(organization.users)}</data>
                         </dd>
-                        <dt className="text-c55625c md:hidden">{platformContent.columns.created}</dt>
-                        <dd className="text-right text-c33413b md:text-left">
+                        <dt className="text-c5b6b80 md:hidden">{platformContent.columns.created}</dt>
+                        <dd className="text-right text-c334155 md:text-left">
                           <time dateTime={organization.createdAt}>{formatDateTime(organization.createdAt)}</time>
                         </dd>
                       </dl>
@@ -185,7 +185,7 @@ export default function OrganizationsPanel() {
               <Button variant={ButtonVariant.Secondary} disabled={page <= 1 || list.isLoading} onClick={() => setPage(page - 1)}>
                 {platformContent.previous}
               </Button>
-              <span className="text-c55625c tabular-nums">{platformContent.pageOf(page, pages, listing.total)}</span>
+              <span className="text-c5b6b80 tabular-nums">{platformContent.pageOf(page, pages, listing.total)}</span>
               <Button variant={ButtonVariant.Secondary} disabled={page >= pages || list.isLoading} onClick={() => setPage(page + 1)}>
                 {platformContent.next}
               </Button>
@@ -193,10 +193,10 @@ export default function OrganizationsPanel() {
           )}
         </section>
 
-        <form onSubmit={handleCreate} className="flex flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+        <form onSubmit={handleCreate} className="flex flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
           <div>
-            <h2 className="text-c18 font-inter-700 text-c13201b">{platformContent.createTitle}</h2>
-            <p className="mt-1 text-c14 text-c55625c">{platformContent.createDescription}</p>
+            <h2 className="text-c18 font-inter-700 text-c0f172a">{platformContent.createTitle}</h2>
+            <p className="mt-1 text-c14 text-c5b6b80">{platformContent.createDescription}</p>
           </div>
           <FormError message={create.error} />
           <FormNotice message={notice} />

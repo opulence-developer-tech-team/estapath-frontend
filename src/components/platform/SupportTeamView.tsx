@@ -60,7 +60,7 @@ export default function SupportTeamView() {
       {!users && !team.error && <LoadingState message={platformContent.loading} />}
       {users?.length === 0 && <EmptyState message={platformContent.noTeam} />}
       {users && users.length > 0 && (
-        <ul aria-label={platformContent.teamFallbackTitle} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+        <ul aria-label={platformContent.teamFallbackTitle} className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
           {users.map((user) => (
             <li key={user.id} className="flex items-start justify-between gap-3 p-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
@@ -68,9 +68,9 @@ export default function SupportTeamView() {
                   {initials(user)}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-c16 font-inter-600 text-c13201b">{fullName(user)}</p>
-                  <p className="truncate text-c14 text-c55625c">{user.email}</p>
-                  <p className="text-c14 text-c55625c">{ROLE_LABELS[user.role]}</p>
+                  <p className="truncate text-c16 font-inter-600 text-c0f172a">{fullName(user)}</p>
+                  <p className="truncate text-c14 text-c5b6b80">{user.email}</p>
+                  <p className="text-c14 text-c5b6b80">{ROLE_LABELS[user.role]}</p>
                 </div>
               </div>
               <StatusBadge

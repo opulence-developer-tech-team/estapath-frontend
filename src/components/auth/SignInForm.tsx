@@ -84,7 +84,7 @@ export default function SignInForm() {
         <FormNotice message={searchParams.has(AUTH_QUERY_KEYS.PASSWORD_CHANGED) ? signInContent.passwordChanged : null} />
         <FormError message={error} />
         {continueTo && (
-          <p role="status" className="rounded-c12 border border-c17643a/30 bg-ce3f4e8 px-4 py-3 text-c14 font-inter-500 text-c17643a">
+          <p role="status" className="rounded-c12 border border-c047857/30 bg-cecfdf5 px-4 py-3 text-c14 font-inter-500 text-c047857">
             {signInContent.alreadySignedIn}{" "}
             <Link href={continueTo} className="font-inter-500 underline">
               {signInContent.continue}

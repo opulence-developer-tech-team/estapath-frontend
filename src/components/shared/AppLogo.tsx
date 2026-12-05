@@ -10,7 +10,7 @@ export default function AppLogo({ href = "/", onDark = false, compact = false }:
   return (
     <Link
       href={href}
-      className={cn("inline-flex min-h-11 items-center gap-2 text-c20 font-inter-700 tracking-tight", onDark ? "text-cffffff" : "text-c13201b")}
+      className={cn("inline-flex min-h-11 items-center gap-2 text-c20 font-inter-700 tracking-tight", onDark ? "text-cffffff" : "text-c0f172a")}
     >
       <LogoMark size={32} onDark={onDark} />
       <span className={cn(compact && "max-[399px]:sr-only")}>{sharedContent.appName}</span>

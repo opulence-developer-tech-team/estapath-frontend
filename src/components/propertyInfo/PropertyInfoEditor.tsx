@@ -82,8 +82,8 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
   const title = propertyInfoContent.editorTitle(draft.version);
 
   return (
-    <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-5 rounded-c16 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
-      <h2 className="text-c18 font-inter-700 text-c13201b">{title}</h2>
+    <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-5 rounded-c12 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+      <h2 className="text-c18 font-inter-700 text-c0f172a">{title}</h2>
       <FormError message={formError ?? error} />
 
       {rows(
@@ -196,15 +196,15 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         )
       )}
 
-      <fieldset className="flex flex-col gap-4 border-t border-ce7ece9 pt-5">
-        <legend className="text-c16 font-inter-700 text-c13201b">{SECTION_LABELS.inspection}</legend>
+      <fieldset className="flex flex-col gap-4 border-t border-cf1f5f9 pt-5">
+        <legend className="text-c16 font-inter-700 text-c0f172a">{SECTION_LABELS.inspection}</legend>
         <div role="group" aria-label={editorContent.inspectionDays} className="flex flex-col gap-2">
-          <p className="text-c14 font-inter-500 text-c13201b">{editorContent.inspectionDays}</p>
+          <p className="text-c14 font-inter-500 text-c0f172a">{editorContent.inspectionDays}</p>
           <div className="flex flex-wrap gap-2">
             {Object.values(Weekday).map((day) => (
               <label
                 key={day}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-c12 border border-cd5ddd9 bg-cffffff px-3 text-c14 text-c33413b has-checked:border-c1a5c48 has-checked:bg-ce6f0ec has-checked:text-c13201b"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-c12 border border-ce2e8f0 bg-cffffff px-3 text-c14 text-c334155 has-checked:border-c1a5c48 has-checked:bg-ce6f0ec has-checked:text-c0f172a"
               >
                 <input
                   type="checkbox"
@@ -233,7 +233,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
           />
           <Input label={editorContent.meetingPoint} value={state.inspection.meetingPoint} onChange={(event) => setInspection({ meetingPoint: event.target.value })} maxLength={300} />
         </div>
-        <label className="inline-flex min-h-11 items-center gap-3 text-c14 text-c13201b">
+        <label className="inline-flex min-h-11 items-center gap-3 text-c14 text-c0f172a">
           <input
             type="checkbox"
             className="size-5 accent-c1a5c48"
@@ -292,7 +292,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         )
       )}
 
-      <div className="border-t border-ce7ece9 pt-5">
+      <div className="border-t border-cf1f5f9 pt-5">
         <TextArea
           label={editorContent.locationDescription}
           hint={editorContent.locationDescriptionHint}
@@ -303,7 +303,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         />
       </div>
 
-      <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-cd5ddd9 bg-cffffff px-4 py-3 sm:static sm:mx-0 sm:flex sm:border-0 sm:p-0">
+      <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-ce2e8f0 bg-cffffff px-4 py-3 sm:static sm:mx-0 sm:flex sm:border-0 sm:p-0">
         <Button type="submit" isLoading={isLoading}>
           {propertyInfoContent.save}
         </Button>

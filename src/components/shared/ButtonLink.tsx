@@ -7,8 +7,8 @@ import { ButtonVariant } from "@/utils/enum";
 // open another page.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   [ButtonVariant.Primary]: "bg-c1a5c48 text-cffffff hover:bg-c134636",
-  [ButtonVariant.Secondary]: "bg-cffffff text-c13201b border border-cd5ddd9 hover:border-c7b8882 hover:bg-cf4f6f5",
-  [ButtonVariant.Danger]: "bg-cffffff text-cb42318 border border-cd5ddd9 hover:border-cb42318 hover:bg-cfdeceb",
+  [ButtonVariant.Secondary]: "bg-cffffff text-c0f172a border border-ce2e8f0 hover:border-c7c8ba1 hover:bg-cf8fafc",
+  [ButtonVariant.Danger]: "bg-cffffff text-cb42318 border border-ce2e8f0 hover:border-cb42318 hover:bg-cfdeceb",
 };
 
 export default function ButtonLink({ href, variant = ButtonVariant.Primary, className, external, children }: ButtonLinkProps) {

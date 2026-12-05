@@ -57,11 +57,11 @@ export default function TeamSettings() {
         <InviteForm onInvited={refreshInvitations} />
 
         <section aria-labelledby="team-heading">
-          <h2 id="team-heading" className="mb-3 text-c18 font-inter-700 text-c13201b">
-            {teamContent.membersTitle} {members.length > 0 && <span className="font-inter-500 text-c55625c tabular-nums">({members.length})</span>}
+          <h2 id="team-heading" className="mb-3 text-c18 font-inter-700 text-c0f172a">
+            {teamContent.membersTitle} {members.length > 0 && <span className="font-inter-500 text-c5b6b80 tabular-nums">({members.length})</span>}
           </h2>
           <FormError message={users.error} />
-          <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+          <ul className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
             {members.map((member) => (
               <TeamMemberRow key={member.id} member={member} isSelf={member.id === self?.id} onChanged={replaceMember} />
             ))}
@@ -69,14 +69,14 @@ export default function TeamSettings() {
         </section>
 
         <section aria-labelledby="pending-heading">
-          <h2 id="pending-heading" className="mb-3 text-c18 font-inter-700 text-c13201b">
+          <h2 id="pending-heading" className="mb-3 text-c18 font-inter-700 text-c0f172a">
             {teamContent.pendingTitle}
           </h2>
           <FormError message={invitations.error} />
           {pending.length === 0 ? (
             <EmptyState message={teamContent.noPending} />
           ) : (
-            <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+            <ul className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
               {pending.map((invitation) => (
                 <InvitationRow key={invitation.id} invitation={invitation} onChanged={refreshInvitations} />
               ))}

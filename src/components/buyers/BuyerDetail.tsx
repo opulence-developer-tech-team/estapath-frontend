@@ -100,10 +100,10 @@ export default function BuyerDetail() {
       <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c13201b">{buyer.name}</h1>
+            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c0f172a">{buyer.name}</h1>
             <StageBadge stage={buyer.stage} />
           </div>
-          {buyer.phoneE164 && <p className="mt-1 text-c16 tabular-nums text-c33413b">{formatPhone(buyer.phoneE164)}</p>}
+          {buyer.phoneE164 && <p className="mt-1 text-c16 tabular-nums text-c334155">{formatPhone(buyer.phoneE164)}</p>}
         </div>
         <div className="grid shrink-0 grid-cols-3 gap-2 sm:flex">
           {buyer.phoneE164 && (
@@ -128,7 +128,7 @@ export default function BuyerDetail() {
           <AssignmentCard buyer={buyer} onChange={changed} />
         ) : (
           <BuyerCard id="buyer-assignment" title={buyersContent.assignmentTitle}>
-            <p className="text-c16 text-c33413b">{buyersContent.assignedToYou}</p>
+            <p className="text-c16 text-c334155">{buyersContent.assignedToYou}</p>
           </BuyerCard>
         )}
         <SwitchesCard buyer={buyer} onChange={changed} />

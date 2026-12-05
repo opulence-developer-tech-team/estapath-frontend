@@ -55,7 +55,7 @@ export default function EstateForm({ estate }: EstateFormProps) {
         {estate ? estate.name : estatesContent.back}
       </Link>
       <PageHeader title={estate ? estatesContent.editTitle : estatesContent.newTitle} description={estate ? undefined : estatesContent.newDescription} />
-      <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+      <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <FormError message={error} />
         <Input label={estatesContent.name} name="name" defaultValue={estate?.name} required maxLength={120} autoComplete="off" />
         <div className="grid gap-5 sm:grid-cols-2">

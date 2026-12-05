@@ -38,7 +38,7 @@ export default function VerifyEmailForm() {
   if (!email) {
     return (
       <AuthCard title={verifyEmailContent.title}>
-        <p className="text-c16 text-c55625c">{verifyEmailContent.missingEmail}</p>
+        <p className="text-c16 text-c5b6b80">{verifyEmailContent.missingEmail}</p>
         <Link href={ROUTES.SIGN_IN} className="mt-4 inline-flex min-h-11 items-center text-c16 font-inter-600 text-c1a5c48 underline underline-offset-4">
           {signInContent.title}
         </Link>
@@ -91,7 +91,7 @@ export default function VerifyEmailForm() {
           {verifyEmailContent.submit}
         </Button>
       </form>
-      <p className="mt-5 border-t border-ce7ece9 pt-4 text-center text-c14 text-c55625c">
+      <p className="mt-5 border-t border-cf1f5f9 pt-4 text-center text-c14 text-c5b6b80">
         {verifyEmailContent.resendPrompt}{" "}
         {secondsLeft > 0 ? (
           <span className="tabular-nums">{verifyEmailContent.resendIn(secondsLeft)}</span>

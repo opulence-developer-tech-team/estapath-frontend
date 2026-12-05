@@ -14,7 +14,7 @@ export default function Input({ label, hint, className, type = "text", id, ...pr
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-c14 font-inter-500 text-c13201b">
+      <label htmlFor={inputId} className="text-c14 font-inter-500 text-c0f172a">
         {label}
       </label>
       <div className="relative">
@@ -25,7 +25,7 @@ export default function Input({ label, hint, className, type = "text", id, ...pr
           type={isPassword && revealed ? "text" : type}
           aria-describedby={hint ? `${inputId}-hint` : undefined}
           className={cn(
-            "h-12 w-full rounded-c12 border border-c7b8882 bg-cffffff px-4 text-c16 text-c13201b outline-none transition-colors placeholder:text-c55625c focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-within:border-c1a5c48 focus-within:ring-4 focus-within:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf4f6f5 disabled:text-c55625c",
+            "h-12 w-full rounded-c12 border border-c7c8ba1 bg-cffffff px-4 text-c16 text-c0f172a outline-none transition-colors placeholder:text-c5b6b80 focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-within:border-c1a5c48 focus-within:ring-4 focus-within:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf8fafc disabled:text-c5b6b80",
             isPassword && "pr-20",
             className
           )}
@@ -42,7 +42,7 @@ export default function Input({ label, hint, className, type = "text", id, ...pr
         )}
       </div>
       {hint && (
-        <p id={`${inputId}-hint`} className="text-c14 text-c55625c">
+        <p id={`${inputId}-hint`} className="text-c14 text-c5b6b80">
           {hint}
         </p>
       )}

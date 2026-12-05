@@ -40,7 +40,7 @@ export default function SessionGate({ children }: ChildrenProps) {
 
   return (
     <div className="mx-auto w-full max-w-md p-6" aria-busy="true">
-      {error ? <FormError message={error} /> : <p className="text-c14 text-c55625c">{dashboardContent.loadingAccount}</p>}
+      {error ? <FormError message={error} /> : <p className="text-c14 text-c5b6b80">{dashboardContent.loadingAccount}</p>}
     </div>
   );
 }

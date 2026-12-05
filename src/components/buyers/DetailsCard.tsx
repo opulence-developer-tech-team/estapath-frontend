@@ -43,8 +43,8 @@ export default function DetailsCard({ buyer, estateNames }: DetailsCardProps) {
           .filter(([, value]) => value)
           .map(([label, value]) => (
             <div key={label} className="contents">
-              <dt className="text-c14 font-inter-500 text-c55625c">{label}</dt>
-              <dd className="mb-2 text-c16 text-c13201b tabular-nums sm:mb-0 whitespace-pre-line">{value}</dd>
+              <dt className="text-c14 font-inter-500 text-c5b6b80">{label}</dt>
+              <dd className="mb-2 text-c16 text-c0f172a tabular-nums sm:mb-0 whitespace-pre-line">{value}</dd>
             </div>
           ))}
       </dl>

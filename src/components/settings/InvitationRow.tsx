@@ -24,13 +24,13 @@ export default function InvitationRow({ invitation, onChanged }: InvitationRowPr
     <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-c16 font-inter-600 text-c13201b">{invitation.email}</p>
+          <p className="truncate text-c16 font-inter-600 text-c0f172a">{invitation.email}</p>
           <StatusBadge
             label={invitation.isExpired ? teamContent.expired : teamContent.pending}
             tone={invitation.isExpired ? BadgeTone.Overdue : BadgeTone.Pending}
           />
         </div>
-        <p className="mt-1 text-c14 text-c55625c">
+        <p className="mt-1 text-c14 text-c5b6b80">
           {ROLE_LABELS[invitation.role]}
           {!invitation.isExpired && (
             <>

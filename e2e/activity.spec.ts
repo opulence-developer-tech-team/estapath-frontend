@@ -1,5 +1,5 @@
 import { Browser, expect, Page, test } from "@playwright/test";
-import { latestEmail, SEEDED, signIn, uniqueEmail } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail, greeting } from "./helpers";
 
 // P1-QA2: the activity log, the platform's support access and platform log
 // screens, the account summary in the header, and pending invitations
@@ -31,7 +31,7 @@ const newOwner = async (browser: Browser, request: Parameters<typeof latestEmail
   await expect(page).toHaveURL(/\/verify-email/);
   await page.getByLabel("Code").fill((await latestEmail(request, email)).code!);
   await page.getByRole("button", { name: "Verify email" }).click();
-  await expect(page.getByRole("heading", { name: "Welcome, Kemi" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting("Kemi") })).toBeVisible();
   return { page, email, company };
 };
 
@@ -124,7 +124,7 @@ test("pending invitations refresh when the Team page regains focus", async ({ br
 
 test("a filter's slow answer arriving after the next filter's doesn't replace it", async ({ page }) => {
   await signIn(page, SEEDED.owner);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
   await page.goto("/settings/activity");
   const log = page.getByRole("list", { name: "Activity log" });
   await expect(log.locator("li").first()).toBeVisible();

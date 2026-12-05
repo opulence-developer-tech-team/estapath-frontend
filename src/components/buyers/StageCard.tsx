@@ -51,13 +51,13 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
   return (
     <BuyerCard id="buyer-stage" title={buyersContent.stageTitle} aside={<StageBadge stage={buyer.stage} />}>
       {buyer.stage === BuyerStage.Lost && buyer.lostReason && (
-        <p className="text-c14 text-c33413b">
+        <p className="text-c14 text-c334155">
           {LOST_REASON_LABELS[buyer.lostReason]}
           {buyer.lostNote && ` · ${buyer.lostNote}`}
         </p>
       )}
       {locked ? (
-        <p className="text-c14 text-c55625c">{buyersContent.saleStageLocked}</p>
+        <p className="text-c14 text-c5b6b80">{buyersContent.saleStageLocked}</p>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
           <FormError message={error} />
@@ -82,7 +82,7 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
           <Button type="submit" isLoading={isLoading} className="sm:self-start">
             {buyersContent.move}
           </Button>
-          <p className="text-c14 text-c55625c">{buyersContent.saleStagesNote}</p>
+          <p className="text-c14 text-c5b6b80">{buyersContent.saleStagesNote}</p>
         </form>
       )}
     </BuyerCard>

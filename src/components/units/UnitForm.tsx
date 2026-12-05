@@ -52,10 +52,10 @@ export default function UnitForm({ estateId, market, unit, onSaved, onCancel }: 
     <form
       onSubmit={handleSubmit}
       aria-label={title}
-      className="flex flex-col gap-5 rounded-c16 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6"
+      className="flex flex-col gap-5 rounded-c12 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6"
       noValidate
     >
-      <h3 className="text-c18 font-inter-700 text-c13201b">{title}</h3>
+      <h3 className="text-c18 font-inter-700 text-c0f172a">{title}</h3>
       <FormError message={priceError ?? error} />
       <div className="grid gap-5 sm:grid-cols-2">
         <Input label={unitsContent.label} name="label" defaultValue={unit?.label} hint={unitsContent.labelHint} required maxLength={40} autoComplete="off" />

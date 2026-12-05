@@ -1,5 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn } from "./helpers";
+import { SEEDED, signIn, greeting } from "./helpers";
 
 // P3-S5 (Q37): a rep books an inspection on a phone; the buyer moves to
 // Inspection scheduled; it shows on the Inspections page; completing it with
@@ -38,7 +38,7 @@ const bookInspection = async (page: Page, daysAhead: number) => {
 test("a rep books a site visit, sees it under Tomorrow, then completes it with an outcome", async ({ page }) => {
   test.setTimeout(90_000);
   await signIn(page, SEEDED.rep);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
   const name = `Visit Buyer ${Date.now()}`;
   await addBuyer(page, name);
 
@@ -82,7 +82,7 @@ test("a rep books a site visit, sees it under Tomorrow, then completes it with a
 test("a no-show leaves the stage; a cancellation needs a reason; a booking can be changed", async ({ page }) => {
   test.setTimeout(90_000);
   await signIn(page, SEEDED.rep);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
   await addBuyer(page, `Changing Buyer ${Date.now()}`);
   const inspections = await bookInspection(page, 2);
   const visit = inspections.getByRole("listitem").first();

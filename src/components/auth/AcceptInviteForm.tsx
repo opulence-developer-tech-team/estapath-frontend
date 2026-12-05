@@ -48,7 +48,7 @@ export default function AcceptInviteForm() {
   if (!invitation) {
     return (
       <AuthCard title={acceptInviteContent.checking}>
-        <div role="status" className="flex items-center justify-center gap-3 py-8 text-c14 text-c55625c">
+        <div role="status" className="flex items-center justify-center gap-3 py-8 text-c14 text-c5b6b80">
           <Spinner className="size-5 text-c1a5c48" />
           {sharedContent.loading}
         </div>

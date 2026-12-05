@@ -33,7 +33,7 @@ export default function BuyerCampaignCard({ buyer, campaignName, onChange }: Buy
 
   return (
     <BuyerCard id="buyer-campaign" title={buyersContent.campaignCardTitle}>
-      <p className="text-c16 text-c13201b">{buyer.campaignId ? (campaignName ?? "…") : buyersContent.noCampaignYet}</p>
+      <p className="text-c16 text-c0f172a">{buyer.campaignId ? (campaignName ?? "…") : buyersContent.noCampaignYet}</p>
       <FormError message={error} />
       <TextArea
         label={buyersContent.pasteToFind}
@@ -43,12 +43,12 @@ export default function BuyerCampaignCard({ buyer, campaignName, onChange }: Buy
         value={pasted}
         onChange={(event) => setPasted(event.target.value)}
       />
-      {detection.matches && others.length === 0 && pasted.trim() && <p className="text-c14 text-c55625c">{buyersContent.noCodeFound}</p>}
+      {detection.matches && others.length === 0 && pasted.trim() && <p className="text-c14 text-c5b6b80">{buyersContent.noCodeFound}</p>}
       {others.length > 0 && (
         <ul className="flex flex-col gap-2">
           {others.map((match) => (
-            <li key={match.campaign.id} className="flex flex-col gap-2 rounded-c12 bg-cf4f6f5 p-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-c14 font-inter-500 text-c13201b">{buyersContent.foundCode(match.code, match.campaign.name)}</span>
+            <li key={match.campaign.id} className="flex flex-col gap-2 rounded-c12 bg-cf8fafc p-3 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-c14 font-inter-500 text-c0f172a">{buyersContent.foundCode(match.code, match.campaign.name)}</span>
               <Button variant={ButtonVariant.Secondary} isLoading={isLoading} onClick={() => link(match.campaign.id)}>
                 {buyersContent.linkCampaign(match.campaign.name)}
               </Button>
@@ -56,7 +56,7 @@ export default function BuyerCampaignCard({ buyer, campaignName, onChange }: Buy
           ))}
         </ul>
       )}
-      {buyer.campaignId && others.length > 0 && <p className="text-c14 text-c55625c">{buyersContent.alsoTouched}</p>}
+      {buyer.campaignId && others.length > 0 && <p className="text-c14 text-c5b6b80">{buyersContent.alsoTouched}</p>}
     </BuyerCard>
   );
 }

@@ -31,17 +31,17 @@ export default function UnitRow({ unit, locale, canChange, busy, isDesktop, open
   const actionsId = `unit-actions-${unit.id}`;
   const showActions = canChange && open;
 
-  const label = <span className="block truncate text-c16 font-inter-700 text-c13201b">{unit.label}</span>;
+  const label = <span className="block truncate text-c16 font-inter-700 text-c0f172a">{unit.label}</span>;
   const details = (
-    <span className="block truncate text-c14 text-c55625c">
+    <span className="block truncate text-c14 text-c5b6b80">
       {UNIT_TYPE_LABELS[unit.type]} · <span className="tabular-nums">{unit.size.value.toLocaleString(locale)}</span> {sizeUnitLabel(unit.size.unit, unit.size.value)}
     </span>
   );
-  const price = <span className="block text-c16 font-inter-700 tabular-nums whitespace-nowrap text-c13201b">{formatMoney(unit.priceMinor, unit.currency, locale)}</span>;
+  const price = <span className="block text-c16 font-inter-700 tabular-nums whitespace-nowrap text-c0f172a">{formatMoney(unit.priceMinor, unit.currency, locale)}</span>;
   const badge = <StatusBadge label={UNIT_STATUS_LABELS[unit.status]} tone={UNIT_STATUS_TONES[unit.status]} />;
 
   const actions = fromSale ? (
-    <p id={actionsId} className="text-c14 text-c55625c">
+    <p id={actionsId} className="text-c14 text-c5b6b80">
       {unitsContent.fromSale}
     </p>
   ) : (
@@ -89,14 +89,14 @@ export default function UnitRow({ unit, locale, canChange, busy, isDesktop, open
   );
 
   return (
-    <li className={cn(open && "bg-cf4f6f5")}>
+    <li className={cn(open && "bg-cf8fafc")}>
       {canChange ? (
         <button
           type="button"
           aria-expanded={open}
           aria-controls={actionsId}
           onClick={onToggle}
-          className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-cf4f6f5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ce6f0ec"
+          className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-cf8fafc focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ce6f0ec"
         >
           {summary}
         </button>

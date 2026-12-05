@@ -8,13 +8,13 @@ export default function Select({ label, options, className, id, ...props }: Sele
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={selectId} className="text-c14 font-inter-500 text-c13201b">
+      <label htmlFor={selectId} className="text-c14 font-inter-500 text-c0f172a">
         {label}
       </label>
       <select
         id={selectId}
         className={cn(
-          "h-12 w-full rounded-c12 border border-c7b8882 bg-cffffff px-4 text-c16 text-c13201b outline-none focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf4f6f5",
+          "h-12 w-full rounded-c12 border border-c7c8ba1 bg-cffffff px-4 text-c16 text-c0f172a outline-none focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf8fafc",
           className
         )}
         {...props}

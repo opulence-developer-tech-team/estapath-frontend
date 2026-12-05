@@ -1,6 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn } from "./helpers";
+import { SEEDED, signIn, greeting } from "./helpers";
 
 // Phase 3 "done when" (§13, with Q32 followed strictly): a sales rep adds a
 // buyer on a phone and moves them through every stage set by hand, Enquiry
@@ -23,7 +23,7 @@ const addBuyer = async (page: Page, name: string, phone: string) => {
 
 const signedIn = async (page: Page, email: string) => {
   await signIn(page, email);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 };
 
 test("a sales rep adds a buyer on a phone and moves them from Enquiry to Negotiation, then to Lost", async ({ page }) => {

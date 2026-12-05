@@ -1,6 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { latestEmail, SEEDED, signIn, uniqueEmail } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail, greeting } from "./helpers";
 
 // P1-SEC: security headers on every page, and text people type is always
 // shown as text.
@@ -127,7 +127,7 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expect(page).toHaveURL(/\/verify-email/);
   await page.getByLabel("Code").fill((await latestEmail(request, email)).code!);
   await page.getByRole("button", { name: "Verify email" }).click();
-  await expect(page.getByRole("heading", { name: `Welcome, ${SCRIPT}` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting(SCRIPT) })).toBeVisible();
   await expectNothingInjected(page);
 
   // Company settings: the name is shown in the field as typed; a new one saves.

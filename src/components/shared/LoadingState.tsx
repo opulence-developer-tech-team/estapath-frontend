@@ -5,7 +5,7 @@ import { MessageStateProps } from "@/types/shared";
 // so nothing jumps when the content arrives.
 export default function LoadingState({ message }: MessageStateProps) {
   return (
-    <div role="status" className="flex items-center justify-center gap-3 rounded-c16 border border-cd5ddd9 bg-cffffff px-4 py-12 text-c14 text-c55625c">
+    <div role="status" className="flex items-center justify-center gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff px-4 py-12 text-c14 text-c5b6b80">
       <Spinner className="size-5 text-c1a5c48" />
       {message}
     </div>

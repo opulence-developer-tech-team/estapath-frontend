@@ -12,6 +12,7 @@ import {
   seedPassword,
   SEEDED,
   setOnline,
+  greeting,
 } from "./support";
 
 // Phase 2 walkthrough: estates, plots and units, payment plans and property
@@ -36,7 +37,7 @@ const button = (scope: Page | Locator, name: string) => scope.getByRole("button"
 const form = (page: Page, name: string) => page.getByRole("form", { name });
 const region = (page: Page, name: string) => page.getByRole("region", { name });
 const seeText = (page: Page, text: string) => expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
-const seeHeading = (page: Page, name: string) => expect(page.getByRole("heading", { name }).filter({ visible: true }).first()).toBeVisible();
+const seeHeading = (page: Page, name: string | RegExp) => expect(page.getByRole("heading", { name }).filter({ visible: true }).first()).toBeVisible();
 
 const signInAs = async (person: Person, email: string, firstName: string) => {
   const { page } = person;
@@ -45,7 +46,7 @@ const signInAs = async (person: Person, email: string, firstName: string) => {
   await field(page, "Password").fill(seedPassword());
   await button(page, "Sign in").click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await seeHeading(page, `Welcome, ${firstName}`);
+  await seeHeading(page, greeting(firstName));
 };
 
 const estatesList = (page: Page) => page.getByRole("list", { name: "Estates" });
@@ -125,7 +126,7 @@ test("9. Seeded estates", async ({ browser }, testInfo) => {
   const owner = await newPerson(browser, testInfo);
   const { page } = owner;
 
-  await s.step("Sign in as the Demo Estates owner", "Dashboard: Welcome, Adaeze", () => signInAs(owner, SEEDED.owner, "Adaeze"), { critical: true });
+  await s.step("Sign in as the Demo Estates owner", "Dashboard greets Adaeze", () => signInAs(owner, SEEDED.owner, "Adaeze"), { critical: true });
   await s.step("Open Estates from the menu", "The three seeded estates are listed", async () => {
     await openEstates(page);
     for (const name of Object.values(SEEDED_ESTATES)) await expect(estateCard(page, name)).toBeVisible();
@@ -495,7 +496,7 @@ test("14. Sales rep", async ({ browser }, testInfo) => {
   const rep = await newPerson(browser, testInfo);
   const { page } = rep;
 
-  await s.step("Sign in as rep1", "Dashboard: Welcome, Tunde", async () => {
+  await s.step("Sign in as rep1", "Dashboard greets Tunde", async () => {
     await signInAs(owner, SEEDED.owner, "Adaeze");
     await signInAs(rep, SEEDED.rep, "Tunde");
   }, { critical: true });
@@ -554,7 +555,7 @@ test("15. Isolation", async ({ browser }, testInfo) => {
   const other = await newPerson(browser, testInfo);
   const { page } = other;
 
-  await s.step("Sign in as Second Homes' owner", "Dashboard: Welcome, Ibrahim", async () => {
+  await s.step("Sign in as Second Homes' owner", "Dashboard greets Ibrahim", async () => {
     await signInAs(owner, SEEDED.owner, "Adaeze");
     await signInAs(other, SEEDED.owner2, "Ibrahim");
   }, { critical: true });
@@ -738,7 +739,7 @@ test("18. Service unavailable", async ({ browser }, testInfo) => {
   await s.step("The service is back: Try again", "Signed in", async () => {
     await page.unroute(LOGIN_API);
     await button(page, "Try again").click();
-    await expect(page.getByRole("heading", { level: 1, name: /^Welcome, Adaeze/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: greeting("Adaeze") })).toBeVisible();
   }, { critical: true });
   await s.step("Open Estates while the service is down", "Loaded again once on its own, then the message with Try again", async () => {
     calls = 0;

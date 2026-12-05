@@ -50,10 +50,10 @@ export default function TeamMemberRow({ member, isSelf, onChanged }: TeamMemberR
             {initials(member)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-c16 font-inter-600 text-c13201b">
-              {name} {isSelf && <span className="font-inter-400 text-c55625c">{teamContent.you}</span>}
+            <p className="truncate text-c16 font-inter-600 text-c0f172a">
+              {name} {isSelf && <span className="font-inter-400 text-c5b6b80">{teamContent.you}</span>}
             </p>
-            <p className="truncate text-c14 text-c55625c">{member.email}</p>
+            <p className="truncate text-c14 text-c5b6b80">{member.email}</p>
           </div>
         </div>
         <StatusBadge
@@ -62,16 +62,16 @@ export default function TeamMemberRow({ member, isSelf, onChanged }: TeamMemberR
         />
       </div>
       <FormError message={error} />
-      <div className="flex flex-col gap-4 rounded-c12 bg-cf4f6f5 p-3 sm:flex-row sm:items-end sm:justify-between sm:p-4">
+      <div className="flex flex-col gap-4 rounded-c12 bg-cf8fafc p-3 sm:flex-row sm:items-end sm:justify-between sm:p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
           <label className="flex flex-col gap-2 text-c14">
-            <span className="font-inter-500 text-c13201b">{teamContent.role}</span>
+            <span className="font-inter-500 text-c0f172a">{teamContent.role}</span>
             <select
               aria-label={`${teamContent.role} for ${name}`}
               value={member.role}
               disabled={isLoading || isDeactivated}
               onChange={(event) => update("role", { role: event.target.value })}
-              className="h-11 min-w-44 rounded-c12 border border-c7b8882 bg-cffffff px-3 text-c16 text-c13201b disabled:bg-cf4f6f5"
+              className="h-11 min-w-44 rounded-c12 border border-c7c8ba1 bg-cffffff px-3 text-c16 text-c0f172a disabled:bg-cf8fafc"
             >
               {Object.values(Role).map((role) => (
                 <option key={role} value={role}>
@@ -82,10 +82,10 @@ export default function TeamMemberRow({ member, isSelf, onChanged }: TeamMemberR
           </label>
           {member.role === Role.SalesRep ? (
             <fieldset className="flex flex-col gap-1">
-              <legend className="mb-1 text-c14 font-inter-500 text-c13201b">{teamContent.permissions}</legend>
+              <legend className="mb-1 text-c14 font-inter-500 text-c0f172a">{teamContent.permissions}</legend>
               <div className="flex flex-wrap gap-x-5">
                 {Object.values(Permission).map((permission) => (
-                  <label key={permission} className="inline-flex min-h-11 items-center gap-2 text-c14 text-c33413b">
+                  <label key={permission} className="inline-flex min-h-11 items-center gap-2 text-c14 text-c334155">
                     <input
                       type="checkbox"
                       className="size-5 accent-c1a5c48"
@@ -99,7 +99,7 @@ export default function TeamMemberRow({ member, isSelf, onChanged }: TeamMemberR
               </div>
             </fieldset>
           ) : (
-            <p className="text-c14 text-c55625c sm:pb-3">{teamContent.allPermissions}</p>
+            <p className="text-c14 text-c5b6b80 sm:pb-3">{teamContent.allPermissions}</p>
           )}
         </div>
         {!isSelf && (

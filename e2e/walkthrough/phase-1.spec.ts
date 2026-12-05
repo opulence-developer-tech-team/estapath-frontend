@@ -22,6 +22,7 @@ import {
   seeHeading,
   seeText,
   setOnline,
+  greeting,
 } from "./support";
 
 // Phase 1 walkthrough: sign-up, sign-in, team, password reset, isolation,
@@ -84,7 +85,7 @@ const signIn = async (page: Page, email: string, password: string) => {
 
 const expectSignedIn = async (page: Page, firstName: string) => {
   await expect(page).toHaveURL(/\/dashboard/);
-  await seeHeading(page, `Welcome, ${firstName}`);
+  await seeHeading(page, greeting(firstName));
 };
 
 const expectSentToSignIn = async (page: Page) => {
@@ -363,7 +364,7 @@ test("2. Login and logout", async ({ browser }, testInfo) => {
   await s.step("Press Back after signing out", "No signed-in page or data is shown", async () => {
     await page.goBack().catch(() => null);
     await page.waitForTimeout(2000);
-    await expect(page.getByRole("heading", { name: /Welcome/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: greeting() })).toHaveCount(0);
     return `Back went to ${page.url() === "about:blank" ? "the page before sign-in" : new URL(page.url()).pathname}; nothing signed-in shown.`;
   });
   await s.step("Open /dashboard by its address", "Sent to sign in, and back to the dashboard afterwards", async () => {
@@ -445,7 +446,7 @@ test("3. Team", async ({ browser }, testInfo) => {
   }, { critical: true });
 
   const repPerson = await newPerson(browser, testInfo);
-  await s.step("Rep opens the link and joins", "'Join <company>' with the email filled in; after joining, dashboard says 'Welcome, Tunde'", async () => {
+  await s.step("Rep opens the link and joins", "'Join <company>' with the email filled in; after joining, the dashboard greets Tunde", async () => {
     await repPerson.page.goto(link);
     await seeHeading(repPerson.page, `Join ${owner.company}`);
     await expect(field(repPerson.page, "Email")).toHaveValue(rep.email);

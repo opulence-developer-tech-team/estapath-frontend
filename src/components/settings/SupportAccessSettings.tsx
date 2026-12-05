@@ -88,15 +88,15 @@ export default function SupportAccessSettings() {
     <>
       <PageHeader title={supportAccessContent.title} description={supportAccessContent.description} />
       <div className="flex flex-col gap-8">
-        <form onSubmit={handleGrant} className="flex flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+        <form onSubmit={handleGrant} className="flex flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
           <div>
-            <h2 className="text-c18 font-inter-700 text-c13201b">{supportAccessContent.grantTitle}</h2>
-            <p className="mt-1 text-c14 text-c55625c">{supportAccessContent.grantDescription}</p>
+            <h2 className="text-c18 font-inter-700 text-c0f172a">{supportAccessContent.grantTitle}</h2>
+            <p className="mt-1 text-c14 text-c5b6b80">{supportAccessContent.grantDescription}</p>
           </div>
           <FormError message={grantRequest.error ?? loader.error} />
           <FormNotice message={notice} />
           {staff.length === 0 ? (
-            <p className="text-c14 text-c55625c">{supportAccessContent.noStaff}</p>
+            <p className="text-c14 text-c5b6b80">{supportAccessContent.noStaff}</p>
           ) : (
             <>
               <div className="grid gap-5 sm:grid-cols-2">
@@ -121,7 +121,7 @@ export default function SupportAccessSettings() {
         </form>
 
         <section aria-labelledby="grants-heading">
-          <h2 id="grants-heading" className="mb-3 text-c18 font-inter-700 text-c13201b">
+          <h2 id="grants-heading" className="mb-3 text-c18 font-inter-700 text-c0f172a">
             {supportAccessContent.grantsTitle}
           </h2>
           <FormError message={revokeRequest.error} />
@@ -130,18 +130,18 @@ export default function SupportAccessSettings() {
           ) : shownGrants.length === 0 ? (
             <EmptyState message={supportAccessContent.noGrants} />
           ) : (
-            <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+            <ul className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
               {shownGrants.map((grant) => (
                 <li key={grant.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-c16 font-inter-600 text-c13201b">{grant.platformAdminName}</p>
+                      <p className="truncate text-c16 font-inter-600 text-c0f172a">{grant.platformAdminName}</p>
                       <StatusBadge
                         label={grant.status}
                         tone={grant.status === SupportGrantStatus.Active ? BadgeTone.Good : BadgeTone.Neutral}
                       />
                     </div>
-                    <p className="mt-1 text-c14 break-words text-c55625c">
+                    <p className="mt-1 text-c14 break-words text-c5b6b80">
                       {grant.reason} · <time dateTime={grant.expiresAt}>{supportAccessContent.until(formatDateTime(grant.expiresAt))}</time>
                     </p>
                   </div>
@@ -157,7 +157,7 @@ export default function SupportAccessSettings() {
         </section>
 
         <section aria-labelledby="support-activity-heading">
-          <h2 id="support-activity-heading" className="mb-3 text-c18 font-inter-700 text-c13201b">
+          <h2 id="support-activity-heading" className="mb-3 text-c18 font-inter-700 text-c0f172a">
             {supportAccessContent.activityTitle}
           </h2>
           {!shownActivity ? (
@@ -165,11 +165,11 @@ export default function SupportAccessSettings() {
           ) : shownActivity.length === 0 ? (
             <EmptyState message={supportAccessContent.noActivity} />
           ) : (
-            <ul className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+            <ul className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
               {shownActivity.map((event) => (
                 <li key={event.id} className="flex flex-col gap-1 p-4 sm:px-6">
-                  <p className="text-c14 font-inter-500 break-words text-c13201b">{describeEvent(event, AuditLogKind.Organization)}</p>
-                  <p className="text-c12 text-c55625c">
+                  <p className="text-c14 font-inter-500 break-words text-c0f172a">{describeEvent(event, AuditLogKind.Organization)}</p>
+                  <p className="text-c12 text-c5b6b80">
                     {actorLabel(event, AuditLogKind.Organization)} · <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
                   </p>
                 </li>

@@ -58,8 +58,8 @@ export default function CampaignLinks({ campaign, onChange }: CampaignLinksProps
 
   return (
     <BuyerCard id="campaign-links" title={campaignsContent.linksTitle}>
-      <p className="text-c14 text-c55625c">{campaignsContent.linksDescription}</p>
-      <form key={formKey} onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-c12 border border-ce7ece9 bg-cf4f6f5 p-4" noValidate>
+      <p className="text-c14 text-c5b6b80">{campaignsContent.linksDescription}</p>
+      <form key={formKey} onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
         <FormError message={add.error} />
         <Input label={campaignsContent.linkLabel} name="label" placeholder={campaignsContent.linkLabelPlaceholder} maxLength={80} autoComplete="off" required />
         <details className="group">
@@ -77,7 +77,7 @@ export default function CampaignLinks({ campaign, onChange }: CampaignLinksProps
       {!links && !list.error && <LoadingState message={campaignsContent.loadingCampaign} />}
       {links && links.length === 0 && <EmptyState message={campaignsContent.linksEmpty} />}
       {links && links.length > 0 && (
-        <ul aria-label={campaignsContent.linksLabel} className="-mx-4 divide-y divide-ce7ece9 border-y border-ce7ece9 sm:-mx-5">
+        <ul aria-label={campaignsContent.linksLabel} className="-mx-4 divide-y divide-cf1f5f9 border-y border-cf1f5f9 sm:-mx-5">
           {links.map((link) => (
             <TrackedLinkRow key={link.id} campaign={campaign} link={link} onChange={replace} />
           ))}

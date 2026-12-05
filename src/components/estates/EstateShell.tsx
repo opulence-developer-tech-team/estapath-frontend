@@ -47,10 +47,10 @@ export default function EstateShell({ children }: EstateShellProps) {
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c13201b">{estate.name}</h1>
+            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c0f172a">{estate.name}</h1>
             {archived && <StatusBadge label={ESTATE_STATUS_LABELS[estate.status]} tone={BadgeTone.Neutral} />}
           </div>
-          {placeLine(estate.location) && <p className="mt-1 text-c16 text-c55625c">{placeLine(estate.location)}</p>}
+          {placeLine(estate.location) && <p className="mt-1 text-c16 text-c5b6b80">{placeLine(estate.location)}</p>}
         </div>
         {isOwner && (
           <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
@@ -63,7 +63,7 @@ export default function EstateShell({ children }: EstateShellProps) {
           </div>
         )}
       </header>
-      <nav aria-label={estatesContent.tabsLabel} className="-mx-2 mb-5 border-b border-cd5ddd9 sm:mx-0">
+      <nav aria-label={estatesContent.tabsLabel} className="-mx-2 mb-5 border-b border-ce2e8f0 sm:mx-0">
         <NavLinks
           layout={NavLayout.Tabs}
           items={[

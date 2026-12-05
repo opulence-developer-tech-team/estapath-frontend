@@ -1,0 +1,68 @@
+import Link from "next/link";
+import Icon from "@/components/shared/Icon";
+import { ROUTES } from "@/constants/auth";
+import { buyersEnquiredFrom, buyersWithStage } from "@/constants/buyer";
+import { STAGE_LABELS, STAGE_ORDER } from "@/resources/buyers";
+import { dashboardContent } from "@/resources/dashboard";
+import { KeyNumbersProps } from "@/types/dashboard";
+import { formatDateInZone } from "@/utils/format";
+import { IconName } from "@/utils/enum";
+
+const CARD = "rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card md:p-5";
+const LINK_CARD = `${CARD} group flex flex-col gap-3 transition-colors hover:border-c7c8ba1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec`;
+
+const Figure = ({ icon, label, value }: { icon: IconName; label: string; value: number }) => (
+  <span className="flex items-start justify-between gap-3">
+    <span className="min-w-0">
+      <span className="block text-c14 font-inter-600 text-c334155">{label}</span>
+      <span className="mt-1 block text-c24 font-inter-700 tabular-nums text-c0f172a md:text-c30">{value}</span>
+    </span>
+    <span aria-hidden className="hidden size-10 shrink-0 place-items-center rounded-c10 bg-cf1f5f9 text-c334155 sm:grid">
+      <Icon name={icon} />
+    </span>
+  </span>
+);
+
+// The row of key-number cards; each opens the list behind it.
+export default function KeyNumbers({ summary, locale, timezone }: KeyNumbersProps) {
+  const day = (value: string) => formatDateInZone(value, timezone, locale);
+  const short = (value: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: timezone }).format(new Date(value));
+  // The week's last day is the day before the next Monday.
+  const weekLastDay = new Date(new Date(summary.weekEnd).getTime() - 12 * 3_600_000).toISOString();
+  const stages = STAGE_ORDER.filter((stage) => summary.stageCounts[stage] > 0);
+
+  return (
+    <section aria-labelledby="key-numbers" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+      <h2 id="key-numbers" className="sr-only">
+        {dashboardContent.keyNumbers}
+      </h2>
+      <Link href={buyersEnquiredFrom(summary.monthStart)} className={LINK_CARD}>
+        <Figure icon={IconName.UserPlus} label={dashboardContent.newThisMonth} value={summary.enquiredThisMonth} />
+        <span className="text-c14 text-c5b6b80">{dashboardContent.newThisMonthHint(day(summary.monthStart))}</span>
+      </Link>
+      <Link href={ROUTES.INSPECTIONS} className={LINK_CARD}>
+        <Figure icon={IconName.Calendar} label={dashboardContent.inspectionsThisWeek} value={summary.inspectionsThisWeek} />
+        <span className="text-c14 text-c5b6b80">{dashboardContent.inspectionsThisWeekHint(short(summary.weekStart), short(weekLastDay))}</span>
+      </Link>
+      <div className={`${CARD} col-span-2 flex flex-col gap-3`}>
+        <Link href={ROUTES.BUYERS} className="rounded-c10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec">
+          <Figure icon={IconName.Layers} label={dashboardContent.byStage} value={summary.stageCounts.total} />
+        </Link>
+        {/* Compact: stage and count in two columns; each opens that stage's list. */}
+        <ul aria-label={dashboardContent.byStage} className="grid grid-cols-2 gap-x-4 gap-y-0.5">
+          {stages.map((stage) => (
+            <li key={stage}>
+              <Link
+                href={buyersWithStage(stage)}
+                className="flex min-h-8 items-center justify-between gap-2 py-1 rounded-c10 text-c14 text-c334155 hover:text-c1a5c48 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec"
+              >
+                <span className="min-w-0 leading-tight">{STAGE_LABELS[stage]}</span>
+                <span className="font-inter-600 tabular-nums text-c0f172a">{summary.stageCounts[stage]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

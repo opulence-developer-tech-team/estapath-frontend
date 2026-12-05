@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { latestEmail, SEEDED, signIn, uniqueEmail } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail, greeting } from "./helpers";
 import { clickSignOut } from "./signOut";
 
 test("login works for each role, and each sees their own menu", async ({ page }) => {
   await signIn(page, SEEDED.owner);
-  await expect(page.getByRole("heading", { name: "Welcome, Adaeze" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting("Adaeze") })).toBeVisible();
   await expect(page.getByRole("link", { name: "Team", exact: true })).toBeVisible();
   await clickSignOut(page);
 
   await signIn(page, SEEDED.rep);
-  await expect(page.getByRole("heading", { name: "Welcome, Tunde" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting("Tunde") })).toBeVisible();
   await expect(page.getByRole("link", { name: "Team", exact: true })).toHaveCount(0);
 });
 
@@ -36,7 +36,7 @@ test("an owner invites a sales rep, who accepts and signs in", async ({ page, br
   await rep.getByLabel("Confirm password").fill("Str0ng!Passw0rd");
   await rep.getByRole("button", { name: "Join team" }).click();
   await expect(rep).toHaveURL(/\/dashboard/);
-  await expect(rep.getByRole("heading", { name: "Welcome, Kemi" })).toBeVisible();
+  await expect(rep.getByRole("heading", { name: greeting("Kemi") })).toBeVisible();
 });
 
 // P1-QA: Company and Support access showed their forms to a rep who typed

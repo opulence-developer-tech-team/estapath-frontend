@@ -80,7 +80,7 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
   return (
     <section aria-labelledby="estate-units" className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="estate-units" className="text-c18 font-inter-700 text-c13201b">
+        <h2 id="estate-units" className="text-c18 font-inter-700 text-c0f172a">
           {unitsContent.title}
         </h2>
         {canChange && market && editing !== "new" && (
@@ -113,7 +113,7 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
                 onClick={() => setFilter(status)}
                 className={cn(
                   "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-c14 font-inter-600 transition-colors",
-                  filter === status ? "border-c1a5c48 bg-c1a5c48 text-cffffff" : "border-cd5ddd9 bg-cffffff text-c33413b hover:border-c7b8882"
+                  filter === status ? "border-c1a5c48 bg-c1a5c48 text-cffffff" : "border-ce2e8f0 bg-cffffff text-c334155 hover:border-c7c8ba1"
                 )}
               >
                 {status ? UNIT_STATUS_LABELS[status] : unitsContent.all}
@@ -124,9 +124,9 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
           {shown.length === 0 ? (
             <EmptyState message={deferredSearch.trim() ? unitsContent.emptySearch(deferredSearch.trim()) : unitsContent.emptyFiltered} />
           ) : (
-            <div className="overflow-hidden rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+            <div className="overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
               {isDesktop && (
-                <div aria-hidden className={cn(unitColumns(canChange), "border-b border-ce7ece9 bg-cf4f6f5 px-4 py-2.5 text-c12 font-inter-600 uppercase text-c55625c")}>
+                <div aria-hidden className={cn(unitColumns(canChange), "border-b border-cf1f5f9 bg-cf8fafc px-4 py-2.5 text-c12 font-inter-600 uppercase text-c5b6b80")}>
                   <span>{unitsContent.columns.unit}</span>
                   <span>{unitsContent.columns.size}</span>
                   <span className="text-right">{unitsContent.columns.price}</span>
@@ -134,7 +134,7 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
                   {canChange && <span>{unitsContent.columns.actions}</span>}
                 </div>
               )}
-              <ul aria-label={unitsContent.listLabel} className="divide-y divide-ce7ece9">
+              <ul aria-label={unitsContent.listLabel} className="divide-y divide-cf1f5f9">
                 {shown.map((unit) =>
                   editing === unit.id && market ? (
                     <li key={unit.id} className="p-3">

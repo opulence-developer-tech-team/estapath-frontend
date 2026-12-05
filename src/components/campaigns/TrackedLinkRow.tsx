@@ -54,12 +54,12 @@ export default function TrackedLinkRow({ campaign, link, onChange }: TrackedLink
     <li className="flex flex-col gap-2 px-4 py-3">
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="block break-words text-c16 font-inter-700 text-c13201b">{link.label}</span>
-          <span className={cn("block break-all text-c14 tabular-nums", on ? "text-c33413b" : "text-c55625c line-through")}>{link.url}</span>
+          <span className="block break-words text-c16 font-inter-700 text-c0f172a">{link.label}</span>
+          <span className={cn("block break-all text-c14 tabular-nums", on ? "text-c334155" : "text-c5b6b80 line-through")}>{link.url}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <StatusBadge label={LINK_STATUS_LABELS[link.status]} tone={on ? BadgeTone.Good : BadgeTone.Neutral} />
-          <span className="text-c14 tabular-nums text-c55625c">{campaignsContent.clicks(link.clicks)}</span>
+          <span className="text-c14 tabular-nums text-c5b6b80">{campaignsContent.clicks(link.clicks)}</span>
         </span>
       </span>
       <span className="flex flex-wrap items-center gap-x-4">
@@ -81,7 +81,7 @@ export default function TrackedLinkRow({ campaign, link, onChange }: TrackedLink
       {showQr && qrUrl && (
         <span className="flex flex-col items-start gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL made here */}
-          <img src={qrUrl} alt={campaignsContent.qrAlt(link.label)} width={192} height={192} className="size-48 rounded-c12 border border-ce7ece9 bg-cffffff" />
+          <img src={qrUrl} alt={campaignsContent.qrAlt(link.label)} width={192} height={192} className="size-48 rounded-c12 border border-cf1f5f9 bg-cffffff" />
           <a href={qrUrl} download={`qr-${campaign.refCode}-${link.slug}.svg`} className={linkButton}>
             {campaignsContent.downloadQr}
           </a>

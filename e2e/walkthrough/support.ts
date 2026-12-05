@@ -325,3 +325,7 @@ export const auditScreen = async (page: Page): Promise<A11yReport> => {
   return { ...labels, noFocusStyle };
 };
 
+
+// The dashboard's greeting (P3-UI): "Good morning, Tunde", or afternoon or
+// evening by the organisation's clock.
+export { greeting } from "../helpers";

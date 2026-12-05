@@ -47,7 +47,7 @@ export default function BuyerInspectionsCard({ buyer, onChange }: BuyerInspectio
       <FormError message={error} />
       {inspections && inspections.length === 0 && !booking && <EmptyState message={inspectionsContent.none} />}
       {inspections && inspections.length > 0 && (
-        <ul aria-label={inspectionsContent.listLabel} className="flex flex-col divide-y divide-ce7ece9">
+        <ul aria-label={inspectionsContent.listLabel} className="flex flex-col divide-y divide-cf1f5f9">
           {inspections.map((inspection) => (
             <InspectionRow key={inspection.id} inspection={inspection} buyer={buyer} onChange={changed} />
           ))}

@@ -21,8 +21,8 @@ export default function PropertyInfoReview({ draft, basedOn, market, plans, onAp
     sendHttpRequest({ requestConfig: { url: `${propertyInfoApi(draft.id)}/approve`, method: HttpMethod.Patch }, successRes: onApproved });
 
   return (
-    <section aria-label={title} className="flex flex-col gap-5 rounded-c16 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6">
-      <h2 className="text-c18 font-inter-700 text-c13201b">{title}</h2>
+    <section aria-label={title} className="flex flex-col gap-5 rounded-c12 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6">
+      <h2 className="text-c18 font-inter-700 text-c0f172a">{title}</h2>
       <div role="status" className="rounded-c12 bg-ce4edfb px-4 py-3 text-c14 text-c1d4b99">
         {!basedOn ? (
           propertyInfoContent.firstVersion
@@ -36,7 +36,7 @@ export default function PropertyInfoReview({ draft, basedOn, market, plans, onAp
         )}
       </div>
       <PropertyInfoView content={draft.content} market={market} plans={plans} changed={changed} />
-      <p className="border-t border-ce7ece9 pt-4 text-c14 text-c55625c">{propertyInfoContent.approveNote}</p>
+      <p className="border-t border-cf1f5f9 pt-4 text-c14 text-c5b6b80">{propertyInfoContent.approveNote}</p>
       <FormError message={error} />
       <div className="grid grid-cols-2 gap-2 sm:flex">
         <Button isLoading={isLoading} onClick={approve}>

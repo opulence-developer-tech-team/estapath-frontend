@@ -3,11 +3,12 @@ import { defineConfig, devices } from "@playwright/test";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
 // Design screenshots (P1-UI): the same screens at phone and desktop size,
-// against the running Docker stack. DESIGN_SHOTS=before|after picks the folder.
+// against the running Docker stack. DESIGN_SHOTS=before|after picks the folder
+// and DESIGN_SET the design pass (p3-ui since P3-UI; p1-ui keeps P1-UI's shots).
 //
 //   DESIGN_SHOTS=after npm run design:shots
 export const DESIGN = {
-  outDir: path.join(WALKTHROUGH.backendPath, "docs/design/p1-ui", process.env.DESIGN_SHOTS || "after"),
+  outDir: path.join(WALKTHROUGH.backendPath, "docs/design", process.env.DESIGN_SET || "p3-ui", process.env.DESIGN_SHOTS || "after"),
 };
 
 export default defineConfig({

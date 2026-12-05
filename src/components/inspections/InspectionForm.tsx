@@ -76,7 +76,7 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
   const estateUnits = estateId ? units.filter((unit) => unit.estateId === estateId) : [];
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-c12 border border-ce7ece9 bg-cf4f6f5 p-4" noValidate>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
       <FormError message={error} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Select

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
-import { apiAs, auditScreen, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED } from "./support";
+import { apiAs, auditScreen, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 
 // Phase 3 walkthrough: buyers and the pipeline, notes and calls, campaigns
@@ -52,7 +52,7 @@ const signInAs = async (person: Person, email: string, firstName: string) => {
   await field(page, "Password").fill(seedPassword());
   await button(page, "Sign in").click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(heading1(page, `Welcome, ${firstName}`)).toBeVisible();
+  await expect(heading1(page, greeting(firstName))).toBeVisible();
 };
 
 const openBuyers = async (page: Page) => {
@@ -136,7 +136,7 @@ test("19. A rep's pipeline", async ({ browser }, testInfo) => {
   const phone = nextPhone();
   state.pipelineBuyer = name;
 
-  await s.step("Sign in as Tunde (sales rep)", "Dashboard: Welcome, Tunde", () => signInAs(rep, REP1.email, REP1.firstName), { critical: true });
+  await s.step("Sign in as Tunde (sales rep)", "Dashboard greets Tunde", () => signInAs(rep, REP1.email, REP1.firstName), { critical: true });
   await s.step("Open Buyers from the menu", "Only Tunde's buyers, with stage chips and counts", async () => {
     await openBuyers(page);
     await expect(page.getByRole("group", { name: "Show buyers" }).getByRole("button", { name: /^All/ })).toBeVisible();
@@ -255,7 +255,7 @@ test("20. Seeded buyers and assignment", async ({ browser }, testInfo) => {
   const { page } = owner;
   const name = `QA Assigned ${testInfo.project.name} ${ID}`;
 
-  await s.step("Sign in as the Demo Estates owner", "Dashboard: Welcome, Adaeze", () => signInAs(owner, SEEDED.owner, "Adaeze"), { critical: true });
+  await s.step("Sign in as the Demo Estates owner", "Dashboard greets Adaeze", () => signInAs(owner, SEEDED.owner, "Adaeze"), { critical: true });
   await s.step("Open Buyers", "Everyone's buyers, with assignees; a chip for each stage in use", async () => {
     await openBuyers(page);
     const chips = page.getByRole("group", { name: "Show buyers" });
@@ -271,7 +271,7 @@ test("20. Seeded buyers and assignment", async ({ browser }, testInfo) => {
     await expect(page.getByRole("group", { name: "Show buyers" }).getByRole("button", { name: /^Inspection completed/ })).toHaveAttribute("aria-pressed", "true");
     await expect(buyerRows(page)).toHaveAttribute("aria-busy", "false");
     await expect
-      // The stage badge is capitalised by CSS, so innerText reads "Inspection Completed".
+      // Compared without case: the badge raises the first letter by CSS.
       .poll(async () => (await buyerRows(page).getByRole("listitem").allInnerTexts()).every((row) => row.toLowerCase().includes("inspection completed")))
       .toBe(true);
     await page.getByRole("group", { name: "Show buyers" }).getByRole("button", { name: /^All/ }).click();
@@ -1164,4 +1164,91 @@ test("32. Web page campaign", async ({ browser }, testInfo) => {
   });
   await owner.context.close();
   await buyer.context.close();
+});
+
+// ── 33. Home dashboard (P3-UI) ──────────────────────────────────────────────
+
+const dashboardSection = (page: Page, name: string) => page.locator("section").filter({ has: page.getByRole("heading", { name, exact: true }) }).filter({ visible: true }).first();
+const chip = (page: Page, label: string, count: number) =>
+  page.getByRole("group", { name: "Show buyers" }).filter({ visible: true }).first().getByRole("button", { name: new RegExp(`^${label}\\s*${count}$`) });
+const openHome = async (page: Page) => {
+  await navTo(page, "Home");
+  await expect(heading1(page, greeting())).toBeVisible();
+  await expect(page.getByText("Loading your figures…")).toHaveCount(0);
+};
+
+test("33. Home dashboard", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "33", "The home dashboard: greeting, key numbers, needs attention and recent buyers, by role", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const rep = await newPerson(browser, testInfo);
+  const other = await newPerson(browser, testInfo);
+  const { page } = owner;
+
+  await s.step("Sign in the owner, Tunde and the Second Homes owner", "Each is greeted by first name for the time of day in Lagos", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    await signInAs(rep, REP1.email, REP1.firstName);
+    await signInAs(other, SEEDED.owner2, "Ibrahim");
+  }, { critical: true });
+  await s.step("Owner opens Home", "Key numbers, Needs attention and Recent buyers from one dashboard request", () =>
+    timedScreen(page, async () => {
+      await openHome(page);
+      await expect(page.getByRole("list", { name: "Buyers by stage" }).filter({ visible: true }).first()).toBeVisible();
+      await expect(dashboardSection(page, "Needs attention")).toBeVisible();
+      await expect(page.getByRole("list", { name: "Recent buyers" }).filter({ visible: true }).first().getByRole("listitem").first()).toBeVisible();
+    })
+  );
+  await s.step("Owner reads Needs attention", "Overdue next actions and unassigned buyers, each naming a buyer", async () => {
+    const attention = dashboardSection(page, "Needs attention");
+    await expect(attention.getByRole("heading", { name: /Overdue next actions/ })).toBeVisible();
+    await expect(attention.getByRole("heading", { name: /Unassigned buyers/ })).toBeVisible();
+    for (const list of [/Overdue next actions/, /Unassigned buyers/]) {
+      await expect(attention.getByRole("list", { name: list }).getByRole("link").first()).toBeVisible();
+    }
+  });
+  await s.step("Tap the Negotiation count", "Buyers filtered to Negotiation; the row count matches the dashboard", async () => {
+    const link = page.getByRole("list", { name: "Buyers by stage" }).filter({ visible: true }).first().getByRole("link", { name: /^Negotiation/ });
+    const count = Number((await link.innerText()).replace(/\D/g, ""));
+    await link.click();
+    await expect(page).toHaveURL(/\/buyers\?stage=negotiation/);
+    await expect(chip(page, "Negotiation", count)).toHaveAttribute("aria-pressed", "true");
+    await expect(buyerRows(page).getByRole("listitem")).toHaveCount(count);
+    return `${count} on the dashboard, ${count} rows`;
+  });
+  await s.step("Back on Home, tap New buyers this month", "Buyers whose first enquiry is this month, with a removable filter chip", async () => {
+    await openHome(page);
+    await page.getByRole("link", { name: /New buyers this month/ }).filter({ visible: true }).first().click();
+    await expect(page).toHaveURL(/\/buyers\?enquiredFrom=/);
+    await expect(page.getByText(/First enquiry since/).filter({ visible: true }).first()).toBeVisible();
+  });
+  await s.step("Back on Home, tap Inspections this week", "The Inspections page", async () => {
+    await openHome(page);
+    await page.getByRole("link", { name: /Inspections this week/ }).filter({ visible: true }).first().click();
+    await expect(heading1(page, "Inspections")).toBeVisible();
+  });
+  await s.step("Back on Home, tap an overdue buyer", "That buyer's page", async () => {
+    await openHome(page);
+    const item = dashboardSection(page, "Needs attention").getByRole("list", { name: /Overdue next actions/ }).getByRole("link").first();
+    const name = (await item.locator("span").first().innerText()).trim();
+    await item.click();
+    await expect(heading1(page, name)).toBeVisible();
+    return name;
+  });
+  await s.step("Tunde opens Home", "Only his own buyers: no Unassigned list, no assignee column, and the stage total matches his Buyers list", async () => {
+    await openHome(rep.page);
+    const total = Number((await rep.page.getByRole("link", { name: /^Buyers by stage/ }).filter({ visible: true }).first().innerText()).replace(/\D/g, ""));
+    await expect(dashboardSection(rep.page, "Needs attention").getByRole("heading", { name: /Unassigned buyers/ })).toHaveCount(0);
+    await expect(rep.page.getByText("Ngozi Eze").filter({ visible: true })).toHaveCount(0);
+    await openBuyers(rep.page);
+    await expect(chip(rep.page, "All", total)).toBeVisible();
+    return `${total} buyers`;
+  });
+  await s.step("Second Homes owner opens Home", "None of Demo Estates' buyers appear", async () => {
+    await openHome(other.page);
+    for (const name of [SEEDED_BUYERS.completed, SEEDED_BUYERS.rep2Scheduled, SEEDED_BUYERS.rep1Scheduled]) {
+      await expect(other.page.getByText(name).filter({ visible: true })).toHaveCount(0);
+    }
+  });
+  await owner.context.close();
+  await rep.context.close();
+  await other.context.close();
 });

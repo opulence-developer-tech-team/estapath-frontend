@@ -1,39 +1,75 @@
 import { ROUTES } from "@/constants/auth";
 import { NavItem } from "@/types/shared";
+import { DayPart, IconName } from "@/utils/enum";
+
+const DAY_PART_WORDS: Record<DayPart, string> = {
+  [DayPart.Morning]: "Good morning",
+  [DayPart.Afternoon]: "Good afternoon",
+  [DayPart.Evening]: "Good evening",
+};
+
 
 export const dashboardContent = {
-  greeting: (firstName: string) => `Welcome, ${firstName}`,
-  ownerIntro: "Here's what to set up first. Estates, buyers and payments arrive in the next phases.",
-  repIntro: "Your buyers and follow-ups will appear here once your company adds its estates.",
+  greeting: (part: DayPart, firstName: string) => `${DAY_PART_WORDS[part]}, ${firstName}`,
+  loading: "Loading your figures…",
+  // The one summary line under the greeting.
+  summary: (overdue: number, today: number, isOwner: boolean) => {
+    if (overdue === 0 && today === 0) return isOwner ? "Nothing is overdue across your team, and no inspections today." : "Nothing is overdue, and no inspections today.";
+    const parts = [
+      overdue > 0 && `${overdue} ${overdue === 1 ? "follow-up is" : "follow-ups are"} overdue`,
+      today > 0 && `${today} ${today === 1 ? "inspection is" : "inspections are"} booked for today`,
+    ].filter(Boolean);
+    return `${parts.join(", and ")}.`;
+  },
+  keyNumbers: "Key numbers",
+  newThisMonth: "New buyers this month",
+  newThisMonthHint: (date: string) => `First enquiry since ${date}`,
+  inspectionsThisWeek: "Inspections this week",
+  inspectionsThisWeekHint: (from: string, to: string) => `${from} to ${to}, not cancelled`,
+  byStage: "Buyers by stage",
+  byStageTotal: (total: number) => `${total} in total`,
+  openList: "Open the list",
+  needsAttention: "Needs attention",
+  nothingNeedsAttention: "Nothing needs attention right now.",
+  overdueTitle: "Overdue next actions",
+  todayTitle: "Inspections today",
+  unassignedTitle: "Unassigned buyers",
+  more: (count: number) => `and ${count} more`,
+  seeAllInspections: "All inspections",
+  seeAllBuyers: "All buyers",
+  noNextAction: "No next action",
+  recentBuyers: "Recent buyers",
+  recentBuyersLabel: "Recent buyers",
+  emptyTitle: "Your dashboard fills in as buyers arrive",
+  emptyOwner: "Add your first buyer, or set up an estate and a campaign so enquiries come to you.",
+  emptyRep: "No buyers are assigned to you yet. Add a buyer you're talking to, or ask your Owner/Admin to assign some.",
   ownerSteps: [
+    { title: "Add a buyer", description: "Name, phone number and where they came from.", href: ROUTES.BUYER_NEW },
+    { title: "Add an estate", description: "Units, prices and payment plans.", href: ROUTES.ESTATES },
     { title: "Invite your sales team", description: "Each rep gets their own sign-in.", href: ROUTES.SETTINGS_TEAM },
-    { title: "Check your company details", description: "Name, currency and time zone.", href: ROUTES.SETTINGS_ORGANIZATION },
   ],
-  repSteps: [{ title: "Secure your account", description: "Sign out of other devices if you need to.", href: ROUTES.SETTINGS_SECURITY }],
-  nextSteps: "Get set up",
-  comingTitle: "Coming next",
-  comingText: "Estates and units, then buyers, payment plans and reminders. Each arrives on this page as it's built.",
+  repSteps: [{ title: "Add a buyer", description: "Name, phone number and where they came from.", href: ROUTES.BUYER_NEW }],
   loadingAccount: "Loading your account…",
   noAccess: "You do not have access to this.",
 };
 
 export const OWNER_NAV: NavItem[] = [
-  { href: ROUTES.DASHBOARD, label: "Home" },
-  { href: ROUTES.BUYERS, label: "Buyers" },
-  { href: ROUTES.INSPECTIONS, label: "Inspections" },
-  { href: ROUTES.ESTATES, label: "Estates" },
-  { href: ROUTES.CAMPAIGNS, label: "Campaigns" },
-  { href: ROUTES.SETTINGS_TEAM, label: "Team" },
-  { href: ROUTES.SETTINGS_ORGANIZATION, label: "Company" },
-  { href: ROUTES.SETTINGS_ACTIVITY, label: "Activity log" },
-  { href: ROUTES.SETTINGS_SUPPORT, label: "Support access" },
-  { href: ROUTES.SETTINGS_SECURITY, label: "Security" },
+  { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },
+  { href: ROUTES.BUYERS, label: "Buyers", icon: IconName.Buyers },
+  { href: ROUTES.INSPECTIONS, label: "Inspections", icon: IconName.Calendar },
+  { href: ROUTES.ESTATES, label: "Estates", icon: IconName.Estate },
+  { href: ROUTES.CAMPAIGNS, label: "Campaigns", icon: IconName.Megaphone },
+  { href: ROUTES.SETTINGS_TEAM, label: "Team", icon: IconName.Team },
+  { href: ROUTES.SETTINGS_ORGANIZATION, label: "Company", icon: IconName.Company },
+  { href: ROUTES.SETTINGS_ACTIVITY, label: "Activity log", icon: IconName.Activity },
+  { href: ROUTES.SETTINGS_SUPPORT, label: "Support access", icon: IconName.Support },
+  { href: ROUTES.SETTINGS_SECURITY, label: "Security", icon: IconName.Shield },
 ];
 
 export const REP_NAV: NavItem[] = [
-  { href: ROUTES.DASHBOARD, label: "Home" },
-  { href: ROUTES.BUYERS, label: "Buyers" },
-  { href: ROUTES.INSPECTIONS, label: "Inspections" },
-  { href: ROUTES.ESTATES, label: "Estates" },
-  { href: ROUTES.SETTINGS_SECURITY, label: "Security" },
+  { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },
+  { href: ROUTES.BUYERS, label: "Buyers", icon: IconName.Buyers },
+  { href: ROUTES.INSPECTIONS, label: "Inspections", icon: IconName.Calendar },
+  { href: ROUTES.ESTATES, label: "Estates", icon: IconName.Estate },
+  { href: ROUTES.SETTINGS_SECURITY, label: "Security", icon: IconName.Shield },
 ];

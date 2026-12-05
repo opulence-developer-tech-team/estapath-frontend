@@ -458,3 +458,34 @@ export enum InterestLevel {
   Low = "low",
   None = "none",
 }
+
+// The interface's line icons (components/shared/Icon.tsx).
+export enum IconName {
+  Home = "home",
+  Buyers = "buyers",
+  Calendar = "calendar",
+  Estate = "estate",
+  Megaphone = "megaphone",
+  Team = "team",
+  Company = "company",
+  Activity = "activity",
+  Support = "support",
+  Shield = "shield",
+  Dot = "dot",
+  Check = "check",
+  Cross = "cross",
+  Clock = "clock",
+  Alert = "alert",
+  Ban = "ban",
+  UserPlus = "user-plus",
+  Layers = "layers",
+  UserQuestion = "user-question",
+  ArrowRight = "arrow-right",
+}
+
+// The part of the day for the dashboard greeting (organisation time).
+export enum DayPart {
+  Morning = "morning",
+  Afternoon = "afternoon",
+  Evening = "evening",
+}

@@ -43,17 +43,17 @@ export default function AccountMenu({ user, onSignOut, isSigningOut }: AccountMe
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
-        className="grid size-11 place-items-center rounded-full border border-cd5ddd9 bg-ce6f0ec text-c14 font-inter-700 text-c1a5c48 hover:border-c1a5c48"
+        className="grid size-11 place-items-center rounded-full border border-ce2e8f0 bg-ce6f0ec text-c14 font-inter-700 text-c1a5c48 hover:border-c1a5c48"
       >
         {initials(user)}
       </button>
       {open && (
-        <div id={menuId} className="absolute top-full right-0 z-40 mt-2 w-64 rounded-c16 border border-cd5ddd9 bg-cffffff p-2 shadow-raised">
-          <div className="border-b border-ce7ece9 px-3 pt-2 pb-3">
-            <p className="truncate text-c14 font-inter-600 text-c13201b">
+        <div id={menuId} className="absolute top-full right-0 z-40 mt-2 w-64 rounded-c12 border border-ce2e8f0 bg-cffffff p-2 shadow-raised">
+          <div className="border-b border-cf1f5f9 px-3 pt-2 pb-3">
+            <p className="truncate text-c14 font-inter-600 text-c0f172a">
               {user.firstName} {user.lastName}
             </p>
-            <p className="truncate text-c14 text-c55625c">{user.email}</p>
+            <p className="truncate text-c14 text-c5b6b80">{user.email}</p>
           </div>
           <button
             type="button"

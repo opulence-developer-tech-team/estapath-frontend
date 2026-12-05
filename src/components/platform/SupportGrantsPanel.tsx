@@ -32,19 +32,19 @@ export default function SupportGrantsPanel() {
       {!grants && !error && <LoadingState message={platformContent.loading} />}
       {grants?.length === 0 && <EmptyState message={platformContent.noGrants} />}
       {grants && grants.length > 0 && (
-        <ul aria-label={platformContent.supportTitle} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+        <ul aria-label={platformContent.supportTitle} className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
           {grants.map((grant) => (
             <li key={grant.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0">
-                <p className="text-c16 font-inter-600 break-words text-c13201b">{grant.organizationName}</p>
-                <p className="mt-1 text-c14 break-words text-c55625c">
+                <p className="text-c16 font-inter-600 break-words text-c0f172a">{grant.organizationName}</p>
+                <p className="mt-1 text-c14 break-words text-c5b6b80">
                   {grant.reason} · <time dateTime={grant.expiresAt}>{platformContent.until(formatDateTime(grant.expiresAt))}</time>
                 </p>
               </div>
               <Link
                 href={supportTeamPage(grant.organizationId)}
                 aria-label={`${platformContent.openTeam}: ${grant.organizationName ?? ""}`}
-                className="inline-flex h-12 shrink-0 items-center justify-center rounded-c12 border border-cd5ddd9 bg-cffffff px-5 text-c16 font-inter-600 text-c13201b hover:border-c7b8882 hover:bg-cf4f6f5"
+                className="inline-flex h-12 shrink-0 items-center justify-center rounded-c12 border border-ce2e8f0 bg-cffffff px-5 text-c16 font-inter-600 text-c0f172a hover:border-c7c8ba1 hover:bg-cf8fafc"
               >
                 {platformContent.openTeam}
               </Link>

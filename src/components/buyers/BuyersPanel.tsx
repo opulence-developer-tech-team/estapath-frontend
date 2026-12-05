@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
+import BuyerListHeader from "@/components/buyers/BuyerListHeader";
 import BuyerRow from "@/components/buyers/BuyerRow";
 import ExportBuyersButton from "@/components/buyers/ExportBuyersButton";
 import Button from "@/components/shared/Button";
@@ -16,7 +17,8 @@ import { ROUTES } from "@/constants/auth";
 import { BUYER_API, BUYER_PAGE_SIZE } from "@/constants/buyer";
 import { STAGE_LABELS, STAGE_ORDER, buyersContent } from "@/resources/buyers";
 import { RootState } from "@/store/redux";
-import { BuyerPage, BuyerSummary, StageCounts } from "@/types/buyer";
+import { BuyerPage, BuyerSummary, BuyersPanelProps, StageCounts } from "@/types/buyer";
+import { formatDateInZone } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import { BuyerStage, ButtonVariant, HttpMethod, Permission, Role } from "@/utils/enum";
 
@@ -26,7 +28,7 @@ const SEARCH_DELAY_MS = 300;
 // Buyers, recently changed first: a search by name or number, a chip per
 // stage with its count, and compact rows loaded a page at a time, so the
 // list stays quick with hundreds of buyers. Sales reps see their own.
-export default function BuyersPanel() {
+export default function BuyersPanel({ initialStage, enquiredFrom }: BuyersPanelProps) {
   const user = useSelector((state: RootState) => state.auth.user);
   const role = user?.role;
   const organization = useSelector((state: RootState) => state.auth.organization);
@@ -36,7 +38,9 @@ export default function BuyersPanel() {
   const [buyers, setBuyers] = useState<BuyerSummary[] | null>(null);
   const [counts, setCounts] = useState<StageCounts | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [stage, setStage] = useState<BuyerStage | "">("");
+  const [stage, setStage] = useState<BuyerStage | "">(initialStage ?? "");
+  // From the dashboard's "New this month" card; removable.
+  const [since, setSince] = useState(enquiredFrom);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [loadedAt, setLoadedAt] = useState(0);
@@ -56,7 +60,7 @@ export default function BuyersPanel() {
         requestConfig: {
           url: BUYER_API.BUYERS,
           method: HttpMethod.Get,
-          params: { limit: BUYER_PAGE_SIZE, ...(stage && { stage }), ...(query && { search: query }), ...(cursor && { cursor }) },
+          params: { limit: BUYER_PAGE_SIZE, ...(stage && { stage }), ...(query && { search: query }), ...(since && { enquiredFrom: since }), ...(cursor && { cursor }) },
         },
         successRes: (res) => {
           if (request !== latest.current) return;
@@ -68,7 +72,7 @@ export default function BuyersPanel() {
         },
       });
     },
-    [sendHttpRequest, stage, query]
+    [sendHttpRequest, stage, query, since]
   );
 
   useEffect(() => {
@@ -77,7 +81,7 @@ export default function BuyersPanel() {
 
   // Chips for every stage with buyers, and the one chosen.
   const chips = STAGE_ORDER.filter((value) => (counts?.[value] ?? 0) > 0 || value === stage);
-  const filtering = Boolean(stage || query);
+  const filtering = Boolean(stage || query || since);
 
   return (
     <>
@@ -85,7 +89,7 @@ export default function BuyersPanel() {
         <PageHeader title={buyersContent.title} description={isOwner ? buyersContent.ownerDescription : buyersContent.repDescription} />
         <div className="mb-6 flex shrink-0 flex-wrap items-start gap-3">
           <ButtonLink href={ROUTES.BUYER_NEW}>{buyersContent.add}</ButtonLink>
-          {canExport && buyers && buyers.length > 0 && <ExportBuyersButton stage={stage} search={query} />}
+          {canExport && buyers && buyers.length > 0 && <ExportBuyersButton stage={stage} search={query} enquiredFrom={since} />}
         </div>
       </div>
       <div className="flex flex-col gap-4">
@@ -99,7 +103,8 @@ export default function BuyersPanel() {
           onChange={(event) => setSearch(event.target.value)}
         />
         {counts && (
-          <div role="group" aria-label={buyersContent.filterLabel} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+          // A sideways-scrolling row on phones; wrapped from md up so no stage is hidden.
+          <div role="group" aria-label={buyersContent.filterLabel} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
             {(["", ...chips] as (BuyerStage | "")[]).map((value) => (
               <button
                 key={value || "all"}
@@ -108,7 +113,7 @@ export default function BuyersPanel() {
                 onClick={() => setStage(value)}
                 className={cn(
                   "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-c14 font-inter-600 transition-colors",
-                  stage === value ? "border-c1a5c48 bg-c1a5c48 text-cffffff" : "border-cd5ddd9 bg-cffffff text-c33413b hover:border-c7b8882"
+                  stage === value ? "border-c1a5c48 bg-c1a5c48 text-cffffff" : "border-ce2e8f0 bg-cffffff text-c334155 hover:border-c7c8ba1"
                 )}
               >
                 {value ? STAGE_LABELS[value] : buyersContent.all}
@@ -117,16 +122,30 @@ export default function BuyersPanel() {
             ))}
           </div>
         )}
+        {since && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setSince(undefined)}
+              aria-label={buyersContent.clearSince}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-c1a5c48 bg-ce6f0ec px-3.5 text-c14 font-inter-600 text-c1a5c48"
+            >
+              {buyersContent.since(formatDateInZone(since, organization?.timezone, organization?.locale))}
+              <span aria-hidden>×</span>
+            </button>
+          </div>
+        )}
         <FormError message={error} />
         {!buyers && !error && <LoadingState message={buyersContent.loading} />}
         {buyers && buyers.length === 0 && (
           <EmptyState
-            message={query ? buyersContent.emptySearch(query) : stage ? buyersContent.emptyFiltered : isOwner ? buyersContent.empty : buyersContent.emptyRep}
+            message={query ? buyersContent.emptySearch(query) : stage || since ? buyersContent.emptyFiltered : isOwner ? buyersContent.empty : buyersContent.emptyRep}
           />
         )}
         {buyers && buyers.length > 0 && (
-          <div className="overflow-hidden rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
-            <ul aria-label={buyersContent.listLabel} aria-busy={isLoading} className={cn("divide-y divide-ce7ece9", filtering && isLoading && "opacity-60")}>
+          <div className="overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
+            <BuyerListHeader showAssignee={isOwner} />
+            <ul aria-label={buyersContent.listLabel} aria-busy={isLoading} className={cn("divide-y divide-cf1f5f9", filtering && isLoading && "opacity-60")}>
               {buyers.map((buyer) => (
                 <BuyerRow key={buyer.id} buyer={buyer} showAssignee={isOwner} locale={organization?.locale} timezone={organization?.timezone} now={loadedAt} />
               ))}

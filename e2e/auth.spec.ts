@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { latestEmail, SEEDED, signIn, uniqueEmail } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail, greeting } from "./helpers";
 import { clickSignOut } from "./signOut";
 
 const SEED_PASSWORD = SEEDED.password;
@@ -24,7 +24,7 @@ test("a developer signs up, verifies their email and lands on their dashboard", 
   await page.getByRole("button", { name: "Verify email" }).click();
 
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole("heading", { name: "Welcome, Ada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting("Ada") })).toBeVisible();
   await expect(page.getByRole("link", { name: "Team", exact: true })).toBeVisible();
 });
 
@@ -49,7 +49,7 @@ test("opening the app at / and signing in lands on the dashboard", async ({ page
   await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole("heading", { name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting() })).toBeVisible();
 });
 
 test("a wrong password shows an error and stays on sign-in", async ({ page }) => {
@@ -161,7 +161,7 @@ test("Back after signing in tells a signed-in user so, with a way on", async ({ 
   await expect(page.getByText("You're already signed in.")).toBeVisible();
   await page.getByRole("link", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting() })).toBeVisible();
 });
 
 // P1-QA regression: the sign-in page once trusted the account kept in the
@@ -207,7 +207,7 @@ test("a slow session check on the sign-in page doesn't pull the user back", asyn
     await route.continue();
   });
   await signIn(page, "owner2@example.com");
-  await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: greeting() })).toBeVisible();
   await page.getByRole("link", { name: "Team", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Team" }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/settings\/team/);

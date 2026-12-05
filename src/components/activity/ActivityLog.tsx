@@ -63,11 +63,11 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
         {page && events.length === 0 && <EmptyState message={entity ? activityContent.emptyFiltered : activityContent.empty} />}
 
         {events.length > 0 && (
-          <ol aria-label={title} aria-busy={isLoading} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+          <ol aria-label={title} aria-busy={isLoading} className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
             {events.map((event) => (
               <li key={event.id} className="flex flex-col gap-1 p-4 sm:px-6">
-                <p className="text-c14 font-inter-500 break-words text-c13201b">{describeEvent(event, kind)}</p>
-                <p className="text-c12 text-c55625c">
+                <p className="text-c14 font-inter-500 break-words text-c0f172a">{describeEvent(event, kind)}</p>
+                <p className="text-c12 text-c5b6b80">
                   {actorLabel(event, kind)} · <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
                 </p>
               </li>
@@ -84,7 +84,7 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
             >
               {activityContent.newer}
             </Button>
-            <span className="text-c14 text-c55625c tabular-nums">{activityContent.pageNumber(cursors.length)}</span>
+            <span className="text-c14 text-c5b6b80 tabular-nums">{activityContent.pageNumber(cursors.length)}</span>
             <Button
               variant={ButtonVariant.Secondary}
               disabled={!page.nextCursor || isLoading}

@@ -69,3 +69,7 @@ export const fromZonedInput = (local: string, timeZone: string): string | null =
   instant = asUtc - offsetAt(instant);
   return new Date(instant).toISOString();
 };
+
+// The hour (0–23) in a time zone.
+export const hourInZone = (at: Date, timeZone?: string) =>
+  Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone }).format(at));

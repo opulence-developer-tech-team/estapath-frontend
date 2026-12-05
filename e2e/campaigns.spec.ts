@@ -1,6 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn } from "./helpers";
+import { SEEDED, signIn, greeting } from "./helpers";
 
 // P3-S3: an Owner/Admin adds a campaign, gets a tracked link and its QR
 // code; the short link records the click and opens WhatsApp with the
@@ -10,7 +10,7 @@ const card = (page: Page, title: string) => page.getByRole("region", { name: tit
 
 const signedIn = async (page: Page, email: string) => {
   await signIn(page, email);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 };
 
 test("an owner adds a campaign and a link; the short link counts the click and opens WhatsApp with the code", async ({ page, request }) => {

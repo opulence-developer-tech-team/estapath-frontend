@@ -52,18 +52,18 @@ export default function PlatformShell({ children }: ChildrenProps) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 bg-c13201b text-cffffff">
+      <header className="sticky top-0 z-30 bg-c0f172a text-cffffff">
         <div className="mx-auto flex h-16 max-w-c6xl items-center justify-between gap-3 px-4 sm:h-c18 md:px-8">
           <span className="flex shrink-0 items-center gap-3">
             <AppLogo href={ROUTES.PLATFORM_HOME} onDark compact />
-            <span className="hidden rounded-full bg-ca24b0b px-2.5 py-1 text-c12 font-inter-600 sm:inline">{platformContent.consoleBadge}</span>
+            <span className="hidden rounded-full bg-c334155 px-2.5 py-1 text-c12 font-inter-600 sm:inline">{platformContent.consoleBadge}</span>
           </span>
           <div className="flex min-w-0 items-center gap-3">
-            <span className="hidden truncate text-c14 text-cb9cdc4 sm:inline">{admin.email}</span>
+            <span className="hidden truncate text-c14 text-ccbd5e1 sm:inline">{admin.email}</span>
             <button
               type="button"
               onClick={signOut}
-              className="h-11 shrink-0 rounded-c12 border border-cb9cdc4/40 px-3 text-c14 font-inter-600 text-cffffff hover:bg-cffffff/10"
+              className="h-11 shrink-0 rounded-c12 border border-ccbd5e1/40 px-3 text-c14 font-inter-600 text-cffffff hover:bg-cffffff/10"
             >
               {sharedContent.signOut}
             </button>

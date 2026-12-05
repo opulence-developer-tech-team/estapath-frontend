@@ -133,4 +133,11 @@ export interface BuyerCampaignCardProps {
 export interface ExportBuyersButtonProps {
   stage: BuyerStage | "";
   search: string;
+  enquiredFrom?: string;
+}
+
+export interface BuyersPanelProps {
+  // From the address (the dashboard's links): ?stage=…&enquiredFrom=…
+  initialStage?: BuyerStage;
+  enquiredFrom?: string;
 }

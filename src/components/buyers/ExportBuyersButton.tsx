@@ -14,15 +14,15 @@ const FALLBACK_NAME = "buyers.csv";
 // The file name the API chose: attachment; filename="buyers-2026-12-05.csv".
 const fileName = (disposition: unknown) => (typeof disposition === "string" && disposition.match(/filename="([^"]+)"/)?.[1]) || FALLBACK_NAME;
 
-// Downloads the buyers on screen (same stage and search) as a CSV file.
+// Downloads the buyers on screen (same stage, search and enquiry date) as a CSV file.
 // Shown to Owner/Admins and to reps with Export data; the API checks again.
-export default function ExportBuyersButton({ stage, search }: ExportBuyersButtonProps) {
+export default function ExportBuyersButton({ stage, search, enquiredFrom }: ExportBuyersButtonProps) {
   const { sendHttpRequest, isLoading, error } = useHttp();
-  const filtered = Boolean(stage || search);
+  const filtered = Boolean(stage || search || enquiredFrom);
 
   const download = () =>
     sendHttpRequest({
-      requestConfig: { url: BUYER_API.EXPORT, method: HttpMethod.Get, params: { ...(stage && { stage }), ...(search && { search }) } },
+      requestConfig: { url: BUYER_API.EXPORT, method: HttpMethod.Get, params: { ...(stage && { stage }), ...(search && { search }), ...(enquiredFrom && { enquiredFrom }) } },
       successRes: (res) => {
         const text = String(res.data);
         const url = URL.createObjectURL(new Blob([text.startsWith(BOM) ? text : BOM + text], { type: "text/csv;charset=utf-8" }));

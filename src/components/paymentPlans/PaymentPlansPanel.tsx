@@ -58,7 +58,7 @@ export default function PaymentPlansPanel({ estate, onChange }: PaymentPlansPane
   return (
     <section aria-labelledby="estate-plans" className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="estate-plans" className="text-c18 font-inter-700 text-c13201b">
+        <h2 id="estate-plans" className="text-c18 font-inter-700 text-c0f172a">
           {paymentPlansContent.title}
         </h2>
         {canChange && market && editing !== "new" && (

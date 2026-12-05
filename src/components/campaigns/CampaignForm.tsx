@@ -106,7 +106,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
         {campaign ? campaign.name : campaignsContent.back}
       </Link>
       <PageHeader title={isNew ? campaignsContent.newTitle : campaignsContent.editTitle} description={isNew ? campaignsContent.newDescription : undefined} />
-      <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+      <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <FormError message={error} />
         <Input
           label={campaignsContent.name}
@@ -136,7 +136,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
             className="uppercase"
           />
         ) : (
-          <p className="text-c14 font-inter-500 text-c33413b">{campaignsContent.refCodeFixed(campaign.refCode)}</p>
+          <p className="text-c14 font-inter-500 text-c334155">{campaignsContent.refCodeFixed(campaign.refCode)}</p>
         )}
         <Select
           label={campaignsContent.destination}
@@ -165,8 +165,8 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
               value={message}
               onChange={(event) => setMessage(event.target.value)}
             />
-            <p className="rounded-c12 bg-cf4f6f5 px-4 py-3 text-c14 text-c33413b">
-              <span className="block font-inter-600 text-c13201b">{campaignsContent.messagePreview}</span>
+            <p className="rounded-c12 bg-cf8fafc px-4 py-3 text-c14 text-c334155">
+              <span className="block font-inter-600 text-c0f172a">{campaignsContent.messagePreview}</span>
               <span className="break-words">{preview}</span>
             </p>
           </>

@@ -38,10 +38,10 @@ export default function InviteForm({ onInvited }: InviteFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
       <div>
-        <h2 className="text-c18 font-inter-700 text-c13201b">{teamContent.inviteTitle}</h2>
-        <p className="mt-1 text-c14 text-c55625c">{teamContent.inviteDescription}</p>
+        <h2 className="text-c18 font-inter-700 text-c0f172a">{teamContent.inviteTitle}</h2>
+        <p className="mt-1 text-c14 text-c5b6b80">{teamContent.inviteDescription}</p>
       </div>
       <FormError message={error} />
       <FormNotice message={notice} />

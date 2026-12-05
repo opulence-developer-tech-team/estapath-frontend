@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn } from "./helpers";
+import { SEEDED, signIn, greeting } from "./helpers";
 
 // P3-S6: an Owner/Admin downloads the buyers on screen as a CSV file; a
 // rep without Export data sees no button (and the API refuses them).
@@ -9,7 +9,7 @@ import { SEEDED, signIn } from "./helpers";
 test("an owner exports all buyers, then only one stage, as CSV", async ({ page }) => {
   test.setTimeout(90_000);
   await signIn(page, SEEDED.owner);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
   const name = `=Export Buyer ${Date.now()}`;
   await page.goto("/buyers/new");
   await page.getByLabel("Full name").fill(name);
@@ -44,7 +44,7 @@ test("an owner exports all buyers, then only one stage, as CSV", async ({ page }
 
 test("a rep without Export data has no export button and the API refuses them", async ({ page }) => {
   await signIn(page, SEEDED.rep);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
   await page.goto("/buyers");
   await expect(page.getByRole("heading", { level: 1, name: "Buyers" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Export/ })).toHaveCount(0);

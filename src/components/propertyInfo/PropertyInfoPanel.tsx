@@ -120,20 +120,20 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
   return (
     <section aria-labelledby="estate-info" className="flex flex-col gap-4">
       <div>
-        <h2 id="estate-info" className="text-c18 font-inter-700 text-c13201b">
+        <h2 id="estate-info" className="text-c18 font-inter-700 text-c0f172a">
           {propertyInfoContent.title}
         </h2>
-        <p className="mt-1 text-c14 text-c55625c">{propertyInfoContent.intro}</p>
+        <p className="mt-1 text-c14 text-c5b6b80">{propertyInfoContent.intro}</p>
       </div>
       <FormError message={action.error} />
 
       {isOwner && draft && (
-        <div role="region" aria-label={propertyInfoContent.draftHeading(draft.version)} className="flex flex-col gap-3 rounded-c16 border border-c1d4b99 bg-ce4edfb p-4">
+        <div role="region" aria-label={propertyInfoContent.draftHeading(draft.version)} className="flex flex-col gap-3 rounded-c12 border border-c1d4b99 bg-ce4edfb p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-c16 font-inter-700 text-c13201b">{propertyInfoContent.draftHeading(draft.version)}</p>
+            <p className="text-c16 font-inter-700 text-c0f172a">{propertyInfoContent.draftHeading(draft.version)}</p>
             <StatusBadge label={VERSION_STATUS_LABELS[draft.status]} tone={BadgeTone.Pending} />
           </div>
-          <p className="text-c14 text-c33413b">{propertyInfoContent.draftBasedOn(draft.basedOnVersion)}</p>
+          <p className="text-c14 text-c334155">{propertyInfoContent.draftBasedOn(draft.basedOnVersion)}</p>
           {canChange && (
             <div className="grid gap-2 sm:flex">
               <Button onClick={() => setMode(Mode.Review)}>{propertyInfoContent.review}</Button>
@@ -160,11 +160,11 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
       )}
 
       {approved ? (
-        <div role="region" aria-label={propertyInfoContent.approvedHeading(approved.version)} className="rounded-c16 border border-cd5ddd9 bg-cffffff p-4 shadow-card sm:p-6">
+        <div role="region" aria-label={propertyInfoContent.approvedHeading(approved.version)} className="rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6">
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <p className="text-c16 font-inter-700 text-c13201b">{propertyInfoContent.approvedHeading(approved.version)}</p>
+            <p className="text-c16 font-inter-700 text-c0f172a">{propertyInfoContent.approvedHeading(approved.version)}</p>
             <StatusBadge label={VERSION_STATUS_LABELS[approved.status]} tone={BadgeTone.Good} />
-            {approved.approvedAt && <span className="text-c14 text-c55625c">{propertyInfoContent.approvedOn(formatDateTime(approved.approvedAt))}</span>}
+            {approved.approvedAt && <span className="text-c14 text-c5b6b80">{propertyInfoContent.approvedOn(formatDateTime(approved.approvedAt))}</span>}
           </div>
           <PropertyInfoView content={approved.content} market={market} plans={plans} />
         </div>
@@ -174,14 +174,14 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
 
       {isOwner && versions.length > 0 && (
         <section aria-labelledby="info-history" className="flex flex-col gap-2">
-          <h3 id="info-history" className="text-c16 font-inter-700 text-c13201b">
+          <h3 id="info-history" className="text-c16 font-inter-700 text-c0f172a">
             {propertyInfoContent.history}
           </h3>
-          <ul aria-label={propertyInfoContent.historyLabel} className="divide-y divide-ce7ece9 rounded-c16 border border-cd5ddd9 bg-cffffff">
+          <ul aria-label={propertyInfoContent.historyLabel} className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff">
             {versions.map((version) => (
               <li key={version.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-c14">
-                <span className="font-inter-600 tabular-nums text-c13201b">v{version.version}</span>
-                <span className="flex items-center gap-2 text-c55625c">
+                <span className="font-inter-600 tabular-nums text-c0f172a">v{version.version}</span>
+                <span className="flex items-center gap-2 text-c5b6b80">
                   {formatDateTime(version.approvedAt ?? version.updatedAt)}
                   <StatusBadge label={VERSION_STATUS_LABELS[version.status]} tone={VERSION_TONES[version.status]} />
                 </span>

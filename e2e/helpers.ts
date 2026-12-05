@@ -23,3 +23,8 @@ export const signIn = async (page: Page, email: string, password = SEEDED.passwo
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 };
+
+// The dashboard's greeting (P3-UI): "Good morning, Ada", or afternoon or
+// evening by the organisation's clock. Without a name: anyone's.
+export const greeting = (firstName?: string) =>
+  new RegExp(`^Good (morning|afternoon|evening), ${firstName ? firstName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$" : ""}`);

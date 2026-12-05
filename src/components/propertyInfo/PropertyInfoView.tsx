@@ -27,7 +27,7 @@ const INFRA_TONES: Record<InfrastructureStatus, BadgeTone> = {
 // Property information as buyers would be told it, section by section.
 // Empty sections are left out; changed ones are marked on the approve view.
 export default function PropertyInfoView({ content, market, plans, changed = [] }: PropertyInfoViewProps) {
-  if (isEmptyContent(content)) return <p className="text-c16 text-c55625c">{propertyInfoContent.nothingWritten}</p>;
+  if (isEmptyContent(content)) return <p className="text-c16 text-c5b6b80">{propertyInfoContent.nothingWritten}</p>;
 
   const locale = market.locale;
   const documentLabel = (code: string) => market.titleDocuments.find((document) => document.code === code)?.label ?? code;
@@ -36,9 +36,9 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
 
   const section = (key: PropertyInfoSection, shown: boolean, body: React.ReactNode) =>
     shown && (
-      <section key={key} aria-labelledby={`info-${key}`} className="border-t border-ce7ece9 pt-4 first:border-t-0 first:pt-0">
+      <section key={key} aria-labelledby={`info-${key}`} className="border-t border-cf1f5f9 pt-4 first:border-t-0 first:pt-0">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <h3 id={`info-${key}`} className="text-c16 font-inter-700 text-c13201b">
+          <h3 id={`info-${key}`} className="text-c16 font-inter-700 text-c0f172a">
             {SECTION_LABELS[key]}
           </h3>
           {changed.includes(key) && <StatusBadge label={propertyInfoContent.changedBadge} tone={BadgeTone.Pending} />}
@@ -57,12 +57,12 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
         <ul className="flex flex-col gap-2">
           {content.prices.map((line, index) => (
             <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-3 text-c14">
-              <span className="text-c33413b">
+              <span className="text-c334155">
                 {UNIT_TYPE_LABELS[line.unitType]}
                 {line.sizeLabel && ` · ${line.sizeLabel}`}
-                {line.note && <span className="text-c55625c"> ({line.note})</span>}
+                {line.note && <span className="text-c5b6b80"> ({line.note})</span>}
               </span>
-              <span className="font-inter-700 tabular-nums text-c13201b">{formatMoney(line.priceMinor, line.currency, locale)}</span>
+              <span className="font-inter-700 tabular-nums text-c0f172a">{formatMoney(line.priceMinor, line.currency, locale)}</span>
             </li>
           ))}
         </ul>
@@ -70,10 +70,10 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
       {section(
         "paymentPlans",
         content.paymentPlans.length > 0,
-        <ul className="flex flex-col gap-1 text-c14 text-c33413b">
+        <ul className="flex flex-col gap-1 text-c14 text-c334155">
           {content.paymentPlans.map((line) => (
             <li key={line.paymentPlanId}>
-              {planName(line.paymentPlanId) && <span className="font-inter-600 text-c13201b">{planName(line.paymentPlanId)}: </span>}
+              {planName(line.paymentPlanId) && <span className="font-inter-600 text-c0f172a">{planName(line.paymentPlanId)}: </span>}
               {line.summary}
             </li>
           ))}
@@ -84,10 +84,10 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
         content.titleDocuments.length > 0,
         <ul className="flex flex-col gap-2">
           {content.titleDocuments.map((line, index) => (
-            <li key={index} className="flex flex-wrap items-center justify-between gap-2 text-c14 text-c33413b">
+            <li key={index} className="flex flex-wrap items-center justify-between gap-2 text-c14 text-c334155">
               <span>
                 {documentLabel(line.type)}
-                {line.note && <span className="text-c55625c"> ({line.note})</span>}
+                {line.note && <span className="text-c5b6b80"> ({line.note})</span>}
               </span>
               <StatusBadge label={TITLE_STATUS_LABELS[line.status]} tone={TITLE_TONES[line.status]} />
             </li>
@@ -99,10 +99,10 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
         content.infrastructure.length > 0,
         <ul className="flex flex-col gap-2">
           {content.infrastructure.map((line, index) => (
-            <li key={index} className="flex flex-wrap items-center justify-between gap-2 text-c14 text-c33413b">
+            <li key={index} className="flex flex-wrap items-center justify-between gap-2 text-c14 text-c334155">
               <span>
                 {line.item}
-                {line.note && <span className="text-c55625c"> ({line.note})</span>}
+                {line.note && <span className="text-c5b6b80"> ({line.note})</span>}
               </span>
               <StatusBadge label={INFRASTRUCTURE_STATUS_LABELS[line.status]} tone={INFRA_TONES[line.status]} />
             </li>
@@ -112,7 +112,7 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
       {section(
         "inspection",
         inspection.days.length > 0 || Boolean(inspection.times) || Boolean(inspection.meetingPoint),
-        <p className="text-c14 text-c33413b">
+        <p className="text-c14 text-c334155">
           {[inspection.days.map((day) => WEEKDAY_LABELS[day]).join(", "), inspection.times, inspection.meetingPoint && `Meet at ${inspection.meetingPoint}`]
             .filter(Boolean)
             .join(" · ")}
@@ -122,12 +122,12 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
       {section(
         "approvedOffers",
         content.approvedOffers.length > 0,
-        <ul className="flex flex-col gap-1 text-c14 text-c33413b">
+        <ul className="flex flex-col gap-1 text-c14 text-c334155">
           {content.approvedOffers.map((line, index) => (
             <li key={index}>
-              {line.code && <span className="font-inter-600 text-c13201b">{line.code}: </span>}
+              {line.code && <span className="font-inter-600 text-c0f172a">{line.code}: </span>}
               {line.description}
-              {line.validUntil && <span className="text-c55625c"> (until {date(line.validUntil)})</span>}
+              {line.validUntil && <span className="text-c5b6b80"> (until {date(line.validUntil)})</span>}
             </li>
           ))}
         </ul>
@@ -138,13 +138,13 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
         <dl className="flex flex-col gap-3 text-c14">
           {content.faqs.map((line, index) => (
             <div key={index}>
-              <dt className="font-inter-600 text-c13201b">{line.question}</dt>
-              <dd className="mt-0.5 whitespace-pre-line text-c33413b">{line.answer}</dd>
+              <dt className="font-inter-600 text-c0f172a">{line.question}</dt>
+              <dd className="mt-0.5 whitespace-pre-line text-c334155">{line.answer}</dd>
             </div>
           ))}
         </dl>
       )}
-      {section("locationDescription", Boolean(content.locationDescription), <p className="whitespace-pre-line text-c14 text-c33413b">{content.locationDescription}</p>)}
+      {section("locationDescription", Boolean(content.locationDescription), <p className="whitespace-pre-line text-c14 text-c334155">{content.locationDescription}</p>)}
     </div>
   );
 }

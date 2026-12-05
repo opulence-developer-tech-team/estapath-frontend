@@ -75,8 +75,8 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
       : undefined;
 
   return (
-    <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-5 rounded-c16 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
-      <h3 className="text-c18 font-inter-700 text-c13201b">{title}</h3>
+    <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-5 rounded-c12 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
+      <h3 className="text-c18 font-inter-700 text-c0f172a">{title}</h3>
       <FormError message={formError ?? error} />
       <Input label={paymentPlansContent.name} name="name" defaultValue={plan?.name} hint={paymentPlansContent.nameHint} required maxLength={80} autoComplete="off" />
       <div className="grid gap-5 sm:grid-cols-2">

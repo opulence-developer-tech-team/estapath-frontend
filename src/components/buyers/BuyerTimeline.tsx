@@ -112,7 +112,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
       {!entries && !error && <LoadingState message={buyersContent.loadingBuyer} />}
       {entries && entries.length === 0 && <EmptyState message={buyersContent.timelineEmpty} />}
       {entries && entries.length > 0 && (
-        <ol aria-label={buyersContent.timelineTitle} className="flex flex-col divide-y divide-ce7ece9">
+        <ol aria-label={buyersContent.timelineTitle} className="flex flex-col divide-y divide-cf1f5f9">
           {entries.map((entry) => {
             const [headline, ...more] = describe(entry, organization ?? undefined);
             const note = entry.kind === TimelineKind.InternalNote;
@@ -135,13 +135,13 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
                     )}
                   </span>
                 )}
-                <span className="text-c16 text-c13201b whitespace-pre-line break-words">{headline}</span>
+                <span className="text-c16 text-c0f172a whitespace-pre-line break-words">{headline}</span>
                 {more.map((line) => (
-                  <span key={line} className="text-c14 text-c33413b whitespace-pre-line break-words">
+                  <span key={line} className="text-c14 text-c334155 whitespace-pre-line break-words">
                     {line}
                   </span>
                 ))}
-                <span className="text-c14 tabular-nums text-c55625c">
+                <span className="text-c14 tabular-nums text-c5b6b80">
                   {entry.actorName ?? timelineContent.system} · {formatInZone(entry.occurredAt, organization?.timezone, organization?.locale)}
                 </span>
               </li>

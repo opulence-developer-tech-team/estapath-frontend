@@ -85,7 +85,7 @@ export default function TimelineComposer({ buyerId, onLogged }: TimelineComposer
       onClick={() => choose(value)}
       className={cn(
         "inline-flex h-11 items-center rounded-full border px-4 text-c14 font-inter-600 transition-colors",
-        open === value ? "border-c1a5c48 bg-c1a5c48 text-cffffff" : "border-cd5ddd9 bg-cffffff text-c33413b hover:border-c7b8882"
+        open === value ? "border-c1a5c48 bg-c1a5c48 text-cffffff" : "border-ce2e8f0 bg-cffffff text-c334155 hover:border-c7c8ba1"
       )}
     >
       {label}
@@ -95,12 +95,12 @@ export default function TimelineComposer({ buyerId, onLogged }: TimelineComposer
   return (
     <div className="flex flex-col gap-4">
       <div role="group" aria-label={buyersContent.addToTimeline} className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-c14 font-inter-500 text-c55625c">{buyersContent.addToTimeline}</span>
+        <span className="mr-1 text-c14 font-inter-500 text-c5b6b80">{buyersContent.addToTimeline}</span>
         {tab(Composer.Note, buyersContent.addNote)}
         {tab(Composer.Call, buyersContent.logCall)}
       </div>
       {open === Composer.Note && (
-        <form onSubmit={saveNote} className="flex flex-col gap-4 rounded-c12 border border-ce7ece9 bg-cf4f6f5 p-4" noValidate>
+        <form onSubmit={saveNote} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
           <FormError message={error} />
           <TextArea label={buyersContent.noteLabel} hint={buyersContent.noteHint} name="body" rows={3} maxLength={5000} required autoFocus />
           <div className="flex gap-3">
@@ -114,7 +114,7 @@ export default function TimelineComposer({ buyerId, onLogged }: TimelineComposer
         </form>
       )}
       {open === Composer.Call && (
-        <form onSubmit={saveCall} className="flex flex-col gap-4 rounded-c12 border border-ce7ece9 bg-cf4f6f5 p-4" noValidate>
+        <form onSubmit={saveCall} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
           <FormError message={error} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Select
