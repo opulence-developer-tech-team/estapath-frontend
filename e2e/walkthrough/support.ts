@@ -12,6 +12,7 @@ import { A11yReport, StepRecord, StepStatus } from "./types";
 export const SEEDED = {
   owner: "owner@example.com",
   rep: "rep1@example.com",
+  rep2: "rep2@example.com",
   owner2: "owner2@example.com",
   platformAdmin: "admin@example.com",
   demoOrg: "Demo Estates Ltd",

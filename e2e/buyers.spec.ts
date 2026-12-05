@@ -211,3 +211,27 @@ test("300 buyers: the first page loads quickly, Show more pages on, and search f
   await rows.getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1, name: `${batchTag} Buyer 147` })).toBeVisible();
 });
+
+test("a slow first page arriving after a search doesn't replace the search's answer", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  // The unfiltered first page is held back until the search has answered.
+  let releaseFirst: () => void = () => undefined;
+  const firstHeld = new Promise<void>((resolve) => (releaseFirst = resolve));
+  await page.route(
+    (url) => url.pathname === "/api/v1/buyers" && !url.searchParams.has("search"),
+    async (route) => {
+      await firstHeld;
+      await route.continue();
+    },
+    { times: 1 }
+  );
+  await page.goto("/buyers");
+  await page.getByLabel("Search by name or phone number").fill("Nobody By This Name");
+  await expect(page.getByText("No buyer matches “Nobody By This Name”.")).toBeVisible();
+  const lateFirst = page.waitForResponse((res) => res.url().includes("/api/v1/buyers") && !res.url().includes("search="));
+  releaseFirst();
+  await lateFirst;
+  await page.waitForTimeout(300);
+  await expect(page.getByText("No buyer matches “Nobody By This Name”.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Buyers" })).toHaveCount(0);
+});

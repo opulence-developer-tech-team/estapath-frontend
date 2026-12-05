@@ -5,7 +5,7 @@ import { DESIGN } from "./design.config";
 import { nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
-// Every Phase 1 and Phase 2 screen, full page, at the project's size. Part 1 judged the
+// Every Phase 1, 2 and 3 screen, full page, at the project's size. Part 1 judged the
 // first five; part 2 adds the rest. The run leaves no data behind: the
 // invitation and the support grant it makes are revoked at the end.
 
@@ -215,6 +215,69 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await settle(page);
   await shot(page, project, "28-service-unavailable");
   await page.unroute(estatesApi);
+
+  // Phase 3: buyers, a buyer's page and its forms, inspections, campaigns.
+  // Forms are opened, never saved: the shots leave no data behind.
+  const buyerRows = page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).first();
+  await page.goto("/buyers");
+  await expect(buyerRows.getByRole("listitem").first()).toBeVisible();
+  await settle(page);
+  await shot(page, project, "29-buyers");
+
+  await page.goto("/buyers/new");
+  await expect(visible(page.getByRole("button", { name: "Add buyer" }))).toBeEnabled();
+  await visible(page.getByText("More details")).click();
+  await settle(page);
+  await shot(page, project, "30-buyer-form");
+
+  const openBuyer = async (name: string) => {
+    await page.goto(`/buyers?search=${encodeURIComponent(name)}`);
+    await visible(page.getByLabel("Search by name or phone number")).fill(name);
+    await buyerRows.getByRole("link").filter({ hasText: name }).first().click();
+    await expect(visible(page.getByRole("heading", { level: 1, name }))).toBeVisible();
+    await expect(visible(page.getByRole("region", { name: "Timeline" })).getByRole("listitem").first()).toBeVisible();
+  };
+  await openBuyer("Halima Musa");
+  await settle(page);
+  await shot(page, project, "31-buyer-page");
+
+  const timeline = visible(page.getByRole("region", { name: "Timeline" }));
+  await timeline.getByRole("group", { name: "Add to the timeline" }).getByRole("button", { name: "Call", exact: true }).click();
+  await visible(page.getByRole("region", { name: "Inspections" })).getByRole("button", { name: "Book inspection" }).click();
+  await settle(page);
+  await shot(page, project, "32-buyer-call-and-booking-forms");
+
+  await openBuyer("Yusuf Abdullahi");
+  const booked = visible(page.getByRole("region", { name: "Inspections" })).getByRole("listitem").filter({ hasText: "Booked" }).first();
+  await booked.getByRole("button", { name: "Completed" }).click();
+  await expect(booked.getByRole("form", { name: "How did it go?" })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "33-inspection-outcome-form");
+
+  await page.goto("/inspections");
+  await expect(visible(page.getByRole("heading", { level: 1, name: "Inspections" }))).toBeVisible();
+  await expect(page.getByText("Loading inspections…")).toHaveCount(0);
+  await settle(page);
+  await shot(page, project, "34-inspections");
+
+  await page.goto("/campaigns");
+  const campaignList = page.getByRole("list", { name: "Campaigns" }).filter({ visible: true }).first();
+  await expect(campaignList.getByText("TK-01", { exact: true })).toBeVisible();
+  await settle(page);
+  await shot(page, project, "35-campaigns");
+
+  await campaignList.getByRole("link").filter({ hasText: "TikTok December" }).first().click();
+  const links = visible(page.getByRole("region", { name: "Links and QR codes" }));
+  await expect(links.getByRole("listitem").first()).toBeVisible();
+  await links.getByRole("listitem").first().getByRole("button", { name: "QR code" }).click();
+  await expect(links.getByRole("img").first()).toBeVisible();
+  await settle(page);
+  await shot(page, project, "36-campaign-page");
+
+  await page.goto("/campaigns/new");
+  await expect(visible(page.getByRole("button", { name: "Add campaign" }))).toBeEnabled();
+  await settle(page);
+  await shot(page, project, "37-campaign-form");
 
   // Platform staff.
   await signIn(staff, "/platform-admin/login", SEEDED.platformAdmin, password);

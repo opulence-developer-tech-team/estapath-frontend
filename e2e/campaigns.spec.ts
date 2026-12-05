@@ -29,7 +29,7 @@ test("an owner adds a campaign and a link; the short link counts the click and o
   await page.getByRole("button", { name: "Add campaign" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  const code = (await page.getByText(/^TK-\d{2,}$/).innerText()).trim();
+  const code = (await page.getByText(/^TK-\d{2,}$/).filter({ visible: true }).innerText()).trim();
   await expect(card(page, "Summary")).toContainText(`Hi, I'm interested in Palm Grove [ref ${code}]`);
 
   // A link for a billboard.

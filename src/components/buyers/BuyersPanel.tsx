@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import BuyerRow from "@/components/buyers/BuyerRow";
 import ExportBuyersButton from "@/components/buyers/ExportBuyersButton";
@@ -40,6 +40,9 @@ export default function BuyersPanel() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [loadedAt, setLoadedAt] = useState(0);
+  // Only the latest request's answer is shown: on a slow connection the
+  // unfiltered first page can arrive after a search's (P3-S7).
+  const latest = useRef(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search.trim()), SEARCH_DELAY_MS);
@@ -47,21 +50,24 @@ export default function BuyersPanel() {
   }, [search]);
 
   const load = useCallback(
-    (cursor?: string) =>
-      sendHttpRequest({
+    (cursor?: string) => {
+      const request = ++latest.current;
+      return sendHttpRequest({
         requestConfig: {
           url: BUYER_API.BUYERS,
           method: HttpMethod.Get,
           params: { limit: BUYER_PAGE_SIZE, ...(stage && { stage }), ...(query && { search: query }), ...(cursor && { cursor }) },
         },
         successRes: (res) => {
+          if (request !== latest.current) return;
           const page = res.data.data as BuyerPage;
           setBuyers((current) => (cursor && current ? [...current, ...page.buyers] : page.buyers));
           setCounts(page.counts);
           setNextCursor(page.nextCursor);
           setLoadedAt(Date.now());
         },
-      }),
+      });
+    },
     [sendHttpRequest, stage, query]
   );
 

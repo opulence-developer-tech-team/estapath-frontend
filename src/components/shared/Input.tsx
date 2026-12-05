@@ -18,12 +18,14 @@ export default function Input({ label, hint, className, type = "text", id, ...pr
         {label}
       </label>
       <div className="relative">
+        {/* focus-within too: a date field's calendar button takes focus
+            inside the input, where :focus no longer matches (P3-S7). */}
         <input
           id={inputId}
           type={isPassword && revealed ? "text" : type}
           aria-describedby={hint ? `${inputId}-hint` : undefined}
           className={cn(
-            "h-12 w-full rounded-c12 border border-c7b8882 bg-cffffff px-4 text-c16 text-c13201b outline-none transition-colors placeholder:text-c55625c focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf4f6f5 disabled:text-c55625c",
+            "h-12 w-full rounded-c12 border border-c7b8882 bg-cffffff px-4 text-c16 text-c13201b outline-none transition-colors placeholder:text-c55625c focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-within:border-c1a5c48 focus-within:ring-4 focus-within:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf4f6f5 disabled:text-c55625c",
             isPassword && "pr-20",
             className
           )}
