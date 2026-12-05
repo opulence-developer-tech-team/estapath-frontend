@@ -3,6 +3,7 @@ import { ROUTES } from "@/constants/auth";
 // Relative to /api/v1.
 export const BUYER_API = {
   BUYERS: "/buyers",
+  EXPORT: "/exports/buyers",
 } as const;
 
 export const buyerApi = (id: string) => `${BUYER_API.BUYERS}/${id}`;

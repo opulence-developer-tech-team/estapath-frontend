@@ -162,6 +162,7 @@ export enum AuditAction {
   InspectionScheduled = "inspection.scheduled",
   InspectionRescheduled = "inspection.rescheduled",
   InspectionStatusChanged = "inspection.status_changed",
+  ExportBuyers = "export.buyers",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.

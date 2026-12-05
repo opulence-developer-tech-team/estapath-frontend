@@ -105,6 +105,8 @@ export const buyersContent = {
   all: "All",
   listLabel: "Buyers",
   more: "Show more",
+  exportCsv: "Export CSV",
+  exportFiltered: "Export these",
   unassigned: "Unassigned",
   assignedTo: (name: string) => `Assigned to ${name}`,
   noNextAction: "No next action",

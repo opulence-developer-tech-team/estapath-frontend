@@ -129,3 +129,8 @@ export interface BuyerCampaignCardProps {
   campaignName?: string;
   onChange: (buyer: PublicBuyer) => void;
 }
+
+export interface ExportBuyersButtonProps {
+  stage: BuyerStage | "";
+  search: string;
+}

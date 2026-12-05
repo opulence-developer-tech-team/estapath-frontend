@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import BuyerRow from "@/components/buyers/BuyerRow";
+import ExportBuyersButton from "@/components/buyers/ExportBuyersButton";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import EmptyState from "@/components/shared/EmptyState";
@@ -17,7 +18,7 @@ import { STAGE_LABELS, STAGE_ORDER, buyersContent } from "@/resources/buyers";
 import { RootState } from "@/store/redux";
 import { BuyerPage, BuyerSummary, StageCounts } from "@/types/buyer";
 import { cn } from "@/lib/utils";
-import { BuyerStage, ButtonVariant, HttpMethod, Role } from "@/utils/enum";
+import { BuyerStage, ButtonVariant, HttpMethod, Permission, Role } from "@/utils/enum";
 
 // How long typing pauses before the search is sent.
 const SEARCH_DELAY_MS = 300;
@@ -26,9 +27,11 @@ const SEARCH_DELAY_MS = 300;
 // stage with its count, and compact rows loaded a page at a time, so the
 // list stays quick with hundreds of buyers. Sales reps see their own.
 export default function BuyersPanel() {
-  const role = useSelector((state: RootState) => state.auth.user?.role);
+  const user = useSelector((state: RootState) => state.auth.user);
+  const role = user?.role;
   const organization = useSelector((state: RootState) => state.auth.organization);
   const isOwner = role === Role.OwnerAdmin;
+  const canExport = isOwner || Boolean(user?.permissions.includes(Permission.ExportData));
   const { sendHttpRequest, isLoading, error } = useHttp();
   const [buyers, setBuyers] = useState<BuyerSummary[] | null>(null);
   const [counts, setCounts] = useState<StageCounts | null>(null);
@@ -74,9 +77,10 @@ export default function BuyersPanel() {
     <>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader title={buyersContent.title} description={isOwner ? buyersContent.ownerDescription : buyersContent.repDescription} />
-        <ButtonLink href={ROUTES.BUYER_NEW} className="mb-6 shrink-0">
-          {buyersContent.add}
-        </ButtonLink>
+        <div className="mb-6 flex shrink-0 flex-wrap items-start gap-3">
+          <ButtonLink href={ROUTES.BUYER_NEW}>{buyersContent.add}</ButtonLink>
+          {canExport && buyers && buyers.length > 0 && <ExportBuyersButton stage={stage} search={query} />}
+        </div>
       </div>
       <div className="flex flex-col gap-4">
         <Input

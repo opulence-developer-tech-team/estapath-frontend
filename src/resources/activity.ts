@@ -39,6 +39,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Campaign, label: "Campaigns" },
   { value: AuditEntity.TrackedLink, label: "Campaign links" },
   { value: AuditEntity.Inspection, label: "Inspections" },
+  { value: AuditEntity.Export, label: "Exports" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -184,6 +185,11 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Changed ${subject}'s inspection`;
     case AuditAction.InspectionStatusChanged:
       return `Marked ${subject}'s inspection as ${INSPECTION_STATUS_LABELS[details.to as InspectionStatus]?.toLowerCase() ?? text(details.to)}`;
+    case AuditAction.ExportBuyers: {
+      const rows = Number(details.rows ?? 0);
+      const stage = details.stage ? ` at ${STAGE_LABELS[details.stage as BuyerStage]?.toLowerCase() ?? text(details.stage)}` : "";
+      return `Exported ${rows.toLocaleString("en")} ${rows === 1 ? "buyer" : "buyers"}${stage} to CSV${details.searched ? " (from a search)" : ""}`;
+    }
     case AuditAction.CampaignCreated:
       return `Added the campaign ${text(details.name)} (${text(details.refCode)})`;
     case AuditAction.CampaignUpdated:
