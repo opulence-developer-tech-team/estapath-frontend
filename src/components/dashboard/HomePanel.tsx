@@ -45,11 +45,12 @@ export default function HomePanel() {
 
   const overdue = summary?.attention.overdueNextActions.count ?? 0;
   const today = summary?.attention.inspectionsToday.count ?? 0;
+  const behind = summary?.attention.overdueInstalments.count ?? 0;
   const empty = summary !== null && summary.stageCounts.total === 0 && summary.inspectionsThisWeek === 0;
 
   return (
     <>
-      <PageHeader title={dashboardContent.greeting(part, user.firstName)} description={summary ? dashboardContent.summary(overdue, today, isOwner) : undefined} />
+      <PageHeader title={dashboardContent.greeting(part, user.firstName)} description={summary ? dashboardContent.summary(overdue, today, isOwner, behind) : undefined} />
       <FormError message={error} />
       {!summary && !error && <LoadingState message={dashboardContent.loading} />}
       {empty && <DashboardEmpty isOwner={isOwner} />}

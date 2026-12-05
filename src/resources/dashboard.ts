@@ -13,10 +13,11 @@ export const dashboardContent = {
   greeting: (part: DayPart, firstName: string) => `${DAY_PART_WORDS[part]}, ${firstName}`,
   loading: "Loading your figures…",
   // The one summary line under the greeting.
-  summary: (overdue: number, today: number, isOwner: boolean) => {
-    if (overdue === 0 && today === 0) return isOwner ? "Nothing is overdue across your team, and no inspections today." : "Nothing is overdue, and no inspections today.";
+  summary: (overdue: number, today: number, isOwner: boolean, behind = 0) => {
+    if (overdue === 0 && today === 0 && behind === 0) return isOwner ? "Nothing is overdue across your team, and no inspections today." : "Nothing is overdue, and no inspections today.";
     const parts = [
       overdue > 0 && `${overdue} ${overdue === 1 ? "follow-up is" : "follow-ups are"} overdue`,
+      behind > 0 && `${behind} ${behind === 1 ? "sale has" : "sales have"} overdue instalments`,
       today > 0 && `${today} ${today === 1 ? "inspection is" : "inspections are"} booked for today`,
     ].filter(Boolean);
     return `${parts.join(", and ")}.`;
@@ -34,6 +35,12 @@ export const dashboardContent = {
   overdueTitle: "Overdue next actions",
   todayTitle: "Inspections today",
   unassignedTitle: "Unassigned buyers",
+  overdueInstalmentsTitle: "Overdue instalments",
+  overdueInstalmentLine: (amount: string, days: string) => `${amount} · ${days}`,
+  seeCollections: "Collections",
+  collections: "Collected this month",
+  collectionsPending: (amount: string) => `${amount} waiting to be verified`,
+  collectionsNonePending: "Nothing waiting to be verified",
   more: (count: number) => `and ${count} more`,
   seeAllInspections: "All inspections",
   seeAllBuyers: "All buyers",
@@ -57,6 +64,7 @@ export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },
   { href: ROUTES.BUYERS, label: "Buyers", icon: IconName.Buyers },
   { href: ROUTES.PAYMENTS, label: "Payments", icon: IconName.Money },
+  { href: ROUTES.COLLECTIONS, label: "Collections", icon: IconName.Trend },
   { href: ROUTES.INSPECTIONS, label: "Inspections", icon: IconName.Calendar },
   { href: ROUTES.ESTATES, label: "Estates", icon: IconName.Estate },
   { href: ROUTES.CAMPAIGNS, label: "Campaigns", icon: IconName.Megaphone },
@@ -73,6 +81,7 @@ export const REP_PAYMENTS_NAV: NavItem = { href: ROUTES.PAYMENTS, label: "Paymen
 export const REP_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },
   { href: ROUTES.BUYERS, label: "Buyers", icon: IconName.Buyers },
+  { href: ROUTES.COLLECTIONS, label: "Collections", icon: IconName.Trend },
   { href: ROUTES.INSPECTIONS, label: "Inspections", icon: IconName.Calendar },
   { href: ROUTES.ESTATES, label: "Estates", icon: IconName.Estate },
   { href: ROUTES.SETTINGS_SECURITY, label: "Security", icon: IconName.Shield },

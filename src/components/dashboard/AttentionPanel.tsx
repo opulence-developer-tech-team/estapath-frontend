@@ -2,6 +2,9 @@ import Link from "next/link";
 import Icon from "@/components/shared/Icon";
 import { ROUTES } from "@/constants/auth";
 import { buyerPage } from "@/constants/buyer";
+import { salePage } from "@/constants/sale";
+import { collectionsContent } from "@/resources/collections";
+import { formatMoney } from "@/utils/money";
 import { dashboardContent } from "@/resources/dashboard";
 import { INSPECTION_TYPE_LABELS } from "@/resources/inspections";
 import { AttentionPanelProps } from "@/types/dashboard";
@@ -27,8 +30,8 @@ const Group = ({ id, icon, title, count, shown, children }: { id: string; icon: 
 // Overdue next actions, today's inspections and (Owner/Admin) buyers with
 // nobody assigned. Each item opens the buyer.
 export default function AttentionPanel({ summary, isOwner, locale, timezone }: AttentionPanelProps) {
-  const { overdueNextActions: overdue, inspectionsToday: today, unassigned } = summary.attention;
-  const nothing = overdue.count === 0 && today.count === 0 && (!unassigned || unassigned.count === 0);
+  const { overdueNextActions: overdue, inspectionsToday: today, overdueInstalments: behind, unassigned } = summary.attention;
+  const nothing = overdue.count === 0 && today.count === 0 && behind.count === 0 && (!unassigned || unassigned.count === 0);
 
   return (
     <section aria-labelledby="needs-attention" className="overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
@@ -53,6 +56,24 @@ export default function AttentionPanel({ summary, isOwner, locale, timezone }: A
                           {formatInZone(buyer.nextActionAt, timezone, locale)}
                         </span>
                       )}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </Group>
+          )}
+          {behind.count > 0 && (
+            <Group id="attention-instalments" icon={IconName.Money} title={dashboardContent.overdueInstalmentsTitle} count={behind.count} shown={behind.items.length}>
+              {behind.items.map((item) => (
+                <li key={item.saleId}>
+                  <Link href={salePage(item.saleId)} className={ITEM}>
+                    <span className="truncate text-c16 font-inter-600 text-c0f172a">{item.buyer.name}</span>
+                    <span className="flex min-w-0 items-center gap-1 text-c14 text-c334155">
+                      <span className="truncate">{collectionsContent.unitLine(item.unit.label, item.estate.name)}</span>
+                      <span className="flex shrink-0 items-center gap-1 font-inter-600 tabular-nums text-cbe123c">
+                        · <Icon name={IconName.Alert} className="size-3.5" />
+                        {dashboardContent.overdueInstalmentLine(formatMoney(item.overdueMinor, summary.collections.currency, locale), collectionsContent.daysOverdue(item.daysOverdue))}
+                      </span>
                     </span>
                   </Link>
                 </li>
@@ -94,6 +115,9 @@ export default function AttentionPanel({ summary, isOwner, locale, timezone }: A
         </Link>
         <Link href={ROUTES.INSPECTIONS} className="text-c1a5c48 underline underline-offset-4">
           {dashboardContent.seeAllInspections}
+        </Link>
+        <Link href={ROUTES.COLLECTIONS} className="text-c1a5c48 underline underline-offset-4">
+          {dashboardContent.seeCollections}
         </Link>
       </div>
     </section>

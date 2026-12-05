@@ -1,5 +1,6 @@
 import { BuyerSummary, StageCounts } from "@/types/buyer";
 import { PublicInspection } from "@/types/inspection";
+import { OverdueSale } from "@/types/collections";
 import { PublicInvitation, PublicUser } from "@/types/user";
 
 export interface ChildrenProps {
@@ -41,9 +42,11 @@ export interface DashboardSummary {
   enquiredThisMonth: number;
   inspectionsThisWeek: number;
   stageCounts: StageCounts;
+  collections: { currency: string; collectedMinor: number; pendingMinor: number };
   attention: {
     overdueNextActions: DashboardList<BuyerSummary>;
     inspectionsToday: DashboardList<PublicInspection>;
+    overdueInstalments: DashboardList<OverdueSale>;
     unassigned?: DashboardList<BuyerSummary>;
   };
   recentBuyers: BuyerSummary[];

@@ -6,16 +6,17 @@ import { STAGE_LABELS, STAGE_ORDER } from "@/resources/buyers";
 import { dashboardContent } from "@/resources/dashboard";
 import { KeyNumbersProps } from "@/types/dashboard";
 import { formatDateInZone } from "@/utils/format";
+import { formatMoney } from "@/utils/money";
 import { IconName } from "@/utils/enum";
 
 const CARD = "rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card md:p-5";
 const LINK_CARD = `${CARD} group flex flex-col gap-3 transition-colors hover:border-c7c8ba1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec`;
 
-const Figure = ({ icon, label, value }: { icon: IconName; label: string; value: number }) => (
+const Figure = ({ icon, label, value }: { icon: IconName; label: string; value: number | string }) => (
   <span className="flex items-start justify-between gap-3">
     <span className="min-w-0">
       <span className="block text-c14 font-inter-600 text-c334155">{label}</span>
-      <span className="mt-1 block text-c24 font-inter-700 tabular-nums text-c0f172a md:text-c30">{value}</span>
+      <span className={`mt-1 block break-words font-inter-700 tabular-nums text-c0f172a ${typeof value === "number" ? "text-c24 md:text-c30" : "text-c24"}`}>{value}</span>
     </span>
     <span aria-hidden className="hidden size-10 shrink-0 place-items-center rounded-c10 bg-cf1f5f9 text-c334155 sm:grid">
       <Icon name={icon} />
@@ -32,7 +33,7 @@ export default function KeyNumbers({ summary, locale, timezone }: KeyNumbersProp
   const stages = STAGE_ORDER.filter((stage) => summary.stageCounts[stage] > 0);
 
   return (
-    <section aria-labelledby="key-numbers" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+    <section aria-labelledby="key-numbers" className="grid grid-cols-2 items-start gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-5">
       <h2 id="key-numbers" className="sr-only">
         {dashboardContent.keyNumbers}
       </h2>
@@ -44,7 +45,15 @@ export default function KeyNumbers({ summary, locale, timezone }: KeyNumbersProp
         <Figure icon={IconName.Calendar} label={dashboardContent.inspectionsThisWeek} value={summary.inspectionsThisWeek} />
         <span className="text-c14 text-c5b6b80">{dashboardContent.inspectionsThisWeekHint(short(summary.weekStart), short(weekLastDay))}</span>
       </Link>
-      <div className={`${CARD} col-span-2 flex flex-col gap-3`}>
+      <Link href={ROUTES.COLLECTIONS} className={`${LINK_CARD} col-span-2 md:col-span-1`}>
+        <Figure icon={IconName.Trend} label={dashboardContent.collections} value={formatMoney(summary.collections.collectedMinor, summary.collections.currency, locale)} />
+        <span className="text-c14 text-c5b6b80">
+          {summary.collections.pendingMinor > 0
+            ? dashboardContent.collectionsPending(formatMoney(summary.collections.pendingMinor, summary.collections.currency, locale))
+            : dashboardContent.collectionsNonePending}
+        </span>
+      </Link>
+      <div className={`${CARD} col-span-2 flex flex-col gap-3 md:col-span-3 lg:col-span-2`}>
         <Link href={ROUTES.BUYERS} className="rounded-c10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec">
           <Figure icon={IconName.Layers} label={dashboardContent.byStage} value={summary.stageCounts.total} />
         </Link>

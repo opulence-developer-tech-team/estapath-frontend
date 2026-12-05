@@ -27,6 +27,7 @@ const PATHS: Record<IconName, string[]> = {
   [IconName.UserQuestion]: ["M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z", "M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 3.5 1.1", "M17 14.5a2 2 0 1 1 2.5 1.9c-.3.1-.5.4-.5.7v.4", "M19 20h.01"],
   [IconName.ArrowRight]: ["M5 12h14", "m13 6 6 6-6 6"],
   [IconName.Money]: ["M3 7h18v10H3z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M6 10v4", "M18 10v4"],
+  [IconName.Trend]: ["M3 17l6-6 4 4 8-8", "M15 7h6v6"],
 };
 
 export default function Icon({ name, className }: IconProps) {
