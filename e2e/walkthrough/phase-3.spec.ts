@@ -483,6 +483,9 @@ test("23. Inspections", async ({ browser }, testInfo) => {
 
 // ── 24. CSV export ──────────────────────────────────────────────────────────
 
+const savedPermissions = (page: Page) =>
+  page.waitForResponse((response) => response.request().method() === "PATCH" && /\/users\/[a-f0-9]{24}\/permissions$/.test(response.url()));
+
 test("24. CSV export", async ({ browser }, testInfo) => {
   const s = new Scenario(testInfo, "24", "Export buyers as CSV, by role and the Export data permission", PHASE);
   const owner = await newPerson(browser, testInfo);
@@ -518,7 +521,8 @@ test("24. CSV export", async ({ browser }, testInfo) => {
   await s.step("Owner gives Ngozi 'Export data' on Team", "Ticked after reload", async () => {
     await navTo(page, "Team");
     const box = team(page).getByRole("checkbox", { name: "Export data" });
-    await box.check();
+    // The save must land before the reload, or the reload cancels it.
+    await Promise.all([savedPermissions(page), box.check()]);
     await expect(team(page)).toHaveAttribute("aria-busy", "false");
     await page.reload();
     await expect(team(page).getByRole("checkbox", { name: "Export data" })).toBeChecked();
@@ -532,7 +536,7 @@ test("24. CSV export", async ({ browser }, testInfo) => {
     return `${names.length} buyers.`;
   });
   await s.step("Owner takes 'Export data' away again", "Unticked; Ngozi's export answers 403", async () => {
-    await team(page).getByRole("checkbox", { name: "Export data" }).uncheck();
+    await Promise.all([savedPermissions(page), team(page).getByRole("checkbox", { name: "Export data" }).uncheck()]);
     await expect(team(page)).toHaveAttribute("aria-busy", "false");
     await page.reload();
     await expect(team(page).getByRole("checkbox", { name: "Export data" })).not.toBeChecked();
@@ -746,7 +750,7 @@ test("27. Accessibility", async ({ browser }, testInfo) => {
 
 // The API calls a screen makes while it opens, with the time each took as
 // the browser saw it (on the phone pass, through slow 3G).
-const timedScreen = async (page: Page, open: () => Promise<void>) => {
+const timedScreen = async (page: Page, open: () => Promise<void>, waitFor = /./) => {
   const seen: string[] = [];
   const onDone = (request: Request) => {
     if (!request.url().startsWith(WALKTHROUGH.apiUrl) || request.method() === "OPTIONS") return;
@@ -757,9 +761,11 @@ const timedScreen = async (page: Page, open: () => Promise<void>) => {
   };
   page.on("requestfinished", onDone);
   await open();
+  // A search waits out its pause in typing, and on slow 3G the answer can
+  // land after the screen already shows a match: wait for it.
+  await expect.poll(() => seen.some((line) => waitFor.test(line)), { timeout: 20_000 }).toBe(true);
   await page.waitForTimeout(1500);
   page.off("requestfinished", onDone);
-  expect(seen.length).toBeGreaterThan(0);
   return seen.join("; ");
 };
 
@@ -782,7 +788,7 @@ test("28. Request times", async ({ browser }, testInfo) => {
   await s.step("Owner searches buyers by name", "One request per pause in typing", () =>
     timedScreen(page, async () => {
       await searchBuyers(page, SEEDED_BUYERS.completed);
-    })
+    }, /^GET \/buyers /)
   );
   await s.step("Owner opens a buyer's page", "The buyer, timeline, inspections, team and campaigns", () =>
     timedScreen(page, async () => {
@@ -1189,14 +1195,16 @@ test("33. Home dashboard", async ({ browser }, testInfo) => {
     await signInAs(rep, REP1.email, REP1.firstName);
     await signInAs(other, SEEDED.owner2, "Ibrahim");
   }, { critical: true });
-  await s.step("Owner opens Home", "Key numbers, Needs attention and Recent buyers from one dashboard request", () =>
-    timedScreen(page, async () => {
+  await s.step("Owner opens Home", "Key numbers, Needs attention and Recent buyers from one dashboard request", async () => {
+    // Signing in already landed on Home: come back to it from Buyers.
+    await openBuyers(page);
+    return timedScreen(page, async () => {
       await openHome(page);
       await expect(page.getByRole("list", { name: "Buyers by stage" }).filter({ visible: true }).first()).toBeVisible();
       await expect(dashboardSection(page, "Needs attention")).toBeVisible();
       await expect(page.getByRole("list", { name: "Recent buyers" }).filter({ visible: true }).first().getByRole("listitem").first()).toBeVisible();
-    })
-  );
+    }, /^GET \/dashboard /);
+  });
   await s.step("Owner reads Needs attention", "Overdue next actions and unassigned buyers, each naming a buyer", async () => {
     const attention = dashboardSection(page, "Needs attention");
     await expect(attention.getByRole("heading", { name: /Overdue next actions/ })).toBeVisible();

@@ -132,6 +132,9 @@ export interface Person {
 }
 
 // A separate browser (its own cookies), e.g. a second device or another user.
+// The pages people have open, so a failed step can show what each one saw.
+const openPages = new Set<Page>();
+
 export const newPerson = async (browser: Browser, testInfo: TestInfo, storageState?: string | object): Promise<Person> => {
   const { viewport, hasTouch, userAgent, deviceScaleFactor } = testInfo.project.use;
   const context = await browser.newContext({
@@ -143,6 +146,8 @@ export const newPerson = async (browser: Browser, testInfo: TestInfo, storageSta
     ...(storageState && { storageState: storageState as never }),
   });
   const page = await context.newPage();
+  openPages.add(page);
+  page.on("close", () => openPages.delete(page));
   await throttle(page, testInfo);
   page.on("dialog", (dialog) => (dialog.type() === "prompt" ? dialog.accept("QA walkthrough check") : dialog.accept()));
   return { context, page };
@@ -234,8 +239,19 @@ export class Scenario {
       return true;
     } catch (error) {
       save(this.record(ref, name, expected, firstLine(error), StepStatus.Fail, started));
+      await this.failureShots(ref);
       if (options.critical) throw error;
       return false;
+    }
+  }
+
+  // What every open page showed when a step failed, kept with the test's
+  // output (test-results/, not the QA report).
+  private async failureShots(ref: string) {
+    let index = 0;
+    for (const page of openPages) {
+      index += 1;
+      await page.screenshot({ path: this.testInfo.outputPath(`failed-${ref}-${index}.png`), fullPage: true, timeout: 10_000 }).catch(() => undefined);
     }
   }
 
