@@ -1,0 +1,118 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSelector } from "react-redux";
+import AssignmentCard from "@/components/buyers/AssignmentCard";
+import BuyerCard from "@/components/buyers/BuyerCard";
+import BuyerTimeline from "@/components/buyers/BuyerTimeline";
+import DetailsCard from "@/components/buyers/DetailsCard";
+import NextActionCard from "@/components/buyers/NextActionCard";
+import StageBadge from "@/components/buyers/StageBadge";
+import StageCard from "@/components/buyers/StageCard";
+import SwitchesCard from "@/components/buyers/SwitchesCard";
+import Button from "@/components/shared/Button";
+import ButtonLink from "@/components/shared/ButtonLink";
+import FormError from "@/components/shared/FormError";
+import LoadingState from "@/components/shared/LoadingState";
+import { useBuyer } from "@/hooks/useBuyer";
+import { useHttp } from "@/hooks/useHttp";
+import { ROUTES } from "@/constants/auth";
+import { ESTATE_API } from "@/constants/estate";
+import { buyerApi, buyerEditPage } from "@/constants/buyer";
+import { buyersContent } from "@/resources/buyers";
+import { RootState } from "@/store/redux";
+import { PublicBuyer } from "@/types/buyer";
+import { PublicEstate } from "@/types/estate";
+import { formatPhone, phoneDigits } from "@/utils/format";
+import { ButtonVariant, HttpMethod, Role } from "@/utils/enum";
+
+// /buyers/[id]: one buyer on a phone. Call and WhatsApp first, then the
+// stage, the next action, who has them, the two switches, the details and
+// the timeline. Every save returns the buyer and refreshes the timeline.
+export default function BuyerDetail() {
+  const router = useRouter();
+  const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
+  const { buyer, setBuyer, error } = useBuyer();
+  const remove = useHttp();
+  const estatesRequest = useHttp();
+  const [version, setVersion] = useState(0);
+  const [estateNames, setEstateNames] = useState<Map<string, string>>(new Map());
+
+  const hasEstates = Boolean(buyer?.interests.estateIds.length);
+  useEffect(() => {
+    if (!hasEstates) return;
+    estatesRequest.sendHttpRequest({
+      requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
+      successRes: (res) => setEstateNames(new Map((res.data.data.estates as PublicEstate[]).map((estate) => [estate.id, estate.name]))),
+    });
+  }, [estatesRequest.sendHttpRequest, hasEstates]);
+
+  if (!buyer) return error ? <FormError message={error} /> : <LoadingState message={buyersContent.loadingBuyer} />;
+
+  const changed = (next: PublicBuyer) => {
+    setBuyer(next);
+    setVersion((current) => current + 1);
+  };
+
+  const removeBuyer = () => {
+    if (!window.confirm(buyersContent.confirmRemove(buyer.name))) return;
+    remove.sendHttpRequest({
+      requestConfig: { url: buyerApi(buyer.id), method: HttpMethod.Delete },
+      successRes: () => router.push(ROUTES.BUYERS),
+    });
+  };
+
+  const digits = buyer.phoneE164 ? phoneDigits(buyer.phoneE164) : "";
+
+  return (
+    <>
+      <Link href={ROUTES.BUYERS} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+        {buyersContent.back}
+      </Link>
+      <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c13201b">{buyer.name}</h1>
+            <StageBadge stage={buyer.stage} />
+          </div>
+          {buyer.phoneE164 && <p className="mt-1 text-c16 tabular-nums text-c33413b">{formatPhone(buyer.phoneE164)}</p>}
+        </div>
+        <div className="grid shrink-0 grid-cols-3 gap-2 sm:flex">
+          {buyer.phoneE164 && (
+            <>
+              <ButtonLink href={`tel:${buyer.phoneE164}`} external>{buyersContent.call}</ButtonLink>
+              <ButtonLink href={`https://wa.me/${digits}`} external variant={ButtonVariant.Secondary}>
+                {buyersContent.whatsapp}
+              </ButtonLink>
+            </>
+          )}
+          <ButtonLink href={buyerEditPage(buyer.id)} variant={ButtonVariant.Secondary}>
+            {buyersContent.edit}
+          </ButtonLink>
+        </div>
+      </header>
+      <div className="flex flex-col gap-4">
+        <FormError message={remove.error} />
+        <StageCard buyer={buyer} onChange={changed} />
+        <NextActionCard buyer={buyer} onChange={changed} />
+        {isOwner ? (
+          <AssignmentCard buyer={buyer} onChange={changed} />
+        ) : (
+          <BuyerCard id="buyer-assignment" title={buyersContent.assignmentTitle}>
+            <p className="text-c16 text-c33413b">{buyersContent.assignedToYou}</p>
+          </BuyerCard>
+        )}
+        <SwitchesCard buyer={buyer} onChange={changed} />
+        <DetailsCard buyer={buyer} estateNames={estateNames} />
+        <BuyerTimeline buyerId={buyer.id} version={version} />
+        {isOwner && (
+          <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>
+            {buyersContent.remove}
+          </Button>
+        )}
+      </div>
+    </>
+  );
+}

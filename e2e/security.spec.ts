@@ -215,6 +215,29 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await page.getByRole("link", { name: "About", exact: true }).click();
   await expect(page.getByRole("region", { name: "About" }).getByText(IMG)).toBeVisible();
   await expectNothingInjected(page);
+
+  // Buyers (Phase 3): name, notes, interests and the next action are shown
+  // as text on the buyer, in the list and on the timeline.
+  await page.goto("/buyers/new");
+  await page.getByLabel("Full name").fill(SCRIPT);
+  await page.getByLabel("Phone number").fill(`0803${String(Date.now()).slice(-7)}`);
+  await page.getByLabel("Where did they come from?").selectOption({ label: "Referral" });
+  await page.getByLabel("Next action").fill(SVG);
+  await page.getByText("More details").click();
+  await page.getByLabel("What they're looking for").fill(LINK);
+  await page.getByLabel("Notes").fill(IMG);
+  await page.getByRole("button", { name: "Add buyer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: SCRIPT })).toBeVisible();
+  const details = page.getByRole("region", { name: "Details" });
+  await expect(details.getByText(IMG, { exact: true })).toBeVisible();
+  await expect(details.getByText(LINK, { exact: false })).toBeVisible();
+  await expect(details.getByRole("link")).toHaveCount(0);
+  await expectNothingInjected(page);
+  await page.goto("/buyers");
+  const buyerRows = page.getByRole("list", { name: "Buyers" });
+  await expect(buyerRows.getByText(SCRIPT, { exact: true })).toBeVisible();
+  await expect(buyerRows.getByText(SVG, { exact: false })).toBeVisible();
+  await expectNothingInjected(page);
 });
 
 test("the platform console shows typed company names as plain text", async ({ page }) => {

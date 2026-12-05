@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { formatPhone, fromZonedInput, phoneDigits, toZonedInput } from "@/utils/format";
+
+// Next-action times are typed in the organisation's time zone, whatever the
+// browser's own zone is, and stored as UTC.
+describe("zoned date-time inputs", () => {
+  it("reads a Lagos wall-clock time as UTC+1", () => {
+    expect(fromZonedInput("2026-12-05T15:00", "Africa/Lagos")).toBe("2026-12-05T14:00:00.000Z");
+    expect(toZonedInput("2026-12-05T14:00:00.000Z", "Africa/Lagos")).toBe("2026-12-05T15:00");
+  });
+
+  it("follows daylight saving (London summer and winter)", () => {
+    expect(fromZonedInput("2026-07-01T09:30", "Europe/London")).toBe("2026-07-01T08:30:00.000Z");
+    expect(fromZonedInput("2026-01-15T09:30", "Europe/London")).toBe("2026-01-15T09:30:00.000Z");
+  });
+
+  it("round-trips across zones and midnight", () => {
+    for (const zone of ["Africa/Lagos", "America/New_York", "Asia/Kolkata", "UTC"]) {
+      const iso = fromZonedInput("2026-03-01T00:15", zone)!;
+      expect(toZonedInput(iso, zone)).toBe("2026-03-01T00:15");
+    }
+  });
+
+  it("rejects anything that isn't a datetime-local value", () => {
+    expect(fromZonedInput("", "UTC")).toBeNull();
+    expect(fromZonedInput("5 Dec 2026", "UTC")).toBeNull();
+  });
+});
+
+describe("phone display", () => {
+  it("formats E.164 for people and digits for links", () => {
+    expect(formatPhone("+2348031234567")).toBe("+234 803 123 4567");
+    expect(phoneDigits("+2348031234567")).toBe("2348031234567");
+    expect(formatPhone(undefined)).toBe("");
+  });
+});

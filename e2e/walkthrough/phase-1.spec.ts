@@ -463,10 +463,10 @@ test("3. Team", async ({ browser }, testInfo) => {
     await expectSignedIn(repPerson.page, rep.firstName);
   });
 
-  // Phase 2 added Estates (read only for reps).
-  await s.step("Rep's menu", "Only Home, Estates and Security", async () => {
+  // Phase 2 added Estates (read only for reps); Phase 3 added Buyers.
+  await s.step("Rep's menu", "Only Home, Buyers, Estates and Security", async () => {
     const links = await repPerson.page.getByRole("navigation").getByRole("link").allInnerTexts();
-    expect(links).toEqual(["Home", "Estates", "Security"]);
+    expect(links).toEqual(["Home", "Buyers", "Estates", "Security"]);
   });
   await s.step("Rep types the Team, Company and Support access addresses", "Each says 'You do not have access to this.'; no team data", async () => {
     for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {

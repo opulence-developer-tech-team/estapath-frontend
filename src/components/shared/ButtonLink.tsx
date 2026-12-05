@@ -11,16 +11,22 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   [ButtonVariant.Danger]: "bg-cffffff text-cb42318 border border-cd5ddd9 hover:border-cb42318 hover:bg-cfdeceb",
 };
 
-export default function ButtonLink({ href, variant = ButtonVariant.Primary, className, children }: ButtonLinkProps) {
+export default function ButtonLink({ href, variant = ButtonVariant.Primary, className, external, children }: ButtonLinkProps) {
+  const classes = cn(
+    "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-c12 px-5 text-c16 font-inter-600 transition-colors",
+    VARIANT_CLASSES[variant],
+    className
+  );
+  if (external) {
+    const web = href.startsWith("http");
+    return (
+      <a href={href} className={classes} {...(web && { target: "_blank", rel: "noopener noreferrer" })}>
+        {children}
+      </a>
+    );
+  }
   return (
-    <Link
-      href={href}
-      className={cn(
-        "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-c12 px-5 text-c16 font-inter-600 transition-colors",
-        VARIANT_CLASSES[variant],
-        className
-      )}
-    >
+    <Link href={href} className={classes}>
       {children}
     </Link>
   );

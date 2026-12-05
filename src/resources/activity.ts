@@ -1,8 +1,9 @@
+import { STAGE_LABELS, SWITCH_LABELS } from "@/resources/buyers";
 import { ROLE_LABELS } from "@/resources/team";
 import { UNIT_STATUS_LABELS } from "@/resources/units";
 import { ActivityFilterOption } from "@/types/activity";
 import { PublicAuditEvent } from "@/types/user";
-import { ActorType, AuditAction, AuditEntity, AuditLogKind, Role, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
+import { ActorType, AuditAction, AuditEntity, AuditLogKind, BuyerStage, Role, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
 
 export const activityContent = {
   organizationTitle: "Activity log",
@@ -32,6 +33,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Unit, label: "Plots and units" },
   { value: AuditEntity.PaymentPlan, label: "Payment plans" },
   { value: AuditEntity.PropertyInfo, label: "Property information" },
+  { value: AuditEntity.Buyer, label: "Buyers" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -42,6 +44,7 @@ export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
 ];
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
+const stageLabel = (value: unknown) => STAGE_LABELS[value as BuyerStage] ?? text(value);
 const roleLabel = (value: unknown) => ROLE_LABELS[value as Role] ?? text(value);
 const withReason = (sentence: string, reason: unknown) => (text(reason) ? `${sentence}: “${text(reason)}”` : sentence);
 
@@ -148,6 +151,28 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Approved v${String(details.version)} of the property information for ${text(details.estateName)}`;
     case AuditAction.PropertyInfoDiscarded:
       return `Discarded draft v${String(details.version)} of the property information for ${text(details.estateName)}`;
+    case AuditAction.BuyerCreated:
+      return `Added the buyer ${subject}`;
+    case AuditAction.BuyerUpdated:
+      return `Edited ${subject}'s details`;
+    case AuditAction.BuyerStageChanged:
+      return `Moved ${subject} from ${stageLabel(details.from)} to ${stageLabel(details.to)}`;
+    case AuditAction.BuyerAssigned:
+      return details.toUserId ? `Reassigned ${subject}` : `Unassigned ${subject}`;
+    case AuditAction.BuyerNextActionSet:
+      return details.cleared ? `Cleared ${subject}'s next action` : `Set ${subject}'s next action`;
+    case AuditAction.BuyerSwitchChanged:
+      return `Turned ${details.on ? "on" : "off"} ${(SWITCH_LABELS[text(details.switch)] ?? text(details.switch)).toLowerCase().replace(/^ai/, "AI")} for ${subject}`;
+    case AuditAction.BuyerDeleted:
+      return `Removed the buyer ${subject}`;
+    case AuditAction.BuyerNoteAdded:
+      return `Added a note to ${subject}`;
+    case AuditAction.BuyerNoteHidden:
+      return `Hid a note on ${subject}`;
+    case AuditAction.BuyerCallLogged:
+      return `Logged a call with ${subject}`;
+    case AuditAction.BuyerCampaignDetected:
+      return `Linked ${subject} to a campaign`;
     default:
       return event.action;
   }

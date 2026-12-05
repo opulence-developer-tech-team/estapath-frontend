@@ -13,6 +13,11 @@ export enum MessageResponse {
   Suspended = "suspended",
   Deactivated = "deactivated",
   Conflict = "conflict",
+  Unavailable = "unavailable",
+  // POST /buyers: a buyer with this phone number already exists (Q34).
+  DuplicatePhone = "duplicate_phone",
+  // POST /buyers: buyers with the same name exist; send confirmSimilar.
+  SimilarNames = "similar_names",
 }
 
 // Mirrors CookieName in estapath-backend/src/utils/enum.ts (the two
@@ -87,6 +92,11 @@ export enum AuditEntity {
   Unit = "unit",
   PaymentPlan = "payment_plan",
   PropertyInfo = "property_info",
+  Buyer = "buyer",
+  Campaign = "campaign",
+  TrackedLink = "tracked_link",
+  Inspection = "inspection",
+  Export = "export",
 }
 
 // Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
@@ -132,6 +142,17 @@ export enum AuditAction {
   PropertyInfoDraftUpdated = "property_info.draft_updated",
   PropertyInfoApproved = "property_info.approved",
   PropertyInfoDiscarded = "property_info.discarded",
+  BuyerCreated = "buyer.created",
+  BuyerUpdated = "buyer.updated",
+  BuyerStageChanged = "buyer.stage_changed",
+  BuyerAssigned = "buyer.assigned",
+  BuyerNextActionSet = "buyer.next_action_set",
+  BuyerSwitchChanged = "buyer.switch_changed",
+  BuyerDeleted = "buyer.deleted",
+  BuyerNoteAdded = "buyer.note_added",
+  BuyerNoteHidden = "buyer.note_hidden",
+  BuyerCallLogged = "buyer.call_logged",
+  BuyerCampaignDetected = "buyer.campaign_detected",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -261,4 +282,101 @@ export enum Weekday {
   Friday = "friday",
   Saturday = "saturday",
   Sunday = "sunday",
+}
+
+// Mirrors BuyerStage in estapath-backend/src/buyer/enum.ts (spec §3).
+export enum BuyerStage {
+  Enquiry = "enquiry",
+  Contacted = "contacted",
+  Qualified = "qualified",
+  InspectionScheduled = "inspection_scheduled",
+  InspectionCompleted = "inspection_completed",
+  Negotiation = "negotiation",
+  Purchased = "purchased",
+  PayingInstalments = "paying_instalments",
+  FullyPaid = "fully_paid",
+  Lost = "lost",
+}
+
+// Mirrors BuyerSource in estapath-backend/src/buyer/enum.ts.
+export enum BuyerSource {
+  WhatsApp = "whatsapp",
+  Facebook = "facebook",
+  Instagram = "instagram",
+  TikTok = "tiktok",
+  X = "x",
+  Snapchat = "snapchat",
+  PhoneCall = "phone_call",
+  Sms = "sms",
+  Referral = "referral",
+  Realtor = "realtor",
+  WalkIn = "walk_in",
+  Import = "import",
+  Other = "other",
+}
+
+// Mirrors BuyerLocationType in estapath-backend/src/buyer/enum.ts.
+export enum BuyerLocationType {
+  InCountry = "in_country",
+  Abroad = "abroad",
+}
+
+// Mirrors LostReason in estapath-backend/src/buyer/enum.ts.
+export enum LostReason {
+  Price = "price",
+  Location = "location",
+  WentElsewhere = "went_elsewhere",
+  NoResponse = "no_response",
+  NotReady = "not_ready",
+  FraudFear = "fraud_fear",
+  Other = "other",
+}
+
+// Mirrors PreferredChannel in estapath-backend/src/buyer/enum.ts.
+export enum PreferredChannel {
+  WhatsApp = "whatsapp",
+  Sms = "sms",
+  Call = "call",
+  Messenger = "messenger",
+  Instagram = "instagram",
+}
+
+// Mirrors BuyerSwitch in estapath-backend/src/buyer/enum.ts.
+export enum BuyerSwitch {
+  SalesAutomation = "salesAutomation",
+  PaymentReminders = "paymentReminders",
+}
+
+// Mirrors TimelineKind in estapath-backend/src/timeline/enum.ts.
+export enum TimelineKind {
+  SystemEvent = "system_event",
+  InternalNote = "internal_note",
+  Call = "call",
+}
+
+// Mirrors SystemEventType in estapath-backend/src/timeline/enum.ts.
+export enum SystemEventType {
+  BuyerCreated = "buyer_created",
+  StageChanged = "stage_changed",
+  Assigned = "assigned",
+  SwitchChanged = "switch_changed",
+  NoteHidden = "note_hidden",
+  InspectionScheduled = "inspection_scheduled",
+  InspectionStatusChanged = "inspection_status_changed",
+  CampaignDetected = "campaign_detected",
+}
+
+// Mirrors CallDirection in estapath-backend/src/timeline/enum.ts.
+export enum CallDirection {
+  Inbound = "inbound",
+  Outbound = "outbound",
+}
+
+// Mirrors CallOutcome in estapath-backend/src/timeline/enum.ts.
+export enum CallOutcome {
+  Answered = "answered",
+  NoAnswer = "no_answer",
+  Busy = "busy",
+  Voicemail = "voicemail",
+  Failed = "failed",
 }

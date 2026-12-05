@@ -13,6 +13,7 @@ export const sharedContent = {
   signOut: "Sign out",
   accountMenu: "Account menu",
   save: "Save changes",
+  moreDetails: "More details",
   cancel: "Cancel",
   // Desktop sign-in panel.
   authPanelTitle: "Every buyer and every payment, in one calm place.",

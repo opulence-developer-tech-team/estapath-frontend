@@ -80,6 +80,8 @@ export interface ButtonLinkProps {
   href: string;
   variant?: ButtonVariant;
   className?: string;
+  // Leaves the app (tel:, WhatsApp): a plain link; web addresses open in a new tab.
+  external?: boolean;
   children: React.ReactNode;
 }
 

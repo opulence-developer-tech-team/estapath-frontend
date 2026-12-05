@@ -1,0 +1,134 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import BuyerRow from "@/components/buyers/BuyerRow";
+import Button from "@/components/shared/Button";
+import ButtonLink from "@/components/shared/ButtonLink";
+import EmptyState from "@/components/shared/EmptyState";
+import FormError from "@/components/shared/FormError";
+import Input from "@/components/shared/Input";
+import LoadingState from "@/components/shared/LoadingState";
+import PageHeader from "@/components/shared/PageHeader";
+import { useHttp } from "@/hooks/useHttp";
+import { ROUTES } from "@/constants/auth";
+import { BUYER_API, BUYER_PAGE_SIZE } from "@/constants/buyer";
+import { STAGE_LABELS, STAGE_ORDER, buyersContent } from "@/resources/buyers";
+import { RootState } from "@/store/redux";
+import { BuyerPage, BuyerSummary, StageCounts } from "@/types/buyer";
+import { cn } from "@/lib/utils";
+import { BuyerStage, ButtonVariant, HttpMethod, Role } from "@/utils/enum";
+
+// How long typing pauses before the search is sent.
+const SEARCH_DELAY_MS = 300;
+
+// Buyers, recently changed first: a search by name or number, a chip per
+// stage with its count, and compact rows loaded a page at a time, so the
+// list stays quick with hundreds of buyers. Sales reps see their own.
+export default function BuyersPanel() {
+  const role = useSelector((state: RootState) => state.auth.user?.role);
+  const organization = useSelector((state: RootState) => state.auth.organization);
+  const isOwner = role === Role.OwnerAdmin;
+  const { sendHttpRequest, isLoading, error } = useHttp();
+  const [buyers, setBuyers] = useState<BuyerSummary[] | null>(null);
+  const [counts, setCounts] = useState<StageCounts | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [stage, setStage] = useState<BuyerStage | "">("");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [loadedAt, setLoadedAt] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const load = useCallback(
+    (cursor?: string) =>
+      sendHttpRequest({
+        requestConfig: {
+          url: BUYER_API.BUYERS,
+          method: HttpMethod.Get,
+          params: { limit: BUYER_PAGE_SIZE, ...(stage && { stage }), ...(query && { search: query }), ...(cursor && { cursor }) },
+        },
+        successRes: (res) => {
+          const page = res.data.data as BuyerPage;
+          setBuyers((current) => (cursor && current ? [...current, ...page.buyers] : page.buyers));
+          setCounts(page.counts);
+          setNextCursor(page.nextCursor);
+          setLoadedAt(Date.now());
+        },
+      }),
+    [sendHttpRequest, stage, query]
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Chips for every stage with buyers, and the one chosen.
+  const chips = STAGE_ORDER.filter((value) => (counts?.[value] ?? 0) > 0 || value === stage);
+  const filtering = Boolean(stage || query);
+
+  return (
+    <>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <PageHeader title={buyersContent.title} description={isOwner ? buyersContent.ownerDescription : buyersContent.repDescription} />
+        <ButtonLink href={ROUTES.BUYER_NEW} className="mb-6 shrink-0">
+          {buyersContent.add}
+        </ButtonLink>
+      </div>
+      <div className="flex flex-col gap-4">
+        <Input
+          label={buyersContent.search}
+          type="search"
+          inputMode="search"
+          autoComplete="off"
+          placeholder={buyersContent.searchPlaceholder}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {counts && (
+          <div role="group" aria-label={buyersContent.filterLabel} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+            {(["", ...chips] as (BuyerStage | "")[]).map((value) => (
+              <button
+                key={value || "all"}
+                type="button"
+                aria-pressed={stage === value}
+                onClick={() => setStage(value)}
+                className={cn(
+                  "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-c14 font-inter-600 transition-colors",
+                  stage === value ? "border-c1a5c48 bg-c1a5c48 text-cffffff" : "border-cd5ddd9 bg-cffffff text-c33413b hover:border-c7b8882"
+                )}
+              >
+                {value ? STAGE_LABELS[value] : buyersContent.all}
+                <span className="tabular-nums">{value ? counts[value] : counts.total}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <FormError message={error} />
+        {!buyers && !error && <LoadingState message={buyersContent.loading} />}
+        {buyers && buyers.length === 0 && (
+          <EmptyState
+            message={query ? buyersContent.emptySearch(query) : stage ? buyersContent.emptyFiltered : isOwner ? buyersContent.empty : buyersContent.emptyRep}
+          />
+        )}
+        {buyers && buyers.length > 0 && (
+          <div className="overflow-hidden rounded-c16 border border-cd5ddd9 bg-cffffff shadow-card">
+            <ul aria-label={buyersContent.listLabel} aria-busy={isLoading} className={cn("divide-y divide-ce7ece9", filtering && isLoading && "opacity-60")}>
+              {buyers.map((buyer) => (
+                <BuyerRow key={buyer.id} buyer={buyer} showAssignee={isOwner} locale={organization?.locale} timezone={organization?.timezone} now={loadedAt} />
+              ))}
+            </ul>
+          </div>
+        )}
+        {nextCursor && (
+          <Button variant={ButtonVariant.Secondary} className="self-center" isLoading={isLoading} onClick={() => load(nextCursor)}>
+            {buyersContent.more}
+          </Button>
+        )}
+      </div>
+    </>
+  );
+}

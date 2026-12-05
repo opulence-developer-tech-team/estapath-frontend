@@ -1,0 +1,180 @@
+import { expect, Page, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
+import { SEEDED, signIn } from "./helpers";
+
+// Phase 3 "done when" (§13, with Q32 followed strictly): a sales rep adds a
+// buyer on a phone and moves them through every stage set by hand, Enquiry
+// to Negotiation, then Lost with a reason. Purchased, Paying instalments and
+// Fully paid follow a sale (Phase 4) and are never offered here.
+
+const api = (path: string) => `${E2E.apiUrl}/api/v1${path}`;
+// A Nigerian mobile number no other test uses, as a rep would type it.
+const localPhone = () => `0803${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`;
+const e164 = (local: string) => `+234${local.slice(1)}`;
+const card = (page: Page, title: string) => page.getByRole("region", { name: title });
+
+const addBuyer = async (page: Page, name: string, phone: string) => {
+  await page.goto("/buyers/new");
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Phone number").fill(phone);
+  await page.getByLabel("Where did they come from?").selectOption({ label: "Instagram" });
+  await page.getByRole("button", { name: "Add buyer" }).click();
+};
+
+const signedIn = async (page: Page, email: string) => {
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+};
+
+test("a sales rep adds a buyer on a phone and moves them from Enquiry to Negotiation, then to Lost", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signedIn(page, SEEDED.rep);
+  const name = `Amaka Obi ${Date.now()}`;
+  const phone = localPhone();
+
+  // The rep's menu has Buyers.
+  await page.goto("/buyers");
+  await expect(page.getByRole("heading", { level: 1, name: "Buyers" })).toBeVisible();
+
+  await addBuyer(page, name, phone);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page).toHaveURL(/\/buyers\/[a-f0-9]{24}$/);
+  await expect(page.getByText("+234 803", { exact: false }).first()).toBeVisible();
+  await expect(card(page, "Assigned to")).toContainText("Assigned to you.");
+  await expect(page.getByRole("link", { name: "Call" })).toHaveAttribute("href", `tel:${e164(phone)}`);
+  await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", `https://wa.me/${e164(phone).slice(1)}`);
+
+  const stage = card(page, "Stage");
+  const moveTo = stage.getByLabel("Move to");
+  // Sale stages are never offered (Q32).
+  for (const saleStage of ["Purchased", "Paying instalments", "Fully paid"]) {
+    await expect(moveTo.locator("option", { hasText: saleStage })).toHaveCount(0);
+  }
+
+  const path = ["Contacted", "Qualified", "Inspection scheduled", "Inspection completed", "Negotiation"];
+  for (const next of path) {
+    // "Move to" already points at the next stage.
+    await expect(moveTo.locator("option:checked")).toHaveText(next);
+    await stage.getByRole("button", { name: "Move" }).click();
+    await expect(page.locator("header").getByText(next, { exact: true })).toBeVisible();
+    await expect(card(page, "Timeline").getByText(new RegExp(`to ${next}$`)).first()).toBeVisible();
+  }
+
+  // Lost needs a reason.
+  await moveTo.selectOption({ label: "Lost" });
+  await stage.getByRole("button", { name: "Move" }).click();
+  await expect(stage.getByRole("alert")).toContainText("Please choose why the buyer was lost.");
+  await stage.getByLabel("Why was the buyer lost?").selectOption({ label: "Price" });
+  await stage.getByLabel("Note (optional)").fill("Wanted a smaller plot");
+  await stage.getByRole("button", { name: "Move" }).click();
+  await expect(page.locator("header").getByText("Lost", { exact: true })).toBeVisible();
+  await expect(stage).toContainText("Price · Wanted a smaller plot");
+  const timeline = card(page, "Timeline");
+  await expect(timeline.getByText("Moved from Negotiation to Lost")).toBeVisible();
+  await expect(timeline.getByText("Reason: Price")).toBeVisible();
+  await expect(timeline.getByRole("listitem")).toHaveCount(path.length + 2);
+
+  // The list: the Lost chip finds them; search by number too.
+  await page.getByRole("link", { name: "Buyers", exact: true }).filter({ visible: true }).first().click();
+  await page.getByLabel("Search by name or phone number").fill(phone);
+  const rows = page.getByRole("list", { name: "Buyers" });
+  await expect(rows.getByRole("listitem")).toHaveCount(1);
+  await expect(rows).toContainText(name);
+  await expect(rows).toContainText("Lost");
+});
+
+test("the same number is stopped and shows whose it is; the same name only warns (Q34)", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  const name = `Tunde Bello ${Date.now()}`;
+  const phone = localPhone();
+  await addBuyer(page, name, phone);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const firstUrl = page.url();
+
+  // Same number, typed differently.
+  await addBuyer(page, "Someone Else", `+234 ${phone.slice(1, 4)} ${phone.slice(4)}`);
+  const duplicate = page.getByRole("alert").filter({ hasText: "This phone number already belongs to a buyer." });
+  await expect(duplicate).toBeVisible();
+  await duplicate.getByRole("link", { name: /Open/ }).click();
+  await expect(page).toHaveURL(firstUrl);
+
+  // Same name, new number: a warning, then "Add anyway" makes a second buyer.
+  await addBuyer(page, name.toUpperCase(), localPhone());
+  const similar = page.getByRole("alert").filter({ hasText: "A buyer with the same name already exists." });
+  await expect(similar).toBeVisible();
+  await similar.getByRole("button", { name: "Add anyway" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: name.toUpperCase() })).toBeVisible();
+  expect(page.url()).not.toBe(firstUrl);
+});
+
+test("switches: AI follow-ups start off and toggle; payment reminders wait for a sale", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await addBuyer(page, `Kemi Ade ${Date.now()}`, localPhone());
+  const switches = card(page, "Automation");
+  const ai = switches.getByRole("switch", { name: "AI sales follow-ups" });
+  const reminders = switches.getByRole("switch", { name: "Payment reminders" });
+  await expect(ai).toHaveAttribute("aria-checked", "false");
+  await expect(reminders).toBeDisabled();
+  await ai.click();
+  await expect(ai).toHaveAttribute("aria-checked", "true");
+  await expect(card(page, "Timeline").getByText("AI sales follow-ups turned on")).toBeVisible();
+  await ai.click();
+  await expect(ai).toHaveAttribute("aria-checked", "false");
+});
+
+test("a rep only sees their own buyers; the Owner/Admin assigns and sees everyone", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await signedIn(page, SEEDED.owner);
+  const name = `Chidi Nwosu ${Date.now()}`;
+  await addBuyer(page, name, localPhone());
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const buyerUrl = page.url();
+  const assignment = card(page, "Assigned to");
+  await assignment.getByLabel("Assign to").selectOption({ label: "Ngozi Eze" });
+  await assignment.getByRole("button", { name: "Assign" }).click();
+  await expect(card(page, "Timeline").getByText("Assigned to Ngozi Eze")).toBeVisible();
+
+  // rep1 can't open it, and doesn't see it in their list.
+  const repContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const rep = await repContext.newPage();
+  await signedIn(rep, SEEDED.rep);
+  await rep.goto(buyerUrl);
+  await expect(rep.getByRole("alert").filter({ hasText: "Buyer not found." })).toBeVisible();
+  await expect(rep.getByRole("heading", { level: 1, name })).toHaveCount(0);
+  await rep.goto("/buyers");
+  await rep.getByLabel("Search by name or phone number").fill(name);
+  await expect(rep.getByText(/No buyer matches/)).toBeVisible();
+  await repContext.close();
+});
+
+test("300 buyers: the first page loads quickly, Show more pages on, and search finds one", async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  await signedIn(page, SEEDED.owner);
+  const batchTag = `Many${Date.now().toString(36)}`;
+  const total = 300;
+  for (let start = 0; start < total; start += 25) {
+    const batch = Array.from({ length: Math.min(25, total - start) }, (_, offset) =>
+      page.request.post(api("/buyers"), {
+        data: { name: `${batchTag} Buyer ${start + offset + 1}`, phone: localPhone(), source: "referral", confirmSimilar: true },
+      })
+    );
+    for (const res of await Promise.all(batch)) expect(res.status()).toBe(201);
+  }
+
+  const started = Date.now();
+  await page.goto("/buyers");
+  const rows = page.getByRole("list", { name: "Buyers" });
+  await expect(rows.getByRole("listitem")).toHaveCount(50, { timeout: 30_000 });
+  const loadMs = Date.now() - started;
+  testInfo.annotations.push({ type: "load time", description: `first 50 of ${total}+ buyers in ${loadMs} ms` });
+  console.log(`first 50 of ${total}+ buyers shown in ${loadMs} ms`);
+  expect(loadMs).toBeLessThan(4_000);
+
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(rows.getByRole("listitem")).toHaveCount(100);
+
+  await page.getByLabel("Search by name or phone number").fill(`${batchTag} Buyer 147`);
+  await expect(rows.getByRole("listitem")).toHaveCount(1);
+  await rows.getByRole("link").first().click();
+  await expect(page.getByRole("heading", { level: 1, name: `${batchTag} Buyer 147` })).toBeVisible();
+});
