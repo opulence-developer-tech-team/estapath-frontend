@@ -8,6 +8,7 @@ import AssignmentCard from "@/components/buyers/AssignmentCard";
 import BuyerCampaignCard from "@/components/buyers/BuyerCampaignCard";
 import BuyerInspectionsCard from "@/components/inspections/BuyerInspectionsCard";
 import BuyerCard from "@/components/buyers/BuyerCard";
+import BuyerSalesCard from "@/components/sales/BuyerSalesCard";
 import BuyerTimeline from "@/components/buyers/BuyerTimeline";
 import DetailsCard from "@/components/buyers/DetailsCard";
 import NextActionCard from "@/components/buyers/NextActionCard";
@@ -122,6 +123,7 @@ export default function BuyerDetail() {
       <div className="flex flex-col gap-4">
         <FormError message={remove.error} />
         <StageCard buyer={buyer} onChange={changed} />
+        <BuyerSalesCard buyerId={buyer.id} version={version} />
         <NextActionCard buyer={buyer} onChange={changed} />
         <BuyerInspectionsCard buyer={buyer} onChange={logged} />
         {isOwner ? (

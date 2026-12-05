@@ -33,7 +33,7 @@ export const useHttp = () => {
         const res = await axios.request({
           url: `/api/v1${requestConfig.url}`,
           method: requestConfig.method,
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...requestConfig.headers },
           ...(requestConfig.params && { params: requestConfig.params }),
           ...(requestConfig.body !== undefined && { data: requestConfig.body }),
         });

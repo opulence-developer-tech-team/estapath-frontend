@@ -16,6 +16,7 @@ import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_L
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
 import { formatInZone } from "@/utils/format";
+import { formatMoney } from "@/utils/money";
 import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, InspectionStatus, InspectionType, InterestLevel, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
 
 // What happened, in words.
@@ -66,6 +67,30 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
         timelineContent.campaignFound(String(data.campaignName ?? ""), String(data.refCode ?? "")),
         data.capturedVia === CapturedVia.RefCodeInMessage ? timelineContent.foundInMessage : timelineContent.chosenByHand,
       ];
+    case SystemEventType.SaleCreated: {
+      const money = (minor: unknown) => formatMoney(Number(minor), String(data.currency), zone?.locale);
+      return [
+        timelineContent.saleCreated(String(data.unitLabel ?? ""), money(data.priceMinor)),
+        timelineContent.saleTerms(String(data.plan ?? ""), Number(data.instalments ?? 0)),
+        ...(Number(data.appliedMinor) > 0 ? [timelineContent.unappliedUsed(money(data.appliedMinor))] : []),
+      ];
+    }
+    case SystemEventType.SalePlanChanged: {
+      const money = (minor: unknown) => formatMoney(Number(minor), String(data.currency), zone?.locale);
+      const from = (data.from ?? {}) as Record<string, unknown>;
+      const to = (data.to ?? {}) as Record<string, unknown>;
+      return [timelineContent.salePlanChanged(money(from.priceMinor), money(to.priceMinor)), String(to.plan ?? ""), ...(data.reason ? [timelineContent.reason(String(data.reason))] : [])];
+    }
+    case SystemEventType.SaleCancelled: {
+      const money = (minor: unknown) => formatMoney(Number(minor), String(data.currency), zone?.locale);
+      return [
+        timelineContent.saleCancelled,
+        ...(data.reason ? [timelineContent.reason(String(data.reason))] : []),
+        ...(Number(data.paidMinor) > 0 ? [timelineContent.paidOnSale(money(data.paidMinor))] : []),
+      ];
+    }
+    case SystemEventType.UnappliedApplied:
+      return [timelineContent.unappliedUsed(formatMoney(Number(data.appliedMinor), String(data.currency), zone?.locale))];
     default:
       return [String(entry.eventType ?? entry.kind)];
   }

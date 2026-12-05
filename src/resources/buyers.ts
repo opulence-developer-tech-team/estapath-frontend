@@ -171,8 +171,7 @@ export const buyersContent = {
   lostReason: "Why was the buyer lost?",
   chooseReason: "Choose a reason…",
   lostNote: "Note (optional)",
-  saleStagesNote: "Purchased, Paying instalments and Fully paid are set when a sale is recorded.",
-  saleStageLocked: "This buyer's stage follows their sale and its payments.",
+  saleStageLocked: "It follows their sales and payments: see Sales below.",
   nextActionTitle: "Next action",
   saveNextAction: "Save",
   clearNextAction: "Clear",
@@ -256,6 +255,13 @@ export const SWITCH_LABELS: Record<string, string> = {
 
 export const timelineContent = {
   system: "Estapath",
+  saleCreated: (unit: string, price: string) => (unit ? `Sale recorded: unit ${unit} for ${price}` : `Sale recorded for ${price}`),
+  saleTerms: (plan: string, count: number) => `${plan}, ${count} ${count === 1 ? "payment" : "payments"} in the schedule`,
+  unappliedUsed: (amount: string) => `${amount} unapplied money applied`,
+  salePlanChanged: (from: string, to: string) => `Plan changed: price ${from} → ${to}`,
+  saleCancelled: "Sale cancelled",
+  paidOnSale: (amount: string) => `${amount} had been paid on it`,
+  reason: (text: string) => `Reason: ${text}`,
   buyerCreated: (stage: string) => `Buyer added at ${stage}`,
   stageChanged: (from: string, to: string) => `Moved from ${from} to ${to}`,
   lostBecause: (reason: string) => `Reason: ${reason}`,

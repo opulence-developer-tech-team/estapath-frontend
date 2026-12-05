@@ -2,17 +2,21 @@
 
 import { SubmitEvent, useState } from "react";
 import BuyerCard from "@/components/buyers/BuyerCard";
-import StageBadge from "@/components/buyers/StageBadge";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import Select from "@/components/shared/Select";
+import ButtonLink from "@/components/shared/ButtonLink";
 import { useHttp } from "@/hooks/useHttp";
+import { useSelector } from "react-redux";
+import { newSalePage } from "@/constants/sale";
+import { salesContent } from "@/resources/sales";
+import { RootState } from "@/store/redux";
 import { buyerApi } from "@/constants/buyer";
 import { LOST_REASON_LABELS, MANUAL_STAGES, SALE_STAGES, STAGE_LABELS, buyersContent } from "@/resources/buyers";
 import { BuyerCardProps, PublicBuyer } from "@/types/buyer";
 import { formText } from "@/utils/auth";
-import { BuyerStage, HttpMethod, LostReason } from "@/utils/enum";
+import { BuyerStage, ButtonVariant, HttpMethod, LostReason, Role } from "@/utils/enum";
 
 // The stage a rep most likely wants next: the following one, or Enquiry
 // again for a lost buyer.
@@ -26,6 +30,7 @@ const nextStage = (stage: BuyerStage) => {
 // Lost asks why.
 export default function StageCard({ buyer, onChange }: BuyerCardProps) {
   const { sendHttpRequest, isLoading, error } = useHttp();
+  const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const locked = SALE_STAGES.includes(buyer.stage);
   const choices = [...MANUAL_STAGES, BuyerStage.Lost].filter((stage) => stage !== buyer.stage);
   const [target, setTarget] = useState<BuyerStage>(nextStage(buyer.stage));
@@ -49,7 +54,7 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
   };
 
   return (
-    <BuyerCard id="buyer-stage" title={buyersContent.stageTitle} aside={<StageBadge stage={buyer.stage} />}>
+    <BuyerCard id="buyer-stage" title={buyersContent.stageTitle}>
       {buyer.stage === BuyerStage.Lost && buyer.lostReason && (
         <p className="text-c14 text-c334155">
           {LOST_REASON_LABELS[buyer.lostReason]}
@@ -57,7 +62,9 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
         </p>
       )}
       {locked ? (
-        <p className="text-c14 text-c5b6b80">{buyersContent.saleStageLocked}</p>
+        <p className="text-c14 text-c334155">
+          {STAGE_LABELS[buyer.stage]}. {buyersContent.saleStageLocked}
+        </p>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
           <FormError message={error} />
@@ -79,10 +86,17 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
               <Input label={buyersContent.lostNote} name="lostNote" maxLength={500} autoComplete="off" />
             </>
           )}
-          <Button type="submit" isLoading={isLoading} className="sm:self-start">
-            {buyersContent.move}
-          </Button>
-          <p className="text-c14 text-c5b6b80">{buyersContent.saleStagesNote}</p>
+          <div className="grid grid-cols-1 gap-2 sm:flex">
+            <Button type="submit" isLoading={isLoading}>
+              {buyersContent.move}
+            </Button>
+            {/* Purchased and beyond come only from a sale (Q32). */}
+            {isOwner && (
+              <ButtonLink href={newSalePage(buyer.id)} variant={ButtonVariant.Secondary}>
+                {salesContent.recordSale}
+              </ButtonLink>
+            )}
+          </div>
         </form>
       )}
     </BuyerCard>

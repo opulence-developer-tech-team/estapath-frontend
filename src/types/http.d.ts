@@ -6,6 +6,8 @@ type HttpRequestConfigType = {
   method: HttpMethod;
   params?: Record<string, unknown>;
   body?: unknown;
+  // Extra headers, e.g. Idempotency-Key on money POSTs.
+  headers?: Record<string, string>;
 };
 
 // Every API response: utils.customResponse in the backend.

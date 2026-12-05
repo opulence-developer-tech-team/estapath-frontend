@@ -33,6 +33,27 @@ export const formatInZone = (value: string, timeZone?: string, locale?: string) 
 export const formatDateInZone = (value: string, timeZone?: string, locale?: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(value));
 
+// A calendar date ("2027-01-05", no time and no zone: a due date, a sale
+// date): "5 Jan 2027", the same day everywhere.
+export const formatCalendarDate = (date: string, locale?: string) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+// Today's calendar date in a time zone: "2026-12-05".
+export const todayInZone = (timeZone: string) => {
+  const parts = zonedParts(new Date(), timeZone);
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+
+// A calendar date some months later, the day clamped to the month's end
+// (31 Jan + 1 month is 28 or 29 Feb), as the schedule does.
+export const addMonthsToDate = (date: string, months: number) => {
+  const [year, month, day] = date.split("-").map(Number);
+  const target = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target.toISOString().slice(0, 10);
+};
+
 // The wall-clock parts of an instant in a time zone.
 const zonedParts = (instant: Date, timeZone: string) => {
   const parts = new Intl.DateTimeFormat("en-GB", {
