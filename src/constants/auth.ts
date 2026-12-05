@@ -18,6 +18,7 @@ export const ROUTES = {
   BUYERS: "/buyers",
   BUYER_NEW: "/buyers/new",
   CAMPAIGNS: "/campaigns",
+  INSPECTIONS: "/inspections",
   CAMPAIGN_NEW: "/campaigns/new",
   PLATFORM_LOGIN: "/platform-admin/login",
   PLATFORM_HOME: "/platform-admin",
@@ -27,7 +28,7 @@ export const ROUTES = {
 } as const;
 
 // Signed-in pages; the proxy sends visitors without a session to sign in.
-export const PROTECTED_PREFIXES = ["/dashboard", "/settings", "/estates", "/buyers", "/campaigns"] as const;
+export const PROTECTED_PREFIXES = ["/dashboard", "/settings", "/estates", "/buyers", "/campaigns", "/inspections"] as const;
 export const PLATFORM_PREFIX = "/platform-admin";
 
 // Relative to /api/v1, which useHttp prepends.

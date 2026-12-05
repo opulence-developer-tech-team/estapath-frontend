@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import AssignmentCard from "@/components/buyers/AssignmentCard";
 import BuyerCampaignCard from "@/components/buyers/BuyerCampaignCard";
+import BuyerInspectionsCard from "@/components/inspections/BuyerInspectionsCard";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import BuyerTimeline from "@/components/buyers/BuyerTimeline";
 import DetailsCard from "@/components/buyers/DetailsCard";
@@ -122,6 +123,7 @@ export default function BuyerDetail() {
         <FormError message={remove.error} />
         <StageCard buyer={buyer} onChange={changed} />
         <NextActionCard buyer={buyer} onChange={changed} />
+        <BuyerInspectionsCard buyer={buyer} onChange={logged} />
         {isOwner ? (
           <AssignmentCard buyer={buyer} onChange={changed} />
         ) : (

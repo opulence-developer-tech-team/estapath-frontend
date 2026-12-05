@@ -1,10 +1,11 @@
 import { STAGE_LABELS, SWITCH_LABELS } from "@/resources/buyers";
 import { CAMPAIGN_STATUS_LABELS } from "@/resources/campaigns";
+import { INSPECTION_STATUS_LABELS, INSPECTION_TYPE_LABELS } from "@/resources/inspections";
 import { ROLE_LABELS } from "@/resources/team";
 import { UNIT_STATUS_LABELS } from "@/resources/units";
 import { ActivityFilterOption } from "@/types/activity";
 import { PublicAuditEvent } from "@/types/user";
-import { ActorType, AuditAction, AuditEntity, AuditLogKind, BuyerStage, CampaignStatus, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
+import { ActorType, AuditAction, AuditEntity, AuditLogKind, BuyerStage, CampaignStatus, InspectionStatus, InspectionType, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
 
 export const activityContent = {
   organizationTitle: "Activity log",
@@ -37,6 +38,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Buyer, label: "Buyers" },
   { value: AuditEntity.Campaign, label: "Campaigns" },
   { value: AuditEntity.TrackedLink, label: "Campaign links" },
+  { value: AuditEntity.Inspection, label: "Inspections" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -176,6 +178,12 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Logged a call with ${subject}`;
     case AuditAction.BuyerCampaignDetected:
       return `Linked ${subject} to a campaign`;
+    case AuditAction.InspectionScheduled:
+      return `Booked a ${INSPECTION_TYPE_LABELS[details.type as InspectionType]?.toLowerCase() ?? "inspection"} for ${subject} at ${text(details.estateName)}`;
+    case AuditAction.InspectionRescheduled:
+      return `Changed ${subject}'s inspection`;
+    case AuditAction.InspectionStatusChanged:
+      return `Marked ${subject}'s inspection as ${INSPECTION_STATUS_LABELS[details.to as InspectionStatus]?.toLowerCase() ?? text(details.to)}`;
     case AuditAction.CampaignCreated:
       return `Added the campaign ${text(details.name)} (${text(details.refCode)})`;
     case AuditAction.CampaignUpdated:

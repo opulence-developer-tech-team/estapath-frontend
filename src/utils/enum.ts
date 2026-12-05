@@ -159,6 +159,9 @@ export enum AuditAction {
   CampaignDeleted = "campaign.deleted",
   TrackedLinkCreated = "tracked_link.created",
   TrackedLinkStatusChanged = "tracked_link.status_changed",
+  InspectionScheduled = "inspection.scheduled",
+  InspectionRescheduled = "inspection.rescheduled",
+  InspectionStatusChanged = "inspection.status_changed",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -431,4 +434,26 @@ export enum TrackedLinkStatus {
 export enum CapturedVia {
   Manual = "manual",
   RefCodeInMessage = "ref_code_in_message",
+}
+
+// Mirrors InspectionType in estapath-backend/src/inspection/enum.ts.
+export enum InspectionType {
+  Physical = "physical",
+  Video = "video",
+}
+
+// Mirrors InspectionStatus in estapath-backend/src/inspection/enum.ts.
+export enum InspectionStatus {
+  Scheduled = "scheduled",
+  Completed = "completed",
+  NoShow = "no_show",
+  Cancelled = "cancelled",
+}
+
+// Mirrors InterestLevel in estapath-backend/src/inspection/enum.ts.
+export enum InterestLevel {
+  High = "high",
+  Medium = "medium",
+  Low = "low",
+  None = "none",
 }

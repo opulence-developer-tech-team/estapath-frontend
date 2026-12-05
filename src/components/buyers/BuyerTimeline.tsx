@@ -11,14 +11,15 @@ import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
 import { buyerApi } from "@/constants/buyer";
+import { INSPECTION_STATUS_LABELS, INSPECTION_TYPE_LABELS, INTEREST_LABELS, inspectionsContent } from "@/resources/inspections";
 import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_LABELS, SWITCH_LABELS, buyersContent, timelineContent } from "@/resources/buyers";
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
 import { formatInZone } from "@/utils/format";
-import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
+import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, InspectionStatus, InspectionType, InterestLevel, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
 
 // What happened, in words.
-const describe = (entry: TimelineEntry): string[] => {
+const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: string }): string[] => {
   const data = entry.data ?? {};
   const stage = (value: unknown) => STAGE_LABELS[value as BuyerStage] ?? String(value);
   if (entry.kind === TimelineKind.InternalNote) return [entry.body ?? ""];
@@ -35,6 +36,7 @@ const describe = (entry: TimelineEntry): string[] => {
     case SystemEventType.StageChanged:
       return [
         timelineContent.stageChanged(stage(data.from), stage(data.to)),
+        ...(data.via === "inspection" ? [timelineContent.byInspection] : []),
         ...(data.lostReason ? [timelineContent.lostBecause(LOST_REASON_LABELS[data.lostReason as LostReason])] : []),
       ];
     case SystemEventType.Assigned:
@@ -46,6 +48,19 @@ const describe = (entry: TimelineEntry): string[] => {
       return [timelineContent.switchChanged(SWITCH_LABELS[String(data.switch)] ?? String(data.switch), Boolean(data.on))];
     case SystemEventType.NoteHidden:
       return [timelineContent.noteHidden];
+    case SystemEventType.InspectionScheduled: {
+      const kind = INSPECTION_TYPE_LABELS[data.type as InspectionType] ?? String(data.type);
+      const estate = String(data.estateName ?? "");
+      return [
+        data.rescheduled ? timelineContent.inspectionRebooked(kind, estate) : timelineContent.inspectionBooked(kind, estate),
+        timelineContent.inspectionFor(formatInZone(String(data.scheduledAt), zone?.timezone, zone?.locale)),
+      ];
+    }
+    case SystemEventType.InspectionStatusChanged:
+      return [
+        timelineContent.inspectionStatus(INSPECTION_STATUS_LABELS[data.status as InspectionStatus]?.toLowerCase() ?? String(data.status)),
+        ...(data.interestLevel ? [inspectionsContent.interestLine(INTEREST_LABELS[data.interestLevel as InterestLevel])] : []),
+      ];
     case SystemEventType.CampaignDetected:
       return [
         timelineContent.campaignFound(String(data.campaignName ?? ""), String(data.refCode ?? "")),
@@ -99,7 +114,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
       {entries && entries.length > 0 && (
         <ol aria-label={buyersContent.timelineTitle} className="flex flex-col divide-y divide-ce7ece9">
           {entries.map((entry) => {
-            const [headline, ...more] = describe(entry);
+            const [headline, ...more] = describe(entry, organization ?? undefined);
             const note = entry.kind === TimelineKind.InternalNote;
             const badge = note ? buyersContent.noteBadge : entry.kind === TimelineKind.Call ? buyersContent.callBadge : null;
             return (

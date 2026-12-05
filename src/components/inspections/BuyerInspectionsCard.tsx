@@ -1,0 +1,72 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import BuyerCard from "@/components/buyers/BuyerCard";
+import InspectionForm from "@/components/inspections/InspectionForm";
+import InspectionRow from "@/components/inspections/InspectionRow";
+import Button from "@/components/shared/Button";
+import EmptyState from "@/components/shared/EmptyState";
+import FormError from "@/components/shared/FormError";
+import { useHttp } from "@/hooks/useHttp";
+import { INSPECTION_API } from "@/constants/inspection";
+import { inspectionsContent } from "@/resources/inspections";
+import { PublicBuyer } from "@/types/buyer";
+import { BuyerInspectionsProps, PublicInspection } from "@/types/inspection";
+import { ButtonVariant, HttpMethod } from "@/utils/enum";
+
+// The buyer's inspections, newest first, and Book inspection. Booking or
+// completing one can move the buyer's stage, so the page gets the buyer back.
+export default function BuyerInspectionsCard({ buyer, onChange }: BuyerInspectionsProps) {
+  const { sendHttpRequest, error } = useHttp();
+  const [inspections, setInspections] = useState<PublicInspection[] | null>(null);
+  const [booking, setBooking] = useState(false);
+
+  const load = useCallback(
+    () =>
+      sendHttpRequest({
+        requestConfig: { url: INSPECTION_API.INSPECTIONS, method: HttpMethod.Get, params: { buyerId: buyer.id } },
+        successRes: (res) => setInspections(res.data.data.inspections as PublicInspection[]),
+      }),
+    [sendHttpRequest, buyer.id]
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const changed = (inspection: PublicInspection, next?: PublicBuyer) => {
+    setInspections((current) => {
+      const others = (current ?? []).filter((existing) => existing.id !== inspection.id);
+      return [inspection, ...others].sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt));
+    });
+    onChange(next);
+  };
+
+  return (
+    <BuyerCard id="buyer-inspections" title={inspectionsContent.cardTitle}>
+      <FormError message={error} />
+      {inspections && inspections.length === 0 && !booking && <EmptyState message={inspectionsContent.none} />}
+      {inspections && inspections.length > 0 && (
+        <ul aria-label={inspectionsContent.listLabel} className="flex flex-col divide-y divide-ce7ece9">
+          {inspections.map((inspection) => (
+            <InspectionRow key={inspection.id} inspection={inspection} buyer={buyer} onChange={changed} />
+          ))}
+        </ul>
+      )}
+      {booking ? (
+        <InspectionForm
+          buyer={buyer}
+          onDone={(inspection, next) => {
+            setBooking(false);
+            changed(inspection, next);
+          }}
+          onCancel={() => setBooking(false)}
+        />
+      ) : (
+        <Button variant={ButtonVariant.Secondary} className="self-start" onClick={() => setBooking(true)}>
+          {inspectionsContent.book}
+        </Button>
+      )}
+    </BuyerCard>
+  );
+}

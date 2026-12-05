@@ -244,6 +244,26 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await buyerTimeline.getByRole("button", { name: "Log call" }).click();
   await expect(buyerTimeline.getByRole("listitem").getByText(IMG, { exact: true })).toBeVisible();
   await expectNothingInjected(page);
+  // Inspections: the estate name, concerns and outcome notes as text.
+  const visits = page.getByRole("region", { name: "Inspections" });
+  await visits.getByRole("button", { name: "Book inspection" }).click();
+  await visits.getByLabel("Estate").selectOption({ label: SCRIPT });
+  await visits.getByLabel("When").fill(new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10) + "T10:00");
+  await visits.getByRole("button", { name: "Book", exact: true }).click();
+  const visit = visits.getByRole("listitem").first();
+  await expect(visit.getByText(SCRIPT, { exact: false }).first()).toBeVisible();
+  const buyerUrl = page.url();
+  await page.goto("/inspections");
+  await expect(page.getByRole("main").getByText(SCRIPT, { exact: false }).first()).toBeVisible();
+  await expectNothingInjected(page);
+  await page.goto(buyerUrl);
+  await visit.getByRole("button", { name: "Completed" }).click();
+  await visit.getByLabel("Concerns raised (optional)").fill(LINK);
+  await visit.getByLabel("Notes (optional)").fill(IMG);
+  await visit.getByRole("button", { name: "Save outcome" }).click();
+  await expect(visit.getByText(IMG, { exact: true })).toBeVisible();
+  await expect(visit.getByRole("link")).toHaveCount(0);
+  await expectNothingInjected(page);
   await page.goto("/buyers");
   const buyerRows = page.getByRole("list", { name: "Buyers" });
   await expect(buyerRows.getByText(SCRIPT, { exact: true })).toBeVisible();
