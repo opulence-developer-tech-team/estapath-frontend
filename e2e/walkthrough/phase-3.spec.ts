@@ -642,16 +642,16 @@ test("26. Activity log", async ({ browser }, testInfo) => {
   // 25 entries a page, newest first: look back a few pages with Older.
   const findInLog = async (text: string | RegExp) => {
     for (let pages = 0; pages < 8; pages += 1) {
-      const entry = log().getByText(text).first();
-      if (await entry.isVisible()) return;
+      // Wait for the page being loaded (slow 3G) before reading it.
+      await expect(log()).toHaveAttribute("aria-busy", "false");
+      if (await log().getByText(text).first().isVisible()) return;
       const older = button(page, "Older");
-      // One page only: no Older button at all.
+      // One page only: no Older button; the last page: Older is disabled.
       if (!(await older.count()) || !(await older.isEnabled())) break;
       await older.click();
-      await expect(log()).toHaveAttribute("aria-busy", "false").catch(() => undefined);
-      await page.waitForTimeout(500);
+      await expect(page.getByRole("navigation", { name: "Activity log pages" }).filter({ visible: true }).first()).toContainText(`Page ${pages + 2}`);
     }
-    await findInLog(text);
+    await expect(log().getByText(text).first()).toBeVisible();
   };
 
   await s.step("Sign in and open Activity log", "Activity log", async () => {

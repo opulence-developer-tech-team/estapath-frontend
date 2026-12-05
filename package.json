@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "walkthrough": "playwright test -c e2e/walkthrough/walkthrough.config.ts",
+    "walkthrough": "node e2e/walkthrough/run.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "scan:secrets": "gitleaks git . --redact --no-banner",
     "design:shots": "playwright test -c e2e/design/design.config.ts"

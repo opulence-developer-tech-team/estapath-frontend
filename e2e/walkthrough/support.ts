@@ -113,6 +113,9 @@ export const throttle = async (page: Page, testInfo: TestInfo) => {
   await cdp.send("Network.enable");
   await cdp.send("Network.emulateNetworkConditions", { offline: false, ...WALKTHROUGH.slow3g });
   networks.set(page, cdp);
+  // Close the DevTools session with its page: left open, the network events
+  // of every page in a 50-minute phone pass filled the runner's memory (P3-S7).
+  page.once("close", () => void cdp.detach().catch(() => undefined));
 };
 
 // Drops or restores the connection. On the phone pass the slow-3G setting
