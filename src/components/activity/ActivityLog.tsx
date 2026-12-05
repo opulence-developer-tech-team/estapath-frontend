@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
@@ -25,15 +25,21 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [page, setPage] = useState<AuditEventPage | null>(null);
   const cursor = cursors[cursors.length - 1];
+  // Only the latest request's answer is shown: a filter or page left behind
+  // on a slow connection can answer after the one chosen now (P3-S7).
+  const latest = useRef(0);
 
   useEffect(() => {
+    const request = ++latest.current;
     sendHttpRequest({
       requestConfig: {
         url,
         method: HttpMethod.Get,
         params: { limit: PAGE_SIZE, ...(entity && { entity }), ...(cursor && { cursor }) },
       },
-      successRes: (res) => setPage(res.data.data as AuditEventPage),
+      successRes: (res) => {
+        if (request === latest.current) setPage(res.data.data as AuditEventPage);
+      },
     });
   }, [sendHttpRequest, url, entity, cursor]);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { SubmitEvent, useEffect, useState } from "react";
+import { SubmitEvent, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -41,11 +41,17 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
     });
   }, [estatesRequest.sendHttpRequest]);
 
+  // Only the units of the estate chosen last: changing the estate quickly on
+  // a slow connection could otherwise show the previous estate's units.
+  const latestUnits = useRef(0);
   useEffect(() => {
     if (!estateId) return;
+    const request = ++latestUnits.current;
     unitsRequest.sendHttpRequest({
       requestConfig: { url: ESTATE_API.UNITS, method: HttpMethod.Get, params: { estateId } },
-      successRes: (res) => setUnits(res.data.data.units as PublicUnit[]),
+      successRes: (res) => {
+        if (request === latestUnits.current) setUnits(res.data.data.units as PublicUnit[]);
+      },
     });
   }, [unitsRequest.sendHttpRequest, estateId]);
 

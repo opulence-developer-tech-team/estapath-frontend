@@ -121,3 +121,33 @@ test("pending invitations refresh when the Team page regains focus", async ({ br
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(pending.getByText(email)).toHaveCount(0);
 });
+
+test("a filter's slow answer arriving after the next filter's doesn't replace it", async ({ page }) => {
+  await signIn(page, SEEDED.owner);
+  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+  await page.goto("/settings/activity");
+  const log = page.getByRole("list", { name: "Activity log" });
+  await expect(log.locator("li").first()).toBeVisible();
+
+  // The Company details answer (the seeded company's creation, at least) is
+  // held back until Support access has answered.
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    (url) => url.pathname === "/api/v1/audit-events" && url.searchParams.get("entity") === "organization",
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+    { times: 1 }
+  );
+  await page.getByLabel("Show").selectOption({ label: "Company details" });
+  await page.getByLabel("Show").selectOption({ label: "Support access" });
+  await expect(page.getByText("Nothing of this type yet.")).toBeVisible();
+  const late = page.waitForResponse((res) => res.url().includes("entity=organization"));
+  release();
+  await late;
+  await page.waitForTimeout(300);
+  await expect(page.getByText("Nothing of this type yet.")).toBeVisible();
+  await expect(log).toHaveCount(0);
+});
