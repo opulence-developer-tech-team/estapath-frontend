@@ -235,3 +235,40 @@ test("a slow first page arriving after a search doesn't replace the search's ans
   await expect(page.getByText("No buyer matches “Nobody By This Name”.")).toBeVisible();
   await expect(page.getByRole("list", { name: "Buyers" })).toHaveCount(0);
 });
+
+test("a campaign with a rep puts that rep in the assignee picker; the owner can change it (Q33)", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signedIn(page, SEEDED.owner);
+  const campaign = `Billboard ${Date.now()}`;
+  await page.goto("/campaigns/new");
+  await page.getByLabel("Campaign name").fill(campaign);
+  await page.getByLabel("Platform").selectOption({ label: "TikTok" });
+  await page.getByLabel("WhatsApp number").fill("0803 100 2000");
+  await page.getByLabel("New buyers go to (optional)").selectOption({ label: "Tunde Bello" });
+  await page.getByRole("button", { name: "Add campaign" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: campaign })).toBeVisible();
+  const code = (await page.getByText(/^TK-\d{2,}$/).filter({ visible: true }).innerText()).trim();
+
+  const name = `Campaign Lead ${Date.now()}`;
+  await page.goto("/buyers/new");
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Phone number").fill(localPhone());
+  await page.getByLabel("Where did they come from?").selectOption({ label: "TikTok" });
+  const assignee = page.getByLabel("Assign to");
+  await expect(assignee.locator("option:checked")).toHaveText("Me");
+  await page.getByText("More details").click();
+  await page.getByLabel("Campaign (optional)").selectOption({ label: `${campaign} (${code})` });
+  // The campaign's rep is chosen, and the owner is told why.
+  await expect(assignee.locator("option:checked")).toHaveText("Tunde Bello");
+  await expect(page.getByText("Tunde Bello runs this campaign, so they're chosen; you can change it.")).toBeVisible();
+  // A pick by hand holds…
+  await assignee.selectOption({ label: "Ngozi Eze" });
+  await expect(assignee.locator("option:checked")).toHaveText("Ngozi Eze");
+  await expect(page.getByText(/runs this campaign/)).toHaveCount(0);
+  // …and going back to the rep is one choice away.
+  await assignee.selectOption({ label: "Tunde Bello" });
+  await page.getByRole("button", { name: "Add buyer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(card(page, "Assigned to")).toContainText("Tunde Bello");
+  await expect(card(page, "Campaign")).toContainText(campaign);
+});

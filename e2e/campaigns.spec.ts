@@ -153,3 +153,50 @@ test("a rep pastes the buyer's message: the code fills in the campaign, and a la
   await expect(campaignCard.getByText("No campaign code found in this message.")).toBeVisible();
   await repContext.close();
 });
+
+test("editing a campaign keeps its estate and rep, whether it's saved before or after those lists load", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signedIn(page, SEEDED.owner);
+  const name = `Estate Rep ${Date.now()}`;
+  await page.goto("/campaigns/new");
+  await page.getByLabel("Campaign name").fill(name);
+  await page.getByLabel("Platform").selectOption({ label: "TikTok" });
+  await page.getByLabel("WhatsApp number").fill("0803 100 2000");
+  await page.getByLabel("Estate (optional)").selectOption({ label: "Palm Grove Estate" });
+  await page.getByLabel("New buyers go to (optional)").selectOption({ label: "Tunde Bello" });
+  await page.getByRole("button", { name: "Add campaign" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const id = page.url().split("/").pop()!;
+
+  // The team and estates answer late, as on a slow connection.
+  let delayMs = 4_000;
+  for (const pattern of ["**/api/v1/users", "**/api/v1/estates"]) {
+    await page.route(pattern, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      await route.continue().catch(() => undefined);
+    });
+  }
+  // Next keeps earlier pages mounted but hidden: read the visible form.
+  const visible = (label: string) => page.getByLabel(label).filter({ visible: true });
+  const editAndSave = async (newName: string) => {
+    await page.goto(`/campaigns/${id}/edit`);
+    await expect(page.getByRole("heading", { level: 1, name: "Edit campaign" })).toBeVisible();
+    await visible("Campaign name").fill(newName);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: newName })).toBeVisible();
+  };
+
+  // Saved before the lists arrive.
+  await editAndSave(`${name} early`);
+  // Saved after they arrive: the pickers show the saved estate and rep.
+  delayMs = 500;
+  await page.goto(`/campaigns/${id}/edit`);
+  await expect(visible("New buyers go to (optional)").locator("option:checked")).toHaveText("Tunde Bello");
+  await expect(visible("Estate (optional)").locator("option:checked")).toHaveText("Palm Grove Estate");
+  await editAndSave(`${name} edited`);
+
+  const saved = await page.request.get(`${E2E.apiUrl}/api/v1/campaigns/${id}`);
+  const campaign = (await saved.json()).data.campaign as { estateId?: string; assignedUserId?: string };
+  expect(campaign.estateId).toBeTruthy();
+  expect(campaign.assignedUserId).toBeTruthy();
+});

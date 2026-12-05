@@ -52,8 +52,8 @@ test("design screens", async ({ page, browser }, testInfo) => {
   const guest = await (await browser.newContext(options)).newPage();
   const staff = await (await browser.newContext(options)).newPage();
   const stamp = `${project}-${Date.now().toString(36)}`;
-  const invitee = `design+${stamp}@example.com`;
-  const reason = `Design review ${stamp}`;
+  const invitee = `qa+design-${stamp}@example.com`;
+  const reason = `QA design review ${stamp}`;
 
   // Signed out.
   await guest.goto("/sign-in");
@@ -318,11 +318,11 @@ test("design screens", async ({ page, browser }, testInfo) => {
     }
   };
   await page.goto("/settings/support-access");
-  const granted = page.getByRole("region", { name: "Access you've granted" }).locator("li").filter({ hasText: "Design review" });
+  const granted = page.getByRole("region", { name: "Access you've granted" }).locator("li").filter({ hasText: "QA design review" });
   await expect(granted.filter({ hasText: reason })).toBeVisible();
   await revokeAll(granted);
   await page.goto("/settings/team");
-  const invitations = page.getByRole("region", { name: "Pending invitations" }).locator("li").filter({ hasText: "design+" });
+  const invitations = page.getByRole("region", { name: "Pending invitations" }).locator("li").filter({ hasText: "qa+design-" });
   await expect(invitations.filter({ hasText: invitee })).toBeVisible();
   await revokeAll(invitations);
 });

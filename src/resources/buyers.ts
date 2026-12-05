@@ -139,6 +139,7 @@ export const buyersContent = {
   nextActionHint: "For example: Call to book an inspection.",
   nextActionAt: "When",
   assignTo: "Assign to",
+  assignFromCampaign: (name: string) => `${name} runs this campaign, so they're chosen; you can change it.`,
   me: "Me",
   nobody: "Nobody yet",
   notes: "Notes",

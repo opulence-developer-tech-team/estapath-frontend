@@ -1,4 +1,6 @@
 import { readFile } from "node:fs/promises";
+import jsQR from "jsqr";
+import { PNG } from "pngjs";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
 import { apiAs, auditScreen, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
@@ -620,7 +622,7 @@ test("25. Isolation", async ({ browser, request }, testInfo) => {
     for (const name of Object.values(SEEDED_BUYERS)) expect(text).not.toContain(name);
   });
   await s.step("A buyer named like a script", "Shown as text on their page and in the list", async () => {
-    const script = `<img src=x onerror=alert(1)> ${ID}`;
+    const script = `QA <img src=x onerror=alert(1)> ${ID}`;
     await fillNewBuyer(owner.page, script, nextPhone(), "Referral");
     await button(owner.page, "Add buyer").click();
     await expect(heading1(owner.page, script)).toBeVisible();
@@ -817,4 +819,349 @@ test("28. Request times", async ({ browser }, testInfo) => {
   );
   await owner.context.close();
   await rep.context.close();
+});
+
+// ── P3-FIX A4: the gaps in scenarios 19–28 ──────────────────────────────────
+
+// A buyer's browser opens a short link. It records the click and redirects;
+// WhatsApp and outside pages point at this machine (walkthrough.config), so
+// the browser follows the redirect and the step reads where it was sent.
+const openShortLink = async (page: Page, url: string) => {
+  let sentTo = "";
+  let redirect = 0;
+  const watch = async (request: Request) => {
+    const from = request.redirectedFrom();
+    if (from?.url() === url) {
+      sentTo = request.url();
+      redirect = (await from.response())?.status() ?? 0;
+    }
+  };
+  page.on("request", watch);
+  const response = await page.goto(url).catch(() => null);
+  page.off("request", watch);
+  return { status: redirect || (response?.status() ?? 0), sentTo };
+};
+
+// Reads a QR code image on the screen as a phone camera would.
+const decodeQr = async (image: Locator) => {
+  const png = PNG.sync.read(await image.screenshot());
+  return jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data ?? null;
+};
+
+const openCampaign = async (page: Page, name: string) => {
+  await navTo(page, "Campaigns");
+  await page.getByRole("list", { name: "Campaigns" }).filter({ visible: true }).first().getByRole("link").filter({ hasText: name }).first().click();
+  await expect(heading1(page, name)).toBeVisible();
+};
+
+const addLink = async (page: Page, label: string) => {
+  const links = region(page, "Links and QR codes");
+  await field(links, "Where it appears").fill(label);
+  await button(links, "Add link").click();
+  const row = links.getByRole("list", { name: "Links" }).getByRole("listitem").filter({ hasText: label });
+  return { row, url: (await row.getByText(/\/[A-Za-z0-9]{7}$/).innerText()).trim() };
+};
+
+// ── 29. Edit and remove a buyer ─────────────────────────────────────────────
+
+test("29. Edit and remove a buyer", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "29", "Editing a buyer's details, and removing a buyer (Owner/Admin; reps edit only their own)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const rep = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const before = `QA Edit ${testInfo.project.name} ${ID}`;
+  const after = `QA Edited ${testInfo.project.name} ${ID}`;
+  const repBuyer = `QA Rep Edit ${testInfo.project.name} ${ID}`;
+  const phone = nextPhone();
+  let ownerBuyerUrl = "";
+  let repBuyerUrl = "";
+
+  await s.step("Sign in the owner and Tunde", "Two dashboards", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    await signInAs(rep, REP1.email, REP1.firstName);
+  }, { critical: true });
+  await s.step("Owner adds a buyer", "Their page", async () => {
+    await fillNewBuyer(page, before, phone, "Referral");
+    await button(page, "Add buyer").click();
+    await expect(heading1(page, before)).toBeVisible();
+    ownerBuyerUrl = page.url();
+  }, { critical: true });
+  await s.step("Tap Edit; change the name, city, budget and interests; save", "The page shows the new name, Lekki, the budget and Plot", async () => {
+    await page.getByRole("link", { name: "Edit", exact: true }).filter({ visible: true }).first().click();
+    await expect(heading1(page, "Edit buyer")).toBeVisible();
+    await field(page, "Full name").fill(after);
+    await field(page, "City or area").fill("Lekki");
+    await field(page, "Lowest budget").fill("15,000,000");
+    await field(page, "Highest budget").fill("25,000,000");
+    await page.getByRole("checkbox", { name: "Plot" }).filter({ visible: true }).first().check();
+    await field(page, "What they're looking for").fill("A corner plot near the gate");
+    await button(page, "Save changes").click();
+    await expect(heading1(page, after)).toBeVisible();
+    const details = region(page, "Details");
+    await expect(details).toContainText("Lekki");
+    await expect(details).toContainText("15,000,000");
+    await expect(details).toContainText("25,000,000");
+    await expect(details).toContainText("Plot");
+    await expect(details).toContainText("A corner plot near the gate");
+  });
+  await s.step("Search the list for the new name", "One row with the new name; the old name finds nobody", async () => {
+    await openBuyers(page);
+    await searchBuyers(page, after);
+    await expect(buyerRows(page).getByRole("listitem")).toHaveCount(1);
+    await field(page, "Search by name or phone number").fill(`QA Edit ${testInfo.project.name} ${ID}`);
+    await expect(page.getByText(/No buyer matches/).filter({ visible: true }).first()).toBeVisible();
+  });
+  await s.step("Tunde adds a buyer and edits their city", "Saved: the page shows Ikoyi", async () => {
+    await fillNewBuyer(rep.page, repBuyer, nextPhone(), "Referral");
+    await button(rep.page, "Add buyer").click();
+    await expect(heading1(rep.page, repBuyer)).toBeVisible();
+    repBuyerUrl = rep.page.url();
+    await rep.page.getByRole("link", { name: "Edit", exact: true }).filter({ visible: true }).first().click();
+    await field(rep.page, "City or area").fill("Ikoyi");
+    await button(rep.page, "Save changes").click();
+    await expect(heading1(rep.page, repBuyer)).toBeVisible();
+    await expect(region(rep.page, "Details")).toContainText("Ikoyi");
+  });
+  await s.step("Tunde types the edit address of the owner's buyer", "Buyer not found.; the API answers 404", async () => {
+    await rep.page.goto(`${ownerBuyerUrl}/edit`);
+    await expect(messageWith(rep.page, "Buyer not found.")).toBeVisible();
+    const id = ownerBuyerUrl.split("/").pop()!;
+    const res = await apiAs(rep).write("patch", `/buyers/${id}`, { name: "QA Taken Over", phone, source: "referral", locationType: "in_country" });
+    expect(res.status()).toBe(404);
+    return `PATCH ${res.status()}`;
+  });
+  await s.step("Tunde's own buyer page", "No Remove buyer button; the API answers 403", async () => {
+    await rep.page.goto(repBuyerUrl);
+    await expect(heading1(rep.page, repBuyer)).toBeVisible();
+    await expect(rep.page.getByRole("button", { name: "Remove buyer" }).filter({ visible: true })).toHaveCount(0);
+    const res = await apiAs(rep).write("delete", `/buyers/${repBuyerUrl.split("/").pop()}`);
+    expect(res.status()).toBe(403);
+    return `DELETE ${res.status()}`;
+  });
+  await s.step("Owner taps Remove buyer and confirms", "Back on Buyers; the buyer is gone from the list and from search", async () => {
+    await page.goto(ownerBuyerUrl);
+    await expect(heading1(page, after)).toBeVisible();
+    await button(page, "Remove buyer").click();
+    await expect(heading1(page, "Buyers")).toBeVisible();
+    await field(page, "Search by name or phone number").fill(after);
+    await expect(page.getByText(/No buyer matches/).filter({ visible: true }).first()).toBeVisible();
+    await field(page, "Search by name or phone number").fill(phone);
+    await expect(page.getByText(/No buyer matches/).filter({ visible: true }).first()).toBeVisible();
+  }, { critical: true });
+  await s.step("Owner opens the removed buyer's address", "Buyer not found.", async () => {
+    await page.goto(ownerBuyerUrl);
+    await expect(messageWith(page, "Buyer not found.")).toBeVisible();
+  });
+  await s.step("Owner adds a new buyer with the removed buyer's number", "Added: the number is free again", async () => {
+    const again = `QA Same Number ${testInfo.project.name} ${ID}`;
+    await fillNewBuyer(page, again, phone, "Referral");
+    await button(page, "Add buyer").click();
+    await expect(heading1(page, again)).toBeVisible();
+  });
+  await owner.context.close();
+  await rep.context.close();
+});
+
+// ── 30. Hide a note ─────────────────────────────────────────────────────────
+
+test("30. Hide a note", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "30", "A note is hidden by the person who wrote it, and only by them", PHASE);
+  const rep = await newPerson(browser, testInfo);
+  const owner = await newPerson(browser, testInfo);
+  const name = `QA Notes ${testInfo.project.name} ${ID}`;
+  const timeline = (p: Page) => region(p, "Timeline");
+  const noteItem = (p: Page, text: string) => timeline(p).getByRole("listitem").filter({ hasText: text });
+  let buyerUrl = "";
+
+  const addNote = async (text: string) => {
+    const composer = timeline(rep.page).getByRole("group", { name: "Add to the timeline" });
+    await button(composer, "Note").click();
+    await field(timeline(rep.page), "Note").fill(text);
+    await button(timeline(rep.page), "Add note").click();
+    await expect(noteItem(rep.page, text)).toHaveCount(1);
+  };
+
+  await s.step("Tunde adds a buyer and two notes", "Both notes on the timeline", async () => {
+    await signInAs(rep, REP1.email, REP1.firstName);
+    await fillNewBuyer(rep.page, name, nextPhone(), "Referral");
+    await button(rep.page, "Add buyer").click();
+    await expect(heading1(rep.page, name)).toBeVisible();
+    buyerUrl = rep.page.url();
+    await addNote("Wrong number written here.");
+    await addNote("Wants a corner plot.");
+  }, { critical: true });
+  await s.step("Tunde taps Hide on the first note and confirms", "The note disappears; the timeline says a note was hidden", async () => {
+    await noteItem(rep.page, "Wrong number written here.").getByRole("button", { name: /^Hide/ }).click();
+    await expect(noteItem(rep.page, "Wrong number written here.")).toHaveCount(0);
+    await expect(timeline(rep.page).getByText("A note was hidden").first()).toBeVisible();
+    await expect(noteItem(rep.page, "Wants a corner plot.")).toHaveCount(1);
+  });
+  await s.shot(rep.page, "note-hidden");
+  await s.step("The owner opens the buyer", "Tunde's note shows with no Hide button; hiding it through the API answers 403", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    await owner.page.goto(buyerUrl);
+    const item = noteItem(owner.page, "Wants a corner plot.");
+    await expect(item).toHaveCount(1);
+    await expect(item.getByRole("button", { name: /^Hide/ })).toHaveCount(0);
+    const id = buyerUrl.split("/").pop()!;
+    const events = (await (await apiAs(owner).get(`/buyers/${id}/timeline?limit=50`)).json()).data.events as { id: string; kind: string; body?: string }[];
+    const note = events.find((event) => event.body === "Wants a corner plot.")!;
+    const res = await apiAs(owner).write("post", `/buyers/${id}/notes/${note.id}/hide`);
+    expect(res.status()).toBe(403);
+    await owner.page.reload();
+    await expect(noteItem(owner.page, "Wants a corner plot.")).toHaveCount(1);
+    return `POST hide ${res.status()}`;
+  });
+  await rep.context.close();
+  await owner.context.close();
+});
+
+// ── 31. A campaign's life: edit, rep, QR, pause, resume, end ────────────────
+
+test("31. Campaign lifecycle", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "31", "A campaign is edited, paused, resumed and ended; its QR code and its rep (Owner/Admin)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const buyer = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const name = `QA Flyer ${testInfo.project.name} ${ID}`;
+  const renamed = `QA Flyer Edited ${testInfo.project.name} ${ID}`;
+  const lead = `QA Flyer Lead ${testInfo.project.name} ${ID}`;
+  let code = "";
+  let shortUrl = "";
+  const follow = () => openShortLink(buyer.page, shortUrl);
+
+  await s.step("Owner adds a WhatsApp campaign whose new buyers go to Tunde", "Saved with a TK code", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    await page.goto("/campaigns/new");
+    await field(page, "Campaign name").fill(name);
+    await field(page, "Platform").selectOption({ label: "TikTok" });
+    await field(page, "WhatsApp number").fill("0803 100 2000");
+    await field(page, "WhatsApp message (optional)").fill("Hi, I have your flyer");
+    await field(page, "New buyers go to (optional)").selectOption({ label: REP1.name });
+    await button(page, "Add campaign").click();
+    await expect(heading1(page, name)).toBeVisible();
+    code = (await page.getByText(/^TK-\d{2,}$/).filter({ visible: true }).first().innerText()).trim();
+    return `Code ${code}.`;
+  }, { critical: true });
+  await s.step("Add a link for the flyer and read its QR code with a camera", "The QR code holds exactly the short link", async () => {
+    const link = await addLink(page, "Flyer");
+    shortUrl = link.url;
+    await button(link.row, "QR code").click();
+    const image = link.row.getByRole("img", { name: "QR code for Flyer" });
+    await expect(image).toBeVisible();
+    const decoded = await decodeQr(image);
+    expect(decoded).toBe(shortUrl);
+    return `Decoded ${decoded}`;
+  }, { critical: true });
+  await s.shot(page, "campaign-qr");
+  await s.step("A buyer opens the decoded link", "Sent on (302) to WhatsApp with the message and the code", async () => {
+    const { status, sentTo } = await follow();
+    expect(status).toBe(302);
+    const location = new URL(sentTo);
+    expect(location.host).toBe("wa.me");
+    expect(location.searchParams.get("text")).toBe(`Hi, I have your flyer [ref ${code}]`);
+    return `${location.host}${location.pathname}?text=${location.searchParams.get("text")}`;
+  });
+  await s.step("Owner edits the name and the message", "The new name; the preview reads the new message with the code", async () => {
+    await page.getByRole("link", { name: "Edit", exact: true }).filter({ visible: true }).first().click();
+    await expect(heading1(page, "Edit campaign")).toBeVisible();
+    await field(page, "Campaign name").fill(renamed);
+    await field(page, "WhatsApp message (optional)").fill("Hello, I saw the new flyer");
+    await expect(page.getByText(`Hello, I saw the new flyer [ref ${code}]`).filter({ visible: true }).first()).toBeVisible();
+    await button(page, "Save changes").click();
+    await expect(heading1(page, renamed)).toBeVisible();
+    await expect(region(page, "Summary")).toContainText(`Hello, I saw the new flyer [ref ${code}]`);
+  });
+  await s.step("The buyer opens the link again", "WhatsApp with the new message", async () => {
+    const location = new URL((await follow()).sentTo);
+    expect(location.searchParams.get("text")).toBe(`Hello, I saw the new flyer [ref ${code}]`);
+  });
+  await s.step("Owner adds a buyer from the campaign and leaves the assignee alone", "Tunde is chosen for them; the buyer is assigned to Tunde (Q33)", async () => {
+    await fillNewBuyer(page, lead, nextPhone(), "TikTok");
+    await page.getByText("More details").filter({ visible: true }).first().click();
+    await field(page, "Campaign (optional)").selectOption({ label: `${renamed} (${code})` });
+    await expect(field(page, "Assign to").locator("option:checked")).toHaveText(REP1.name);
+    await expect(page.getByText(`${REP1.name} runs this campaign, so they're chosen; you can change it.`).filter({ visible: true }).first()).toBeVisible();
+    await button(page, "Add buyer").click();
+    await expect(heading1(page, lead)).toBeVisible();
+    await expect(field(region(page, "Assigned to"), "Assign to").locator("option:checked")).toHaveText(REP1.name);
+    const id = page.url().split("/").pop()!;
+    const saved = (await (await apiAs(owner).get(`/buyers/${id}`)).json()).data.buyer as { assignedUser?: { name: string } };
+    expect(saved.assignedUser?.name).toBe(REP1.name);
+  });
+  await s.step("Through the API, with no assignee at all", "Assigned to Tunde", async () => {
+    const campaigns = (await (await apiAs(owner).get("/campaigns")).json()).data.campaigns as { id: string; refCode: string }[];
+    const campaignId = campaigns.find((campaign) => campaign.refCode === code)!.id;
+    const res = await apiAs(owner).write("post", "/buyers", { name: `QA Flyer API ${testInfo.project.name} ${ID}`, phone: nextPhone(), source: "tiktok", campaignId });
+    expect(res.status()).toBe(201);
+    expect(((await res.json()).data.buyer as { assignedUser?: { name: string } }).assignedUser?.name).toBe(REP1.name);
+  });
+  await s.step("Owner pauses the campaign; the buyer opens the link", "This link is no longer active. (410)", async () => {
+    await openCampaign(page, renamed);
+    await button(page, "Pause").click();
+    await expect(button(page, "Resume")).toBeVisible();
+    const { status } = await follow();
+    expect(status).toBe(410);
+    await expect(buyer.page.getByText("This link is no longer active.")).toBeVisible();
+    return `${status}`;
+  });
+  await s.shot(buyer.page, "link-no-longer-active");
+  await s.step("Owner resumes it; the buyer opens the link", "WhatsApp again", async () => {
+    await button(page, "Resume").click();
+    await expect(button(page, "Pause")).toBeVisible();
+    expect(new URL((await follow()).sentTo).host).toBe("wa.me");
+  });
+  await s.step("Owner ends the campaign (confirm)", "Ended; no Resume or Pause; the link is 410", async () => {
+    await button(page, "End campaign").click();
+    await expect(page.getByText("This campaign isn't active", { exact: false }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Resume|Pause)$/ }).filter({ visible: true })).toHaveCount(0);
+    expect((await follow()).status).toBe(410);
+  });
+  await s.step("Attack: start the ended campaign through the API", "400: an ended campaign can't be started again; the link stays 410", async () => {
+    const campaigns = (await (await apiAs(owner).get("/campaigns")).json()).data.campaigns as { id: string; refCode: string }[];
+    const id = campaigns.find((campaign) => campaign.refCode === code)!.id;
+    const res = await apiAs(owner).write("patch", `/campaigns/${id}/status`, { status: "active" });
+    expect(res.status()).toBe(400);
+    expect((await follow()).status).toBe(410);
+    return `PATCH ${res.status()}`;
+  });
+  await owner.context.close();
+  await buyer.context.close();
+});
+
+// ── 32. A campaign that sends buyers to a web page ──────────────────────────
+
+test("32. Web page campaign", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "32", "A campaign whose destination is an outside https page (Owner/Admin)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const buyer = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const name = `QA Web ${testInfo.project.name} ${ID}`;
+  const destination = "https://example.com/palm-grove";
+  let shortUrl = "";
+  await s.step("Owner adds a Facebook campaign that sends buyers to a web page", "Saved; the summary shows the web address", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    await page.goto("/campaigns/new");
+    await field(page, "Campaign name").fill(name);
+    await field(page, "Platform").selectOption({ label: "Facebook" });
+    await field(page, "Send buyers to").selectOption({ label: "A web page" });
+    await field(page, "Web address").fill(destination);
+    await button(page, "Add campaign").click();
+    await expect(heading1(page, name)).toBeVisible();
+    await expect(region(page, "Summary")).toContainText(destination);
+  }, { critical: true });
+  await s.step("Add a link", "A short link", async () => {
+    shortUrl = (await addLink(page, "Facebook post")).url;
+    return shortUrl;
+  });
+  await s.step("A buyer opens the short link", "Sent on (302) to the web page; the click is counted", async () => {
+    const { status, sentTo } = await openShortLink(buyer.page, shortUrl);
+    expect(status).toBe(302);
+    expect(sentTo).toBe(destination);
+    await page.reload();
+    await expect(region(page, "Summary")).toContainText("1 click");
+    return `${status} to ${sentTo}`;
+  });
+  await owner.context.close();
+  await buyer.context.close();
 });

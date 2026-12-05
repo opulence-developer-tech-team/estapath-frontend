@@ -16,6 +16,7 @@ import { ROUTES } from "@/constants/auth";
 import { CAMPAIGN_API, CAMPAIGN_MESSAGE_MAX, campaignApi, campaignPage } from "@/constants/campaign";
 import { ESTATE_API } from "@/constants/estate";
 import { CAPTURE_LABELS, DESTINATION_LABELS, PLATFORM_LABELS, campaignsContent } from "@/resources/campaigns";
+import { sharedContent } from "@/resources/shared";
 import { RootState } from "@/store/redux";
 import { CampaignFormProps, PublicCampaign } from "@/types/campaign";
 import { PublicEstate } from "@/types/estate";
@@ -35,7 +36,8 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
   const { sendHttpRequest, isLoading, error, setError } = useHttp();
   const estatesRequest = useHttp();
   const { options: team } = useTeamOptions(true);
-  const [estates, setEstates] = useState<PublicEstate[]>([]);
+  // null until the list arrives.
+  const [estates, setEstates] = useState<PublicEstate[] | null>(null);
   const [channel, setChannel] = useState<DestinationChannel>(campaign?.destinationChannel ?? DestinationChannel.WhatsApp);
   const [message, setMessage] = useState(campaign?.prefilledMessage ?? "");
   const [refCode, setRefCode] = useState("");
@@ -43,9 +45,24 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
   useEffect(() => {
     estatesRequest.sendHttpRequest({
       requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
-      successRes: (res) => setEstates((res.data.data.estates as PublicEstate[]).filter((estate) => estate.status === EstateStatus.Active)),
+      successRes: (res) => setEstates(res.data.data.estates as PublicEstate[]),
     });
   }, [estatesRequest.sendHttpRequest]);
+
+  // The pickers hold the saved estate and rep from the start, so a save made
+  // before the lists arrive (slow 3G) keeps them; each picker mounts again
+  // with its full list when it comes (P3-FIX, found by walkthrough step 31).
+  const savedEstate = campaign?.estateId;
+  const estateOptions = [
+    { value: "", label: campaignsContent.noEstate },
+    ...(estates ?? []).filter((estate) => estate.status === EstateStatus.Active || estate.id === savedEstate).map((estate) => ({ value: estate.id, label: estate.name })),
+    ...(savedEstate && !estates ? [{ value: savedEstate, label: sharedContent.loading }] : []),
+  ];
+  const savedRep = campaign?.assignedUserId;
+  const repOptions = [
+    { value: "", label: campaignsContent.nobody },
+    ...(team ?? (savedRep ? [{ value: savedRep, label: sharedContent.loading }] : [])),
+  ];
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -185,16 +202,18 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <Select
+            key={estates ? "estates" : "estates-loading"}
             label={campaignsContent.estate}
             name="estateId"
             defaultValue={campaign?.estateId ?? ""}
-            options={[{ value: "", label: campaignsContent.noEstate }, ...estates.map((estate) => ({ value: estate.id, label: estate.name }))]}
+            options={estateOptions}
           />
           <Select
+            key={team ? "team" : "team-loading"}
             label={campaignsContent.assignTo}
             name="assignedUserId"
             defaultValue={campaign?.assignedUserId ?? ""}
-            options={[{ value: "", label: campaignsContent.nobody }, ...(team ?? [])]}
+            options={repOptions}
           />
           <Input
             label={campaignsContent.adSpend(currency)}

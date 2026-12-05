@@ -46,6 +46,11 @@ export default defineConfig({
     actionTimeout: 30_000,
     navigationTimeout: 90_000,
     trace: "off",
+    // Short links send buyers to WhatsApp or an outside page. Those hosts
+    // point at this machine, so a buyer's browser follows the redirect
+    // without anything reaching the real sites; the steps read where the
+    // redirect pointed (P3-FIX A4).
+    launchOptions: { args: ["--host-resolver-rules=MAP wa.me 127.0.0.1, MAP example.com 127.0.0.1"] },
   },
   projects: [
     { name: WALKTHROUGH.projects[0], use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true } },

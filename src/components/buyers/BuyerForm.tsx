@@ -65,6 +65,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
   const campaignValue = chosenCampaign ?? detected?.id ?? "";
   const campaignOptions = detected && !campaigns.some((campaign) => campaign.id === detected.id) ? [detected, ...campaigns] : campaigns;
   const { options: team } = useTeamOptions(isNew && isOwner);
+  const [assigneePick, setAssigneePick] = useState<{ campaign: string; value: string } | null>(null);
   const [estates, setEstates] = useState<PublicEstate[]>([]);
   const [locationType, setLocationType] = useState(buyer?.locationType ?? BuyerLocationType.InCountry);
   const [duplicate, setDuplicate] = useState<ExistingBuyer | null>(null);
@@ -163,6 +164,13 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
     submit(false);
   };
 
+  // Q33: choosing a campaign with a rep (still on the team) puts that rep
+  // in the assignee picker; a pick made by hand holds while the campaign
+  // stays the same.
+  const campaignRepId = campaignOptions.find((campaign) => campaign.id === campaignValue)?.assignedUserId;
+  const campaignRep = team?.find((option) => option.value === campaignRepId);
+  const handPicked = assigneePick && assigneePick.campaign === campaignValue ? assigneePick.value : undefined;
+  const assignee = handPicked ?? campaignRep?.value ?? assigneePick?.value ?? user?.id ?? "";
   const assignOptions = [
     { value: user?.id ?? "", label: buyersContent.me },
     ...(team ?? []).filter((option) => option.value !== user?.id),
@@ -264,7 +272,23 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
               <Input label={buyersContent.nextAction} name="nextAction" hint={buyersContent.nextActionHint} maxLength={280} autoComplete="off" />
               <Input label={buyersContent.nextActionAt} name="nextActionAt" type="datetime-local" />
             </div>
-            {isOwner && <Select label={buyersContent.assignTo} name="assignedUserId" defaultValue={user?.id ?? ""} options={assignOptions} />}
+            {isOwner && (
+              <div className="flex flex-col gap-2">
+                <Select
+                  label={buyersContent.assignTo}
+                  name="assignedUserId"
+                  value={assignee}
+                  onChange={(event) => setAssigneePick({ campaign: campaignValue, value: event.target.value })}
+                  options={assignOptions}
+                  aria-describedby={campaignRep && assignee === campaignRep.value ? "assignee-from-campaign" : undefined}
+                />
+                {campaignRep && assignee === campaignRep.value && (
+                  <p id="assignee-from-campaign" className="text-c14 text-c55625c">
+                    {buyersContent.assignFromCampaign(campaignRep.label)}
+                  </p>
+                )}
+              </div>
+            )}
           </>
         )}
         <details className="group rounded-c12 border border-ce7ece9 open:pb-1" open={!isNew}>
