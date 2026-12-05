@@ -3,23 +3,32 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import BuyerCard from "@/components/buyers/BuyerCard";
+import TimelineComposer from "@/components/buyers/TimelineComposer";
+import StatusBadge from "@/components/shared/StatusBadge";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
 import { buyerApi } from "@/constants/buyer";
-import { LOST_REASON_LABELS, STAGE_LABELS, SWITCH_LABELS, buyersContent, timelineContent } from "@/resources/buyers";
+import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_LABELS, SWITCH_LABELS, buyersContent, timelineContent } from "@/resources/buyers";
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
 import { formatInZone } from "@/utils/format";
-import { BuyerStage, ButtonVariant, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
+import { BadgeTone, BuyerStage, ButtonVariant, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
 
 // What happened, in words.
 const describe = (entry: TimelineEntry): string[] => {
   const data = entry.data ?? {};
   const stage = (value: unknown) => STAGE_LABELS[value as BuyerStage] ?? String(value);
   if (entry.kind === TimelineKind.InternalNote) return [entry.body ?? ""];
+  if (entry.kind === TimelineKind.Call && entry.call) {
+    const minutes = entry.call.durationSeconds ? Math.max(1, Math.round(entry.call.durationSeconds / 60)) : undefined;
+    return [
+      timelineContent.callLine(CALL_DIRECTION_LABELS[entry.call.direction], CALL_OUTCOME_LABELS[entry.call.outcome], minutes),
+      ...(entry.call.notes ? [entry.call.notes] : []),
+    ];
+  }
   switch (entry.eventType) {
     case SystemEventType.BuyerCreated:
       return [timelineContent.buyerCreated(stage(data.stage))];
@@ -43,9 +52,11 @@ const describe = (entry: TimelineEntry): string[] => {
 };
 
 // The buyer's timeline, newest first, a page at a time.
-export default function BuyerTimeline({ buyerId, version }: BuyerTimelineProps) {
+export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimelineProps) {
   const organization = useSelector((state: RootState) => state.auth.organization);
+  const userId = useSelector((state: RootState) => state.auth.user?.id);
   const { sendHttpRequest, isLoading, error } = useHttp();
+  const hide = useHttp();
   const [entries, setEntries] = useState<TimelineEntry[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
 
@@ -66,20 +77,47 @@ export default function BuyerTimeline({ buyerId, version }: BuyerTimelineProps) 
     load();
   }, [load, version]);
 
+  const hideNote = (noteId: string) => {
+    if (!window.confirm(buyersContent.confirmHideNote)) return;
+    hide.sendHttpRequest({
+      requestConfig: { url: `${buyerApi(buyerId)}/notes/${noteId}/hide`, method: HttpMethod.Post },
+      successRes: () => onLogged(),
+    });
+  };
+
   return (
     <BuyerCard id="buyer-timeline" title={buyersContent.timelineTitle}>
-      <FormError message={error} />
+      <TimelineComposer buyerId={buyerId} onLogged={onLogged} />
+      <FormError message={error ?? hide.error} />
       {!entries && !error && <LoadingState message={buyersContent.loadingBuyer} />}
       {entries && entries.length === 0 && <EmptyState message={buyersContent.timelineEmpty} />}
       {entries && entries.length > 0 && (
         <ol aria-label={buyersContent.timelineTitle} className="flex flex-col divide-y divide-ce7ece9">
           {entries.map((entry) => {
             const [headline, ...more] = describe(entry);
+            const note = entry.kind === TimelineKind.InternalNote;
+            const badge = note ? buyersContent.noteBadge : entry.kind === TimelineKind.Call ? buyersContent.callBadge : null;
             return (
               <li key={entry.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-                <span className="text-c16 text-c13201b whitespace-pre-line">{headline}</span>
+                {badge && (
+                  <span className="flex items-center justify-between gap-2">
+                    <StatusBadge label={badge} tone={note ? BadgeTone.Pending : BadgeTone.Neutral} />
+                    {note && entry.actorUserId === userId && (
+                      <button
+                        type="button"
+                        onClick={() => hideNote(entry.id)}
+                        disabled={hide.isLoading}
+                        aria-label={`${buyersContent.hideNote}: ${headline.slice(0, 40)}`}
+                        className="inline-flex min-h-11 items-center px-2 text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4 disabled:opacity-60"
+                      >
+                        {buyersContent.hideNote}
+                      </button>
+                    )}
+                  </span>
+                )}
+                <span className="text-c16 text-c13201b whitespace-pre-line break-words">{headline}</span>
                 {more.map((line) => (
-                  <span key={line} className="text-c14 text-c33413b">
+                  <span key={line} className="text-c14 text-c33413b whitespace-pre-line break-words">
                     {line}
                   </span>
                 ))}

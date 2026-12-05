@@ -233,6 +233,17 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expect(details.getByText(LINK, { exact: false })).toBeVisible();
   await expect(details.getByRole("link")).toHaveCount(0);
   await expectNothingInjected(page);
+  // Notes and call notes on the timeline.
+  const buyerTimeline = page.getByRole("region", { name: "Timeline" });
+  await buyerTimeline.getByRole("button", { name: "Note" }).click();
+  await buyerTimeline.getByLabel("Note", { exact: true }).fill(SCRIPT);
+  await buyerTimeline.getByRole("button", { name: "Add note" }).click();
+  await expect(buyerTimeline.getByRole("listitem").getByText(SCRIPT, { exact: true })).toBeVisible();
+  await buyerTimeline.getByRole("button", { name: "Call" }).click();
+  await buyerTimeline.getByLabel("What was said (optional)").fill(IMG);
+  await buyerTimeline.getByRole("button", { name: "Log call" }).click();
+  await expect(buyerTimeline.getByRole("listitem").getByText(IMG, { exact: true })).toBeVisible();
+  await expectNothingInjected(page);
   await page.goto("/buyers");
   const buyerRows = page.getByRole("list", { name: "Buyers" });
   await expect(buyerRows.getByText(SCRIPT, { exact: true })).toBeVisible();

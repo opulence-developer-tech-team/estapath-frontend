@@ -122,6 +122,39 @@ test("switches: AI follow-ups start off and toggle; payment reminders wait for a
   await expect(ai).toHaveAttribute("aria-checked", "false");
 });
 
+test("a rep adds a note, logs a call that moves last contact, and hides their own note", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await addBuyer(page, `Bisi Okon ${Date.now()}`, localPhone());
+  const timeline = card(page, "Timeline");
+  const composer = timeline.getByRole("group", { name: "Add to the timeline" });
+
+  // A note.
+  await composer.getByRole("button", { name: "Note" }).click();
+  await timeline.getByLabel("Note", { exact: true }).fill("Prefers a call after 5pm.\nAsked about the C of O.");
+  await timeline.getByRole("button", { name: "Add note" }).click();
+  const notes = timeline.getByRole("listitem").filter({ hasText: "Prefers a call after 5pm." });
+  await expect(notes).toHaveCount(1);
+  await expect(notes).toContainText("Asked about the C of O.");
+
+  // A call, 12 minutes long, answered.
+  await composer.getByRole("button", { name: "Call" }).click();
+  await timeline.getByLabel("Who called?").selectOption({ label: "I called them" });
+  await timeline.getByLabel("How did it go?").selectOption({ label: "Answered" });
+  await timeline.getByLabel("Length in minutes (optional)").fill("12");
+  await timeline.getByLabel("What was said (optional)").fill("Will visit on Saturday");
+  await timeline.getByRole("button", { name: "Log call" }).click();
+  const calls = timeline.getByRole("listitem").filter({ hasText: "I called them · Answered · 12 min" });
+  await expect(calls).toHaveCount(1);
+  await expect(calls).toContainText("Will visit on Saturday");
+  await expect(card(page, "Details")).toContainText("Last contact");
+
+  // Hide the note: it goes, and the timeline says a note was hidden.
+  page.once("dialog", (dialog) => dialog.accept());
+  await notes.getByRole("button", { name: /^Hide/ }).click();
+  await expect(notes).toHaveCount(0);
+  await expect(timeline.getByText("A note was hidden")).toBeVisible();
+});
+
 test("a rep only sees their own buyers; the Owner/Admin assigns and sees everyone", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await signedIn(page, SEEDED.owner);

@@ -56,6 +56,12 @@ export default function BuyerDetail() {
     setVersion((current) => current + 1);
   };
 
+  // A note or call was added: the timeline reloads; a call may move "last contact".
+  const logged = (next?: PublicBuyer) => {
+    if (next) setBuyer(next);
+    setVersion((current) => current + 1);
+  };
+
   const removeBuyer = () => {
     if (!window.confirm(buyersContent.confirmRemove(buyer.name))) return;
     remove.sendHttpRequest({
@@ -106,7 +112,7 @@ export default function BuyerDetail() {
         )}
         <SwitchesCard buyer={buyer} onChange={changed} />
         <DetailsCard buyer={buyer} estateNames={estateNames} />
-        <BuyerTimeline buyerId={buyer.id} version={version} />
+        <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} />
         {isOwner && (
           <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>
             {buyersContent.remove}

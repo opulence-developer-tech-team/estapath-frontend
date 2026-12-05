@@ -5,7 +5,7 @@ import BuyerCard from "@/components/buyers/BuyerCard";
 import { CHANNEL_LABELS, INTEREST_TYPE_LABELS, LOCATION_LABELS, SOURCE_LABELS, budgetLine, buyersContent } from "@/resources/buyers";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
-import { formatDateInZone } from "@/utils/format";
+import { formatDateInZone, formatInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { BuyerLocationType } from "@/utils/enum";
 
@@ -31,6 +31,7 @@ export default function DetailsCard({ buyer, estateNames }: { buyer: PublicBuyer
     [buyersContent.budget, budgetLine(money(buyer.budgetMinMinor), money(buyer.budgetMaxMinor))],
     [buyersContent.interests, interests],
     [buyersContent.prefers, CHANNEL_LABELS[buyer.preferredChannel]],
+    [buyersContent.lastContact, buyer.lastContactAt ? formatInZone(buyer.lastContactAt, organization?.timezone, locale) : undefined],
     [buyersContent.enquired, formatDateInZone(buyer.enquiredAt, organization?.timezone, locale)],
     [buyersContent.notes, buyer.notes],
   ];

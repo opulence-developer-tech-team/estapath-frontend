@@ -1,4 +1,4 @@
-import { BuyerLocationType, BuyerSource, BuyerStage, LostReason, PreferredChannel, UnitType } from "@/utils/enum";
+import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, LostReason, PreferredChannel, UnitType } from "@/utils/enum";
 
 // The pipeline, in order (spec §3); Lost is shown last.
 export const STAGE_ORDER: BuyerStage[] = [
@@ -190,6 +190,38 @@ export const buyersContent = {
   timelineTitle: "Timeline",
   timelineEmpty: "Nothing on the timeline yet.",
   timelineMore: "Show older",
+  lastContact: "Last contact",
+  addToTimeline: "Add to the timeline",
+  addNote: "Note",
+  logCall: "Call",
+  noteLabel: "Note",
+  noteHint: "Staff only; never sent to the buyer.",
+  saveNote: "Add note",
+  callDirection: "Who called?",
+  callWhen: "When",
+  callOutcome: "How did it go?",
+  callMinutes: "Length in minutes (optional)",
+  callMinutesError: "Please enter the length in whole minutes.",
+  callNotes: "What was said (optional)",
+  saveCall: "Log call",
+  cancel: "Cancel",
+  hideNote: "Hide",
+  confirmHideNote: "Hide this note? It stays in the records but no longer shows on the timeline.",
+  noteBadge: "Note",
+  callBadge: "Call",
+};
+
+export const CALL_DIRECTION_LABELS: Record<CallDirection, string> = {
+  [CallDirection.Outbound]: "I called them",
+  [CallDirection.Inbound]: "They called",
+};
+
+export const CALL_OUTCOME_LABELS: Record<CallOutcome, string> = {
+  [CallOutcome.Answered]: "Answered",
+  [CallOutcome.NoAnswer]: "No answer",
+  [CallOutcome.Busy]: "Busy",
+  [CallOutcome.Voicemail]: "Voicemail",
+  [CallOutcome.Failed]: "Didn't connect",
 };
 
 // A buyer's budget on one line.
@@ -213,4 +245,5 @@ export const timelineContent = {
   switchChanged: (name: string, on: boolean) => `${name} turned ${on ? "on" : "off"}`,
   noteHidden: "A note was hidden",
   someone: "a team member",
+  callLine: (direction: string, outcome: string, minutes?: number) => [direction, outcome, minutes ? `${minutes} min` : undefined].filter(Boolean).join(" · "),
 };

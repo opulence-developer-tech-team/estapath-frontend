@@ -103,11 +103,18 @@ export interface BuyerCardProps {
 
 export interface BuyerTimelineProps {
   buyerId: string;
-  // Changes when something on the page adds to the timeline.
   version: number;
+  // After a note or call is added: the buyer as it now is (a call can move
+  // "last contact"), or nothing.
+  onLogged: (buyer?: PublicBuyer) => void;
 }
 
 export interface TeamOption {
   value: string;
   label: string;
+}
+
+export interface TimelineComposerProps {
+  buyerId: string;
+  onLogged: (buyer?: PublicBuyer) => void;
 }
