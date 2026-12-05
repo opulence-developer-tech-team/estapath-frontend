@@ -21,6 +21,7 @@ export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home" },
   { href: ROUTES.BUYERS, label: "Buyers" },
   { href: ROUTES.ESTATES, label: "Estates" },
+  { href: ROUTES.CAMPAIGNS, label: "Campaigns" },
   { href: ROUTES.SETTINGS_TEAM, label: "Team" },
   { href: ROUTES.SETTINGS_ORGANIZATION, label: "Company" },
   { href: ROUTES.SETTINGS_ACTIVITY, label: "Activity log" },

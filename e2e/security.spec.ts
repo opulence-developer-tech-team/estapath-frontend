@@ -249,6 +249,24 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expect(buyerRows.getByText(SCRIPT, { exact: true })).toBeVisible();
   await expect(buyerRows.getByText(SVG, { exact: false })).toBeVisible();
   await expectNothingInjected(page);
+
+  // Campaigns (Phase 3): name, WhatsApp message and link name as text.
+  await page.goto("/campaigns/new");
+  await page.getByLabel("Campaign name").fill(SCRIPT);
+  await page.getByLabel("Platform").selectOption({ label: "Instagram" });
+  await page.getByLabel("WhatsApp number").fill("0803 100 2000");
+  await page.getByLabel("WhatsApp message (optional)").fill(IMG);
+  await page.getByRole("button", { name: "Add campaign" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: SCRIPT })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Summary" }).getByText(IMG, { exact: false })).toBeVisible();
+  const campaignLinks = page.getByRole("region", { name: "Links and QR codes" });
+  await campaignLinks.getByLabel("Where it appears").fill(SVG);
+  await campaignLinks.getByRole("button", { name: "Add link" }).click();
+  await expect(campaignLinks.getByRole("list", { name: "Links" }).getByText(SVG, { exact: true })).toBeVisible();
+  await expectNothingInjected(page);
+  await page.goto("/campaigns");
+  await expect(page.getByRole("list", { name: "Campaigns" }).getByText(SCRIPT, { exact: true })).toBeVisible();
+  await expectNothingInjected(page);
 });
 
 test("the platform console shows typed company names as plain text", async ({ page }) => {

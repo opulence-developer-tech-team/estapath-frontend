@@ -1,0 +1,111 @@
+import { expect, Page, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
+import { SEEDED, signIn } from "./helpers";
+
+// P3-S3: an Owner/Admin adds a campaign, gets a tracked link and its QR
+// code; the short link records the click and opens WhatsApp with the
+// reference code; a rep adds a buyer from the campaign.
+
+const card = (page: Page, title: string) => page.getByRole("region", { name: title });
+
+const signedIn = async (page: Page, email: string) => {
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { level: 1, name: /^Welcome, / })).toBeVisible();
+};
+
+test("an owner adds a campaign and a link; the short link counts the click and opens WhatsApp with the code", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await signedIn(page, SEEDED.owner);
+  const name = `TikTok December ${Date.now()}`;
+
+  await page.goto("/campaigns");
+  await expect(page.getByRole("heading", { level: 1, name: "Campaigns" })).toBeVisible();
+  await page.getByRole("link", { name: "Add campaign" }).click();
+  await page.getByLabel("Campaign name").fill(name);
+  await page.getByLabel("Platform").selectOption({ label: "TikTok" });
+  await page.getByLabel("WhatsApp number").fill("0803 100 2000");
+  await page.getByLabel("WhatsApp message (optional)").fill("Hi, I'm interested in Palm Grove");
+  await expect(page.getByText("Hi, I'm interested in Palm Grove [ref …]")).toBeVisible();
+  await page.getByRole("button", { name: "Add campaign" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const code = (await page.getByText(/^TK-\d{2,}$/).innerText()).trim();
+  await expect(card(page, "Summary")).toContainText(`Hi, I'm interested in Palm Grove [ref ${code}]`);
+
+  // A link for a billboard.
+  const links = card(page, "Links and QR codes");
+  await links.getByLabel("Where it appears").fill("Lekki billboard");
+  await links.getByRole("button", { name: "Add link" }).click();
+  const row = links.getByRole("list", { name: "Links" }).getByRole("listitem").filter({ hasText: "Lekki billboard" });
+  await expect(row).toBeVisible();
+  const url = (await row.getByText(/\/l\/[A-Za-z0-9]{7}$/).innerText()).trim();
+
+  // The QR code shows as an image.
+  await row.getByRole("button", { name: "QR code" }).click();
+  await expect(row.getByRole("img", { name: "QR code for Lekki billboard" })).toBeVisible();
+
+  // Following the short link: recorded, then WhatsApp with the code.
+  const res = await request.get(url, { maxRedirects: 0 });
+  expect(res.status()).toBe(302);
+  const location = new URL(res.headers().location);
+  expect(location.host).toBe("wa.me");
+  expect(location.searchParams.get("text")).toBe(`Hi, I'm interested in Palm Grove [ref ${code}]`);
+  await page.reload();
+  await expect(card(page, "Summary")).toContainText("1 link · 1 click · 0 buyers");
+
+  // Off: the link shows "no longer active".
+  await card(page, "Links and QR codes").getByRole("button", { name: "Turn off Lekki billboard" }).click();
+  await expect(card(page, "Links and QR codes").getByRole("button", { name: "Turn on Lekki billboard" })).toBeVisible();
+  const off = await request.get(url, { maxRedirects: 0 });
+  expect(off.status()).toBe(410);
+  expect(await off.text()).toContain("This link is no longer active.");
+});
+
+test("a rep adds a buyer from a campaign; the buyer shows it, and the campaign counts them", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await signedIn(page, SEEDED.owner);
+  const created = await page.request.post(`${E2E.apiUrl}/api/v1/campaigns`, {
+    data: { name: `Flyers ${Date.now()}`, platform: "whatsapp", destinationChannel: "whatsapp", destinationPhone: "08031002000", leadCaptureMethod: "qr_code" },
+  });
+  expect(created.status()).toBe(201);
+  const campaign = (await created.json()).data.campaign as { id: string; name: string; refCode: string };
+
+  const repContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const rep = await repContext.newPage();
+  await signedIn(rep, SEEDED.rep);
+  // Campaign pages are for the Owner/Admin.
+  await rep.goto("/campaigns");
+  await expect(rep.getByText("You do not have access to this.")).toBeVisible();
+
+  await rep.goto("/buyers/new");
+  const buyerName = `Flyer Buyer ${Date.now()}`;
+  await rep.getByLabel("Full name").fill(buyerName);
+  await rep.getByLabel("Phone number").fill(`0803${String(Date.now()).slice(-7)}`);
+  await rep.getByLabel("Where did they come from?").selectOption({ label: "WhatsApp" });
+  await rep.getByText("More details").click();
+  await rep.getByLabel("Campaign (optional)").selectOption({ label: `${campaign.name} (${campaign.refCode})` });
+  await rep.getByRole("button", { name: "Add buyer" }).click();
+  await expect(rep.getByRole("heading", { level: 1, name: buyerName })).toBeVisible();
+  await expect(card(rep, "Details")).toContainText(`${campaign.name} (${campaign.refCode})`);
+  await repContext.close();
+
+  await page.goto(`/campaigns/${campaign.id}`);
+  await expect(card(page, "Summary")).toContainText("1 buyer");
+});
+
+test("an owner pauses, resumes and ends a campaign", async ({ page }) => {
+  await signedIn(page, SEEDED.owner);
+  const created = await page.request.post(`${E2E.apiUrl}/api/v1/campaigns`, {
+    data: { name: `Short run ${Date.now()}`, platform: "x", destinationChannel: "external_link", destinationUrl: "https://example.com/palm", leadCaptureMethod: "tracked_link" },
+  });
+  const campaign = (await created.json()).data.campaign as { id: string };
+  await page.goto(`/campaigns/${campaign.id}`);
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.getByRole("note")).toContainText("isn't active");
+  await page.getByRole("button", { name: "Resume" }).click();
+  await expect(page.getByRole("note")).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "End campaign" }).click();
+  await expect(page.getByRole("main").getByText("Ended", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resume" })).toHaveCount(0);
+});

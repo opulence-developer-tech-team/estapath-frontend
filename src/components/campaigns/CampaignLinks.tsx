@@ -1,0 +1,88 @@
+"use client";
+
+import { SubmitEvent, useCallback, useEffect, useState } from "react";
+import TrackedLinkRow from "@/components/campaigns/TrackedLinkRow";
+import BuyerCard from "@/components/buyers/BuyerCard";
+import Button from "@/components/shared/Button";
+import EmptyState from "@/components/shared/EmptyState";
+import FormError from "@/components/shared/FormError";
+import Input from "@/components/shared/Input";
+import LoadingState from "@/components/shared/LoadingState";
+import { useHttp } from "@/hooks/useHttp";
+import { campaignLinksApi } from "@/constants/campaign";
+import { campaignsContent } from "@/resources/campaigns";
+import { sharedContent } from "@/resources/shared";
+import { CampaignLinksProps, PublicTrackedLink } from "@/types/campaign";
+import { formText } from "@/utils/auth";
+import { HttpMethod } from "@/utils/enum";
+
+// The campaign's links: add one per place it appears, then copy the address
+// or print the QR code.
+export default function CampaignLinks({ campaign, onChange }: CampaignLinksProps) {
+  const list = useHttp();
+  const add = useHttp();
+  const [links, setLinks] = useState<PublicTrackedLink[] | null>(null);
+  const [formKey, setFormKey] = useState(0);
+
+  const load = useCallback(
+    () =>
+      list.sendHttpRequest({
+        requestConfig: { url: campaignLinksApi(campaign.id), method: HttpMethod.Get },
+        successRes: (res) => setLinks(res.data.data.links as PublicTrackedLink[]),
+      }),
+    [list.sendHttpRequest, campaign.id]
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    add.sendHttpRequest({
+      requestConfig: {
+        url: campaignLinksApi(campaign.id),
+        method: HttpMethod.Post,
+        body: { label: formText(form, "label"), utm: { source: formText(form, "utmSource"), medium: formText(form, "utmMedium") } },
+      },
+      successRes: (res) => {
+        setLinks((current) => [res.data.data.link as PublicTrackedLink, ...(current ?? [])]);
+        setFormKey((current) => current + 1);
+        onChange();
+      },
+    });
+  };
+
+  const replace = (next: PublicTrackedLink) => setLinks((current) => current?.map((link) => (link.id === next.id ? next : link)) ?? null);
+
+  return (
+    <BuyerCard id="campaign-links" title={campaignsContent.linksTitle}>
+      <p className="text-c14 text-c55625c">{campaignsContent.linksDescription}</p>
+      <form key={formKey} onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-c12 border border-ce7ece9 bg-cf4f6f5 p-4" noValidate>
+        <FormError message={add.error} />
+        <Input label={campaignsContent.linkLabel} name="label" placeholder={campaignsContent.linkLabelPlaceholder} maxLength={80} autoComplete="off" required />
+        <details className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-c14 font-inter-600 text-c1a5c48">{sharedContent.moreDetails}</summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <Input label={campaignsContent.utmSource} name="utmSource" maxLength={100} autoComplete="off" autoCapitalize="none" />
+            <Input label={campaignsContent.utmMedium} name="utmMedium" maxLength={100} autoComplete="off" autoCapitalize="none" />
+          </div>
+        </details>
+        <Button type="submit" isLoading={add.isLoading} className="sm:self-start">
+          {campaignsContent.addLink}
+        </Button>
+      </form>
+      <FormError message={list.error} />
+      {!links && !list.error && <LoadingState message={campaignsContent.loadingCampaign} />}
+      {links && links.length === 0 && <EmptyState message={campaignsContent.linksEmpty} />}
+      {links && links.length > 0 && (
+        <ul aria-label={campaignsContent.linksLabel} className="-mx-4 divide-y divide-ce7ece9 border-y border-ce7ece9 sm:-mx-5">
+          {links.map((link) => (
+            <TrackedLinkRow key={link.id} campaign={campaign} link={link} onChange={replace} />
+          ))}
+        </ul>
+      )}
+    </BuyerCard>
+  );
+}

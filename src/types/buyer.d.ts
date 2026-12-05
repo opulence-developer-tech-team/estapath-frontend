@@ -118,3 +118,9 @@ export interface TimelineComposerProps {
   buyerId: string;
   onLogged: (buyer?: PublicBuyer) => void;
 }
+
+export interface DetailsCardProps {
+  buyer: PublicBuyer;
+  estateNames: Map<string, string>;
+  campaignName?: string;
+}

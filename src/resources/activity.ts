@@ -1,9 +1,10 @@
 import { STAGE_LABELS, SWITCH_LABELS } from "@/resources/buyers";
+import { CAMPAIGN_STATUS_LABELS } from "@/resources/campaigns";
 import { ROLE_LABELS } from "@/resources/team";
 import { UNIT_STATUS_LABELS } from "@/resources/units";
 import { ActivityFilterOption } from "@/types/activity";
 import { PublicAuditEvent } from "@/types/user";
-import { ActorType, AuditAction, AuditEntity, AuditLogKind, BuyerStage, Role, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
+import { ActorType, AuditAction, AuditEntity, AuditLogKind, BuyerStage, CampaignStatus, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
 
 export const activityContent = {
   organizationTitle: "Activity log",
@@ -34,6 +35,8 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.PaymentPlan, label: "Payment plans" },
   { value: AuditEntity.PropertyInfo, label: "Property information" },
   { value: AuditEntity.Buyer, label: "Buyers" },
+  { value: AuditEntity.Campaign, label: "Campaigns" },
+  { value: AuditEntity.TrackedLink, label: "Campaign links" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -173,6 +176,18 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Logged a call with ${subject}`;
     case AuditAction.BuyerCampaignDetected:
       return `Linked ${subject} to a campaign`;
+    case AuditAction.CampaignCreated:
+      return `Added the campaign ${text(details.name)} (${text(details.refCode)})`;
+    case AuditAction.CampaignUpdated:
+      return `Edited the campaign ${text(details.name)}`;
+    case AuditAction.CampaignStatusChanged:
+      return `Marked the campaign ${text(details.name)} as ${CAMPAIGN_STATUS_LABELS[details.to as CampaignStatus]?.toLowerCase() ?? text(details.to)}`;
+    case AuditAction.CampaignDeleted:
+      return `Removed the campaign ${text(details.name)}`;
+    case AuditAction.TrackedLinkCreated:
+      return `Added the link ${text(details.label)} to ${text(details.campaignName)}`;
+    case AuditAction.TrackedLinkStatusChanged:
+      return `Turned ${details.to === TrackedLinkStatus.Active ? "on" : "off"} the link ${text(details.label)} in ${text(details.campaignName)}`;
     default:
       return event.action;
   }

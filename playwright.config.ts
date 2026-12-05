@@ -38,6 +38,7 @@ export default defineConfig({
         APP_URL: E2E.appUrl,
         CORS_ORIGIN: E2E.appUrl,
         API_URL: E2E.apiUrl,
+        SHORT_LINK_URL: `${E2E.apiUrl}/l`,
         SEED_PASSWORD: E2E.seedPassword,
         LOG_LEVEL: "warn",
       },

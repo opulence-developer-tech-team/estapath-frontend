@@ -21,10 +21,12 @@ import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
 import { ESTATE_API } from "@/constants/estate";
 import { buyerApi, buyerEditPage } from "@/constants/buyer";
+import { campaignApi } from "@/constants/campaign";
 import { buyersContent } from "@/resources/buyers";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { PublicEstate } from "@/types/estate";
+import { PublicCampaign } from "@/types/campaign";
 import { formatPhone, phoneDigits } from "@/utils/format";
 import { ButtonVariant, HttpMethod, Role } from "@/utils/enum";
 
@@ -39,6 +41,8 @@ export default function BuyerDetail() {
   const estatesRequest = useHttp();
   const [version, setVersion] = useState(0);
   const [estateNames, setEstateNames] = useState<Map<string, string>>(new Map());
+  const campaignRequest = useHttp();
+  const [campaignName, setCampaignName] = useState<string | undefined>();
 
   const hasEstates = Boolean(buyer?.interests.estateIds.length);
   useEffect(() => {
@@ -48,6 +52,20 @@ export default function BuyerDetail() {
       successRes: (res) => setEstateNames(new Map((res.data.data.estates as PublicEstate[]).map((estate) => [estate.id, estate.name]))),
     });
   }, [estatesRequest.sendHttpRequest, hasEstates]);
+
+  const campaignId = buyer?.campaignId;
+  useEffect(() => {
+    if (!campaignId) return;
+    campaignRequest.sendHttpRequest({
+      requestConfig: { url: campaignApi(campaignId), method: HttpMethod.Get },
+      successRes: (res) => {
+        const campaign = res.data.data.campaign as PublicCampaign;
+        setCampaignName(`${campaign.name} (${campaign.refCode})`);
+      },
+      // A removed campaign: the buyer's page shows without it.
+      errorRes: () => false,
+    });
+  }, [campaignRequest.sendHttpRequest, campaignId]);
 
   if (!buyer) return error ? <FormError message={error} /> : <LoadingState message={buyersContent.loadingBuyer} />;
 
@@ -111,7 +129,7 @@ export default function BuyerDetail() {
           </BuyerCard>
         )}
         <SwitchesCard buyer={buyer} onChange={changed} />
-        <DetailsCard buyer={buyer} estateNames={estateNames} />
+        <DetailsCard buyer={buyer} estateNames={estateNames} campaignName={campaignName} />
         <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} />
         {isOwner && (
           <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>

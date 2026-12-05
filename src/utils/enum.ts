@@ -153,6 +153,12 @@ export enum AuditAction {
   BuyerNoteHidden = "buyer.note_hidden",
   BuyerCallLogged = "buyer.call_logged",
   BuyerCampaignDetected = "buyer.campaign_detected",
+  CampaignCreated = "campaign.created",
+  CampaignUpdated = "campaign.updated",
+  CampaignStatusChanged = "campaign.status_changed",
+  CampaignDeleted = "campaign.deleted",
+  TrackedLinkCreated = "tracked_link.created",
+  TrackedLinkStatusChanged = "tracked_link.status_changed",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -379,4 +385,43 @@ export enum CallOutcome {
   Busy = "busy",
   Voicemail = "voicemail",
   Failed = "failed",
+}
+
+// Mirrors CampaignPlatform in estapath-backend/src/campaign/enum.ts.
+export enum CampaignPlatform {
+  WhatsApp = "whatsapp",
+  PhoneCall = "phone_call",
+  Sms = "sms",
+  Facebook = "facebook",
+  Instagram = "instagram",
+  TikTok = "tiktok",
+  Snapchat = "snapchat",
+  X = "x",
+}
+
+// Mirrors DestinationChannel in estapath-backend/src/campaign/enum.ts.
+export enum DestinationChannel {
+  WhatsApp = "whatsapp",
+  Messenger = "messenger",
+  Instagram = "instagram",
+  ExternalLink = "external_link",
+}
+
+// Mirrors LeadCaptureMethod in estapath-backend/src/campaign/enum.ts (Stage 1 methods).
+export enum LeadCaptureMethod {
+  TrackedLink = "tracked_link",
+  QrCode = "qr_code",
+}
+
+// Mirrors CampaignStatus in estapath-backend/src/campaign/enum.ts.
+export enum CampaignStatus {
+  Active = "active",
+  Paused = "paused",
+  Ended = "ended",
+}
+
+// Mirrors TrackedLinkStatus in estapath-backend/src/trackedLink/enum.ts.
+export enum TrackedLinkStatus {
+  Active = "active",
+  Disabled = "disabled",
 }

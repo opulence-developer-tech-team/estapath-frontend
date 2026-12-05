@@ -15,6 +15,7 @@ import { useTeamOptions } from "@/hooks/useTeamOptions";
 import { ROUTES } from "@/constants/auth";
 import { BUYER_API, buyerApi, buyerPage } from "@/constants/buyer";
 import { ESTATE_API } from "@/constants/estate";
+import { CAMPAIGN_API } from "@/constants/campaign";
 import {
   CHANNEL_LABELS,
   INTEREST_TYPE_LABELS,
@@ -29,11 +30,12 @@ import { sharedContent } from "@/resources/shared";
 import { RootState } from "@/store/redux";
 import { BuyerFormProps, ExistingBuyer, PublicBuyer, SimilarBuyer } from "@/types/buyer";
 import { PublicEstate } from "@/types/estate";
+import { PublicCampaign } from "@/types/campaign";
 import { ApiErrorBody } from "@/types/http";
 import { formText } from "@/utils/auth";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { fromZonedInput } from "@/utils/format";
-import { BuyerLocationType, BuyerStage, EstateStatus, HttpMethod, MessageResponse, PreferredChannel, Role, UnitType } from "@/utils/enum";
+import { BuyerLocationType, BuyerStage, CampaignStatus, EstateStatus, HttpMethod, MessageResponse, PreferredChannel, Role, UnitType } from "@/utils/enum";
 
 const CHECKBOX = "size-5 shrink-0 rounded border-c7b8882 accent-c1a5c48";
 
@@ -51,6 +53,8 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
   const timezone = organization?.timezone ?? "UTC";
   const { sendHttpRequest, isLoading, error, setError } = useHttp();
   const estatesRequest = useHttp();
+  const campaignsRequest = useHttp();
+  const [campaigns, setCampaigns] = useState<PublicCampaign[]>([]);
   const { options: team } = useTeamOptions(isNew && isOwner);
   const [estates, setEstates] = useState<PublicEstate[]>([]);
   const [locationType, setLocationType] = useState(buyer?.locationType ?? BuyerLocationType.InCountry);
@@ -64,6 +68,15 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
       successRes: (res) => setEstates((res.data.data.estates as PublicEstate[]).filter((estate) => estate.status === EstateStatus.Active)),
     });
   }, [estatesRequest.sendHttpRequest]);
+
+  // A new buyer may come from a campaign; only active ones are offered.
+  useEffect(() => {
+    if (!isNew) return;
+    campaignsRequest.sendHttpRequest({
+      requestConfig: { url: CAMPAIGN_API.CAMPAIGNS, method: HttpMethod.Get, params: { status: CampaignStatus.Active } },
+      successRes: (res) => setCampaigns(res.data.data.campaigns as PublicCampaign[]),
+    });
+  }, [campaignsRequest.sendHttpRequest, isNew]);
 
   const amount = (form: FormData, name: string): number | undefined | null => {
     const text = formText(form, name);
@@ -111,6 +124,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
           nextAction: formText(form, "nextAction"),
           ...(nextActionAt && { nextActionAt }),
           ...(isOwner && formText(form, "assignedUserId") && { assignedUserId: formText(form, "assignedUserId") }),
+          ...(formText(form, "campaignId") && { campaignId: formText(form, "campaignId") }),
           ...(confirmSimilar && { confirmSimilar: true }),
         }
       : details;
@@ -234,6 +248,17 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
                 name="stage"
                 defaultValue={BuyerStage.Enquiry}
                 options={MANUAL_STAGES.map((value) => ({ value, label: STAGE_LABELS[value] }))}
+              />
+            )}
+            {isNew && campaigns.length > 0 && (
+              <Select
+                label={buyersContent.campaign}
+                name="campaignId"
+                defaultValue=""
+                options={[
+                  { value: "", label: buyersContent.noCampaign },
+                  ...campaigns.map((campaign) => ({ value: campaign.id, label: `${campaign.name} (${campaign.refCode})` })),
+                ]}
               />
             )}
             <div className="grid gap-5 sm:grid-cols-2">
