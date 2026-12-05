@@ -86,7 +86,7 @@ test("a rep adds a buyer from a campaign; the buyer shows it, and the campaign c
   await rep.getByLabel("Campaign (optional)").selectOption({ label: `${campaign.name} (${campaign.refCode})` });
   await rep.getByRole("button", { name: "Add buyer" }).click();
   await expect(rep.getByRole("heading", { level: 1, name: buyerName })).toBeVisible();
-  await expect(card(rep, "Details")).toContainText(`${campaign.name} (${campaign.refCode})`);
+  await expect(card(rep, "Campaign")).toContainText(`${campaign.name} (${campaign.refCode})`);
   await repContext.close();
 
   await page.goto(`/campaigns/${campaign.id}`);
@@ -108,4 +108,48 @@ test("an owner pauses, resumes and ends a campaign", async ({ page }) => {
   await page.getByRole("button", { name: "End campaign" }).click();
   await expect(page.getByRole("main").getByText("Ended", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Resume" })).toHaveCount(0);
+});
+
+test("a rep pastes the buyer's message: the code fills in the campaign, and a later message links another", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await signedIn(page, SEEDED.owner);
+  const stamp = Date.now().toString(36).toUpperCase().slice(-5);
+  const make = async (name: string, refCode: string) => {
+    const res = await page.request.post(`${E2E.apiUrl}/api/v1/campaigns`, {
+      data: { name, refCode, platform: "tiktok", destinationChannel: "whatsapp", destinationPhone: "08031002000", leadCaptureMethod: "tracked_link" },
+    });
+    expect(res.status()).toBe(201);
+    return (await res.json()).data.campaign as { id: string; name: string; refCode: string };
+  };
+  const first = await make(`TikTok ${stamp}`, `TK${stamp}`);
+  const second = await make(`Billboard ${stamp}`, `BB${stamp}`);
+
+  const repContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const rep = await repContext.newPage();
+  await signedIn(rep, SEEDED.rep);
+  await rep.goto("/buyers/new");
+  const buyerName = `Pasted ${stamp}`;
+  await rep.getByLabel("Full name").fill(buyerName);
+  await rep.getByLabel("Phone number").fill(`0803${String(Date.now()).slice(-7)}`);
+  await rep.getByLabel("Their first message (optional)").fill(`Hi, I'm interested in Palm Estate [ref ${first.refCode.toLowerCase()}]`);
+  await expect(rep.getByText(`Found ${first.refCode}: ${first.name}.`)).toBeVisible();
+  await rep.getByLabel("Where did they come from?").selectOption({ label: "TikTok" });
+  await rep.getByRole("button", { name: "Add buyer" }).click();
+  await expect(rep.getByRole("heading", { level: 1, name: buyerName })).toBeVisible();
+  await expect(card(rep, "Campaign")).toContainText(`${first.name} (${first.refCode})`);
+
+  // A later message mentions the billboard.
+  const campaignCard = card(rep, "Campaign");
+  await campaignCard.getByLabel("Paste a message from the buyer").fill(`Saw your billboard, ref: ${second.refCode}`);
+  await campaignCard.getByRole("button", { name: `Link to ${second.name}` }).click();
+  const timeline = card(rep, "Timeline");
+  await expect(timeline.getByText(`Came from the campaign ${second.name} (${second.refCode})`)).toBeVisible();
+  await expect(timeline.getByText("Code found in their message").first()).toBeVisible();
+  // The first campaign stays theirs.
+  await expect(campaignCard).toContainText(`${first.name} (${first.refCode})`);
+
+  // A message without a code says so.
+  await campaignCard.getByLabel("Paste a message from the buyer").fill("Please call me, ref NOTACODE1");
+  await expect(campaignCard.getByText("No campaign code found in this message.")).toBeVisible();
+  await repContext.close();
 });

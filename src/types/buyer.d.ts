@@ -122,5 +122,10 @@ export interface TimelineComposerProps {
 export interface DetailsCardProps {
   buyer: PublicBuyer;
   estateNames: Map<string, string>;
+}
+
+export interface BuyerCampaignCardProps {
+  buyer: PublicBuyer;
   campaignName?: string;
+  onChange: (buyer: PublicBuyer) => void;
 }

@@ -425,3 +425,10 @@ export enum TrackedLinkStatus {
   Active = "active",
   Disabled = "disabled",
 }
+
+// Mirrors CapturedVia in estapath-backend/src/buyerAttribution/enum.ts (the
+// ways a person links a campaign).
+export enum CapturedVia {
+  Manual = "manual",
+  RefCodeInMessage = "ref_code_in_message",
+}

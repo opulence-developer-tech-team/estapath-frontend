@@ -15,7 +15,7 @@ import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_L
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
 import { formatInZone } from "@/utils/format";
-import { BadgeTone, BuyerStage, ButtonVariant, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
+import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
 
 // What happened, in words.
 const describe = (entry: TimelineEntry): string[] => {
@@ -46,6 +46,11 @@ const describe = (entry: TimelineEntry): string[] => {
       return [timelineContent.switchChanged(SWITCH_LABELS[String(data.switch)] ?? String(data.switch), Boolean(data.on))];
     case SystemEventType.NoteHidden:
       return [timelineContent.noteHidden];
+    case SystemEventType.CampaignDetected:
+      return [
+        timelineContent.campaignFound(String(data.campaignName ?? ""), String(data.refCode ?? "")),
+        data.capturedVia === CapturedVia.RefCodeInMessage ? timelineContent.foundInMessage : timelineContent.chosenByHand,
+      ];
     default:
       return [String(entry.eventType ?? entry.kind)];
   }

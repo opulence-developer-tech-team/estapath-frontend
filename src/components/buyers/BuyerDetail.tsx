@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import AssignmentCard from "@/components/buyers/AssignmentCard";
+import BuyerCampaignCard from "@/components/buyers/BuyerCampaignCard";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import BuyerTimeline from "@/components/buyers/BuyerTimeline";
 import DetailsCard from "@/components/buyers/DetailsCard";
@@ -129,7 +130,8 @@ export default function BuyerDetail() {
           </BuyerCard>
         )}
         <SwitchesCard buyer={buyer} onChange={changed} />
-        <DetailsCard buyer={buyer} estateNames={estateNames} campaignName={campaignName} />
+        <BuyerCampaignCard buyer={buyer} campaignName={campaignName} onChange={changed} />
+        <DetailsCard buyer={buyer} estateNames={estateNames} />
         <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} />
         {isOwner && (
           <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>

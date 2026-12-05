@@ -10,7 +10,7 @@ import { formatMoney } from "@/utils/money";
 import { BuyerLocationType } from "@/utils/enum";
 
 // The buyer's details as a list; empty ones are left out.
-export default function DetailsCard({ buyer, estateNames, campaignName }: DetailsCardProps) {
+export default function DetailsCard({ buyer, estateNames }: DetailsCardProps) {
   const organization = useSelector((state: RootState) => state.auth.organization);
   const locale = organization?.locale;
   const money = (minor?: number) => (minor === undefined ? undefined : formatMoney(minor, buyer.currency, locale));
@@ -27,7 +27,6 @@ export default function DetailsCard({ buyer, estateNames, campaignName }: Detail
 
   const rows: [string, string | undefined][] = [
     [buyersContent.from, SOURCE_LABELS[buyer.source]],
-    [buyersContent.campaignLabel, campaignName],
     [buyersContent.lives, lives],
     [buyersContent.budget, budgetLine(money(buyer.budgetMinMinor), money(buyer.budgetMaxMinor))],
     [buyersContent.interests, interests],

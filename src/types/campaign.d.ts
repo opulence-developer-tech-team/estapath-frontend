@@ -70,3 +70,9 @@ export interface TrackedLinkRowProps {
   link: PublicTrackedLink;
   onChange: (link: PublicTrackedLink) => void;
 }
+
+// POST /campaigns/detect
+export interface RefCodeMatch {
+  code: string;
+  campaign: PublicCampaign;
+}

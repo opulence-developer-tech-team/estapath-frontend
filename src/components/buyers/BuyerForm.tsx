@@ -12,6 +12,7 @@ import Select from "@/components/shared/Select";
 import TextArea from "@/components/shared/TextArea";
 import { useHttp } from "@/hooks/useHttp";
 import { useTeamOptions } from "@/hooks/useTeamOptions";
+import { useRefCodeDetect } from "@/hooks/useRefCodeDetect";
 import { ROUTES } from "@/constants/auth";
 import { BUYER_API, buyerApi, buyerPage } from "@/constants/buyer";
 import { ESTATE_API } from "@/constants/estate";
@@ -35,7 +36,7 @@ import { ApiErrorBody } from "@/types/http";
 import { formText } from "@/utils/auth";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { fromZonedInput } from "@/utils/format";
-import { BuyerLocationType, BuyerStage, CampaignStatus, EstateStatus, HttpMethod, MessageResponse, PreferredChannel, Role, UnitType } from "@/utils/enum";
+import { BuyerLocationType, BuyerStage, CampaignStatus, CapturedVia, EstateStatus, HttpMethod, MessageResponse, PreferredChannel, Role, UnitType } from "@/utils/enum";
 
 const CHECKBOX = "size-5 shrink-0 rounded border-c7b8882 accent-c1a5c48";
 
@@ -55,6 +56,14 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
   const estatesRequest = useHttp();
   const campaignsRequest = useHttp();
   const [campaigns, setCampaigns] = useState<PublicCampaign[]>([]);
+  // The buyer's first message, pasted: its reference code picks the campaign
+  // until the rep chooses one themselves.
+  const [pasted, setPasted] = useState("");
+  const [chosenCampaign, setChosenCampaign] = useState<string | null>(null);
+  const detection = useRefCodeDetect(pasted);
+  const detected = detection.matches?.[0]?.campaign;
+  const campaignValue = chosenCampaign ?? detected?.id ?? "";
+  const campaignOptions = detected && !campaigns.some((campaign) => campaign.id === detected.id) ? [detected, ...campaigns] : campaigns;
   const { options: team } = useTeamOptions(isNew && isOwner);
   const [estates, setEstates] = useState<PublicEstate[]>([]);
   const [locationType, setLocationType] = useState(buyer?.locationType ?? BuyerLocationType.InCountry);
@@ -124,7 +133,10 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
           nextAction: formText(form, "nextAction"),
           ...(nextActionAt && { nextActionAt }),
           ...(isOwner && formText(form, "assignedUserId") && { assignedUserId: formText(form, "assignedUserId") }),
-          ...(formText(form, "campaignId") && { campaignId: formText(form, "campaignId") }),
+          ...(campaignValue && {
+            campaignId: campaignValue,
+            campaignCapturedVia: detected?.id === campaignValue ? CapturedVia.RefCodeInMessage : CapturedVia.Manual,
+          }),
           ...(confirmSimilar && { confirmSimilar: true }),
         }
       : details;
@@ -221,6 +233,22 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
           required
           maxLength={30}
         />
+        {isNew && (
+          <div className="flex flex-col gap-2">
+            <TextArea
+              label={buyersContent.pastedMessage}
+              hint={buyersContent.pastedMessageHint}
+              name="pastedMessage"
+              rows={2}
+              maxLength={4096}
+              value={pasted}
+              onChange={(event) => setPasted(event.target.value)}
+            />
+            <p aria-live="polite" className="text-c14 font-inter-500 text-c1a5c48">
+              {detected ? buyersContent.foundCode(detected.refCode, detected.name) : detection.checked && pasted.trim() && detection.matches ? buyersContent.noCodeFound : ""}
+            </p>
+          </div>
+        )}
         <div className="grid gap-5 sm:grid-cols-2">
           <Select label={buyersContent.source} name="source" defaultValue={buyer?.source ?? ""} options={sourceOptions} />
           <Select
@@ -250,14 +278,15 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
                 options={MANUAL_STAGES.map((value) => ({ value, label: STAGE_LABELS[value] }))}
               />
             )}
-            {isNew && campaigns.length > 0 && (
+            {isNew && campaignOptions.length > 0 && (
               <Select
                 label={buyersContent.campaign}
                 name="campaignId"
-                defaultValue=""
+                value={campaignValue}
+                onChange={(event) => setChosenCampaign(event.target.value)}
                 options={[
                   { value: "", label: buyersContent.noCampaign },
-                  ...campaigns.map((campaign) => ({ value: campaign.id, label: `${campaign.name} (${campaign.refCode})` })),
+                  ...campaignOptions.map((campaign) => ({ value: campaign.id, label: `${campaign.name} (${campaign.refCode})` })),
                 ]}
               />
             )}
