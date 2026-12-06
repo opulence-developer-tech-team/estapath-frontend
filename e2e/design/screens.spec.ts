@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { BrowserContextOptions, expect, Locator, Page, test } from "@playwright/test";
 import { DESIGN } from "./design.config";
-import { nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
+import { navTo, nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
 // Every Phase 1–4 screen, full page, at the project's size. Part 1 judged the
@@ -125,7 +125,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
     await page.keyboard.press("Escape");
   }
 
-  await page.getByRole("navigation").getByRole("link", { name: "Team", exact: true }).filter({ visible: true }).click();
+  await navTo(page, "Team");
   await expect(page.locator("li").filter({ hasText: SEEDED.rep }).filter({ visible: true }).first()).toBeVisible();
   await page.getByLabel("Email").filter({ visible: true }).fill(invitee);
   await page.getByLabel("First name (optional)").filter({ visible: true }).fill("Ngozi");
@@ -390,7 +390,9 @@ test("design screens", async ({ page, browser }, testInfo) => {
     await expect(stages).toBeVisible();
     const smallBox = await small.boundingBox();
     const stageBox = await stages.boundingBox();
-    expect(smallBox!.height).toBeLessThan(160);
+    // (UI-M: 24 px card padding on the 8 px grid makes a small card about
+    // 170 px; still not stretched to the stage card.)
+    expect(smallBox!.height).toBeLessThan(200);
     expect(smallBox!.height).toBeLessThan(stageBox!.height + 80);
     // P4-S5: the money figure on one line, however large (it once broke as "₦19 / 8,37 / 5,00 / 0").
     const collected = visible(page.getByRole("link", { name: /Collected this month/ })).getByText(/^₦[\d,]+$/);

@@ -8,6 +8,7 @@ import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 //
 //   DESIGN_SHOTS=after npm run design:shots
 //   DESIGN_SET=ui-m DESIGN_SHOTS=before|after npm run design:shots
+//   DESIGN_SET=ui-m/rollout DESIGN_SHOTS=before|after npm run design:shots (every screen)
 export const DESIGN = {
   outDir: path.join(WALKTHROUGH.backendPath, "docs/design", process.env.DESIGN_SET || "p3-ui", process.env.DESIGN_SHOTS || "after"),
 };
@@ -26,6 +27,8 @@ export default defineConfig({
   use: { baseURL: WALKTHROUGH.appUrl, actionTimeout: 60_000, ...devices["Desktop Chrome"] },
   projects: [
     { name: "phone", use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+    // UI-M: the rail's width class (640–1023 px).
+    { name: "tablet", use: { viewport: { width: 800, height: 1100 } } },
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
   ],
 });
