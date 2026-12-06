@@ -1,5 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn, greeting } from "./helpers";
+import { SEEDED, signIn, greeting, openMainAction } from "./helpers";
 import { clickSignOut } from "./signOut";
 
 // P4-S2: an Owner/Admin records a sale from the buyer's page on a phone:
@@ -32,13 +32,15 @@ test("an Owner/Admin records a sale on a phone, changes its plan and cancels it"
   await addBuyer(page, name);
   const buyerUrl = page.url();
 
-  // The stage card offers Record a sale instead of the Phase 3 note; the
+  // Record a sale is the page's main action, offered once (UI-M: the FAB on a
+  // phone, the header button from 640 px), never again in the Stage card; the
   // stage badge shows once, in the header.
   const stage = card(page, "Stage");
-  await expect(stage.getByRole("link", { name: "Record a sale" })).toBeVisible();
-  await expect(stage.getByText("Enquiry", { exact: true })).toHaveCount(0);
   await expect(card(page, "Sales")).toContainText("No sale yet.");
-  await stage.getByRole("link", { name: "Record a sale" }).click();
+  await expect(page.getByRole("link", { name: "Record a sale", exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(stage.getByRole("link", { name: "Record a sale" })).toHaveCount(0);
+  await expect(stage.getByText("Enquiry", { exact: true })).toHaveCount(0);
+  await openMainAction(page, "Record a sale");
 
   // Estate, unit (list price filled in), the 12-month plan, the dates.
   await expect(page.getByRole("heading", { level: 1, name: "Record a sale" })).toBeVisible();
@@ -138,7 +140,7 @@ test("terms names and reasons that look like script are shown as plain text", as
   });
   await signedIn(page, SEEDED.owner);
   await addBuyer(page, `QA Script Sale ${Date.now()}`);
-  await card(page, "Stage").getByRole("link", { name: "Record a sale" }).click();
+  await openMainAction(page, "Record a sale");
   const form = page.getByRole("form", { name: "Record a sale" });
   await form.getByLabel("Estate").selectOption({ label: "Cedar Court" });
   await form.getByLabel("Unit", { exact: true }).selectOption({ index: 1 });

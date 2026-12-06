@@ -155,7 +155,7 @@ export const newPerson = async (browser: Browser, testInfo: TestInfo, storageSta
 
 // The app's menu (UI-M): navTo opens a menu page (through More on a phone);
 // menuLabels lists every page the menu offers.
-export { openMenu as navTo, menuLabels } from "../helpers";
+export { openMenu as navTo, menuLabels, openMainAction } from "../helpers";
 
 // The form error and success messages on the screen the user is looking at
 // (Next keeps visited pages mounted but hidden).

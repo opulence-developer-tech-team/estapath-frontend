@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { BrowserContextOptions, expect, Locator, Page, test } from "@playwright/test";
+import { axeViolations, smallTargets, textUnderFab } from "./checks";
 import { DESIGN } from "./design.config";
-import { navTo, nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
+import { navTo, nextEmail, openMainAction, SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
 // Every Phase 1–4 screen, full page, at the project's size. Part 1 judged the
@@ -50,12 +51,41 @@ const expectFiguresFit = async (scope: Locator, name: string) => {
   expect(spilled, `${name}: money wider than its card or on two lines`).toEqual([]);
 };
 
+// UI-M (after shots): every screen also gets the full WCAG 2.1 A/AA check,
+// and on a phone the 48 px touch-target check and nothing under the FAB at
+// the end of the page. Collected per run and checked once at the end.
+const AFTER = process.env.DESIGN_SHOTS === "after";
+const checks: Record<"axe" | "touchTargets" | "underFab", Record<string, string[]>> = { axe: {}, touchTargets: {}, underFab: {} };
+
 const shot = async (page: Page, project: string, name: string) => {
   // From the top: a full-page shot taken while scrolled down draws the
   // sticky header in the middle of the page.
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: path.join(DESIGN.outDir, project, `${name}.png`), fullPage: true });
+  const file = (suffix = "") => path.join(DESIGN.outDir, project, `${name}${suffix}.png`);
+  if (AFTER) {
+    // Every part of the page has arrived (no loading placeholders left).
+    await expect(page.getByTestId("skeleton").filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
+  }
+  if (AFTER && project === "phone") {
+    // The screen as seen, then the whole page without the fixed navigation
+    // bar and FAB drawn part-way down it (set through the DOM: the CSP
+    // refuses injected style tags).
+    await page.screenshot({ path: file() });
+    const fixed = '[data-nav-bar], [data-testid="fab"]';
+    await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "hidden")), fixed);
+    await page.screenshot({ path: file("-full"), fullPage: true });
+    await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "")), fixed);
+  } else {
+    await page.screenshot({ path: file(), fullPage: true });
+  }
   await expectContrast(page, name);
+  if (AFTER) {
+    checks.axe[name] = await axeViolations(page);
+    if (project === "phone") {
+      checks.touchTargets[name] = await smallTargets(page);
+      checks.underFab[name] = await textUnderFab(page);
+    }
+  }
 };
 
 const settle = async (page: Page) => {
@@ -75,6 +105,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
   test.setTimeout(600_000);
   const project = testInfo.project.name;
   const isPhone = project === "phone";
+  for (const found of Object.values(checks)) for (const key of Object.keys(found)) delete found[key];
   const password = seedPassword();
   const options = { ...(testInfo.project.use as BrowserContextOptions), baseURL: WALKTHROUGH.appUrl };
   const guest = await (await browser.newContext(options)).newPage();
@@ -338,7 +369,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await shot4(page, "42-sale-as-of");
 
   await openBuyer("Rita Ugo");
-  await visible(page.getByRole("region", { name: "Stage" })).getByRole("link", { name: "Record a sale" }).click();
+  await openMainAction(page, "Record a sale");
   const saleForm = visible(page.getByRole("form", { name: "Record a sale" }));
   await saleForm.getByLabel("Estate").selectOption({ label: "Palm Grove Estate" });
   const unitSelect = saleForm.getByLabel("Unit", { exact: true });
@@ -460,4 +491,13 @@ test("design screens", async ({ page, browser }, testInfo) => {
   const invitations = page.getByRole("region", { name: "Pending invitations" }).locator("li").filter({ hasText: "qa+design-" });
   await expect(invitations.filter({ hasText: invitee })).toBeVisible();
   await revokeAll(invitations);
+
+  if (AFTER) {
+    for (const [kind, found] of Object.entries(checks)) {
+      if (kind !== "axe" && project !== "phone") continue;
+      fs.writeFileSync(path.join(DESIGN.outDir, project, `${kind}.json`), `${JSON.stringify(found, null, 2)}\n`);
+    }
+    const failures = Object.entries(checks).flatMap(([kind, found]) => Object.entries(found).filter(([, list]) => list.length).map(([name, list]) => `${kind} ${name}: ${list.join("; ")}`));
+    expect(failures, failures.join("\n")).toEqual([]);
+  }
 });

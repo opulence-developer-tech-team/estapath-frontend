@@ -58,3 +58,14 @@ export const menuLabels = async (page: Page) => {
   await expect(moreSheet(page)).toBeHidden();
   return [...shown, ...more];
 };
+
+// A screen's main action (UI-M): the FAB on phones, the header button from
+// 640 px. At the top of the page the FAB may be stepping aside over a form;
+// at the end of the page it never is (the page leaves room for it).
+export const openMainAction = async (page: Page, name: string) => {
+  const action = page.getByRole("link", { name, exact: true }).filter({ visible: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  if (!(await action.count())) await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(action).toHaveCount(1);
+  await action.click();
+};

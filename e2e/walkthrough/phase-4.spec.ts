@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
-import { apiAs, auditScreen, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
+import { apiAs, auditScreen, navTo, newPerson, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 
 // Phase 4 walkthrough: sales, instalments and payments, as the Owner/Admin,
@@ -113,7 +113,7 @@ const moveStage = async (page: Page, to: string) => {
 
 // Record a sale from the buyer's page on the QA estate. Returns its path.
 const recordSale = async (page: Page, unit: string, saleDate = today(), firstDue = addMonths(today(), 1), check?: (sale: Locator) => Promise<void>, estate = state.estate!) => {
-  await link(region(page, "Stage"), "Record a sale").click();
+  await openMainAction(page, "Record a sale");
   const sale = form(page, "Record a sale");
   await field(sale, "Estate").selectOption({ label: estate });
   await field(sale, "Unit").selectOption({ label: `${unit} · ${naira(PRICE)}` });
@@ -883,9 +883,10 @@ test("41. Seeded money", async ({ browser }, testInfo) => {
   await s.step("Rita Ugo: money held with no sale", "No sale; recording one offers her ₦1,000,000 (Q23); the form is left without saving", async () => {
     await openBuyer(page, "Rita Ugo");
     await expect(region(page, "Sales")).toContainText("No sale yet.");
-    // UI-M: with no sale, Record a sale is the page's main action (header or
-    // FAB) and stays in the Stage card; the Sales card no longer repeats it.
-    await link(region(page, "Stage"), "Record a sale").click();
+    // UI-M: with no sale, Record a sale is the page's main action (the FAB
+    // on a phone, the header button on a desktop); neither the Stage card nor
+    // the Sales card repeats it.
+    await openMainAction(page, "Record a sale");
     const sale = form(page, "Record a sale");
     await field(sale, "Estate").selectOption({ label: "Palm Grove Estate" });
     await field(sale, "Unit").selectOption({ index: 1 });

@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn, greeting, menuLabels } from "./helpers";
+import { SEEDED, signIn, greeting, menuLabels, openMainAction } from "./helpers";
 import { clickSignOut } from "./signOut";
 
 // P4-S3 on a phone: recording a payment with its receipt, verifying it,
@@ -32,7 +32,7 @@ const buyerWithSale = async (page: Page, name: string) => {
   await page.getByLabel("Where did they come from?").selectOption({ label: "Referral" });
   await page.getByRole("button", { name: "Add buyer" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await card(page, "Stage").getByRole("link", { name: "Record a sale" }).click();
+  await openMainAction(page, "Record a sale");
   const form = page.getByRole("form", { name: "Record a sale" });
   await form.getByLabel("Estate").selectOption({ label: "Palm Grove Estate" });
   const unit = form.getByLabel("Unit", { exact: true });

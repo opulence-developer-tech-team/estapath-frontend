@@ -1,7 +1,7 @@
 import { readFile } from "fs/promises";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn, greeting, openMenu } from "./helpers";
+import { SEEDED, signIn, greeting, openMenu, openMainAction } from "./helpers";
 
 // P4-S4 on a phone: a QA buyer's sale, sold two months ago, shows on the
 // collections page and in the dashboard's Needs attention; it opens the
@@ -33,7 +33,7 @@ const overdueSale = async (page: Page, name: string) => {
   await page.getByLabel("Where did they come from?").selectOption({ label: "Referral" });
   await page.getByRole("button", { name: "Add buyer" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await card(page, "Stage").getByRole("link", { name: "Record a sale" }).click();
+  await openMainAction(page, "Record a sale");
   const form = page.getByRole("form", { name: "Record a sale" });
   await form.getByLabel("Estate").selectOption({ label: "Palm Grove Estate" });
   const unit = form.getByLabel("Unit", { exact: true });
