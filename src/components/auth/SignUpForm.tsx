@@ -98,6 +98,7 @@ export default function SignUpForm() {
         <div key={market?.country ?? "none"} className="grid gap-5 sm:grid-cols-2">
           <Input
             label={signUpContent.currency}
+            placeholder={placeholders.currency(market?.currency)}
             name="currency"
             defaultValue={market?.currency}
             maxLength={3}

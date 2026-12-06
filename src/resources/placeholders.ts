@@ -18,6 +18,8 @@ export const placeholders = {
   buyerSearch: (phoneExample?: string) => eg(phoneExample ? `Amaka or ${phoneExample.slice(0, 4)}` : "Amaka"),
   companySearch: eg("Palm Homes"),
   code: eg("123456"),
+  // A currency code: the chosen market's own.
+  currency: (code?: string) => eg(code ?? "NGN"),
 
   // Money and numbers (typed without the currency sign)
   price: eg("15,000,000"),

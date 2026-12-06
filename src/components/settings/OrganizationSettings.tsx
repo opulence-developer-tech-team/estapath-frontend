@@ -60,6 +60,7 @@ export default function OrganizationSettings() {
           <Input label={organizationContent.country} value={organization.country} readOnly disabled />
           <Input
             label={organizationContent.currency}
+            placeholder={placeholders.currency(organization.currency)}
             name="currency"
             defaultValue={organization.currency}
             maxLength={3}
