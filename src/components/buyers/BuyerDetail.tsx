@@ -18,20 +18,23 @@ import SwitchesCard from "@/components/buyers/SwitchesCard";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
-import LoadingState from "@/components/shared/LoadingState";
+import Fab from "@/components/shell/Fab";
+import { BuyerPageSkeleton } from "@/components/shell/PageSkeletons";
 import { useBuyer } from "@/hooks/useBuyer";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
 import { ESTATE_API } from "@/constants/estate";
 import { buyerApi, buyerEditPage } from "@/constants/buyer";
+import { newSalePage } from "@/constants/sale";
 import { campaignApi } from "@/constants/campaign";
-import { buyersContent } from "@/resources/buyers";
+import { SALE_STAGES, buyersContent } from "@/resources/buyers";
+import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { PublicEstate } from "@/types/estate";
 import { PublicCampaign } from "@/types/campaign";
 import { formatPhone, phoneDigits } from "@/utils/format";
-import { ButtonVariant, HttpMethod, Role } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, IconName, Role } from "@/utils/enum";
 
 // /buyers/[id]: one buyer on a phone. Call and WhatsApp first, then the
 // stage, the next action, who has them, the two switches, the details and
@@ -70,7 +73,7 @@ export default function BuyerDetail() {
     });
   }, [sendCampaignRequest, campaignId]);
 
-  if (!buyer) return error ? <FormError message={error} /> : <LoadingState message={buyersContent.loadingBuyer} />;
+  if (!buyer) return error ? <FormError message={error} /> : <BuyerPageSkeleton label={buyersContent.loadingBuyer} />;
 
   const changed = (next: PublicBuyer) => {
     setBuyer(next);
@@ -92,13 +95,16 @@ export default function BuyerDetail() {
   };
 
   const digits = buyer.phoneE164 ? phoneDigits(buyer.phoneE164) : "";
+  // A buyer with an active sale is always in a sale stage (Q32), so a buyer
+  // outside them has none: the Owner/Admin's main action is Record a sale.
+  const canRecordSale = isOwner && !SALE_STAGES.includes(buyer.stage);
 
   return (
-    <>
-      <Link href={ROUTES.BUYERS} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+    <div data-ui-m>
+      <Link href={ROUTES.BUYERS} className="mb-2 inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
         {buyersContent.back}
       </Link>
-      <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c0f172a">{buyer.name}</h1>
@@ -118,12 +124,18 @@ export default function BuyerDetail() {
           <ButtonLink href={buyerEditPage(buyer.id)} variant={ButtonVariant.Secondary}>
             {buyersContent.edit}
           </ButtonLink>
+          {/* UI-M: the main action, in the header from 640 px (a FAB on phones). */}
+          {canRecordSale && (
+            <ButtonLink href={newSalePage(buyer.id)} className="hidden sm:inline-flex">
+              {salesContent.recordSale}
+            </ButtonLink>
+          )}
         </div>
       </header>
       <div className="flex flex-col gap-4">
         <FormError message={remove.error} />
         <StageCard buyer={buyer} onChange={changed} />
-        <BuyerSalesCard buyerId={buyer.id} version={version} />
+        <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} />
         <NextActionCard buyer={buyer} onChange={changed} />
         <BuyerInspectionsCard buyer={buyer} onChange={logged} />
         {isOwner ? (
@@ -143,6 +155,7 @@ export default function BuyerDetail() {
           </Button>
         )}
       </div>
-    </>
+      {canRecordSale && <Fab href={newSalePage(buyer.id)} label={salesContent.recordSale} icon={IconName.Money} />}
+    </div>
   );
 }

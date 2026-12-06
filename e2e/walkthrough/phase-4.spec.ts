@@ -883,7 +883,9 @@ test("41. Seeded money", async ({ browser }, testInfo) => {
   await s.step("Rita Ugo: money held with no sale", "No sale; recording one offers her ₦1,000,000 (Q23); the form is left without saving", async () => {
     await openBuyer(page, "Rita Ugo");
     await expect(region(page, "Sales")).toContainText("No sale yet.");
-    await link(region(page, "Sales"), "Record a sale").click();
+    // UI-M: with no sale, Record a sale is the page's main action (header or
+    // FAB) and stays in the Stage card; the Sales card no longer repeats it.
+    await link(region(page, "Stage"), "Record a sale").click();
     const sale = form(page, "Record a sale");
     await field(sale, "Estate").selectOption({ label: "Palm Grove Estate" });
     await field(sale, "Unit").selectOption({ index: 1 });

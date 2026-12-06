@@ -7,9 +7,9 @@ import { useDispatch } from "react-redux";
 import AuthCard from "@/components/auth/AuthCard";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
-import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
 import { useHttp } from "@/hooks/useHttp";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, ROUTES } from "@/constants/auth";
 import { invalidEmailMessage, signInContent } from "@/resources/auth";
 import { authActions } from "@/store/redux/auth-slice";
@@ -26,6 +26,13 @@ export default function SignInForm() {
   const { isLoading, error, setError, sendHttpRequest } = useHttp();
   const { sendHttpRequest: checkSession } = useHttp();
   const [continueTo, setContinueTo] = useState<string | null>(null);
+  const snackbar = useSnackbar();
+
+  // UI-M: arriving from a password reset, the success is a snackbar.
+  const passwordChanged = searchParams.has(AUTH_QUERY_KEYS.PASSWORD_CHANGED);
+  useEffect(() => {
+    if (passwordChanged) snackbar.show({ message: signInContent.passwordChanged });
+  }, [passwordChanged, snackbar]);
 
   // Someone already signed in who lands here (Back after signing in, an old
   // bookmark) is told so, with a link on. Only the server can say the
@@ -80,8 +87,7 @@ export default function SignInForm() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-        <FormNotice message={searchParams.has(AUTH_QUERY_KEYS.PASSWORD_CHANGED) ? signInContent.passwordChanged : null} />
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6" noValidate>
         <FormError message={error} />
         {continueTo && (
           <p role="status" className="rounded-c12 border border-c047857/30 bg-cecfdf5 px-4 py-3 text-c14 font-inter-500 text-c047857">
@@ -93,7 +99,7 @@ export default function SignInForm() {
         )}
         <Input label={signInContent.email} name="email" type="email" autoComplete="email" required />
         <Input label={signInContent.password} name="password" type="password" autoComplete="current-password" required />
-        <Link href={ROUTES.FORGOT_PASSWORD} className="-mt-1 inline-flex min-h-11 items-center self-end text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+        <Link href={ROUTES.FORGOT_PASSWORD} className="-mt-4 inline-flex min-h-12 items-center self-end text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
           {signInContent.forgot}
         </Link>
         <Button type="submit" isLoading={isLoading}>

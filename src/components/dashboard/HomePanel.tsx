@@ -7,15 +7,19 @@ import DashboardEmpty from "@/components/dashboard/DashboardEmpty";
 import KeyNumbers from "@/components/dashboard/KeyNumbers";
 import RecentBuyers from "@/components/dashboard/RecentBuyers";
 import FormError from "@/components/shared/FormError";
-import LoadingState from "@/components/shared/LoadingState";
+import ButtonLink from "@/components/shared/ButtonLink";
 import PageHeader from "@/components/shared/PageHeader";
+import Fab from "@/components/shell/Fab";
+import { DashboardSkeleton } from "@/components/shell/PageSkeletons";
+import { ROUTES } from "@/constants/auth";
+import { buyersContent } from "@/resources/buyers";
 import { useHttp } from "@/hooks/useHttp";
 import { DASHBOARD_API, GREETING_HOURS } from "@/constants/dashboard";
 import { dashboardContent } from "@/resources/dashboard";
 import { RootState } from "@/store/redux";
 import { DashboardSummary } from "@/types/dashboard";
 import { hourInZone } from "@/utils/format";
-import { DayPart, HttpMethod, Role } from "@/utils/enum";
+import { DayPart, HttpMethod, IconName, Role } from "@/utils/enum";
 
 const dayPart = (hour: number) => (hour < GREETING_HOURS.afternoon ? DayPart.Morning : hour < GREETING_HOURS.evening ? DayPart.Afternoon : DayPart.Evening);
 
@@ -48,11 +52,17 @@ export default function HomePanel() {
   const behind = summary?.attention.overdueInstalments.count ?? 0;
   const empty = summary !== null && summary.stageCounts.total === 0 && summary.inspectionsThisWeek === 0;
 
+  // UI-M: the main action is Add buyer, a FAB on phones and a header button from 640 px.
   return (
-    <>
-      <PageHeader title={dashboardContent.greeting(part, user.firstName)} description={summary ? dashboardContent.summary(overdue, today, isOwner, behind) : undefined} />
+    <div data-ui-m>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <PageHeader title={dashboardContent.greeting(part, user.firstName)} description={summary ? dashboardContent.summary(overdue, today, isOwner, behind) : undefined} />
+        <ButtonLink href={ROUTES.BUYER_NEW} className="mb-6 hidden shrink-0 sm:inline-flex">
+          {buyersContent.add}
+        </ButtonLink>
+      </div>
       <FormError message={error} />
-      {!summary && !error && <LoadingState message={dashboardContent.loading} />}
+      {!summary && !error && <DashboardSkeleton label={dashboardContent.loading} />}
       {empty && <DashboardEmpty isOwner={isOwner} />}
       {summary && !empty && (
         <div className="flex flex-col gap-6">
@@ -63,6 +73,7 @@ export default function HomePanel() {
           )}
         </div>
       )}
-    </>
+      <Fab href={ROUTES.BUYER_NEW} label={buyersContent.add} icon={IconName.UserPlus} />
+    </div>
   );
 }

@@ -168,6 +168,10 @@ export const buyersContent = {
   stageTitle: "Stage",
   moveTo: "Move to",
   move: "Move",
+  // UI-M snackbar after a stage move; Undo moves the buyer back (a new move, recorded like any other).
+  movedTo: (stage: string) => `Moved to ${stage}.`,
+  movedBack: (stage: string) => `Moved back to ${stage}.`,
+  undo: "Undo",
   lostReason: "Why was the buyer lost?",
   chooseReason: "Choose a reason…",
   lostNote: "Note (optional)",

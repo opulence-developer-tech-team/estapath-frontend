@@ -1,7 +1,7 @@
 import { readFile } from "fs/promises";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn, greeting } from "./helpers";
+import { SEEDED, signIn, greeting, openMenu } from "./helpers";
 
 // P4-S4 on a phone: a QA buyer's sale, sold two months ago, shows on the
 // collections page and in the dashboard's Needs attention; it opens the
@@ -60,7 +60,7 @@ test("an overdue QA sale is on the collections page and the dashboard; a coverin
   await expect(page.getByRole("heading", { name: /Overdue instalments/ })).toBeVisible();
 
   // The collections page: the figures and the overdue row, which opens the sale.
-  await page.getByRole("navigation").getByRole("link", { name: "Collections", exact: true }).filter({ visible: true }).click();
+  await openMenu(page, "Collections");
   await expect(page.getByRole("heading", { level: 1, name: "Collections" })).toBeVisible();
   const figures = page.getByRole("region", { name: "Collections figures" });
   for (const label of ["Collected this month", "Overdue", "Due in the next 7 days", "Due in the next 30 days"]) {
@@ -107,7 +107,7 @@ test("the Owner/Admin downloads payments and sales with balances", async ({ page
 
 test("a rep without Export data sees their own collections and no downloads; the API refuses the files", async ({ page }) => {
   await signedIn(page, "rep2@example.com");
-  await page.getByRole("navigation").getByRole("link", { name: "Collections", exact: true }).filter({ visible: true }).click();
+  await openMenu(page, "Collections");
   await expect(page.getByRole("heading", { level: 1, name: "Collections" })).toBeVisible();
   await expect(page.getByText(/for your buyers\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Payments (CSV)" })).toHaveCount(0);

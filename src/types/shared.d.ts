@@ -47,6 +47,21 @@ export interface NavItem {
   exact?: boolean;
 }
 
+// UI-M: a group in the phone's "More" sheet (a heading is optional).
+export interface NavSection {
+  title?: string;
+  items: NavItem[];
+}
+
+// Every menu of the signed-in app, worked out once from the role and
+// permissions: the desktop sidebar has all of it; the phone's navigation bar
+// and the tablet's rail have the primary four plus More, which opens the rest.
+export interface AppNavigation {
+  all: NavItem[];
+  primary: NavItem[];
+  more: NavSection[];
+}
+
 export interface NavLinksProps {
   items: NavItem[];
   layout: NavLayout;
@@ -95,4 +110,63 @@ export interface ButtonLinkProps {
 export interface TextAreaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: string;
   hint?: string;
+}
+
+// UI-M snackbar: a short message after an action succeeded, with at most
+// one action (Undo only where a safe, non-money reverse exists).
+export interface SnackbarAction {
+  label: string;
+  onAction: () => void;
+}
+
+export interface SnackbarMessage {
+  message: string;
+  action?: SnackbarAction;
+}
+
+export interface SnackbarContextValue {
+  show: (snack: SnackbarMessage) => void;
+  dismiss: () => void;
+}
+
+// What sits at the bottom of a phone screen, so the snackbar can sit above it.
+export interface BottomChrome {
+  navBar: boolean;
+  fab: boolean;
+}
+
+export interface BottomChromeContextValue {
+  chrome: BottomChrome;
+  setChrome: (part: keyof BottomChrome, shown: boolean) => void;
+}
+
+export interface FabProps {
+  label: string;
+  icon: IconName;
+  href: string;
+}
+
+export interface SkeletonProps {
+  className?: string;
+}
+
+export interface SkeletonFrameProps {
+  // Read to screen readers while the shapes are shown.
+  label: string;
+  children: React.ReactNode;
+}
+
+export interface MoreSheetProps {
+  sections: NavSection[];
+  open: boolean;
+  onClose: () => void;
+  onSignOut: () => void;
+  isSigningOut: boolean;
+}
+
+export interface PrimaryNavProps {
+  items: NavItem[];
+  moreActive: boolean;
+  moreOpen: boolean;
+  onMore: () => void;
 }

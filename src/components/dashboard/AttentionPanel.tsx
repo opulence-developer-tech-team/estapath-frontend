@@ -109,7 +109,7 @@ export default function AttentionPanel({ summary, isOwner, locale, timezone }: A
           )}
         </div>
       )}
-      <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-cf1f5f9 px-4 py-3 text-c14 font-inter-600">
+      <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-cf1f5f9 px-4 py-3 text-c14 font-inter-600">
         <Link href={ROUTES.BUYERS} className="text-c1a5c48 underline underline-offset-4">
           {dashboardContent.seeAllBuyers}
         </Link>

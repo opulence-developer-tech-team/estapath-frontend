@@ -1,6 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { latestEmail, SEEDED, signIn, uniqueEmail, greeting } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail, greeting, openMenu } from "./helpers";
 
 // P1-SEC: security headers on every page, and text people type is always
 // shown as text.
@@ -68,7 +68,7 @@ test("every page has a strict CSP with a fresh nonce, and the app runs under it"
   await signIn(page, SEEDED.owner);
   await expect(page).toHaveURL(/\/dashboard/);
   for (const name of ["Team", "Company", "Support access", "Security"]) {
-    await page.getByRole("link", { name, exact: true }).click();
+    await openMenu(page, name);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
   expect(violations).toEqual([]);
@@ -131,7 +131,7 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expectNothingInjected(page);
 
   // Company settings: the name is shown in the field as typed; a new one saves.
-  await page.getByRole("link", { name: "Company", exact: true }).click();
+  await openMenu(page, "Company");
   await expect(visibleField(page, "Company name")).toHaveValue(IMG);
   await visibleField(page, "Company name").fill(SVG);
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -142,7 +142,7 @@ test("what people type in every text field is shown as plain text", async ({ pag
 
   // Team: an invitation with a scripted first name; the invitee sees the
   // company name as text.
-  await page.getByRole("link", { name: "Team", exact: true }).click();
+  await openMenu(page, "Team");
   const invite = page.locator("form", { has: page.getByRole("heading", { name: "Invite someone" }) });
   const inviteeEmail = uniqueEmail("xss-invitee");
   await invite.getByLabel("Email").fill(inviteeEmail);
@@ -159,7 +159,7 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expectNothingInjected(invitee);
 
   // Support access: the reason is listed as text.
-  await page.getByRole("link", { name: "Support access", exact: true }).click();
+  await openMenu(page, "Support access");
   await page.getByLabel("What do you need help with?").fill(SCRIPT);
   await page.getByRole("button", { name: "Grant access" }).click();
   await expect(page.getByText("Access granted.")).toBeVisible();
@@ -167,7 +167,7 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expectNothingInjected(page);
 
   // Estates (Phase 2): name, area and description are shown as text.
-  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
+  await openMenu(page, "Estates");
   await page.getByRole("link", { name: "Add estate" }).click();
   await page.getByLabel("Estate name").fill(SCRIPT);
   await page.getByLabel("Area").fill(LINK);

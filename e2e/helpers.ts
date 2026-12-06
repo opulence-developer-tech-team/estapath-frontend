@@ -28,3 +28,31 @@ export const signIn = async (page: Page, email: string, password = SEEDED.passwo
 // evening by the organisation's clock. Without a name: anyone's.
 export const greeting = (firstName?: string) =>
   new RegExp(`^Good (morning|afternoon|evening), ${firstName ? firstName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$" : ""}`);
+
+// The app's menu (UI-M): the sidebar on desktop, the rail on tablets and the
+// bottom bar on phones, where the pages that don't fit are under More.
+const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+const moreButton = (page: Page) => mainNav(page).getByRole("button", { name: "More", exact: true });
+const moreSheet = (page: Page) => page.getByRole("dialog", { name: "More" });
+
+// Opens a menu page, through More if it isn't in the bar.
+export const openMenu = async (page: Page, label: string) => {
+  await expect(mainNav(page).first()).toBeVisible();
+  const link = mainNav(page).getByRole("link", { name: label, exact: true });
+  if (await link.count()) return link.first().click();
+  await moreButton(page).click();
+  await moreSheet(page).getByRole("link", { name: label, exact: true }).click();
+  await expect(moreSheet(page)).toBeHidden();
+};
+
+// Every page the menu offers, in the bar (or sidebar) and under More.
+export const menuLabels = async (page: Page) => {
+  await expect(mainNav(page).first()).toBeVisible();
+  const shown = await mainNav(page).getByRole("link").allInnerTexts();
+  if (!(await moreButton(page).count())) return shown;
+  await moreButton(page).click();
+  const more = await moreSheet(page).getByRole("link").allInnerTexts();
+  await moreSheet(page).getByRole("button", { name: "Close" }).click();
+  await expect(moreSheet(page)).toBeHidden();
+  return [...shown, ...more];
+};

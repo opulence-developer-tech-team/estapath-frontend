@@ -488,6 +488,10 @@ export enum IconName {
   ArrowRight = "arrow-right",
   Money = "money",
   Trend = "trend",
+  More = "more",
+  Plus = "plus",
+  Settings = "settings",
+  SignOut = "sign-out",
 }
 
 // The part of the day for the dashboard greeting (organisation time).

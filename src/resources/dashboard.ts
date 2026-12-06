@@ -60,6 +60,15 @@ export const dashboardContent = {
   noAccess: "You do not have access to this.",
 };
 
+// UI-M: the phone's navigation bar, the tablet's rail and the More sheet.
+export const navigationContent = {
+  more: "More",
+  moreTitle: "More",
+  settings: "Settings",
+  close: "Close",
+  mainLabel: "Main",
+};
+
 export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },
   { href: ROUTES.BUYERS, label: "Buyers", icon: IconName.Buyers },

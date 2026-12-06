@@ -10,7 +10,8 @@ import ButtonLink from "@/components/shared/ButtonLink";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
-import LoadingState from "@/components/shared/LoadingState";
+import Fab from "@/components/shell/Fab";
+import { BuyerListSkeleton } from "@/components/shell/PageSkeletons";
 import PageHeader from "@/components/shared/PageHeader";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
@@ -20,7 +21,7 @@ import { RootState } from "@/store/redux";
 import { BuyerPage, BuyerSummary, BuyersPanelProps, StageCounts } from "@/types/buyer";
 import { formatDateInZone } from "@/utils/format";
 import { cn } from "@/lib/utils";
-import { BuyerStage, ButtonVariant, HttpMethod, Permission, Role } from "@/utils/enum";
+import { BuyerStage, ButtonVariant, HttpMethod, IconName, Permission, Role } from "@/utils/enum";
 
 // How long typing pauses before the search is sent.
 const SEARCH_DELAY_MS = 300;
@@ -82,14 +83,18 @@ export default function BuyersPanel({ initialStage, enquiredFrom }: BuyersPanelP
   // Chips for every stage with buyers, and the one chosen.
   const chips = STAGE_ORDER.filter((value) => (counts?.[value] ?? 0) > 0 || value === stage);
   const filtering = Boolean(stage || query || since);
+  const showExport = canExport && Boolean(buyers?.length);
 
+  // UI-M: Add buyer is the FAB on phones and stays in the header from 640 px.
   return (
-    <>
+    <div data-ui-m>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader title={buyersContent.title} description={isOwner ? buyersContent.ownerDescription : buyersContent.repDescription} />
-        <div className="mb-6 flex shrink-0 flex-wrap items-start gap-3">
-          <ButtonLink href={ROUTES.BUYER_NEW}>{buyersContent.add}</ButtonLink>
-          {canExport && buyers && buyers.length > 0 && <ExportBuyersButton stage={stage} search={query} enquiredFrom={since} />}
+        <div className={cn("mb-6 flex shrink-0 flex-wrap items-start gap-2", !showExport && "max-sm:hidden")}>
+          <ButtonLink href={ROUTES.BUYER_NEW} className="hidden sm:inline-flex">
+            {buyersContent.add}
+          </ButtonLink>
+          {showExport && <ExportBuyersButton stage={stage} search={query} enquiredFrom={since} />}
         </div>
       </div>
       <div className="flex flex-col gap-4">
@@ -136,7 +141,7 @@ export default function BuyersPanel({ initialStage, enquiredFrom }: BuyersPanelP
           </div>
         )}
         <FormError message={error} />
-        {!buyers && !error && <LoadingState message={buyersContent.loading} />}
+        {!buyers && !error && <BuyerListSkeleton label={buyersContent.loading} />}
         {buyers && buyers.length === 0 && (
           <EmptyState
             message={query ? buyersContent.emptySearch(query) : stage || since ? buyersContent.emptyFiltered : isOwner ? buyersContent.empty : buyersContent.emptyRep}
@@ -158,6 +163,7 @@ export default function BuyersPanel({ initialStage, enquiredFrom }: BuyersPanelP
           </Button>
         )}
       </div>
-    </>
+      <Fab href={ROUTES.BUYER_NEW} label={buyersContent.add} icon={IconName.UserPlus} />
+    </div>
   );
 }

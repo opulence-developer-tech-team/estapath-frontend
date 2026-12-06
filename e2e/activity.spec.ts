@@ -1,5 +1,5 @@
 import { Browser, expect, Page, test } from "@playwright/test";
-import { latestEmail, SEEDED, signIn, uniqueEmail, greeting } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail, greeting, openMenu } from "./helpers";
 
 // P1-QA2: the activity log, the platform's support access and platform log
 // screens, the account summary in the header, and pending invitations
@@ -45,8 +45,7 @@ test("the header names the company and the role", async ({ page }) => {
 
 test("the owner's activity log names who did what, filters by type and pages", async ({ browser, request }) => {
   const { page } = await newOwner(browser, request);
-  const team = page.getByRole("link", { name: "Team", exact: true });
-  await team.click();
+  await openMenu(page, "Team");
   const invite = page.locator("form", { has: page.getByRole("heading", { name: "Invite someone" }) });
   const invited: string[] = [];
   for (let i = 0; i < 3; i++) {
@@ -57,7 +56,7 @@ test("the owner's activity log names who did what, filters by type and pages", a
     await expect(page.getByText(`Invitation sent to ${email}.`)).toBeVisible();
   }
 
-  await page.getByRole("link", { name: "Activity log", exact: true }).click();
+  await openMenu(page, "Activity log");
   const log = page.getByRole("list", { name: "Activity log" });
   await expect(log.getByText("Signed up")).toBeVisible();
   await expect(log.locator("li").filter({ hasText: "Signed up" })).toContainText("Kemi Adé");
@@ -71,13 +70,14 @@ test("the owner's activity log names who did what, filters by type and pages", a
 
 test("platform support access opens a read-only team, and the views are in both logs", async ({ browser, request, page }) => {
   const owner = await newOwner(browser, request);
-  await owner.page.getByRole("link", { name: "Support access", exact: true }).click();
+  await openMenu(owner.page, "Support access");
   await owner.page.getByLabel("Support person").selectOption({ label: "Platform Admin" });
   await owner.page.getByLabel("What do you need help with?").fill("Check my team");
   await owner.page.getByRole("button", { name: "Grant access" }).click();
   await expect(owner.page.getByText("Access granted.")).toBeVisible();
 
   await platformSignIn(page);
+  // The platform console has its own menu (not the app's).
   await page.getByRole("link", { name: "Support access", exact: true }).click();
   const grant = page.locator("li").filter({ hasText: owner.company }).filter({ visible: true });
   await expect(grant).toContainText("Check my team");
@@ -86,7 +86,7 @@ test("platform support access opens a read-only team, and the views are in both 
   await expect(page.getByRole("note")).toContainText("Read-only");
   await expect(page.getByText(owner.email)).toBeVisible();
 
-  await owner.page.getByRole("link", { name: "Activity log", exact: true }).click();
+  await openMenu(owner.page, "Activity log");
   await owner.page.getByLabel("Show").selectOption({ label: "Support access" });
   const log = owner.page.getByRole("list", { name: "Activity log" });
   await expect(log.locator("li").filter({ hasText: "Viewed your team (read-only)" }).first()).toContainText("Platform Admin (Estapath support)");
@@ -99,7 +99,7 @@ test("platform support access opens a read-only team, and the views are in both 
 
 test("pending invitations refresh when the Team page regains focus", async ({ browser, request }) => {
   const { page } = await newOwner(browser, request);
-  await page.getByRole("link", { name: "Team", exact: true }).click();
+  await openMenu(page, "Team");
   const email = uniqueEmail("focus");
   const invite = page.locator("form", { has: page.getByRole("heading", { name: "Invite someone" }) });
   await invite.getByLabel("Email").fill(email);

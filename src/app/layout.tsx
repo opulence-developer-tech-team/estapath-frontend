@@ -20,6 +20,9 @@ export const viewport: Viewport = {
   colorScheme: "light",
   width: "device-width",
   initialScale: 1,
+  // UI-M: the page reaches the screen's edges; the navigation bar and sheets
+  // pad themselves by the safe-area insets (notches, home indicator).
+  viewportFit: "cover",
 };
 
 // Every page is rendered per request, so each carries that request's CSP

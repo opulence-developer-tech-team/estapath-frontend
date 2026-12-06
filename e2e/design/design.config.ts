@@ -7,13 +7,15 @@ import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 // and DESIGN_SET the design pass (p3-ui since P3-UI; p1-ui keeps P1-UI's shots).
 //
 //   DESIGN_SHOTS=after npm run design:shots
+//   DESIGN_SET=ui-m DESIGN_SHOTS=before|after npm run design:shots
 export const DESIGN = {
   outDir: path.join(WALKTHROUGH.backendPath, "docs/design", process.env.DESIGN_SET || "p3-ui", process.env.DESIGN_SHOTS || "after"),
 };
 
 export default defineConfig({
   testDir: ".",
-  testMatch: /screens\.spec\.ts/,
+  // UI-M has its own five screens (uim.spec.ts); every other set uses screens.spec.ts.
+  testMatch: process.env.DESIGN_SET === "ui-m" ? /uim\.spec\.ts/ : /screens\.spec\.ts/,
   workers: 1,
   retries: 0,
   // The hosted test database answers in seconds, not milliseconds.

@@ -10,8 +10,8 @@ import ReceiptImage from "@/components/payments/ReceiptImage";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
-import FormNotice from "@/components/shared/FormNotice";
-import LoadingState from "@/components/shared/LoadingState";
+import { PaymentPageSkeleton } from "@/components/shell/PageSkeletons";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import TextArea from "@/components/shared/TextArea";
 import { useHttp } from "@/hooks/useHttp";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
@@ -38,7 +38,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 );
 
 const Figure = ({ label, value }: { label: string; value: string }) => (
-  <div className="rounded-c12 border border-ce2e8f0 bg-cffffff p-3">
+  <div className="rounded-c12 border border-ce2e8f0 bg-cffffff p-4">
     <p className="text-c12 font-inter-600 text-c334155">{label}</p>
     <p className="mt-0.5 text-c16 font-inter-700 tabular-nums text-c0f172a">{value}</p>
   </div>
@@ -58,10 +58,12 @@ export default function PaymentDetail() {
   const decide = useHttp();
   const idempotencyHeaders = useIdempotencyKey();
   const [open, setOpen] = useState<PaymentAction | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // UI-M: a decision is confirmed in a snackbar. Never with Undo: money
+  // decisions keep their own confirm steps and reasons.
+  const snackbar = useSnackbar();
   const [formError, setFormError] = useState<string | null>(null);
 
-  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={paymentsContent.loadingPayment} />;
+  if (!data || !market) return error ? <FormError message={error} /> : <PaymentPageSkeleton label={paymentsContent.loadingPayment} />;
   const { payment, events } = data;
   const locale = market.locale;
   const money = (minor: number) => formatMoney(minor, payment.currency, locale);
@@ -76,11 +78,10 @@ export default function PaymentDetail() {
     setData(next);
     setOpen(null);
     setFormError(null);
-    setNotice(message);
+    snackbar.show({ message });
   };
 
   const send = (action: "confirm" | "reject", body: Record<string, unknown>, message: string) => {
-    setNotice(null);
     decide.sendHttpRequest({
       requestConfig: { url: paymentActionApi(payment.id, action), method: HttpMethod.Post, body, headers: idempotencyHeaders({ action, body }) },
       successRes: (res) => saved(res.data.data as PaymentDetailData, message),
@@ -119,11 +120,11 @@ export default function PaymentDetail() {
   const backHref = payment.sale ? salePage(payment.sale.id) : ROUTES.PAYMENTS;
 
   return (
-    <>
-      <Link href={backHref} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+    <div data-ui-m>
+      <Link href={backHref} className="mb-2 inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
         {payment.sale ? paymentsContent.backToSale(payment.sale.unitLabel) : paymentsContent.back}
       </Link>
-      <header className="mb-5 flex flex-col gap-1">
+      <header className="mb-6 flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-c24 font-inter-700 tracking-tight tabular-nums text-c0f172a">{paymentsContent.paymentTitle(money(payment.amountMinor))}</h1>
           <PaymentStatusBadge status={payment.status} />
@@ -134,14 +135,12 @@ export default function PaymentDetail() {
       </header>
 
       <div className="flex flex-col gap-4">
-        <FormNotice message={notice} />
-
         {/* The decisions, first on a phone. */}
         {pending && payment.isMatched && canVerify && (
-          <section aria-label={paymentsContent.confirm} className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card">
+          <section aria-label={paymentsContent.confirm} className="flex flex-col gap-4 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card">
             <FormError message={formError ?? decide.error} />
             {open === PaymentAction.Reject ? (
-              <form onSubmit={reject} aria-label={paymentsContent.reject} className="flex flex-col gap-3" noValidate>
+              <form onSubmit={reject} aria-label={paymentsContent.reject} className="flex flex-col gap-4" noValidate>
                 <TextArea label={paymentsContent.rejectReason} name="reason" rows={2} maxLength={500} hint={paymentsContent.rejectHint} required />
                 <div className="grid grid-cols-1 gap-2 sm:flex">
                   <Button type="submit" variant={ButtonVariant.Danger} isLoading={decide.isLoading}>
@@ -225,7 +224,7 @@ export default function PaymentDetail() {
         )}
 
         <BuyerCard id="payment-details" title={paymentsContent.detailsTitle}>
-          <dl className="flex flex-col gap-3">
+          <dl className="flex flex-col gap-4">
             <Row label={paymentsContent.buyer}>
               {payment.buyer ? (
                 <Link href={buyerPage(payment.buyer.id)} className="font-inter-600 text-c1a5c48 underline underline-offset-4">
@@ -259,7 +258,7 @@ export default function PaymentDetail() {
         </BuyerCard>
 
         <BuyerCard id="payment-history" title={paymentsContent.historyTitle}>
-          <ol className="flex flex-col gap-3">
+          <ol className="flex flex-col gap-4">
             {events.map((event) => (
               <li key={event.id} className="flex flex-col gap-0.5 border-l-2 border-ce2e8f0 pl-3">
                 <p className="text-c14 font-inter-600 tabular-nums text-c0f172a">
@@ -278,7 +277,7 @@ export default function PaymentDetail() {
         {canCorrect && (
           <BuyerCard id="payment-correct" title={paymentsContent.correct}>
             {open === PaymentAction.Correct ? (
-              <form onSubmit={correct} aria-label={paymentsContent.correct} className="flex flex-col gap-3" noValidate>
+              <form onSubmit={correct} aria-label={paymentsContent.correct} className="flex flex-col gap-4" noValidate>
                 <FormError message={formError ?? decide.error} />
                 <p className="text-c14 text-c334155">{paymentsContent.correctTo(oppositeLabel)}</p>
                 <TextArea label={paymentsContent.correctReason} name="reason" rows={2} maxLength={500} hint={paymentsContent.correctHint} required />
@@ -299,6 +298,6 @@ export default function PaymentDetail() {
           </BuyerCard>
         )}
       </div>
-    </>
+    </div>
   );
 }

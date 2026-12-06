@@ -1,6 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn, greeting } from "./helpers";
+import { SEEDED, signIn, greeting, openMenu } from "./helpers";
 
 // Phase 3 "done when" (§13, with Q32 followed strictly): a sales rep adds a
 // buyer on a phone and moves them through every stage set by hand, Enquiry
@@ -75,7 +75,7 @@ test("a sales rep adds a buyer on a phone and moves them from Enquiry to Negotia
   await expect(timeline.getByRole("listitem")).toHaveCount(path.length + 2);
 
   // The list: the Lost chip finds them; search by number too.
-  await page.getByRole("link", { name: "Buyers", exact: true }).filter({ visible: true }).first().click();
+  await openMenu(page, "Buyers");
   await page.getByLabel("Search by name or phone number").fill(phone);
   const rows = page.getByRole("list", { name: "Buyers" });
   await expect(rows.getByRole("listitem")).toHaveCount(1);

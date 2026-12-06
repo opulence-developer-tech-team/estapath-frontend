@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn, greeting } from "./helpers";
+import { SEEDED, signIn, greeting, menuLabels } from "./helpers";
 import { clickSignOut } from "./signOut";
 
 // P4-S3 on a phone: recording a payment with its receipt, verifying it,
@@ -285,7 +285,7 @@ test("as of a past day, as recorded and as corrected", async ({ page }) => {
 test("who may do what: a rep who records payments, a rep who doesn't, and the Q22 setting", async ({ page }) => {
   // rep1 may record payments: Payments is in the menu, with Unmatched only.
   await signedIn(page, SEEDED.rep);
-  await expect(page.getByRole("navigation", { name: "Main" }).first().getByRole("link", { name: "Payments" })).toBeVisible();
+  expect(await menuLabels(page)).toContain("Payments");
   await page.goto("/payments");
   await expect(page.getByRole("heading", { level: 1, name: "Payments" })).toBeVisible();
   await expect(page.getByText("Money that came in without a buyer")).toBeVisible();

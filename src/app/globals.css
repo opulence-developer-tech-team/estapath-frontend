@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* UI-M: styles only for the screens of the Material-inspired pass (they
+   carry data-ui-m), so components shared with other screens change there
+   alone until the pass is approved and rolled out. */
+@custom-variant uim (&:where([data-ui-m] *));
+
 /* ── Font: Inter (SIL Open Font License, public/assets/fonts/OFL.txt) ──────
    Served from this app (no Google request at run time, so it works under the
    strict CSP and in the Docker build). One family per weight, as in achurr;
@@ -187,6 +192,54 @@
   --text-c30: 30px;
   --text-c30--line-height: 38px;
 
+  /* UI-M type scale: Material 3's roles mapped onto Inter (size / line
+     height / tracking; docs/design/ui-m/README.md). Weights are set with
+     font-inter-*: regular roles 400, "medium" roles 600 (Inter's 500 reads
+     thin at small sizes outdoors). Nothing below 12px, so label-s is 12px,
+     not Material's 11px. The c12–c30 sizes above stay for existing screens:
+     c24 is headline-s, c16 body-l, c14 body-m, c12 body-s. */
+  --text-display-s: 36px;
+  --text-display-s--line-height: 44px;
+  --text-display-s--letter-spacing: -0.02em;
+  --text-headline-m: 28px;
+  --text-headline-m--line-height: 36px;
+  --text-headline-m--letter-spacing: -0.015em;
+  --text-headline-s: 24px;
+  --text-headline-s--line-height: 32px;
+  --text-headline-s--letter-spacing: -0.01em;
+  --text-title-l: 22px;
+  --text-title-l--line-height: 28px;
+  --text-title-l--letter-spacing: -0.01em;
+  --text-title-m: 16px;
+  --text-title-m--line-height: 24px;
+  --text-title-s: 14px;
+  --text-title-s--line-height: 20px;
+  --text-body-l: 16px;
+  --text-body-l--line-height: 24px;
+  --text-body-m: 14px;
+  --text-body-m--line-height: 20px;
+  --text-body-s: 12px;
+  --text-body-s--line-height: 16px;
+  --text-label-l: 14px;
+  --text-label-l--line-height: 20px;
+  --text-label-m: 12px;
+  --text-label-m--line-height: 16px;
+  --text-label-s: 12px;
+  --text-label-s--line-height: 16px;
+  --text-label-s--letter-spacing: 0.01em;
+
+  /* UI-M motion: Material 3's standard easing and short durations. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  /* UI-M sizes: navigation bar (80px), rail (80px), FAB (56px). */
+  --spacing-nav-bar: 80px;
+  --spacing-nav-rail: 80px;
+  --spacing-fab: 56px;
+  --radius-c16: 16px; /* FAB (Material 3 large corner) */
+  --radius-c28: 28px; /* bottom sheet top corners (extra-large) */
+
   /* Spacing beyond Tailwind's 4px steps */
   --spacing-c18: 72px; /* header height (achurr h-18) */
   --spacing-c60: 240px; /* sidebar width */
@@ -223,4 +276,47 @@ data,
 :focus-visible {
   outline: 2px solid var(--color-c2f7d63);
   outline-offset: 2px;
+}
+
+/* UI-M: on a phone, every control on a UI-M screen is at least 48×48 px
+   (Material 3 touch target). Inline links inside text are left alone (an
+   inline box has no min-height). Screens opt in with data-ui-m; the other
+   screens follow once the pass is approved. */
+@media (max-width: 639.98px) {
+  [data-ui-m] :is(a, button, select, input:not([type="checkbox"], [type="radio"]), summary, [role="button"]) {
+    min-height: 48px;
+  }
+  [data-ui-m] :is(button, [role="button"]) {
+    min-width: 48px;
+  }
+}
+
+/* Short, subtle movement only for people who haven't asked for less. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* UI-M motion: snackbar and sheet entrances (turned off above for reduced motion). */
+@keyframes snackbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }

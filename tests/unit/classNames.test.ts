@@ -11,4 +11,9 @@ describe("cn", () => {
   it("still lets a later size or colour replace an earlier one", () => {
     expect(cn("text-c16 text-c13201b", "text-c12 text-c55625c")).toBe("text-c12 text-c55625c");
   });
+
+  it("knows the UI-M type roles as sizes, not colours", () => {
+    expect(cn("text-c1a5c48 text-body-l", "text-label-m")).toBe("text-c1a5c48 text-label-m");
+    expect(cn("text-cffffff text-title-m")).toBe("text-cffffff text-title-m");
+  });
 });

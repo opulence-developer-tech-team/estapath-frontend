@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { latestEmail, SEEDED, signIn, uniqueEmail, greeting } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail, greeting, openMenu, menuLabels } from "./helpers";
 import { clickSignOut } from "./signOut";
 
 const SEED_PASSWORD = SEEDED.password;
@@ -25,7 +25,7 @@ test("a developer signs up, verifies their email and lands on their dashboard", 
 
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: greeting("Ada") })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Team", exact: true })).toBeVisible();
+  expect(await menuLabels(page)).toContain("Team");
 });
 
 test("signed-out visitors are sent to sign in, then back to the page they asked for", async ({ page }) => {
@@ -100,7 +100,7 @@ test("after signing out of the platform console, its sign-in form is empty", asy
 test("signing out from a settings page is a clean sign-out, not an expired session", async ({ page }) => {
   const sessionChecks: string[] = [];
   await signIn(page, "owner@example.com");
-  await page.getByRole("link", { name: "Team", exact: true }).click();
+  await openMenu(page, "Team");
   await expect(page.getByRole("heading", { name: "Team" }).first()).toBeVisible();
   page.on("request", (request) => {
     if (/\/auth\/(me|refresh)$/.test(request.url())) sessionChecks.push(request.url());
@@ -174,7 +174,7 @@ test("a device signed out from elsewhere stays on sign-in", async ({ page, brows
     await expect(device).toHaveURL(/\/dashboard/);
   }
   page.on("dialog", (dialog) => dialog.accept());
-  await page.getByRole("link", { name: "Security", exact: true }).click();
+  await openMenu(page, "Security");
   await page.getByRole("button", { name: "Sign out of all devices" }).click();
   await expect(page).toHaveURL(/\/sign-in/);
 
@@ -182,7 +182,7 @@ test("a device signed out from elsewhere stays on sign-in", async ({ page, brows
   other.on("framenavigated", (frame) => {
     if (frame === other.mainFrame()) visits.push(new URL(frame.url()).pathname);
   });
-  await other.getByRole("link", { name: "Team", exact: true }).click();
+  await openMenu(other, "Team");
   await expect(other).toHaveURL(/\/sign-in/);
   await other.waitForTimeout(4000);
   await expect(other).toHaveURL(/\/sign-in/);
@@ -208,7 +208,7 @@ test("a slow session check on the sign-in page doesn't pull the user back", asyn
   });
   await signIn(page, "owner2@example.com");
   await expect(page.getByRole("heading", { name: greeting() })).toBeVisible();
-  await page.getByRole("link", { name: "Team", exact: true }).click();
+  await openMenu(page, "Team");
   await expect(page.getByRole("heading", { name: "Team" }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/settings\/team/);
   await page.waitForTimeout(6000);

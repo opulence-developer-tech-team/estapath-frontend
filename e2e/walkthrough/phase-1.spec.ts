@@ -7,6 +7,7 @@ import {
   CHANGED_PASSWORD,
   inboxCount,
   isPhone,
+  menuLabels,
   navTo,
   NEW_PASSWORD,
   newPerson,
@@ -468,8 +469,9 @@ test("3. Team", async ({ browser }, testInfo) => {
   // Collections joined every role's menu in P4-S4 (a rep sees their own
   // buyers' collections); a rep without payment permissions has no Payments.
   await s.step("Rep's menu", "Only Home, Buyers, Collections, Inspections, Estates and Security", async () => {
-    const links = await repPerson.page.getByRole("navigation").getByRole("link").allInnerTexts();
-    expect(links).toEqual(["Home", "Buyers", "Collections", "Inspections", "Estates", "Security"]);
+    // UI-M: on a phone some are under More, so compare the set.
+    const links = await menuLabels(repPerson.page);
+    expect([...links].sort()).toEqual(["Buyers", "Collections", "Estates", "Home", "Inspections", "Security"]);
   });
   await s.step("Rep types the Team, Company and Support access addresses", "Each says 'You do not have access to this.'; no team data", async () => {
     for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {
@@ -831,7 +833,7 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await field(ngozi.page, "Confirm password").fill(NEW_PASSWORD);
     await button(ngozi.page, "Join team").click();
     await expectSignedIn(ngozi.page, "Ngozi");
-    await expect(ngozi.page.getByRole("navigation").getByRole("link", { name: "Team" })).toBeVisible();
+    expect(await menuLabels(ngozi.page)).toContain("Team");
   });
   await s.step("The header shows the company and the role (phone too)", "Company name and 'Owner/Admin' visible beside the account menu (phone) or Sign out", async () => {
     const summary = ngozi.page.getByTestId("account-summary");

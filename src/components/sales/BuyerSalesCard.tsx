@@ -22,7 +22,9 @@ import { HttpMethod, Role } from "@/utils/enum";
 // balance, next due), opening the sale. An Owner/Admin records a sale here.
 // Money held on the buyer with no sale (Q23) shows above them, linked to the
 // payments holding it; only an Owner/Admin is offered a sale to apply it to.
-export default function BuyerSalesCard({ buyerId, version }: { buyerId: string; version: number }) {
+// offerRecordSale: false when the page already offers Record a sale as its
+// main action (UI-M: the header button or the FAB), so it isn't shown twice.
+export default function BuyerSalesCard({ buyerId, version, offerRecordSale = true }: { buyerId: string; version: number; offerRecordSale?: boolean }) {
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const organization = useSelector((state: RootState) => state.auth.organization);
   const { market } = useMarket();
@@ -44,7 +46,7 @@ export default function BuyerSalesCard({ buyerId, version }: { buyerId: string; 
     <BuyerCard
       id="buyer-sales"
       title={salesContent.cardTitle}
-      aside={isOwner && <ButtonLink href={newSalePage(buyerId)} className="h-10 px-4 text-c14">{salesContent.recordSale}</ButtonLink>}
+      aside={isOwner && offerRecordSale && <ButtonLink href={newSalePage(buyerId)} className="h-10 px-4 text-c14">{salesContent.recordSale}</ButtonLink>}
     >
       <FormError message={error} />
       {data && currency && data.unappliedMinor > 0 && (

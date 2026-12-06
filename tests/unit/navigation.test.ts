@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { navigationFor, PRIMARY_DESTINATIONS } from "@/utils/navigation";
+import { Permission, Role } from "@/utils/enum";
+
+const labels = (items: { label: string }[]) => items.map((item) => item.label);
+const moreLabels = (nav: ReturnType<typeof navigationFor>) => nav.more.flatMap((section) => labels(section.items));
+
+describe("navigationFor (UI-M)", () => {
+  it("gives an Owner/Admin Home, Buyers, Payments, Collections, and the rest under More", () => {
+    const nav = navigationFor({ role: Role.OwnerAdmin, permissions: [] });
+    expect(labels(nav.primary)).toEqual(["Home", "Buyers", "Payments", "Collections"]);
+    expect(moreLabels(nav)).toEqual(["Inspections", "Estates", "Campaigns", "Team", "Company", "Activity log", "Support access", "Security"]);
+  });
+
+  it("gives a sales rep Inspections in the bar", () => {
+    const nav = navigationFor({ role: Role.SalesRep, permissions: [] });
+    expect(labels(nav.primary)).toEqual(["Home", "Buyers", "Inspections", "Collections"]);
+    expect(moreLabels(nav)).toEqual(["Estates", "Security"]);
+  });
+
+  it("gives a sales rep who may record payments Payments instead of Inspections", () => {
+    const nav = navigationFor({ role: Role.SalesRep, permissions: [Permission.RecordPayments] });
+    expect(labels(nav.primary)).toEqual(["Home", "Buyers", "Payments", "Collections"]);
+    expect(moreLabels(nav)).toEqual(["Inspections", "Estates", "Security"]);
+  });
+
+  it("keeps Payments under More for a rep who only verifies", () => {
+    const nav = navigationFor({ role: Role.SalesRep, permissions: [Permission.VerifyPayments] });
+    expect(labels(nav.primary)).toEqual(["Home", "Buyers", "Inspections", "Collections"]);
+    expect(moreLabels(nav)).toEqual(["Payments", "Estates", "Security"]);
+  });
+
+  it.each([
+    ["Owner/Admin", { role: Role.OwnerAdmin, permissions: [] }],
+    ["rep", { role: Role.SalesRep, permissions: [] }],
+    ["rep who records", { role: Role.SalesRep, permissions: [Permission.RecordPayments] }],
+    ["rep who verifies", { role: Role.SalesRep, permissions: [Permission.VerifyPayments] }],
+  ])("for a %s: at most five destinations, and every page is in the bar or under More, once", (_, user) => {
+    const nav = navigationFor(user);
+    expect(nav.primary.length + 1).toBeLessThanOrEqual(5);
+    expect(nav.primary).toHaveLength(PRIMARY_DESTINATIONS);
+    const reachable = [...labels(nav.primary), ...moreLabels(nav)];
+    expect([...reachable].sort()).toEqual(labels(nav.all).sort());
+  });
+});

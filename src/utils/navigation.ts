@@ -1,0 +1,44 @@
+import { ROUTES } from "@/constants/auth";
+import { OWNER_NAV, REP_NAV, REP_PAYMENTS_NAV, navigationContent } from "@/resources/dashboard";
+import { AppNavigation, NavItem } from "@/types/shared";
+import { PublicUser } from "@/types/user";
+import { Permission, Role } from "@/utils/enum";
+
+// The phone's navigation bar holds at most five destinations (Material 3):
+// four pages and More.
+export const PRIMARY_DESTINATIONS = 4;
+
+const byHref = (items: NavItem[], href: string) => items.find((item) => item.href === href);
+const pick = (items: NavItem[], hrefs: string[]) => hrefs.map((href) => byHref(items, href)).filter((item): item is NavItem => Boolean(item));
+const SETTINGS: string[] = [ROUTES.SETTINGS_TEAM, ROUTES.SETTINGS_ORGANIZATION, ROUTES.SETTINGS_ACTIVITY, ROUTES.SETTINGS_SUPPORT, ROUTES.SETTINGS_SECURITY];
+
+// UI-M: who sees what where. The desktop sidebar keeps the full menu; phones
+// and tablets get the role's four most-used pages and More for the rest.
+// - Owner/Admin: Home, Buyers, Payments, Collections.
+// - Sales rep: Home, Buyers, Inspections, Collections; a rep who may record
+//   payments has Payments instead of Inspections (Inspections moves to More).
+// Nothing is lost: every page of the full menu is in the bar or in More.
+export const navigationFor = (user: Pick<PublicUser, "role" | "permissions">): AppNavigation => {
+  if (user.role === Role.OwnerAdmin) {
+    const primary = pick(OWNER_NAV, [ROUTES.DASHBOARD, ROUTES.BUYERS, ROUTES.PAYMENTS, ROUTES.COLLECTIONS]);
+    return {
+      all: OWNER_NAV,
+      primary,
+      more: [
+        { items: pick(OWNER_NAV, [ROUTES.INSPECTIONS, ROUTES.ESTATES, ROUTES.CAMPAIGNS]) },
+        { title: navigationContent.settings, items: pick(OWNER_NAV, SETTINGS) },
+      ],
+    };
+  }
+
+  const records = user.permissions.includes(Permission.RecordPayments);
+  const verifies = user.permissions.includes(Permission.VerifyPayments);
+  const all = records || verifies ? [REP_NAV[0], REP_NAV[1], REP_PAYMENTS_NAV, ...REP_NAV.slice(2)] : REP_NAV;
+  const primary = pick(all, [ROUTES.DASHBOARD, ROUTES.BUYERS, records ? ROUTES.PAYMENTS : ROUTES.INSPECTIONS, ROUTES.COLLECTIONS]);
+  const rest = all.filter((item) => !primary.includes(item) && !SETTINGS.includes(item.href));
+  return {
+    all,
+    primary,
+    more: [{ items: rest }, { title: navigationContent.settings, items: pick(all, SETTINGS) }],
+  };
+};

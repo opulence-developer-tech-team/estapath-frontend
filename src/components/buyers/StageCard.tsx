@@ -8,6 +8,7 @@ import Input from "@/components/shared/Input";
 import Select from "@/components/shared/Select";
 import ButtonLink from "@/components/shared/ButtonLink";
 import { useHttp } from "@/hooks/useHttp";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useSelector } from "react-redux";
 import { newSalePage } from "@/constants/sale";
 import { salesContent } from "@/resources/sales";
@@ -34,6 +35,32 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
   const locked = SALE_STAGES.includes(buyer.stage);
   const choices = [...MANUAL_STAGES, BuyerStage.Lost].filter((stage) => stage !== buyer.stage);
   const [target, setTarget] = useState<BuyerStage>(nextStage(buyer.stage));
+  const snackbar = useSnackbar();
+
+  const moved = (updated: PublicBuyer) => {
+    onChange(updated);
+    setTarget(nextStage(updated.stage));
+  };
+
+  // UI-M Undo: moving the buyer back is a new stage move, with its own
+  // timeline event and audit entry; nothing is deleted. Offered only when the
+  // move back needs nothing new: a Lost buyer goes back to Lost with the
+  // reason they had.
+  const undoFor = (before: PublicBuyer) => {
+    if (before.stage === BuyerStage.Lost && !before.lostReason) return undefined;
+    const body = { stage: before.stage, ...(before.stage === BuyerStage.Lost && { lostReason: before.lostReason, lostNote: before.lostNote ?? "" }) };
+    return {
+      label: buyersContent.undo,
+      onAction: () =>
+        sendHttpRequest({
+          requestConfig: { url: `${buyerApi(buyer.id)}/stage`, method: HttpMethod.Patch, body },
+          successRes: (res) => {
+            moved(res.data.data.buyer as PublicBuyer);
+            snackbar.show({ message: buyersContent.movedBack(STAGE_LABELS[before.stage]) });
+          },
+        }),
+    };
+  };
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,8 +74,8 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
       },
       successRes: (res) => {
         const updated = res.data.data.buyer as PublicBuyer;
-        onChange(updated);
-        setTarget(nextStage(updated.stage));
+        moved(updated);
+        snackbar.show({ message: buyersContent.movedTo(STAGE_LABELS[updated.stage]), action: undoFor(buyer) });
       },
     });
   };

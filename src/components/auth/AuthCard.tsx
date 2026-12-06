@@ -7,7 +7,7 @@ export default function AuthCard({ title, description, children, footer }: AuthC
       <h1 className="text-c24 font-inter-700 tracking-tight sm:text-c30">{title}</h1>
       {description && <p className="mt-2 text-c16 text-c5b6b80">{description}</p>}
       <div className="mt-6">{children}</div>
-      {footer && <div className="mt-6 border-t border-cf1f5f9 pt-5 text-center text-c16 text-c5b6b80">{footer}</div>}
+      {footer && <div className="mt-6 border-t border-cf1f5f9 pt-5 uim:pt-6 text-center text-c16 text-c5b6b80">{footer}</div>}
     </section>
   );
 }

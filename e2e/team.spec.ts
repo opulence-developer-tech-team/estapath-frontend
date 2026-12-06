@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { latestEmail, SEEDED, signIn, uniqueEmail, greeting } from "./helpers";
+import { latestEmail, SEEDED, signIn, uniqueEmail, greeting, openMenu, menuLabels } from "./helpers";
 import { clickSignOut } from "./signOut";
 
 test("login works for each role, and each sees their own menu", async ({ page }) => {
   await signIn(page, SEEDED.owner);
   await expect(page.getByRole("heading", { name: greeting("Adaeze") })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Team", exact: true })).toBeVisible();
+  expect(await menuLabels(page)).toContain("Team");
   await clickSignOut(page);
 
   await signIn(page, SEEDED.rep);
@@ -16,7 +16,7 @@ test("login works for each role, and each sees their own menu", async ({ page })
 test("an owner invites a sales rep, who accepts and signs in", async ({ page, browser, request }) => {
   const email = uniqueEmail("rep");
   await signIn(page, SEEDED.owner);
-  await page.getByRole("link", { name: "Team", exact: true }).click();
+  await openMenu(page, "Team");
   // Next keeps visited pages mounted but hidden (the sign-in form among
   // them), so fields are found inside the invite form only.
   const invite = page.locator("form", { has: page.getByRole("heading", { name: "Invite someone" }) });
@@ -55,7 +55,7 @@ test("a sales rep cannot open team, company or support access settings", async (
 // answered, so users tapped again and undid it.
 test("a permission box ticks at once, before the server answers", async ({ page }) => {
   await signIn(page, SEEDED.owner);
-  await page.getByRole("link", { name: "Team", exact: true }).click();
+  await openMenu(page, "Team");
   const box = page.locator("li").filter({ hasText: "rep2@example.com" }).getByRole("checkbox", { name: "Export data" });
   await expect(box).not.toBeChecked();
 

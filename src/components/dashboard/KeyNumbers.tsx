@@ -9,8 +9,8 @@ import { formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { IconName } from "@/utils/enum";
 
-const CARD = "rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card md:p-5";
-const LINK_CARD = `${CARD} group flex flex-col gap-3 transition-colors hover:border-c7c8ba1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec`;
+const CARD = "rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card md:p-6";
+const LINK_CARD = `${CARD} group flex flex-col gap-4 transition-colors hover:border-c7c8ba1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec`;
 
 // The icon sits beside the label; the figure has the card's full width below.
 const Figure = ({ icon, label, value }: { icon: IconName; label: string; value: number | string }) => (
@@ -38,7 +38,7 @@ export default function KeyNumbers({ summary, locale, timezone }: KeyNumbersProp
   const stages = STAGE_ORDER.filter((stage) => summary.stageCounts[stage] > 0);
 
   return (
-    <section aria-labelledby="key-numbers" className="grid grid-cols-2 items-start gap-3 md:grid-cols-3 md:gap-4">
+    <section aria-labelledby="key-numbers" className="grid grid-cols-2 items-start gap-4 md:grid-cols-3">
       <h2 id="key-numbers" className="sr-only">
         {dashboardContent.keyNumbers}
       </h2>
@@ -58,7 +58,7 @@ export default function KeyNumbers({ summary, locale, timezone }: KeyNumbersProp
             : dashboardContent.collectionsNonePending}
         </span>
       </Link>
-      <div className={`${CARD} col-span-2 flex flex-col gap-3 md:col-span-3`}>
+      <div className={`${CARD} col-span-2 flex flex-col gap-4 md:col-span-3`}>
         <Link href={ROUTES.BUYERS} className="rounded-c10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec">
           <Figure icon={IconName.Layers} label={dashboardContent.byStage} value={summary.stageCounts.total} />
         </Link>

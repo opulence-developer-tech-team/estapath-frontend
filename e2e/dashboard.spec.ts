@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { greeting, SEEDED, signIn } from "./helpers";
+import { greeting, SEEDED, signIn, openMenu } from "./helpers";
 
 // P3-UI: the home dashboard's cards open the lists behind them, and a sales
 // rep's dashboard counts only their own buyers.
@@ -16,7 +16,7 @@ test("the owner's key-number cards open the filtered buyer list", async ({ page 
   await expect(page).toHaveURL(/\/buyers\?stage=contacted/);
   await expect(page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).getByRole("listitem")).toHaveCount(count);
 
-  await page.getByRole("navigation").getByRole("link", { name: "Home", exact: true }).filter({ visible: true }).click();
+  await openMenu(page, "Home");
   await page.getByRole("link", { name: /New buyers this month/ }).click();
   await expect(page).toHaveURL(/\/buyers\?enquiredFrom=/);
   await expect(page.getByText(/First enquiry since/).filter({ visible: true })).toBeVisible();

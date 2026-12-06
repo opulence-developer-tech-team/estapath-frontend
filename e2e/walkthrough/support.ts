@@ -153,15 +153,15 @@ export const newPerson = async (browser: Browser, testInfo: TestInfo, storageSta
   return { context, page };
 };
 
-// Clicks a nav link, opening the menu first if the screen hides it.
-export const navTo = async (page: Page, label: string) => {
-  await page.getByRole("navigation").getByRole("link", { name: label, exact: true }).click();
-};
+// The app's menu (UI-M): navTo opens a menu page (through More on a phone);
+// menuLabels lists every page the menu offers.
+export { openMenu as navTo, menuLabels } from "../helpers";
 
 // The form error and success messages on the screen the user is looking at
 // (Next keeps visited pages mounted but hidden).
 export const alert = (page: Page) => page.locator("p[role=alert]").filter({ visible: true }).first();
-export const notice = (page: Page) => page.locator("p[role=status]").filter({ visible: true }).first();
+// UI-M: on the five UI-M screens a success message is a snackbar.
+export const notice = (page: Page) => page.locator("p[role=status], [data-testid=snackbar]").filter({ visible: true }).first();
 
 // API calls with a person's own cookies, for attack checks only (another
 // company's IDs, a rep calling Owner/Admin endpoints). Writes carry the

@@ -1,5 +1,5 @@
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn, greeting } from "./helpers";
+import { SEEDED, signIn, greeting, openMenu } from "./helpers";
 
 // Visited pages stay mounted but hidden, so fields and messages are looked
 // up among the visible ones only.
@@ -15,7 +15,7 @@ const signedIn = async (page: Page, email: string) => {
 test("an owner adds an estate, edits it, archives and restores it", async ({ page }) => {
   const name = `Palm Grove ${Date.now()}`;
   await signedIn(page, SEEDED.owner);
-  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
+  await openMenu(page, "Estates");
   await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
 
   await page.getByRole("link", { name: "Add estate" }).click();
@@ -70,7 +70,7 @@ test("a duplicate name and a script map link are refused with a message", async 
 
 test("a sales rep sees the estates but can't add or change them", async ({ page }) => {
   await signedIn(page, SEEDED.rep);
-  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
+  await openMenu(page, "Estates");
   await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Add estate" })).toHaveCount(0);
 
@@ -157,7 +157,7 @@ test("an owner adds units, filters them, edits, reserves and removes one", async
 
 // The seeded estates (RUNBOOK §5).
 const openSeededEstate = async (page: Page, name: string) => {
-  await page.getByRole("link", { name: "Estates", exact: true }).filter({ visible: true }).click();
+  await openMenu(page, "Estates");
   await page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 };
