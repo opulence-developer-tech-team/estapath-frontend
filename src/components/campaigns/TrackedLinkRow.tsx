@@ -16,7 +16,7 @@ const linkButton =
 // clicks, its QR code (loaded when asked for) and On/Off.
 export default function TrackedLinkRow({ campaign, link, onChange }: TrackedLinkRowProps) {
   const status = useHttp();
-  const qr = useHttp();
+  const { sendHttpRequest: sendQrRequest, error: qrError } = useHttp();
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -26,11 +26,11 @@ export default function TrackedLinkRow({ campaign, link, onChange }: TrackedLink
   // itself, data: and blob:), then is shown and downloaded from a blob.
   useEffect(() => {
     if (!showQr || qrUrl) return;
-    qr.sendHttpRequest({
+    sendQrRequest({
       requestConfig: { url: `${campaignLinkApi(campaign.id, link.id)}/qr.svg`, method: HttpMethod.Get },
       successRes: (res) => setQrUrl(URL.createObjectURL(new Blob([String(res.data)], { type: "image/svg+xml" }))),
     });
-  }, [showQr, qrUrl, qr.sendHttpRequest, campaign.id, link.id]);
+  }, [showQr, qrUrl, sendQrRequest, campaign.id, link.id]);
 
   useEffect(() => () => void (qrUrl && URL.revokeObjectURL(qrUrl)), [qrUrl]);
 
@@ -54,7 +54,7 @@ export default function TrackedLinkRow({ campaign, link, onChange }: TrackedLink
     <li className="flex flex-col gap-2 px-4 py-3">
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="block break-words text-c16 font-inter-700 text-c0f172a">{link.label}</span>
+          <span className="block wrap-break-word text-c16 font-inter-700 text-c0f172a">{link.label}</span>
           <span className={cn("block break-all text-c14 tabular-nums", on ? "text-c334155" : "text-c5b6b80 line-through")}>{link.url}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
@@ -73,9 +73,9 @@ export default function TrackedLinkRow({ campaign, link, onChange }: TrackedLink
           {on ? campaignsContent.turnOff : campaignsContent.turnOn}
         </button>
       </span>
-      {(status.error || qr.error) && (
+      {(status.error || qrError) && (
         <p role="alert" className="text-c14 font-inter-500 text-cb42318">
-          {status.error ?? qr.error}
+          {status.error ?? qrError}
         </p>
       )}
       {showQr && qrUrl && (

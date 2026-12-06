@@ -34,7 +34,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
   const currency = campaign?.currency ?? organization?.currency ?? "NGN";
   const isNew = !campaign;
   const { sendHttpRequest, isLoading, error, setError } = useHttp();
-  const estatesRequest = useHttp();
+  const { sendHttpRequest: sendEstatesRequest } = useHttp();
   const { options: team } = useTeamOptions(true);
   // null until the list arrives.
   const [estates, setEstates] = useState<PublicEstate[] | null>(null);
@@ -43,11 +43,11 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
   const [refCode, setRefCode] = useState("");
 
   useEffect(() => {
-    estatesRequest.sendHttpRequest({
+    sendEstatesRequest({
       requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
       successRes: (res) => setEstates(res.data.data.estates as PublicEstate[]),
     });
-  }, [estatesRequest.sendHttpRequest]);
+  }, [sendEstatesRequest]);
 
   // The pickers hold the saved estate and rep from the start, so a save made
   // before the lists arrive (slow 3G) keeps them; each picker mounts again

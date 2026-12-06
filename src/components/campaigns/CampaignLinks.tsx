@@ -19,18 +19,18 @@ import { HttpMethod } from "@/utils/enum";
 // The campaign's links: add one per place it appears, then copy the address
 // or print the QR code.
 export default function CampaignLinks({ campaign, onChange }: CampaignLinksProps) {
-  const list = useHttp();
+  const { sendHttpRequest: sendListRequest, error: listError } = useHttp();
   const add = useHttp();
   const [links, setLinks] = useState<PublicTrackedLink[] | null>(null);
   const [formKey, setFormKey] = useState(0);
 
   const load = useCallback(
     () =>
-      list.sendHttpRequest({
+      sendListRequest({
         requestConfig: { url: campaignLinksApi(campaign.id), method: HttpMethod.Get },
         successRes: (res) => setLinks(res.data.data.links as PublicTrackedLink[]),
       }),
-    [list.sendHttpRequest, campaign.id]
+    [sendListRequest, campaign.id]
   );
 
   useEffect(() => {
@@ -73,8 +73,8 @@ export default function CampaignLinks({ campaign, onChange }: CampaignLinksProps
           {campaignsContent.addLink}
         </Button>
       </form>
-      <FormError message={list.error} />
-      {!links && !list.error && <LoadingState message={campaignsContent.loadingCampaign} />}
+      <FormError message={listError} />
+      {!links && !listError && <LoadingState message={campaignsContent.loadingCampaign} />}
       {links && links.length === 0 && <EmptyState message={campaignsContent.linksEmpty} />}
       {links && links.length > 0 && (
         <ul aria-label={campaignsContent.linksLabel} className="-mx-4 divide-y divide-cf1f5f9 border-y border-cf1f5f9 sm:-mx-5">

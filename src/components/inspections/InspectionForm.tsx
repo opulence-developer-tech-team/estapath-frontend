@@ -27,19 +27,19 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
   const timezone = useSelector((state: RootState) => state.auth.organization?.timezone) ?? "UTC";
   const isOwner = user?.role === Role.OwnerAdmin;
   const { sendHttpRequest, isLoading, error } = useHttp();
-  const estatesRequest = useHttp();
-  const unitsRequest = useHttp();
+  const { sendHttpRequest: sendEstatesRequest } = useHttp();
+  const { sendHttpRequest: sendUnitsRequest } = useHttp();
   const { options: team } = useTeamOptions(isOwner);
   const [estates, setEstates] = useState<PublicEstate[]>([]);
   const [estateId, setEstateId] = useState(inspection?.estate.id ?? "");
   const [units, setUnits] = useState<PublicUnit[]>([]);
 
   useEffect(() => {
-    estatesRequest.sendHttpRequest({
+    sendEstatesRequest({
       requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
       successRes: (res) => setEstates((res.data.data.estates as PublicEstate[]).filter((estate) => estate.status === EstateStatus.Active)),
     });
-  }, [estatesRequest.sendHttpRequest]);
+  }, [sendEstatesRequest]);
 
   // Only the units of the estate chosen last: changing the estate quickly on
   // a slow connection could otherwise show the previous estate's units.
@@ -47,13 +47,13 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
   useEffect(() => {
     if (!estateId) return;
     const request = ++latestUnits.current;
-    unitsRequest.sendHttpRequest({
+    sendUnitsRequest({
       requestConfig: { url: ESTATE_API.UNITS, method: HttpMethod.Get, params: { estateId } },
       successRes: (res) => {
         if (request === latestUnits.current) setUnits(res.data.data.units as PublicUnit[]);
       },
     });
-  }, [unitsRequest.sendHttpRequest, estateId]);
+  }, [sendUnitsRequest, estateId]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -40,8 +40,8 @@ export default function SaleForm() {
   const { buyer, error: buyerError } = useBuyer();
   const { market, error: marketError } = useMarket();
   const timezone = useSelector((state: RootState) => state.auth.organization?.timezone) ?? "UTC";
-  const estatesRequest = useHttp();
-  const unitsRequest = useHttp();
+  const { sendHttpRequest: sendEstatesRequest, error: estatesError } = useHttp();
+  const { sendHttpRequest: sendUnitsRequest, error: unitsError, isLoading: unitsIsLoading } = useHttp();
   const previewRequest = useHttp();
   const saveRequest = useHttp();
   const idempotencyHeaders = useIdempotencyKey();
@@ -59,7 +59,7 @@ export default function SaleForm() {
 
   // Active estates with an available unit.
   useEffect(() => {
-    estatesRequest.sendHttpRequest({
+    sendEstatesRequest({
       requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
       successRes: (res) => {
         const open = (res.data.data.estates as PublicEstate[]).filter((estate) => estate.status === EstateStatus.Active && (estate.summary?.units.available ?? 0) > 0);
@@ -67,15 +67,15 @@ export default function SaleForm() {
         if (open.length === 1) setEstateId(open[0].id);
       },
     });
-  }, [estatesRequest.sendHttpRequest]);
+  }, [sendEstatesRequest]);
 
   useEffect(() => {
     if (!estateId) return;
-    unitsRequest.sendHttpRequest({
+    sendUnitsRequest({
       requestConfig: { url: ESTATE_API.UNITS, method: HttpMethod.Get, params: { estateId, status: UnitStatus.Available } },
       successRes: (res) => setUnits(res.data.data.units as PublicUnit[]),
     });
-  }, [unitsRequest.sendHttpRequest, estateId]);
+  }, [sendUnitsRequest, estateId]);
 
   const shownUnits = useMemo(() => {
     const key = unitSearchKey(unitFilter);
@@ -84,7 +84,7 @@ export default function SaleForm() {
   const unit = units.find((row) => row.id === unitId);
 
   if (!buyer || !market || estates === null) {
-    const failed = buyerError ?? marketError ?? estatesRequest.error;
+    const failed = buyerError ?? marketError ?? estatesError;
     return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingOptions} />;
   }
   const currency = market.currency;
@@ -155,7 +155,7 @@ export default function SaleForm() {
           className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6"
           noValidate
         >
-          <FormError message={formError ?? previewRequest.error ?? saveRequest.error ?? unitsRequest.error} />
+          <FormError message={formError ?? previewRequest.error ?? saveRequest.error ?? unitsError} />
           <Select
             label={salesContent.estate}
             name="estateId"
@@ -173,7 +173,7 @@ export default function SaleForm() {
               {units.length > UNIT_FILTER_FROM && (
                 <Input label={salesContent.unitFilter} name="unitFilter" value={unitFilter} onChange={(event) => setUnitFilter(event.target.value)} hint={salesContent.unitFilterHint} autoComplete="off" />
               )}
-              {unitsRequest.isLoading && units.length === 0 ? (
+              {unitsIsLoading && units.length === 0 ? (
                 <p className="text-c14 text-c5b6b80">{salesContent.loadingOptions}</p>
               ) : units.length === 0 ? (
                 <p className="text-c14 text-c334155">{salesContent.noUnits}</p>

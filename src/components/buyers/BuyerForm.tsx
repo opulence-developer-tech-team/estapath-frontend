@@ -53,8 +53,8 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
   const currency = organization?.currency ?? "NGN";
   const timezone = organization?.timezone ?? "UTC";
   const { sendHttpRequest, isLoading, error, setError } = useHttp();
-  const estatesRequest = useHttp();
-  const campaignsRequest = useHttp();
+  const { sendHttpRequest: sendEstatesRequest } = useHttp();
+  const { sendHttpRequest: sendCampaignsRequest } = useHttp();
   const [campaigns, setCampaigns] = useState<PublicCampaign[]>([]);
   // The buyer's first message, pasted: its reference code picks the campaign
   // until the rep chooses one themselves.
@@ -73,20 +73,20 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    estatesRequest.sendHttpRequest({
+    sendEstatesRequest({
       requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
       successRes: (res) => setEstates((res.data.data.estates as PublicEstate[]).filter((estate) => estate.status === EstateStatus.Active)),
     });
-  }, [estatesRequest.sendHttpRequest]);
+  }, [sendEstatesRequest]);
 
   // A new buyer may come from a campaign; only active ones are offered.
   useEffect(() => {
     if (!isNew) return;
-    campaignsRequest.sendHttpRequest({
+    sendCampaignsRequest({
       requestConfig: { url: CAMPAIGN_API.CAMPAIGNS, method: HttpMethod.Get, params: { status: CampaignStatus.Active } },
       successRes: (res) => setCampaigns(res.data.data.campaigns as PublicCampaign[]),
     });
-  }, [campaignsRequest.sendHttpRequest, isNew]);
+  }, [sendCampaignsRequest, isNew]);
 
   const amount = (form: FormData, name: string): number | undefined | null => {
     const text = formText(form, name);

@@ -33,7 +33,7 @@ export default function CancelSaleForm() {
   const router = useRouter();
   const { data, error } = useSale();
   const { market } = useMarket();
-  const others = useHttp();
+  const { sendHttpRequest: sendOthersRequest, error: othersError } = useHttp();
   const cancel = useHttp();
   const idempotencyHeaders = useIdempotencyKey();
   const [onlySale, setOnlySale] = useState<boolean | null>(null);
@@ -44,14 +44,14 @@ export default function CancelSaleForm() {
   const saleId = data?.sale.id;
   useEffect(() => {
     if (!buyerId) return;
-    others.sendHttpRequest({
+    sendOthersRequest({
       requestConfig: { url: SALE_API.SALES, method: HttpMethod.Get, params: { buyerId } },
       successRes: (res) => setOnlySale((res.data.data.sales as PublicSale[]).filter((row) => row.isActive && row.id !== saleId).length === 0),
     });
-  }, [others.sendHttpRequest, buyerId, saleId]);
+  }, [sendOthersRequest, buyerId, saleId]);
 
   if (!data || !market || onlySale === null) {
-    const failed = error ?? others.error;
+    const failed = error ?? othersError;
     return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingSale} />;
   }
   const { sale } = data;

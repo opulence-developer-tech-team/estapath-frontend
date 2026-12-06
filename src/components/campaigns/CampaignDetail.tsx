@@ -43,17 +43,17 @@ export default function CampaignDetail() {
   const locale = useSelector((state: RootState) => state.auth.organization?.locale);
   const { campaign, setCampaign, error, refresh } = useCampaign();
   const action = useHttp();
-  const estateRequest = useHttp();
+  const { sendHttpRequest: sendEstateRequest } = useHttp();
   const [estateName, setEstateName] = useState<string | null>(null);
 
   const estateId = campaign?.estateId;
   useEffect(() => {
     if (!estateId) return;
-    estateRequest.sendHttpRequest({
+    sendEstateRequest({
       requestConfig: { url: estateApi(estateId), method: HttpMethod.Get },
       successRes: (res) => setEstateName((res.data.data.estate as PublicEstate).name),
     });
-  }, [estateRequest.sendHttpRequest, estateId]);
+  }, [sendEstateRequest, estateId]);
 
   if (!campaign) return error ? <FormError message={error} /> : <LoadingState message={campaignsContent.loadingCampaign} />;
 

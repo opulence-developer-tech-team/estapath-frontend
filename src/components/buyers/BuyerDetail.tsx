@@ -41,25 +41,25 @@ export default function BuyerDetail() {
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const { buyer, setBuyer, error } = useBuyer();
   const remove = useHttp();
-  const estatesRequest = useHttp();
+  const { sendHttpRequest: sendEstatesRequest } = useHttp();
   const [version, setVersion] = useState(0);
   const [estateNames, setEstateNames] = useState<Map<string, string>>(new Map());
-  const campaignRequest = useHttp();
+  const { sendHttpRequest: sendCampaignRequest } = useHttp();
   const [campaignName, setCampaignName] = useState<string | undefined>();
 
   const hasEstates = Boolean(buyer?.interests.estateIds.length);
   useEffect(() => {
     if (!hasEstates) return;
-    estatesRequest.sendHttpRequest({
+    sendEstatesRequest({
       requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
       successRes: (res) => setEstateNames(new Map((res.data.data.estates as PublicEstate[]).map((estate) => [estate.id, estate.name]))),
     });
-  }, [estatesRequest.sendHttpRequest, hasEstates]);
+  }, [sendEstatesRequest, hasEstates]);
 
   const campaignId = buyer?.campaignId;
   useEffect(() => {
     if (!campaignId) return;
-    campaignRequest.sendHttpRequest({
+    sendCampaignRequest({
       requestConfig: { url: campaignApi(campaignId), method: HttpMethod.Get },
       successRes: (res) => {
         const campaign = res.data.data.campaign as PublicCampaign;
@@ -68,7 +68,7 @@ export default function BuyerDetail() {
       // A removed campaign: the buyer's page shows without it.
       errorRes: () => false,
     });
-  }, [campaignRequest.sendHttpRequest, campaignId]);
+  }, [sendCampaignRequest, campaignId]);
 
   if (!buyer) return error ? <FormError message={error} /> : <LoadingState message={buyersContent.loadingBuyer} />;
 
