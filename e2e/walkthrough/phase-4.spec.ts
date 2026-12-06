@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
-import { apiAs, auditScreen, navTo, newPerson, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
+import { alert, apiAs, auditScreen, isPhone, navTo, newPerson, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
+import { fieldPlaceholders, textUnderFab } from "../design/checks";
 
 // Phase 4 walkthrough: sales, instalments and payments, as the Owner/Admin,
 // two sales reps and another company. Runs after phase-3.spec.ts on the same
@@ -1455,4 +1456,234 @@ test("48. Move money between instalments", async ({ browser }, testInfo) => {
   await s.shot(page, "move-money");
   await owner.context.close();
   await tunde.context.close();
+});
+
+// UI-M Part 2 (6 December 2026): the FAB, one Record a sale, card
+// descriptions, placeholders, the split auth pages, the new logo, global
+// search, step-by-step sign-in and keyboard-only use. Reads seeded data and
+// changes only a QA buyer (its stage), never money.
+test("49. UI-M Part 2", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "49", "UI-M Part 2: FAB, cards, placeholders, auth pages, logo, search, sign-in, keyboard", PHASE);
+  const phone = isPhone(testInfo);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  // Presses Tab until the focused element matches, as a keyboard user would.
+  const tabTo = async (target: Page, selector: string, limit = 80) => {
+    for (let press = 0; press < limit; press += 1) {
+      await target.keyboard.press("Tab");
+      if (await target.evaluate((sel) => Boolean(document.activeElement?.matches(sel)), selector)) return press + 1;
+    }
+    throw new Error(`Tab never reached ${selector}`);
+  };
+
+  await s.step("Sign in as the owner", "Dashboard", () => signInAs(owner, SEEDED.owner, "Adaeze"), { critical: true });
+
+  await s.step("A card says what it counts", "Buyers by stage: 'Every buyer in the company, by the stage they're at now.'; Collected this month says confirmed payments, less reversals", async () => {
+    await expect(page.getByText("Every buyer in the company, by the stage they're at now.")).toBeVisible();
+    await expect(page.getByText(/^Confirmed payments paid on or after .+, less anything reversed\.$/).first()).toBeVisible();
+  });
+
+  await s.step(
+    phone ? "The FAB collapses on scroll and nothing is hidden under it" : "Add buyer is a header button (no FAB on a desktop)",
+    phone ? "Extended at the top; icon only (still named Add buyer) after scrolling down; extended again at the top; no text under it at the end of the list" : "One Add buyer button in the header; no FAB",
+    async () => {
+      await navTo(page, "Buyers");
+      await expect(heading1(page, "Buyers")).toBeVisible();
+      const fab = page.getByTestId("fab").filter({ visible: true });
+      if (!phone) {
+        await expect(fab).toHaveCount(0);
+        await expect(link(page, "Add buyer")).toBeVisible();
+        return;
+      }
+      await expect(fab).toHaveAttribute("aria-label", "Add buyer");
+      await expect(fab).not.toHaveAttribute("data-collapsed", /.*/);
+      await page.mouse.wheel(0, 600);
+      await expect(fab).toHaveAttribute("data-collapsed", "true");
+      await expect(page.getByRole("link", { name: "Add buyer" }).filter({ visible: true })).toHaveCount(1);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(fab).not.toHaveAttribute("data-collapsed", /.*/);
+      const under = await textUnderFab(page);
+      expect(under, under.join("; ")).toEqual([]);
+      return "Collapsed on scroll, expanded at the top, nothing under it at the end of the list.";
+    }
+  );
+
+  await s.step("One Record a sale on a buyer page", "Rita Ugo (no sale): exactly one Record a sale, and none in the Stage card", async () => {
+    await openBuyer(page, "Rita Ugo");
+    await expect(page.getByRole("link", { name: "Record a sale" }).filter({ visible: true })).toHaveCount(1);
+    await expect(region(page, "Stage").getByRole("link", { name: "Record a sale" })).toHaveCount(0);
+  });
+
+  await s.step("Placeholders, with labels still visible", "Add a buyer: Full name 'e.g. Amaka Okafor', phone 'e.g. 0803 555 0100' (the market's example); every field's label visible; examples at 4.5:1", async () => {
+    await page.goto("/buyers/new");
+    await expect(field(page, "Full name")).toHaveAttribute("placeholder", "e.g. Amaka Okafor");
+    await expect(field(page, "Phone number")).toHaveAttribute("placeholder", "e.g. 0803 555 0100");
+    await field(page, "Full name").fill("Typed");
+    await expect(page.locator("label").filter({ hasText: "Full name" }).filter({ visible: true })).toBeVisible();
+    const problems = await fieldPlaceholders(page);
+    expect(problems, problems.join("; ")).toEqual([]);
+  });
+
+  await s.step("The new logo and favicon", "Header logo is the new Estapath logo; favicon.ico and icon.svg are served", async () => {
+    await page.goto("/dashboard");
+    const logo = page.locator("header").getByRole("link", { name: "Estapath" }).filter({ visible: true }).first();
+    await expect(logo.locator("img").filter({ visible: true }).first()).toHaveAttribute("src", /\/assets\/brand\/estapath-(logo|symbol)\.svg$/);
+    const ico = await page.request.get("/favicon.ico");
+    expect(ico.status()).toBe(200);
+    const svg = await page.request.get("/icon.svg");
+    expect(svg.status()).toBe(200);
+    expect(svg.headers()["content-type"]).toContain("image/svg+xml");
+    return `favicon.ico ${ico.status()}, icon.svg ${svg.status()}.`;
+  });
+
+  const openSearch = async (who: Page) => {
+    if (phone) {
+      await who.getByRole("button", { name: "Search buyers, sales and payments" }).click();
+      return who.getByRole("dialog", { name: "Search" });
+    }
+    return who.getByRole("search").filter({ visible: true }).first();
+  };
+  const closeSearch = async (who: Page) => {
+    if (phone) await who.keyboard.press("Escape");
+    else await who.getByRole("search").filter({ visible: true }).getByRole("searchbox").fill("");
+  };
+
+  await s.step("Global search finds a buyer, a sale and a payment", "'Bola Adebayo': her buyer page, sale A-9 and the SEED-ONTIME payments", async () => {
+    const search = await openSearch(page);
+    await search.getByRole("searchbox").fill("Bola Adebayo");
+    await expect(search.getByRole("region", { name: "Buyers" }).getByRole("link", { name: /Bola Adebayo/ })).toBeVisible();
+    await expect(search.getByRole("region", { name: "Sales" }).getByRole("link", { name: /A-9/ })).toBeVisible();
+    await expect(search.getByRole("region", { name: "Payments" }).getByRole("link", { name: /SEED-ONTIME-1/ })).toBeVisible();
+    await closeSearch(page);
+  });
+
+  const tunde = await newPerson(browser, testInfo);
+  await s.step("A rep doesn't find another rep's buyer", "Tunde searching 'Folake Adeyemi' (Ngozi's buyer), by name and by phone: nothing", async () => {
+    await signInAs(tunde, REP1.email, REP1.firstName);
+    const search = await openSearch(tunde.page);
+    for (const q of ["Folake Adeyemi", "0806 410 0003"]) {
+      await search.getByRole("searchbox").fill(q);
+      await expect(search.getByText(`Nothing matches “${q}”.`)).toBeVisible();
+    }
+    await search.getByRole("searchbox").fill("Bola");
+    await expect(search.getByRole("link", { name: /Bola Adebayo/ }).first()).toBeVisible();
+    return "Nothing for Folake; his own buyer Bola found.";
+  });
+  await tunde.context.close();
+
+  const other = await newPerson(browser, testInfo);
+  await s.step("Another company finds nothing", "Second Homes' owner searching Bola, A-9, SEED-ONTIME and her phone: nothing", async () => {
+    await signInAs(other, SEEDED.owner2, "Ibrahim");
+    const search = await openSearch(other.page);
+    for (const q of ["Bola", "A-9", "SEED-ONTIME", "0806 410 0021"]) {
+      await search.getByRole("searchbox").fill(q);
+      await expect(search.getByText(`Nothing matches “${q}”.`)).toBeVisible();
+    }
+  });
+  await other.context.close();
+
+  const visitor = await newPerson(browser, testInfo);
+  const v = visitor.page;
+  await s.step(
+    phone ? "Sign-in on a phone: the logo above the form, no brand panel" : "Sign-in on a desktop: the split screen",
+    phone ? "Logo above the form; the green panel hidden" : "Green panel with the logo, headline and three value points beside the form",
+    async () => {
+      await v.goto("/sign-in");
+      const panel = v.locator("aside").filter({ hasText: "Find more buyers" });
+      if (phone) {
+        await expect(panel).toBeHidden();
+        await expect(v.getByRole("main").getByRole("link", { name: "Estapath" }).filter({ visible: true })).toBeVisible();
+      } else {
+        await expect(panel).toBeVisible();
+        await expect(panel.getByRole("list").getByRole("listitem")).toHaveCount(3);
+      }
+    }
+  );
+  await s.shot(v, "auth-split");
+
+  await s.step("Step-by-step sign-in: an unknown email reaches the password step", "No request is sent on Continue; the password step shows the email; signing in says only 'Email or password is incorrect.'", async () => {
+    const unknown = `qa+nobody-${testInfo.project.name}-${ID}@example.com`;
+    const calls: string[] = [];
+    const listen = (request: Request) => request.url().includes("/api/v1/") && calls.push(request.url());
+    v.on("request", listen);
+    await field(v, "Email").fill(unknown);
+    await button(v, "Continue").click();
+    await expect(v.getByTestId("sign-in-email")).toHaveText(unknown);
+    v.off("request", listen);
+    expect(calls, calls.join(", ")).toEqual([]);
+    await field(v, "Password").fill("Wrong!Passw0rd-1");
+    await button(v, "Sign in").click();
+    await expect(alert(v)).toHaveText("Email or password is incorrect.");
+    return "Same message as for a wrong password on a real account.";
+  });
+
+  await s.step("A locked email behaves as before", "After 10 failed sign-ins: the password step as usual, then 'Too many sign-in attempts for this email. Please try again in 15 minutes.'", async () => {
+    const locked = `qa+locked-${testInfo.project.name}-${ID}@example.com`;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const res = await visitor.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/auth/login`, {
+        headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json" },
+        data: { email: locked, password: "Wrong!Passw0rd-1" },
+      });
+      // Refused each time (401); the last may already say locked (429).
+      expect([401, 429]).toContain(res.status());
+    }
+    await button(v, "Use another email").click();
+    await field(v, "Email").fill(locked);
+    await button(v, "Continue").click();
+    await field(v, "Password").fill("Wrong!Passw0rd-1");
+    await button(v, "Sign in").click();
+    await expect(alert(v)).toContainText(/^Too many sign-in attempts for this email\. Please try again in \d+ minutes?\.$/);
+    return `Shown: "${await alert(v).innerText()}"`;
+  });
+  await visitor.context.close();
+
+  await s.step(
+    phone ? "Keyboard only: the bottom bar" : "Keyboard only: the menu",
+    "Tab reaches Buyers in the menu; Enter opens the buyer list",
+    async () => {
+      await page.goto("/dashboard");
+      await expect(heading1(page, greeting("Adaeze"))).toBeVisible();
+      await page.locator("body").focus();
+      const menu = phone ? "[data-nav-bar] a[href='/buyers']" : "nav a[href='/buyers']";
+      const presses = await tabTo(page, menu);
+      await page.keyboard.press("Enter");
+      await expect(heading1(page, "Buyers")).toBeVisible();
+      return `${presses} Tab presses.`;
+    }
+  );
+
+  await s.step("Keyboard only: search", "Tab to search, type, Down arrow to the first result, Enter opens it", async () => {
+    await page.goto("/dashboard");
+    await expect(heading1(page, greeting("Adaeze"))).toBeVisible();
+    await page.locator("body").focus();
+    if (phone) {
+      await tabTo(page, "button[aria-label='Search buyers, sales and payments']");
+      await page.keyboard.press("Enter");
+    } else {
+      await tabTo(page, "input[type=search]");
+    }
+    await page.keyboard.type("SEED-PART-1");
+    const result = page.getByRole("search").filter({ visible: true }).getByRole("link", { name: /SEED-PART-1/ });
+    await expect(result).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await expect(result).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/);
+  });
+
+  await s.step("Keyboard only: the snackbar", "A QA buyer moved to Contacted; Tab reaches Undo in the snackbar; Enter moves them back to Enquiry", async () => {
+    await addBuyer(page, `QA Keys ${testInfo.project.name} ${ID}`);
+    const stage = region(page, "Stage");
+    await field(stage, "Move to").selectOption({ label: "Contacted" });
+    await button(stage, "Move").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("snackbar")).toContainText("Moved to Contacted.");
+    await tabTo(page, "[data-testid=snackbar] button");
+    await expect(page.getByTestId("snackbar").getByRole("button", { name: "Undo" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("snackbar")).toContainText("Moved back to Enquiry.");
+    await expect(headerText(page, "Enquiry")).toBeVisible();
+  });
+  await s.shot(page, "keyboard");
+  await owner.context.close();
 });

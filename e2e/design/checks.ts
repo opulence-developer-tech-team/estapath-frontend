@@ -60,6 +60,9 @@ export const textUnderFab = async (page: Page) => {
     return hits;
   });
   await page.evaluate(() => window.scrollTo(0, 0));
+  // Back at the top the FAB extends again (200 ms); let it finish so the next
+  // check (axe's contrast) doesn't see its label half faded in.
+  await page.waitForTimeout(500);
   return found;
 };
 
