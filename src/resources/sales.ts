@@ -44,6 +44,12 @@ export const salesContent = {
   applyUnapplied: (amount: string) => `Apply ${amount} unapplied money to this sale`,
   applyUnappliedHint: "Money this buyer paid that isn't on any sale yet. It pays the deposit and instalments in order.",
   unappliedOffer: (amount: string) => `This buyer has ${amount} unapplied money.`,
+  // The buyer page: money held on the buyer, not yet on a sale (Q23).
+  heldOnBuyer: (amount: string) => `${amount} held for this buyer, not yet on a sale`,
+  heldPayment: (amount: string, date: string) => `${amount} from the payment of ${date}`,
+  heldRecordSale: "Record a sale with this money",
+  heldOwnerHint: "Recording a sale offers to apply it to the deposit and instalments.",
+  heldRepHint: "An Owner/Admin can put it on a sale.",
   applyNow: "Apply it to this sale",
   applied: (amount: string) => `${amount} applied to the sale.`,
   // Schedule rows

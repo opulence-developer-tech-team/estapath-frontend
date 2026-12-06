@@ -63,6 +63,20 @@ export interface PublicSale {
   instalments: SaleInstalment[];
 }
 
+// A confirmed payment holding money on the buyer, not on any sale (Q23).
+export interface HeldPayment {
+  id: string;
+  unappliedMinor: number;
+  paidAt: string;
+}
+
+// GET /sales?buyerId=: the buyer's sales and the money held on them.
+export interface BuyerSalesData {
+  sales: PublicSale[];
+  unappliedMinor: number;
+  heldPayments: HeldPayment[];
+}
+
 // GET /sales/:id and the money POSTs' answers.
 export interface SaleDetailData {
   sale: PublicSale;

@@ -335,3 +335,63 @@ test("another organisation's payment address shows nothing", async ({ page }) =>
   await expect(page.getByText("Payment not found.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /Payment of/ })).toHaveCount(0);
 });
+
+test("money held on a buyer with no sale shows on the buyer page, linked, with Record a sale for the Owner/Admin only", async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  await signedIn(page, SEEDED.owner);
+  const name = `QA Held Buyer ${Date.now()}`;
+  await page.goto("/buyers/new");
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Phone number").fill(localPhone());
+  await page.getByLabel("Where did they come from?").selectOption({ label: "Referral" });
+  await page.getByLabel("Assign to").selectOption({ label: "Tunde Bello" });
+  await page.getByRole("button", { name: "Add buyer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const buyerPath = new URL(page.url()).pathname;
+  await expect(card(page, "Sales")).not.toContainText("held for this buyer");
+
+  // ₦1,000,000 with no buyer, matched to this buyer with no sale, confirmed.
+  await page.goto("/payments/new");
+  const form = page.getByRole("form", { name: "Record a payment" });
+  await form.getByLabel("Amount (NGN)").fill("1000000");
+  await form.getByLabel("How it was paid").selectOption({ label: "Bank transfer" });
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
+  const paymentPath = new URL(page.url()).pathname;
+  await card(page, "Match to a buyer").getByRole("button", { name: "Match to a buyer" }).click();
+  const match = page.getByRole("form", { name: "Match to a buyer" });
+  await match.getByLabel("Find the buyer").fill(name);
+  await match.getByRole("button", { name: `Choose ${name}` }).click();
+  await match.getByLabel("Sale").selectOption({ label: "No sale: hold it on the buyer" });
+  await match.getByRole("button", { name: "Save the match" }).click();
+  await expect(page.getByText("Payment matched.")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Payment confirmed.")).toBeVisible();
+
+  // The buyer page: the held money, a link to its payment, and Record a sale offering to apply it.
+  await page.goto(buyerPath);
+  const held = card(page, "Sales").getByRole("region", { name: "₦1,000,000 held for this buyer, not yet on a sale" });
+  await expect(held).toBeVisible();
+  await expect(held.getByRole("link", { name: /^₦1,000,000 from the payment of / })).toHaveAttribute("href", paymentPath);
+  await held.getByRole("link", { name: "Record a sale with this money" }).click();
+  const sale = page.getByRole("form", { name: "Record a sale" });
+  await sale.getByLabel("Estate").selectOption({ label: "Palm Grove Estate" });
+  const unit = sale.getByLabel("Unit", { exact: true });
+  await expect(unit.locator("option")).not.toHaveCount(1);
+  await unit.selectOption({ index: 1 });
+  await sale.getByLabel("How they pay").selectOption({ label: "Plan: 12 months" });
+  await sale.getByRole("button", { name: "Show the schedule" }).click();
+  await expect(sale.getByRole("checkbox", { name: /^Apply ₦1,000,000 unapplied money to this sale/ })).toBeChecked();
+
+  // Tunde (the buyer's rep): sees the money and its payment, but not the action.
+  const repContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const rep = await repContext.newPage();
+  await signIn(rep, SEEDED.rep);
+  await expect(rep.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+  await rep.goto(buyerPath);
+  const repHeld = card(rep, "Sales").getByRole("region", { name: "₦1,000,000 held for this buyer, not yet on a sale" });
+  await expect(repHeld).toBeVisible();
+  await expect(repHeld.getByText("An Owner/Admin can put it on a sale.")).toBeVisible();
+  await expect(repHeld.getByRole("link", { name: "Record a sale with this money" })).toHaveCount(0);
+  await repContext.close();
+});
