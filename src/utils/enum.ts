@@ -574,3 +574,9 @@ export enum PaymentAction {
   Correct = "correct",
   Match = "match",
 }
+
+// Step-by-step sign-in (UI-M G): the email first, then the password.
+export enum SignInStep {
+  Email = "email",
+  Password = "password",
+}

@@ -66,12 +66,13 @@ test("UI-M screens", async ({ page, browser }, testInfo) => {
   const options = { ...(testInfo.project.use as BrowserContextOptions), baseURL: WALKTHROUGH.appUrl };
   const guest = await (await browser.newContext(options)).newPage();
   await guest.goto("/sign-in");
-  await expect(guest.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  await expect(guest.getByRole("button", { name: "Continue" })).toBeEnabled();
   await shot(guest, "1-sign-in");
   if (process.env.DESIGN_SHOTS === "after" && project === "phone") fs.writeFileSync(path.join(outDir, "touch-targets-sign-in.json"), `${JSON.stringify(await smallTargets(guest), null, 2)}\n`);
 
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(SEEDED.owner);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(seedPassword());
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), /, { timeout: 30_000 });
@@ -156,6 +157,7 @@ const afterOnly = async (page: Page, browser: import("@playwright/test").Browser
     const tablet = await (await browser.newContext({ ...options, viewport: { width: 800, height: 1100 } })).newPage();
     await tablet.goto("/sign-in");
     await tablet.getByLabel("Email").fill(SEEDED.owner);
+    await tablet.getByRole("button", { name: "Continue" }).click();
     await tablet.getByLabel("Password", { exact: true }).fill(seedPassword());
     await tablet.getByRole("button", { name: "Sign in" }).click();
     await expect(tablet.getByRole("heading", { name: "Needs attention" })).toBeVisible({ timeout: 30_000 });

@@ -43,6 +43,7 @@ const signInAs = async (person: Person, email: string, firstName: string) => {
   const { page } = person;
   await page.goto("/sign-in");
   await field(page, "Email").fill(email);
+  await button(page, "Continue").click();
   await field(page, "Password").fill(seedPassword());
   await button(page, "Sign in").click();
   await expect(page).toHaveURL(/\/dashboard/);
@@ -729,6 +730,7 @@ test("18. Service unavailable", async ({ browser }, testInfo) => {
     });
     await page.goto("/sign-in");
     await field(page, "Email").fill(SEEDED.owner);
+    await button(page, "Continue").click();
     await field(page, "Password").fill(seedPassword());
     await button(page, "Sign in").click();
     await expect(alert(page)).toContainText(UNAVAILABLE_MESSAGE);

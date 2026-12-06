@@ -4,6 +4,10 @@
    carry data-ui-m), so components shared with other screens change there
    alone until the pass is approved and rolled out. */
 @custom-variant uim (&:where([data-ui-m] *));
+/* UI-M C: the auth pages' tablet layout. data-auth-tablet="band" (used) puts
+   the brand band above the form; "panel" is the narrower side panel, kept
+   for the design shots' comparison. */
+@custom-variant authpanel (&:where([data-auth-tablet="panel"], [data-auth-tablet="panel"] *));
 
 /* ── Font: Inter (SIL Open Font License, public/assets/fonts/OFL.txt) ──────
    Served from this app (no Google request at run time, so it works under the

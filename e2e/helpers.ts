@@ -20,6 +20,7 @@ export const latestEmail = async (request: APIRequestContext, email: string) => 
 export const signIn = async (page: Page, email: string, password = SEEDED.password) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 };

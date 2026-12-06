@@ -1,4 +1,25 @@
 import { AUTH_RULES } from "@/constants/auth";
+import { IconName } from "@/utils/enum";
+
+// The brand panel beside every account page (UI-M C): the desktop panel, the
+// tablet band, never on a phone.
+export const authPanelContent = {
+  title: "Every buyer and every payment, in one calm place.",
+  text: "Estapath follows up with your buyers, keeps payment plans on track and shows your team what needs doing today.",
+  points: [
+    { icon: IconName.Megaphone, text: "Find more buyers" },
+    { icon: IconName.Check, text: "Close more sales" },
+    { icon: IconName.Money, text: "Collect every instalment" },
+  ],
+  pointsLabel: "What Estapath does",
+  footer: "For property developers and their sales teams.",
+  // A real customer's words, with their name and company, once one agrees
+  // to be quoted. Empty until then: never an invented testimonial.
+  quote: null as { text: string; name: string; company: string } | null,
+  // The platform's own staff sign-in: so staff know it's the staff console.
+  staffTitle: "Estapath staff console",
+  staffText: "For Estapath staff only: support, onboarding and the platform's health.",
+};
 
 export const signUpContent = {
   title: "Create your Estapath account",
@@ -36,7 +57,12 @@ export const signInContent = {
   title: "Sign in",
   description: "Welcome back.",
   email: "Email",
+  emailPlaceholder: "name@company.com",
   password: "Password",
+  // Step-by-step sign-in (UI-M G): the email, then the password.
+  next: "Continue",
+  signingInAs: "Signing in as",
+  useAnotherEmail: "Use another email",
   submit: "Sign in",
   forgot: "Forgot password?",
   switchPrompt: "New to Estapath?",

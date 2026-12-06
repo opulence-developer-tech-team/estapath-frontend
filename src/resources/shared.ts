@@ -16,10 +16,6 @@ export const sharedContent = {
   save: "Save changes",
   moreDetails: "More details",
   cancel: "Cancel",
-  // Desktop sign-in panel.
-  authPanelTitle: "Every buyer and every payment, in one calm place.",
-  authPanelText: "Estapath follows up with your buyers, keeps payment plans on track and shows your team what needs doing today.",
-  authPanelFooter: "For property developers and their sales teams.",
   // An address that leads nowhere (src/app/not-found.tsx).
   notFoundTitle: "Page not found",
   notFoundText: "This address doesn't lead to a page in Estapath.",

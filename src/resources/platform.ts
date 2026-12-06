@@ -2,8 +2,10 @@ import { ROUTES } from "@/constants/auth";
 import { NavItem } from "@/types/shared";
 
 export const platformContent = {
-  loginTitle: "Estapath platform",
-  loginDescription: "Staff sign-in.",
+  // The staff console's own sign-in (UI-M C): staff can't mistake it for a
+  // company's sign-in.
+  loginTitle: "Staff sign-in",
+  loginDescription: "The Estapath staff console.",
   email: "Email",
   password: "Password",
   signIn: "Sign in",

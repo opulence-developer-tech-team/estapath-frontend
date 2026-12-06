@@ -10,6 +10,7 @@ const PASSWORD = "Str0ng!Passw0rd";
 const platformSignIn = async (page: Page) => {
   await page.goto("/platform-admin/login");
   await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Organisations" })).toBeVisible();

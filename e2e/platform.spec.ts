@@ -5,6 +5,7 @@ test("a platform admin signs in, sees organisations and system health", async ({
   await page.goto("/platform-admin");
   await expect(page).toHaveURL(/\/platform-admin\/login/);
   await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -22,6 +23,7 @@ test("a platform admin signs in, sees organisations and system health", async ({
 test("a platform admin finds an organisation by name", async ({ page }) => {
   await page.goto("/platform-admin/login");
   await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Demo Estates Ltd")).toBeVisible();
@@ -42,6 +44,7 @@ test("a platform admin finds an organisation by name", async ({ page }) => {
 test("a search result isn't replaced by an older list that arrives late", async ({ page }) => {
   await page.goto("/platform-admin/login");
   await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("Demo Estates Ltd")).toBeVisible();
@@ -64,6 +67,7 @@ test("a search result isn't replaced by an older list that arrives late", async 
 test("an organisation user's session does not open the platform console", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(SEEDED.owner);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);

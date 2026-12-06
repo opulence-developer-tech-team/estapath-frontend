@@ -80,20 +80,20 @@ test("every page has a strict CSP with a fresh nonce, and the app runs under it"
 test("a form submitted before the page's JavaScript loads never puts the password in the address", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  for (const [path, button] of [
-    ["/sign-in", "Sign in"],
-    ["/platform-admin/login", "Sign in"],
-  ]) {
+  for (const path of ["/sign-in", "/platform-admin/login"]) {
     await page.goto(path);
+    // UI-M G: step-by-step sign-in. Before the JavaScript loads only the
+    // email step exists, so there is no password field to submit at all;
+    // its button can't be pressed yet, and Enter doesn't submit either.
+    await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
     await page.getByLabel("Email").fill(SEEDED.owner);
-    await page.getByLabel("Password", { exact: true }).fill("Secret!Passw0rd");
-    // The button can't be pressed yet, and Enter doesn't submit either.
-    await expect(page.getByRole("button", { name: button })).toBeDisabled();
-    await page.getByLabel("Password", { exact: true }).press("Enter");
+    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await page.getByLabel("Email").press("Enter");
     await page.waitForTimeout(500);
     await page.waitForLoadState();
-    expect(page.url()).not.toContain("Passw0rd");
     expect(page.url()).not.toContain("password");
+    expect(page.url()).not.toContain(encodeURIComponent(SEEDED.owner));
+    expect(page.url()).not.toContain(SEEDED.owner);
   }
   await context.close();
 });
@@ -293,6 +293,7 @@ test("the platform console shows typed company names as plain text", async ({ pa
   guard(page);
   await page.goto("/platform-admin/login");
   await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Organisations" })).toBeVisible();

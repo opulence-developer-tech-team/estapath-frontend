@@ -79,6 +79,7 @@ const signInAs = async (person: Person, email: string, firstName: string) => {
   const { page } = person;
   await page.goto("/sign-in");
   await field(page, "Email").fill(email);
+  await button(page, "Continue").click();
   await field(page, "Password").fill(seedPassword());
   await button(page, "Sign in").click();
   await expect(page).toHaveURL(/\/dashboard/);

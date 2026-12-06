@@ -80,6 +80,7 @@ const enterCode = async (page: Page, code: string) => {
 const signIn = async (page: Page, email: string, password: string) => {
   await page.goto("/sign-in");
   await field(page, "Email").fill(email);
+  await button(page, "Continue").click();
   await field(page, "Password").fill(password);
   await button(page, "Sign in").click();
 };
@@ -91,7 +92,8 @@ const expectSignedIn = async (page: Page, firstName: string) => {
 
 const expectSentToSignIn = async (page: Page) => {
   await expect(page).toHaveURL(/\/sign-in/);
-  await expect(button(page, "Sign in")).toBeVisible();
+  // Step-by-step sign-in (UI-M G): the email step.
+  await expect(button(page, "Continue")).toBeVisible();
 };
 
 const signOut = async (page: Page) => {
@@ -137,6 +139,7 @@ test("0. Starting state", async ({ browser }, testInfo) => {
     const { page } = admin;
     await page.goto("/platform-admin/login");
     await field(page, "Email").fill(SEEDED.platformAdmin);
+    await button(page, "Continue").click();
     await field(page, "Password").fill(seedPassword());
     await button(page, "Sign in").click();
     await seeHeading(page, "Organisations");
@@ -372,6 +375,7 @@ test("2. Login and logout", async ({ browser }, testInfo) => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard/);
     await field(page, "Email").fill(owner.email);
+    await button(page, "Continue").click();
     await field(page, "Password").fill(owner.password);
     await button(page, "Sign in").click();
     await expectSignedIn(page, owner.firstName);
@@ -784,6 +788,7 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
   await s.step("Platform sign-in with a wrong password", "Error shown; stays on the login page", async () => {
     await page.goto("/platform-admin/login");
     await field(page, "Email").fill(SEEDED.platformAdmin);
+    await button(page, "Continue").click();
     await field(page, "Password").fill("Wrong!Passw0rd");
     await button(page, "Sign in").click();
     await expect(alert(page)).toBeVisible();
@@ -1038,6 +1043,7 @@ test("7. Real-user behaviour on forms", async ({ browser }, testInfo) => {
   await s.step("Sign-in: double-click Sign in", "Dashboard, no error", async () => {
     await page.goto("/sign-in");
     await field(page, "Email").fill(owner.email);
+    await button(page, "Continue").click();
     await field(page, "Password").fill(owner.password);
     await button(page, "Sign in").dblclick();
     await expectSignedIn(page, owner.firstName);
@@ -1140,6 +1146,7 @@ test("7. Real-user behaviour on forms", async ({ browser }, testInfo) => {
   await s.step("Sign-in with the network off, then on", "Offline: 'Network error…'. Online: dashboard", async () => {
     await page.goto("/sign-in");
     await field(page, "Email").fill(`  ${owner.email}  `);
+    await button(page, "Continue").click();
     await field(page, "Password").fill(owner.password);
     await setOnline(user, false);
     await button(page, "Sign in").click();
@@ -1223,7 +1230,7 @@ test("8. Accessibility", async ({ browser }, testInfo) => {
   });
   await s.step("Errors are announced", "An empty sign-in shows its error in a live region (role=alert)", async () => {
     await signOut(page);
-    await button(page, "Sign in").click();
+    await button(page, "Continue").click();
     await expect(page.locator("p[role=alert]").filter({ visible: true })).toContainText("valid email");
   });
 
@@ -1275,6 +1282,7 @@ test("8. Accessibility", async ({ browser }, testInfo) => {
   });
   await check("Platform organisations", async () => {
     await field(page, "Email").fill(SEEDED.platformAdmin);
+    await button(page, "Continue").click();
     await field(page, "Password").fill(password);
     await button(page, "Sign in").click();
     await seeHeading(page, "Organisations");

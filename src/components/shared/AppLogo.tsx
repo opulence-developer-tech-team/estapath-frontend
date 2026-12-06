@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { LOGO } from "@/constants/logo";
@@ -15,16 +14,15 @@ export default function AppLogo({ href = "/", onDark = false, compact = false, h
   const symbol = onDark ? LOGO.symbol.white : LOGO.symbol.src;
   return (
     <Link href={href} aria-label={sharedContent.appName} className="inline-flex min-h-12 min-w-12 shrink-0 items-center">
-      <Image
-        src={horizontal}
-        alt=""
-        width={Math.round(height * LOGO.horizontal.ratio)}
-        height={height}
-        unoptimized
-        priority
-        className={cn(compact && "max-[399px]:hidden")}
-      />
-      {compact && <Image src={symbol} alt="" width={Math.round(height * LOGO.symbol.ratio)} height={height} unoptimized priority className="min-[400px]:hidden" />}
+      {/* A plain img, not next/image: next/image adds an inline style
+          attribute, which the strict CSP (no 'unsafe-inline' styles) blocks,
+          and an SVG gains nothing from its resizing. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- see the comment above: CSP blocks next/image's inline style. */}
+      <img src={horizontal} alt="" width={Math.round(height * LOGO.horizontal.ratio)} height={height} className={cn(compact && "max-[399px]:hidden")} />
+      {compact && (
+        // eslint-disable-next-line @next/next/no-img-element -- as above.
+        <img src={symbol} alt="" width={Math.round(height * LOGO.symbol.ratio)} height={height} className="min-[400px]:hidden" />
+      )}
     </Link>
   );
 }

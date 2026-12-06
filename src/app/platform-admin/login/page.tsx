@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Platform sign-in" };
 
 export default function Page() {
   return (
-    <AuthFrame>
+    <AuthFrame staff>
       <PlatformLoginForm />
     </AuthFrame>
   );

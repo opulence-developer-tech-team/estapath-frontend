@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
 import { latestEmail, SEEDED, signIn, uniqueEmail, greeting, openMenu, menuLabels } from "./helpers";
 import { clickSignOut } from "./signOut";
 
@@ -32,6 +33,7 @@ test("signed-out visitors are sent to sign in, then back to the page they asked 
   await page.goto("/settings/security");
   await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fsettings%2Fsecurity/);
   await page.getByLabel("Email").fill("owner@example.com");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill("E2e!Passw0rd");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/settings\/security/);
@@ -46,6 +48,7 @@ test("opening the app at / and signing in lands on the dashboard", async ({ page
   expect(opened!.request().redirectedFrom()).not.toBeNull();
   await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard/);
   await page.getByLabel("Email").fill(SEEDED.owner);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
@@ -56,6 +59,42 @@ test("a wrong password shows an error and stays on sign-in", async ({ page }) =>
   await signIn(page, "owner@example.com", "Wrong!Passw0rd");
   await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+// UI-M G: step-by-step sign-in never tells whether an account exists. The
+// email step asks the server nothing; every well-formed email reaches the
+// password step; a wrong password reads the same for an unknown email as for
+// a real account's. "Use another email" goes back with the email kept.
+test("step-by-step sign-in never reveals whether an account exists", async ({ page }) => {
+  const apiCalls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith(E2E.apiUrl)) apiCalls.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  await page.goto("/sign-in");
+  await page.waitForLoadState("networkidle");
+
+  const answers: string[] = [];
+  for (const email of [`nobody-${Date.now()}@example.com`, SEEDED.owner]) {
+    apiCalls.length = 0;
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByTestId("sign-in-email")).toHaveText(email);
+    await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+    expect(apiCalls, "the email step sends nothing").toEqual([]);
+
+    await page.getByLabel("Password", { exact: true }).fill("Wrong!Passw0rd");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    const alert = page.locator("p[role=alert]").filter({ visible: true });
+    await expect(alert).toBeVisible();
+    answers.push((await alert.textContent()) ?? "");
+    expect(apiCalls).toEqual(["POST /api/v1/auth/login"]);
+
+    await page.getByRole("button", { name: "Use another email" }).click();
+    await expect(page.getByLabel("Email")).toHaveValue(email);
+    await expect(page.getByLabel("Email")).toBeFocused();
+    await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+  }
+  expect(answers).toEqual(["Email or password is incorrect.", "Email or password is incorrect."]);
 });
 
 test("sign out ends the session", async ({ page }) => {
@@ -76,9 +115,11 @@ test("after signing out, the sign-in form is empty", async ({ page }) => {
   await clickSignOut(page);
   await expect(page).toHaveURL(/\/sign-in/);
   const visible = { visible: true };
+  // Step-by-step sign-in (UI-M G): back on the email step, empty, with no
+  // password field on the page at all.
   await expect(page.getByLabel("Email").filter(visible)).toHaveValue("");
-  await expect(page.getByLabel("Password", { exact: true }).filter(visible)).toHaveValue("");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByLabel("Password", { exact: true }).filter(visible)).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("Please enter a valid email address.")).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in/);
 });
@@ -86,12 +127,16 @@ test("after signing out, the sign-in form is empty", async ({ page }) => {
 test("after signing out of the platform console, its sign-in form is empty", async ({ page }) => {
   await page.goto("/platform-admin/login");
   await page.getByLabel("Email").fill("admin@example.com");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Organisations" })).toBeVisible();
   await clickSignOut(page);
   await expect(page).toHaveURL(/\/platform-admin\/login/);
-  await expect(page.getByLabel("Password", { exact: true }).filter({ visible: true })).toHaveValue("");
+  // UI-M G: back on an empty email step, with no password field at all.
+  await expect(page.getByLabel("Email").filter({ visible: true })).toHaveValue("");
+  await expect(page.getByLabel("Password", { exact: true }).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByTestId("sign-in-email")).toHaveCount(0);
 });
 
 // P1-QA: signing out made the signed-in layout reload the session, which
@@ -153,6 +198,7 @@ test("Back after signing in tells a signed-in user so, with a way on", async ({ 
   // Opens sign-in again (a link or a typed address): one more history entry.
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill("rep2@example.com");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
@@ -186,7 +232,7 @@ test("a device signed out from elsewhere stays on sign-in", async ({ page, brows
   await expect(other).toHaveURL(/\/sign-in/);
   await other.waitForTimeout(4000);
   await expect(other).toHaveURL(/\/sign-in/);
-  await expect(other.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(other.getByRole("button", { name: "Continue" })).toBeVisible();
   await expect(other.getByText("You're already signed in.")).toHaveCount(0);
   // Team once (the click), then sign-in: no bouncing back into the app.
   expect(visits.filter((path) => path === "/settings/team").length).toBeLessThanOrEqual(1);

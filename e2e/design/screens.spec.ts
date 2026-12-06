@@ -96,6 +96,7 @@ const settle = async (page: Page) => {
 const signIn = async (page: Page, url: string, email: string, password: string) => {
   await page.goto(url);
   await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 };
@@ -116,7 +117,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
 
   // Signed out.
   await guest.goto("/sign-in");
-  await expect(guest.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  await expect(guest.getByRole("button", { name: "Continue" })).toBeEnabled();
   await settle(guest);
   await shot(guest, project, "1-sign-in");
 
