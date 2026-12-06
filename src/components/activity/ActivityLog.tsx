@@ -23,14 +23,21 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
   const { sendHttpRequest, isLoading, error } = useHttp();
   const [entity, setEntity] = useState("");
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const [page, setPage] = useState<AuditEventPage | null>(null);
+  // The answer, with the filter and page it answers.
+  const [answer, setAnswer] = useState<{ key: string; page: AuditEventPage } | null>(null);
   const cursor = cursors[cursors.length - 1];
+  const key = `${entity}|${cursor ?? ""}`;
+  // Only an answer for the filter and page chosen now is shown. Until it
+  // comes, Loading: the previous list (and its Older, with that list's
+  // cursor) would otherwise stay up under the new filter (6 December 2026).
+  const page = answer?.key === key ? answer.page : null;
   // Only the latest request's answer is shown: a filter or page left behind
   // on a slow connection can answer after the one chosen now (P3-S7).
   const latest = useRef(0);
 
   useEffect(() => {
     const request = ++latest.current;
+    const requested = `${entity}|${cursor ?? ""}`;
     sendHttpRequest({
       requestConfig: {
         url,
@@ -38,7 +45,7 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
         params: { limit: PAGE_SIZE, ...(entity && { entity }), ...(cursor && { cursor }) },
       },
       successRes: (res) => {
-        if (request === latest.current) setPage(res.data.data as AuditEventPage);
+        if (request === latest.current) setAnswer({ key: requested, page: res.data.data as AuditEventPage });
       },
     });
   }, [sendHttpRequest, url, entity, cursor]);
@@ -59,7 +66,7 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
         </div>
         <FormError message={error} />
 
-        {!page && isLoading && <LoadingState message={activityContent.loading} />}
+        {!page && !error && <LoadingState message={activityContent.loading} />}
         {page && events.length === 0 && <EmptyState message={entity ? activityContent.emptyFiltered : activityContent.empty} />}
 
         {events.length > 0 && (

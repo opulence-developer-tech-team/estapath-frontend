@@ -151,3 +151,38 @@ test("a filter's slow answer arriving after the next filter's doesn't replace it
   await expect(page.getByText("Nothing of this type yet.")).toBeVisible();
   await expect(log).toHaveCount(0);
 });
+
+// 6 December 2026 (production walkthrough, step 26.3): after a new filter
+// was chosen, the previous filter's list stayed on screen, not marked busy
+// and with Older enabled, until the new request began. Older then took the
+// old list's cursor into the new filter and skipped entries. The list now
+// shows only an answer for the filter and page chosen; until it arrives,
+// Loading.
+test("while a new filter loads, the previous filter's list and its Older button aren't shown", async ({ page }) => {
+  await signIn(page, SEEDED.owner);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+  await page.goto("/settings/activity");
+  const log = page.getByRole("list", { name: "Activity log" });
+  await expect(log.locator("li").first()).toBeVisible();
+
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    (url) => url.pathname === "/api/v1/audit-events" && url.searchParams.get("entity") === "organization",
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+    { times: 1 }
+  );
+  await page.getByLabel("Show").selectOption({ label: "Company details" });
+  await expect(page.getByText("Loading…")).toBeVisible();
+  await expect(log).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Older" })).toHaveCount(0);
+
+  const answer = page.waitForResponse((res) => res.url().includes("entity=organization"));
+  release();
+  await answer;
+  await expect(log.locator("li").first()).toBeVisible();
+  await expect(log).toHaveAttribute("aria-busy", "false");
+});
