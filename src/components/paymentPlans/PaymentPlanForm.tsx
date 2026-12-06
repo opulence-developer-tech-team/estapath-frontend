@@ -13,6 +13,7 @@ import { PaymentPlanFormProps } from "@/types/paymentPlan";
 import { formText } from "@/utils/auth";
 import { fromBasisPoints, fromMinorUnits, toBasisPoints, toMinorUnits } from "@/utils/money";
 import { ButtonVariant, DepositType, HttpMethod, InstalmentAmountRule, PlanFrequency } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const DEPOSIT_TYPES = Object.values(DepositType).map((type) => ({ value: type, label: DEPOSIT_TYPE_LABELS[type] }));
 const RULES = Object.values(InstalmentAmountRule).map((rule) => ({ value: rule, label: INSTALMENT_RULE_LABELS[rule] }));
@@ -78,7 +79,7 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
     <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-5 rounded-c12 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
       <h3 className="text-c18 font-inter-700 text-c0f172a">{title}</h3>
       <FormError message={formError ?? error} />
-      <Input label={paymentPlansContent.name} name="name" defaultValue={plan?.name} hint={paymentPlansContent.nameHint} required maxLength={80} autoComplete="off" />
+      <Input label={paymentPlansContent.name} placeholder={placeholders.planName} name="name" defaultValue={plan?.name} required maxLength={80} autoComplete="off" />
       <div className="grid gap-5 sm:grid-cols-2">
         <Select
           label={paymentPlansContent.depositType}
@@ -90,7 +91,7 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
         {/* Keyed so switching type starts the amount afresh. */}
         <Input
           key={depositType}
-          label={depositType === DepositType.Percent ? paymentPlansContent.depositPercent : paymentPlansContent.depositAmount(currency)}
+          label={depositType === DepositType.Percent ? paymentPlansContent.depositPercent : paymentPlansContent.depositAmount(currency)} placeholder={depositType === DepositType.Percent ? placeholders.depositPercent : placeholders.deposit}
           name="deposit"
           inputMode="decimal"
           autoComplete="off"
@@ -101,7 +102,7 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Input
-          label={paymentPlansContent.instalmentCount}
+          label={paymentPlansContent.instalmentCount} placeholder={placeholders.instalmentCount}
           name="instalmentCount"
           type="number"
           inputMode="numeric"
@@ -123,7 +124,7 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
       </div>
       {rule === InstalmentAmountRule.FixedAmount && (
         <Input
-          label={paymentPlansContent.instalmentAmount(currency)}
+          label={paymentPlansContent.instalmentAmount(currency)} placeholder={placeholders.instalment}
           name="instalmentAmount"
           inputMode="decimal"
           autoComplete="off"

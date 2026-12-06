@@ -30,6 +30,7 @@ import { addMonthsToDate, todayInZone } from "@/utils/format";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { readTerms } from "@/utils/terms";
 import { ButtonVariant, EstateStatus, HttpMethod, UnitStatus } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // /buyers/[id]/sales/new: an Owner/Admin records a sale on a phone. Estate,
 // then an available unit, the agreed price, how they pay and the dates;
@@ -171,7 +172,7 @@ export default function SaleForm() {
           {estateId && (
             <>
               {units.length > UNIT_FILTER_FROM && (
-                <Input label={salesContent.unitFilter} name="unitFilter" value={unitFilter} onChange={(event) => setUnitFilter(event.target.value)} hint={salesContent.unitFilterHint} autoComplete="off" />
+                <Input label={salesContent.unitFilter} placeholder={placeholders.unitSearch} name="unitFilter" value={unitFilter} onChange={(event) => setUnitFilter(event.target.value)} hint={salesContent.unitFilterHint} autoComplete="off" />
               )}
               {unitsIsLoading && units.length === 0 ? (
                 <p className="text-c14 text-c5b6b80">{salesContent.loadingOptions}</p>
@@ -196,7 +197,7 @@ export default function SaleForm() {
               {/* Keyed: choosing another unit starts from its list price. */}
               <Input
                 key={unit.id}
-                label={salesContent.agreedPrice(currency)}
+                label={salesContent.agreedPrice(currency)} placeholder={placeholders.price}
                 name="price"
                 inputMode="decimal"
                 autoComplete="off"

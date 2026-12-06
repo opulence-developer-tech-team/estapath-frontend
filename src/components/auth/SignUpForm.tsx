@@ -15,6 +15,7 @@ import { PendingVerification } from "@/types/auth";
 import { PublicMarket } from "@/types/user";
 import { formText, verifyEmailUrl } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const TIME_ZONES = Intl.supportedValuesOf("timeZone");
 
@@ -85,7 +86,7 @@ export default function SignUpForm() {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error ?? markets.error} />
-        <Input label={signUpContent.organizationName} name="organizationName" autoComplete="organization" required />
+        <Input label={signUpContent.organizationName} placeholder={placeholders.companyName} name="organizationName" autoComplete="organization" required />
         <Select
           label={signUpContent.country}
           name="country"
@@ -106,10 +107,10 @@ export default function SignUpForm() {
           <Select label={signUpContent.timezone} name="timezone" defaultValue={market?.timezone} options={timeZoneOptions} />
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label={signUpContent.firstName} name="firstName" autoComplete="given-name" required />
-          <Input label={signUpContent.lastName} name="lastName" autoComplete="family-name" required />
+          <Input label={signUpContent.firstName} placeholder={placeholders.firstName} name="firstName" autoComplete="given-name" required />
+          <Input label={signUpContent.lastName} placeholder={placeholders.lastName} name="lastName" autoComplete="family-name" required />
         </div>
-        <Input label={signUpContent.email} name="email" type="email" autoComplete="email" required />
+        <Input label={signUpContent.email} placeholder={placeholders.email} name="email" type="email" autoComplete="email" required />
         <Input
           label={signUpContent.password}
           name="password"

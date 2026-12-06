@@ -18,11 +18,14 @@ import { PublicSale } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { formatPhone } from "@/utils/format";
 import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
+import { usePhoneExample } from "@/hooks/usePhoneExample";
 
 // Match a payment to a buyer and (optionally) one of their active sales.
 // Moving one that is already matched names the match it replaces and says
 // why (Owner/Admin).
 export default function MatchForm({ payment, onSaved, onCancel }: { payment: PublicPayment; onSaved: (data: PaymentDetailData, message: string) => void; onCancel: () => void }) {
+  const phoneExample = usePhoneExample();
   const { sendHttpRequest: searchBuyers, error: searchError } = useHttp();
   const { sendHttpRequest: loadSales, error: salesError } = useHttp();
   const save = useHttp();
@@ -93,7 +96,7 @@ export default function MatchForm({ payment, onSaved, onCancel }: { payment: Pub
         </div>
       ) : (
         <>
-          <Input label={paymentsContent.findBuyer} name="buyerSearch" value={query} onChange={(event) => setQuery(event.target.value)} hint={paymentsContent.findBuyerHint} autoComplete="off" />
+          <Input label={paymentsContent.findBuyer} placeholder={placeholders.buyerSearch(phoneExample)} name="buyerSearch" value={query} onChange={(event) => setQuery(event.target.value)} hint={paymentsContent.findBuyerHint} autoComplete="off" />
           {found && found.length === 0 && <p className="text-c14 text-c5b6b80">{paymentsContent.noBuyersFound}</p>}
           {found && found.length > 0 && (
             <ul aria-label={paymentsContent.findBuyer} className="flex flex-col gap-1">
@@ -122,7 +125,7 @@ export default function MatchForm({ payment, onSaved, onCancel }: { payment: Pub
           options={[{ value: "", label: paymentsContent.noSaleChoice }, ...sales.map((sale) => ({ value: sale.id, label: paymentsContent.saleOption(sale.unit.label, sale.estate.name) }))]}
         />
       )}
-      {moving && <TextArea label={paymentsContent.rematchReason} name="reason" rows={2} maxLength={500} required />}
+      {moving && <TextArea label={paymentsContent.rematchReason} placeholder={placeholders.rematchReason} name="reason" rows={2} maxLength={500} required />}
       <div className="grid grid-cols-1 gap-2 sm:flex">
         <Button type="submit" isLoading={save.isLoading} disabled={!buyer || !sales}>
           {paymentsContent.saveMatch}

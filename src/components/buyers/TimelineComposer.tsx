@@ -16,6 +16,7 @@ import { formText } from "@/utils/auth";
 import { fromZonedInput, toZonedInput } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import { ButtonVariant, CallDirection, CallOutcome, HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 enum Composer {
   Note = "note",
@@ -102,7 +103,7 @@ export default function TimelineComposer({ buyerId, onLogged }: TimelineComposer
       {open === Composer.Note && (
         <form onSubmit={saveNote} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
           <FormError message={error} />
-          <TextArea label={buyersContent.noteLabel} hint={buyersContent.noteHint} name="body" rows={3} maxLength={5000} required autoFocus />
+          <TextArea label={buyersContent.noteLabel} placeholder={placeholders.note} hint={buyersContent.noteHint} name="body" rows={3} maxLength={5000} required autoFocus />
           <div className="flex gap-3">
             <Button type="submit" isLoading={isLoading}>
               {buyersContent.saveNote}
@@ -130,9 +131,9 @@ export default function TimelineComposer({ buyerId, onLogged }: TimelineComposer
               options={Object.values(CallOutcome).map((value) => ({ value, label: CALL_OUTCOME_LABELS[value] }))}
             />
             <Input label={buyersContent.callWhen} name="startedAt" type="datetime-local" defaultValue={openedAt ? toZonedInput(openedAt, timezone) : ""} required />
-            <Input label={buyersContent.callMinutes} name="minutes" type="number" inputMode="numeric" min={0} max={1440} step={1} />
+            <Input label={buyersContent.callMinutes} placeholder={placeholders.minutes} name="minutes" type="number" inputMode="numeric" min={0} max={1440} step={1} />
           </div>
-          <TextArea label={buyersContent.callNotes} name="notes" rows={3} maxLength={2000} />
+          <TextArea label={buyersContent.callNotes} placeholder={placeholders.callNotes} name="notes" rows={3} maxLength={2000} />
           <div className="flex gap-3">
             <Button type="submit" isLoading={isLoading}>
               {buyersContent.saveCall}

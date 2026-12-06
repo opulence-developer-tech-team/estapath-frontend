@@ -39,3 +39,19 @@ test("the account menu's name includes the initials it shows", async ({ page }) 
   expect(initials).toMatch(/^[A-Z]{1,2}$/);
   await expect(menu).toHaveAccessibleName(`Account menu, ${initials}`);
 });
+
+// UI-M B3: each figure says what it counts, in one line under it.
+test("the key numbers and attention groups say exactly what they count", async ({ page }) => {
+  await signIn(page, SEEDED.owner);
+  await expect(page.getByText(/^Buyers whose first enquiry was on or after .+, whatever their stage now\.$/)).toBeVisible();
+  await expect(page.getByText(/^Visits booked .+ to .+, done or still to come; cancelled ones aren't counted\.$/)).toBeVisible();
+  await expect(page.getByText(/^Confirmed payments paid on or after .+, less anything reversed\.$/)).toBeVisible();
+  await expect(page.getByText("Every buyer in the company, by the stage they're at now.")).toBeVisible();
+  await expect(page.getByText("Buyers whose next action was due before now. Lost buyers aren't counted.")).toBeVisible();
+});
+
+test("a rep's figures say they cover only their buyers", async ({ page }) => {
+  await signIn(page, "rep2@example.com");
+  await expect(page.getByText(/^Your buyers whose first enquiry was on or after /)).toBeVisible();
+  await expect(page.getByText("Your assigned buyers, by the stage they're at now.")).toBeVisible();
+});

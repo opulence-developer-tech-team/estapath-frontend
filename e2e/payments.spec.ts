@@ -294,7 +294,7 @@ test("who may do what: a rep who records payments, a rep who doesn't, and the Q2
 
   // rep2 may not: no menu entry, and the page says so.
   await signedIn(page, "rep2@example.com");
-  await expect(page.getByRole("link", { name: "Payments" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Payments", exact: true })).toHaveCount(0);
   await page.goto("/payments");
   await expect(page.getByText("Your role doesn't include payments.")).toBeVisible();
   await page.goto("/payments/new");

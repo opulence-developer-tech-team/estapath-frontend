@@ -17,6 +17,7 @@ import { AppDispatch } from "@/store/redux";
 import { SignedInAccount } from "@/types/user";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
@@ -78,7 +79,7 @@ export default function VerifyEmailForm() {
         <FormError message={verify.error ?? resend.error} />
         <FormNotice message={notice} />
         <Input
-          label={verifyEmailContent.code}
+          label={verifyEmailContent.code} placeholder={placeholders.code}
           name="otp"
           inputMode="numeric"
           autoComplete="one-time-code"

@@ -22,13 +22,15 @@ import { ROUTES } from "@/constants/auth";
 import { buyerPage } from "@/constants/buyer";
 import { salePage } from "@/constants/sale";
 import { paymentActionApi, paymentPage, paymentRefundPage, paymentReversePage } from "@/constants/payment";
-import { PAYMENT_STATUS_LABELS, methodLabel, paymentsContent } from "@/resources/payments";
+import { PAYMENT_STATUS_DESCRIPTIONS, PAYMENT_STATUS_LABELS, methodLabel, paymentsContent } from "@/resources/payments";
 import { RootState } from "@/store/redux";
 import { PaymentDetailData, PublicPaymentEvent } from "@/types/payment";
 import { formText } from "@/utils/auth";
 import { formatDateInZone, formatInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { ButtonVariant, HttpMethod, PaymentAction, PaymentEventType, PaymentStatus, Permission, VerificationStatus } from "@/utils/enum";
+import { cardDescriptions } from "@/resources/cards";
+import { placeholders } from "@/resources/placeholders";
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
@@ -132,6 +134,10 @@ export default function PaymentDetail() {
         <p className="text-c14 tabular-nums text-c5b6b80">
           {paymentsContent.paidOn(day(payment.paidAt))} · {methodLabel(payment.method)}
         </p>
+        {/* UI-M B3: what this status means for the money. */}
+        <p data-testid="payment-status-description" className="text-body-m text-c334155">
+          {PAYMENT_STATUS_DESCRIPTIONS[payment.status]}
+        </p>
       </header>
 
       <div className="flex flex-col gap-4">
@@ -141,7 +147,7 @@ export default function PaymentDetail() {
             <FormError message={formError ?? decide.error} />
             {open === PaymentAction.Reject ? (
               <form onSubmit={reject} aria-label={paymentsContent.reject} className="flex flex-col gap-4" noValidate>
-                <TextArea label={paymentsContent.rejectReason} name="reason" rows={2} maxLength={500} hint={paymentsContent.rejectHint} required />
+                <TextArea label={paymentsContent.rejectReason} placeholder={placeholders.rejectReason} name="reason" rows={2} maxLength={500} hint={paymentsContent.rejectHint} required />
                 <div className="grid grid-cols-1 gap-2 sm:flex">
                   <Button type="submit" variant={ButtonVariant.Danger} isLoading={decide.isLoading}>
                     {paymentsContent.confirmReject}
@@ -181,6 +187,7 @@ export default function PaymentDetail() {
             <h2 id="payment-figures" className="text-c18 font-inter-700 text-c0f172a">
               {paymentsContent.figuresTitle}
             </h2>
+            <p className="text-body-m text-c5b6b80">{cardDescriptions.paymentFigures}</p>
             {/* Three to a row at most, so a large amount fits its card (P4-S5). */}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <Figure label={paymentsContent.onInstalments} value={money(payment.appliedMinor)} />
@@ -280,7 +287,7 @@ export default function PaymentDetail() {
               <form onSubmit={correct} aria-label={paymentsContent.correct} className="flex flex-col gap-4" noValidate>
                 <FormError message={formError ?? decide.error} />
                 <p className="text-c14 text-c334155">{paymentsContent.correctTo(oppositeLabel)}</p>
-                <TextArea label={paymentsContent.correctReason} name="reason" rows={2} maxLength={500} hint={paymentsContent.correctHint} required />
+                <TextArea label={paymentsContent.correctReason} placeholder={placeholders.correctReason} name="reason" rows={2} maxLength={500} hint={paymentsContent.correctHint} required />
                 <div className="grid grid-cols-1 gap-2 sm:flex">
                   <Button type="submit" isLoading={decide.isLoading}>
                     {paymentsContent.saveCorrection}

@@ -20,6 +20,7 @@ import { SaleInstalment } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { formatMoney, toMinorUnits } from "@/utils/money";
 import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const instalmentName = (row: SaleInstalment) => (row.isDeposit ? salesContent.deposit : salesContent.instalment(row.sequence));
 
@@ -92,8 +93,8 @@ export default function MoveMoneyForm() {
               options={[{ value: "", label: salesContent.chooseInstalment }, ...owing.map((row) => ({ value: row.id, label: salesContent.moveToOption(instalmentName(row), money(row.owedMinor)) }))]}
             />
           </div>
-          <Input label={salesContent.moveAmount(sale.currency)} name="amount" inputMode="decimal" autoComplete="off" className="tabular-nums" required />
-          <TextArea label={salesContent.moveReason} name="reason" maxLength={500} rows={2} required />
+          <Input label={salesContent.moveAmount(sale.currency)} placeholder={placeholders.amount} name="amount" inputMode="decimal" autoComplete="off" className="tabular-nums" required />
+          <TextArea label={salesContent.moveReason} placeholder={placeholders.moveReason} name="reason" maxLength={500} rows={2} required />
           <div className="grid grid-cols-1 gap-2 sm:flex">
             <Button type="submit" isLoading={save.isLoading}>
               {salesContent.saveMove}

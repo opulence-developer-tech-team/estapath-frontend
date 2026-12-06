@@ -38,6 +38,9 @@ export const formatDateInZone = (value: string, timeZone?: string, locale?: stri
 export const formatCalendarDate = (date: string, locale?: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
+// A calendar date some days on: addDaysToDate("2026-12-30", 3) is "2027-01-02".
+export const addDaysToDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
 // Today's calendar date in a time zone: "2026-12-05".
 export const todayInZone = (timeZone: string) => {
   const parts = zonedParts(new Date(), timeZone);

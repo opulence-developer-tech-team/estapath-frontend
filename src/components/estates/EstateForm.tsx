@@ -18,6 +18,7 @@ import { sharedContent } from "@/resources/shared";
 import { EstateFormProps, PublicEstate } from "@/types/estate";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // Add an estate, or edit one (when `estate` is given).
 export default function EstateForm({ estate }: EstateFormProps) {
@@ -57,18 +58,18 @@ export default function EstateForm({ estate }: EstateFormProps) {
       <PageHeader title={estate ? estatesContent.editTitle : estatesContent.newTitle} description={estate ? undefined : estatesContent.newDescription} />
       <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <FormError message={error} />
-        <Input label={estatesContent.name} name="name" defaultValue={estate?.name} required maxLength={120} autoComplete="off" />
+        <Input label={estatesContent.name} placeholder={placeholders.estateName} name="name" defaultValue={estate?.name} required maxLength={120} autoComplete="off" />
         <div className="grid gap-5 sm:grid-cols-2">
           {/* Keyed so the saved region is selected once the list arrives. */}
           <Select key={market ? "ready" : "loading"} label={estatesContent.region} name="region" defaultValue={estate?.location.region ?? ""} options={regions} />
-          <Input label={estatesContent.city} name="city" defaultValue={estate?.location.city} maxLength={80} />
+          <Input label={estatesContent.city} placeholder={placeholders.city} name="city" defaultValue={estate?.location.city} maxLength={80} />
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label={estatesContent.area} name="area" defaultValue={estate?.location.area} maxLength={120} />
-          <Input label={estatesContent.address} name="address" defaultValue={estate?.location.address} maxLength={300} />
+          <Input label={estatesContent.area} placeholder={placeholders.area} name="area" defaultValue={estate?.location.area} maxLength={120} />
+          <Input label={estatesContent.address} placeholder={placeholders.address} name="address" defaultValue={estate?.location.address} maxLength={300} />
         </div>
         <Input
-          label={estatesContent.mapUrl}
+          label={estatesContent.mapUrl} placeholder={placeholders.mapUrl}
           name="mapUrl"
           type="url"
           inputMode="url"
@@ -76,7 +77,7 @@ export default function EstateForm({ estate }: EstateFormProps) {
           hint={estatesContent.mapUrlHint}
           maxLength={500}
         />
-        <TextArea label={estatesContent.description} name="description" defaultValue={estate?.description} hint={estatesContent.descriptionHint} maxLength={4000} rows={4} />
+        <TextArea label={estatesContent.description} placeholder={placeholders.estateDescription} name="description" defaultValue={estate?.description} hint={estatesContent.descriptionHint} maxLength={4000} rows={4} />
         <Button type="submit" isLoading={isLoading} className="sm:self-start">
           {estate ? sharedContent.save : estatesContent.create}
         </Button>

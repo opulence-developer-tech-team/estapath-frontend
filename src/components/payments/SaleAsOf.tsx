@@ -17,6 +17,7 @@ import { formText } from "@/utils/auth";
 import { addMonthsToDate, formatCalendarDate, todayInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { BadgeTone, ButtonVariant, HistoryView, HttpMethod, InstalmentState } from "@/utils/enum";
+import { cardDescriptions } from "@/resources/cards";
 
 // "View as of a date": where the sale stood at the end of a past day, as
 // corrected since (the true position) or as recorded then (what the books
@@ -49,7 +50,7 @@ export default function SaleAsOf({ sale, timezone, locale }: { sale: PublicSale;
   };
 
   return (
-    <BuyerCard id="sale-as-of" title={paymentsContent.asOfTitle}>
+    <BuyerCard id="sale-as-of" title={paymentsContent.asOfTitle} description={cardDescriptions.asOf}>
       <form onSubmit={show} aria-label={paymentsContent.asOfTitle} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate>
         <Input label={paymentsContent.asOfDate} name="asOf" type="date" max={today} defaultValue={addMonthsToDate(today, -1) < sale.saleDate ? today : addMonthsToDate(today, -1)} className="tabular-nums" required />
         <Select

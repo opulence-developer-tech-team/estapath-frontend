@@ -12,6 +12,7 @@ import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, ROUTES } from "@/constants/auth"
 import { forgotPasswordContent, resetPasswordContent, signUpContent } from "@/resources/auth";
 import { formText, withQuery } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 export default function ResetPasswordForm() {
   const router = useRouter();
@@ -53,9 +54,9 @@ export default function ResetPasswordForm() {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error} />
-        <Input label={resetPasswordContent.email} name="email" type="email" defaultValue={email} autoComplete="email" required />
+        <Input label={resetPasswordContent.email} placeholder={placeholders.email} name="email" type="email" defaultValue={email} autoComplete="email" required />
         <Input
-          label={resetPasswordContent.code}
+          label={resetPasswordContent.code} placeholder={placeholders.code}
           name="otp"
           inputMode="numeric"
           autoComplete="one-time-code"

@@ -20,7 +20,6 @@ export const collectionsContent = {
   dueHint: (count: number) => (count === 1 ? "1 instalment" : `${count} instalments`),
   // The list
   listTitle: "Overdue buyers",
-  listHint: "Most overdue first. Open one to see the sale and record a payment.",
   listEmpty: "Nothing is overdue. Buyers who miss an instalment appear here.",
   showingOf: (shown: number, total: number) => `Showing ${shown} of ${total}.`,
   unitLine: (unit: string, estate: string) => `Unit ${unit} · ${estate}`,

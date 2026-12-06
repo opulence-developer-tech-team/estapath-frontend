@@ -13,6 +13,7 @@ import { UnitFormProps } from "@/types/unit";
 import { formText } from "@/utils/auth";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { ButtonVariant, HttpMethod, UnitType } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const TYPES = Object.values(UnitType).map((type) => ({ value: type, label: UNIT_TYPE_LABELS[type] }));
 
@@ -58,15 +59,15 @@ export default function UnitForm({ estateId, market, unit, onSaved, onCancel }: 
       <h3 className="text-c18 font-inter-700 text-c0f172a">{title}</h3>
       <FormError message={priceError ?? error} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Input label={unitsContent.label} name="label" defaultValue={unit?.label} hint={unitsContent.labelHint} required maxLength={40} autoComplete="off" />
+        <Input label={unitsContent.label} placeholder={placeholders.unitLabel} name="label" defaultValue={unit?.label} hint={unitsContent.labelHint} required maxLength={40} autoComplete="off" />
         <Select label={unitsContent.type} name="type" defaultValue={unit?.type ?? UnitType.Plot} options={TYPES} />
       </div>
       <div className="grid grid-cols-2 gap-3 sm:gap-5">
-        <Input label={unitsContent.size} name="sizeValue" type="number" inputMode="decimal" min="0" step="any" defaultValue={unit?.size.value} required />
+        <Input label={unitsContent.size} placeholder={placeholders.size} name="sizeValue" type="number" inputMode="decimal" min="0" step="any" defaultValue={unit?.size.value} required />
         <Select label={unitsContent.sizeUnit} name="sizeUnit" defaultValue={unit?.size.unit ?? market.sizeUnits[0]} options={sizeUnits} />
       </div>
       <Input
-        label={unitsContent.price(market.currency)}
+        label={unitsContent.price(market.currency)} placeholder={placeholders.price}
         name="price"
         inputMode="decimal"
         autoComplete="off"

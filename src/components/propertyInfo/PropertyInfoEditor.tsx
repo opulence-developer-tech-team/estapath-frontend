@@ -22,6 +22,7 @@ import {
 import { EditorState, PropertyInfoEditorProps } from "@/types/propertyInfo";
 import { fromEditor, toEditor } from "@/utils/propertyInfo";
 import { ButtonVariant, HttpMethod, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const options = <T extends string>(labels: Record<T, string>) => (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
 
@@ -100,13 +101,13 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
                 options={options(UNIT_TYPE_LABELS)}
               />
               <Input
-                label={editorContent.sizeLabel}
+                label={editorContent.sizeLabel} placeholder={placeholders.sizeLabel}
                 value={state.prices[index].sizeLabel}
                 onChange={(event) => setRow("prices", index, { sizeLabel: event.target.value })}
                 maxLength={60}
               />
               <Input
-                label={editorContent.price(currency)}
+                label={editorContent.price(currency)} placeholder={placeholders.price}
                 value={state.prices[index].price}
                 onChange={(event) => setRow("prices", index, { price: event.target.value })}
                 inputMode="decimal"
@@ -114,7 +115,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
                 autoComplete="off"
               />
             </div>
-            <Input label={editorContent.note} value={state.prices[index].note} onChange={(event) => setRow("prices", index, { note: event.target.value })} maxLength={300} />
+            <Input label={editorContent.note} placeholder={placeholders.note} value={state.prices[index].note} onChange={(event) => setRow("prices", index, { note: event.target.value })} maxLength={300} />
           </>
         )
       )}
@@ -127,7 +128,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
           <>
             <Select label={editorContent.plan} value={state.paymentPlans[index].paymentPlanId} onChange={(event) => choosePlan(index, event.target.value)} options={planOptions} />
             <Input
-              label={editorContent.summary}
+              label={editorContent.summary} placeholder={placeholders.propertySummary}
               value={state.paymentPlans[index].summary}
               onChange={(event) => setRow("paymentPlans", index, { summary: event.target.value })}
               maxLength={300}
@@ -157,7 +158,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
               />
             </div>
             <Input
-              label={editorContent.note}
+              label={editorContent.note} placeholder={placeholders.note}
               value={state.titleDocuments[index].note}
               onChange={(event) => setRow("titleDocuments", index, { note: event.target.value })}
               maxLength={300}
@@ -174,7 +175,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
-                label={editorContent.item}
+                label={editorContent.item} placeholder={placeholders.propertyItem}
                 value={state.infrastructure[index].item}
                 onChange={(event) => setRow("infrastructure", index, { item: event.target.value })}
                 maxLength={120}
@@ -187,7 +188,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
               />
             </div>
             <Input
-              label={editorContent.note}
+              label={editorContent.note} placeholder={placeholders.note}
               value={state.infrastructure[index].note}
               onChange={(event) => setRow("infrastructure", index, { note: event.target.value })}
               maxLength={300}
@@ -225,13 +226,12 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label={editorContent.inspectionTimes}
-            hint={editorContent.inspectionTimesHint}
+            label={editorContent.inspectionTimes} placeholder={placeholders.inspectionTimes}
             value={state.inspection.times}
             onChange={(event) => setInspection({ times: event.target.value })}
             maxLength={120}
           />
-          <Input label={editorContent.meetingPoint} value={state.inspection.meetingPoint} onChange={(event) => setInspection({ meetingPoint: event.target.value })} maxLength={300} />
+          <Input label={editorContent.meetingPoint} placeholder={placeholders.meetingPoint} value={state.inspection.meetingPoint} onChange={(event) => setInspection({ meetingPoint: event.target.value })} maxLength={300} />
         </div>
         <label className="inline-flex min-h-11 items-center gap-3 text-c14 text-c0f172a">
           <input
@@ -251,14 +251,14 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         (index) => (
           <>
             <Input
-              label={editorContent.offerDescription}
+              label={editorContent.offerDescription} placeholder={placeholders.offer}
               value={state.approvedOffers[index].description}
               onChange={(event) => setRow("approvedOffers", index, { description: event.target.value })}
               maxLength={300}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
-                label={editorContent.offerCode}
+                label={editorContent.offerCode} placeholder={placeholders.offerCode}
                 value={state.approvedOffers[index].code}
                 onChange={(event) => setRow("approvedOffers", index, { code: event.target.value })}
                 maxLength={40}
@@ -280,9 +280,9 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         () => addRow("faqs", { question: "", answer: "" }),
         (index) => (
           <>
-            <Input label={editorContent.question} value={state.faqs[index].question} onChange={(event) => setRow("faqs", index, { question: event.target.value })} maxLength={300} />
+            <Input label={editorContent.question} placeholder={placeholders.question} value={state.faqs[index].question} onChange={(event) => setRow("faqs", index, { question: event.target.value })} maxLength={300} />
             <TextArea
-              label={editorContent.answer}
+              label={editorContent.answer} placeholder={placeholders.answer}
               value={state.faqs[index].answer}
               onChange={(event) => setRow("faqs", index, { answer: event.target.value })}
               maxLength={2000}
@@ -294,7 +294,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
 
       <div className="border-t border-cf1f5f9 pt-5">
         <TextArea
-          label={editorContent.locationDescription}
+          label={editorContent.locationDescription} placeholder={placeholders.locationDescription}
           hint={editorContent.locationDescriptionHint}
           value={state.locationDescription}
           onChange={(event) => setState((current) => ({ ...current, locationDescription: event.target.value }))}

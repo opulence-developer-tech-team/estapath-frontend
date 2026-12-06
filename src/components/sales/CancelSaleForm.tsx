@@ -20,6 +20,7 @@ import { PublicSale } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { formatMoney } from "@/utils/money";
 import { BuyerStage, ButtonVariant, CancelBuyerStage, HttpMethod, LostReason } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const STAGE_CHOICES = [
   { value: CancelBuyerStage.Negotiation, label: STAGE_LABELS[BuyerStage.Negotiation] },
@@ -84,7 +85,7 @@ export default function CancelSaleForm() {
           {salesContent.saleTitle(sale.unit.label)} · {sale.estate.name} · {sale.buyer.name}
         </p>
         {sale.figures.paidMinor > 0 && <p className="text-c14 tabular-nums text-c334155">{salesContent.moneyOnCancelled(formatMoney(sale.figures.paidMinor, sale.currency, market.locale))}</p>}
-        <TextArea label={salesContent.cancelReason} name="reason" maxLength={500} rows={3} required />
+        <TextArea label={salesContent.cancelReason} placeholder={placeholders.cancelSaleReason} name="reason" maxLength={500} rows={3} required />
         {onlySale && (
           <>
             <Select label={salesContent.buyerGoesTo} name="buyerStage" value={stage} onChange={(event) => setStage(event.target.value as CancelBuyerStage)} options={STAGE_CHOICES} />

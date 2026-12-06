@@ -20,6 +20,7 @@ import { actorLabel, describeEvent } from "@/resources/activity";
 import { formText } from "@/utils/auth";
 import { formatDateTime } from "@/utils/format";
 import { AuditLogKind, BadgeTone, ButtonVariant, HttpMethod, SupportGrantStatus } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const DURATION_OPTIONS = SUPPORT_GRANT_HOURS.OPTIONS.map((hours) => ({
   value: String(hours),
@@ -112,7 +113,7 @@ export default function SupportAccessSettings() {
                   options={DURATION_OPTIONS}
                 />
               </div>
-              <Input label={supportAccessContent.reason} name="reason" required />
+              <Input label={supportAccessContent.reason} placeholder={placeholders.supportReason} name="reason" required />
               <Button type="submit" isLoading={grantRequest.isLoading} className="sm:self-start">
                 {supportAccessContent.grant}
               </Button>

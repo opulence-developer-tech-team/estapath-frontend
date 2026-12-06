@@ -18,6 +18,7 @@ import { RootState } from "@/store/redux";
 import { PublicUnit, UnitsPanelProps } from "@/types/unit";
 import { cn } from "@/lib/utils";
 import { EstateStatus, HttpMethod, Role, UnitStatus } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // The estate's plots and units, searchable by number and filtered by status.
 // Owner/Admins add, edit, reserve and remove them here while the estate is
@@ -100,7 +101,7 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
             type="search"
             inputMode="search"
             autoComplete="off"
-            placeholder={unitsContent.searchPlaceholder}
+            placeholder={placeholders.unitSearch}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />

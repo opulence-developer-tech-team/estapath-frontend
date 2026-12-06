@@ -54,6 +54,7 @@ export interface DashboardSummary {
 
 export interface KeyNumbersProps {
   summary: DashboardSummary;
+  isOwner: boolean;
   locale?: string;
   timezone?: string;
 }

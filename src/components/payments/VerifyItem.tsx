@@ -13,6 +13,7 @@ import { paymentsContent } from "@/resources/payments";
 import { PaymentDetailData, PublicPayment } from "@/types/payment";
 import { formText } from "@/utils/auth";
 import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // One payment in the verification queue: its receipt beside it, Confirm,
 // or Reject with a reason. Someone else may decide first: the answer says
@@ -64,7 +65,7 @@ export default function VerifyItem({
         <FormError message={formError ?? decide.error} />
         {rejecting ? (
           <form onSubmit={reject} aria-label={`${paymentsContent.reject}: ${payment.id}`} className="flex flex-col gap-2" noValidate>
-            <TextArea label={paymentsContent.rejectReason} name="reason" rows={2} maxLength={500} hint={paymentsContent.rejectHint} required />
+            <TextArea label={paymentsContent.rejectReason} placeholder={placeholders.rejectReason} name="reason" rows={2} maxLength={500} hint={paymentsContent.rejectHint} required />
             <Button type="submit" variant={ButtonVariant.Danger} isLoading={decide.isLoading}>
               {paymentsContent.confirmReject}
             </Button>

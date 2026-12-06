@@ -13,6 +13,7 @@ import { LOST_REASON_LABELS, MANUAL_STAGES, SALE_STAGES, STAGE_LABELS, buyersCon
 import { BuyerCardProps, PublicBuyer } from "@/types/buyer";
 import { formText } from "@/utils/auth";
 import { BuyerStage, HttpMethod, LostReason } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // The stage a rep most likely wants next: the following one, or Enquiry
 // again for a lost buyer.
@@ -104,7 +105,7 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
                 defaultValue=""
                 options={[{ value: "", label: buyersContent.chooseReason }, ...Object.values(LostReason).map((value) => ({ value, label: LOST_REASON_LABELS[value] }))]}
               />
-              <Input label={buyersContent.lostNote} name="lostNote" maxLength={500} autoComplete="off" />
+              <Input label={buyersContent.lostNote} placeholder={placeholders.lostNote} name="lostNote" maxLength={500} autoComplete="off" />
             </>
           )}
           {/* Purchased and beyond come only from a sale (Q32): Record a sale is

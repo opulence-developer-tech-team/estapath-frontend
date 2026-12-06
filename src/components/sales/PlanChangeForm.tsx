@@ -22,6 +22,7 @@ import { formText } from "@/utils/auth";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { readTerms } from "@/utils/terms";
 import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // /sales/[id]/change-plan: an Owner/Admin changes the price and terms with a
 // reason (Q26). The preview shows the instalments kept (money already on
@@ -109,7 +110,7 @@ export default function PlanChangeForm() {
       >
         <FormError message={formError ?? previewRequest.error ?? saveRequest.error} />
         <Input
-          label={salesContent.newPrice(sale.currency)}
+          label={salesContent.newPrice(sale.currency)} placeholder={placeholders.price}
           name="price"
           inputMode="decimal"
           autoComplete="off"
@@ -129,7 +130,7 @@ export default function PlanChangeForm() {
               {preview.result.terms.name} · {money(preview.result.priceMinor)}
             </p>
             <SchedulePreview lines={lines} currency={preview.result.currency} locale={locale} totalLabel={salesContent.total} />
-            <TextArea label={salesContent.why} name="reason" hint={salesContent.whyHint} maxLength={500} rows={3} required />
+            <TextArea label={salesContent.why} placeholder={placeholders.planChangeReason} name="reason" hint={salesContent.whyHint} maxLength={500} rows={3} required />
             <p className="text-c14 text-c5b6b80">{salesContent.previewNote}</p>
           </section>
         )}

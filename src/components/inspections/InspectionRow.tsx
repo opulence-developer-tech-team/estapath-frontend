@@ -18,6 +18,7 @@ import { InspectionRowProps, PublicInspection } from "@/types/inspection";
 import { formText } from "@/utils/auth";
 import { formatInZone, fromZonedInput } from "@/utils/format";
 import { ButtonVariant, HttpMethod, InspectionStatus, InterestLevel } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 enum Panel {
   Outcome = "outcome",
@@ -123,10 +124,10 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
             defaultValue=""
             options={[{ value: "", label: inspectionsContent.chooseInterest }, ...Object.values(InterestLevel).map((value) => ({ value, label: INTEREST_LABELS[value] }))]}
           />
-          <TextArea label={inspectionsContent.objections} hint={inspectionsContent.objectionsHint} name="objections" rows={2} />
-          <TextArea label={inspectionsContent.notes} name="notes" rows={3} maxLength={2000} />
+          <TextArea label={inspectionsContent.objections} placeholder={placeholders.objections} hint={inspectionsContent.objectionsHint} name="objections" rows={2} />
+          <TextArea label={inspectionsContent.notes} placeholder={placeholders.inspectionNotes} name="notes" rows={3} maxLength={2000} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label={inspectionsContent.followUp} hint={inspectionsContent.followUpHint} name="nextAction" maxLength={280} autoComplete="off" />
+            <Input label={inspectionsContent.followUp} placeholder={placeholders.followUp} hint={inspectionsContent.followUpHint} name="nextAction" maxLength={280} autoComplete="off" />
             <Input label={inspectionsContent.followUpAt} name="nextActionAt" type="datetime-local" />
           </div>
           <div className="flex gap-3">
@@ -141,7 +142,7 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
       )}
       {panel === Panel.Cancel && (
         <form onSubmit={saveCancel} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
-          <Input label={inspectionsContent.cancelReason} name="cancelReason" maxLength={300} autoComplete="off" required />
+          <Input label={inspectionsContent.cancelReason} placeholder={placeholders.cancelReason} name="cancelReason" maxLength={300} autoComplete="off" required />
           <div className="flex gap-3">
             <Button type="submit" variant={ButtonVariant.Danger} isLoading={isLoading}>
               {inspectionsContent.confirmCancel}

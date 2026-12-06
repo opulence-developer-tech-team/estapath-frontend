@@ -18,6 +18,7 @@ import { PlatformOrganizationPage, PlatformOrganizationRow, PublicMarket } from 
 import { formText } from "@/utils/auth";
 import { formatDateTime } from "@/utils/format";
 import { BadgeTone, ButtonVariant, HttpMethod, OrganizationStatus } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // Desktop columns: company, market, users, created, status, action.
 const ROW_GRID = "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto]";
@@ -116,7 +117,7 @@ export default function OrganizationsPanel() {
             </h2>
             <form onSubmit={handleSearch} role="search" className="flex items-end gap-2 md:w-md">
               <div className="flex-1">
-                <Input label={platformContent.search} name="search" type="search" defaultValue={search} />
+                <Input label={platformContent.search} placeholder={placeholders.companySearch} name="search" type="search" defaultValue={search} />
               </div>
               <Button type="submit" variant={ButtonVariant.Secondary}>
                 {platformContent.searchSubmit}
@@ -201,14 +202,14 @@ export default function OrganizationsPanel() {
           <FormError message={create.error} />
           <FormNotice message={notice} />
           <div className="grid gap-5 sm:grid-cols-2">
-            <Input label={platformContent.name} name="name" required />
+            <Input label={platformContent.name} placeholder={placeholders.companyName} name="name" required />
             <Select
               label={platformContent.country}
               name="country"
               options={markets.map((market) => ({ value: market.country, label: market.name }))}
             />
-            <Input label={platformContent.ownerEmail} name="ownerEmail" type="email" required />
-            <Input label={platformContent.ownerFirstName} name="ownerFirstName" />
+            <Input label={platformContent.ownerEmail} placeholder={placeholders.email} name="ownerEmail" type="email" required />
+            <Input label={platformContent.ownerFirstName} placeholder={placeholders.firstName} name="ownerFirstName" />
           </div>
           <Button type="submit" isLoading={create.isLoading} className="sm:self-start">
             {platformContent.create}

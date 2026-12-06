@@ -22,6 +22,8 @@ import { BuyerPage, BuyerSummary, BuyersPanelProps, StageCounts } from "@/types/
 import { formatDateInZone } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import { BuyerStage, ButtonVariant, HttpMethod, IconName, Permission, Role } from "@/utils/enum";
+import { usePhoneExample } from "@/hooks/usePhoneExample";
+import { placeholders } from "@/resources/placeholders";
 
 // How long typing pauses before the search is sent.
 const SEARCH_DELAY_MS = 300;
@@ -30,6 +32,7 @@ const SEARCH_DELAY_MS = 300;
 // stage with its count, and compact rows loaded a page at a time, so the
 // list stays quick with hundreds of buyers. Sales reps see their own.
 export default function BuyersPanel({ initialStage, enquiredFrom }: BuyersPanelProps) {
+  const phoneExample = usePhoneExample();
   const user = useSelector((state: RootState) => state.auth.user);
   const role = user?.role;
   const organization = useSelector((state: RootState) => state.auth.organization);
@@ -103,7 +106,7 @@ export default function BuyersPanel({ initialStage, enquiredFrom }: BuyersPanelP
           type="search"
           inputMode="search"
           autoComplete="off"
-          placeholder={buyersContent.searchPlaceholder}
+          placeholder={placeholders.buyerSearch(phoneExample)}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />

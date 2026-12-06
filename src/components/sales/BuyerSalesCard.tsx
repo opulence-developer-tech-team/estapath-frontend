@@ -19,6 +19,7 @@ import { BuyerSalesData } from "@/types/sale";
 import { formatCalendarDate, formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { HttpMethod, Role } from "@/utils/enum";
+import { cardDescriptions } from "@/resources/cards";
 
 // The buyer's sales on their page: one compact row each (unit, status,
 // balance, next due), opening the sale. An Owner/Admin records a sale here.
@@ -57,6 +58,7 @@ export default function BuyerSalesCard({ buyerId, version, offerRecordSale = tru
           className="mb-3 flex flex-col gap-2 rounded-c12 border border-ce2e8f0 bg-cf8fafc p-3"
         >
           <p className="text-c14 font-inter-600 tabular-nums text-c0f172a">{salesContent.heldOnBuyer(money(data.unappliedMinor, currency))}</p>
+          <p className="text-body-s text-c5b6b80">{cardDescriptions.heldOnBuyer}</p>
           <ul className="flex flex-col gap-1">
             {data.heldPayments.map((row) => (
               <li key={row.id}>

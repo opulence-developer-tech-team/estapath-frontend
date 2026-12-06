@@ -57,7 +57,7 @@ export const signInContent = {
   title: "Sign in",
   description: "Welcome back.",
   email: "Email",
-  emailPlaceholder: "name@company.com",
+  emailPlaceholder: "e.g. name@company.com",
   password: "Password",
   // Step-by-step sign-in (UI-M G): the email, then the password.
   next: "Continue",

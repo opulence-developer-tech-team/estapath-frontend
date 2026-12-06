@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { formatCalendarDate, formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { ButtonVariant, HttpMethod, Role } from "@/utils/enum";
+import { cardDescriptions } from "@/resources/cards";
 
 // One figure: a label and an amount, with an optional line under it.
 const Figure = ({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "overdue" }) => (
@@ -132,8 +133,8 @@ export default function SaleDetail() {
           {/* Three to a row at most: six beside the sidebar left ₦1,079,166.66 wider than its card (P4-S5). */}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Figure label={salesContent.priceLabel} value={money(sale.priceMinor)} />
-            <Figure label={salesContent.paid} value={money(figures.paidMinor)} />
-            <Figure label={salesContent.balance} value={money(figures.balanceMinor)} />
+            <Figure label={salesContent.paid} value={money(figures.paidMinor)} note={cardDescriptions.salePaid} />
+            <Figure label={salesContent.balance} value={money(figures.balanceMinor)} note={cardDescriptions.saleBalance} />
             <Figure
               label={salesContent.overdue}
               value={money(figures.overdueMinor)}

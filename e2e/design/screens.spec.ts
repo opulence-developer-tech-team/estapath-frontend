@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { BrowserContextOptions, expect, Locator, Page, test } from "@playwright/test";
-import { axeViolations, smallTargets, textUnderFab } from "./checks";
+import { axeViolations, fieldPlaceholders, smallTargets, textUnderFab } from "./checks";
 import { DESIGN } from "./design.config";
 import { navTo, nextEmail, openMainAction, SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
@@ -51,11 +51,12 @@ const expectFiguresFit = async (scope: Locator, name: string) => {
   expect(spilled, `${name}: money wider than its card or on two lines`).toEqual([]);
 };
 
-// UI-M (after shots): every screen also gets the full WCAG 2.1 A/AA check,
-// and on a phone the 48 px touch-target check and nothing under the FAB at
-// the end of the page. Collected per run and checked once at the end.
+// UI-M (after shots): every screen also gets the full WCAG 2.1 A/AA check
+// and the "e.g." placeholder check (B4), and on a phone the 48 px
+// touch-target check and nothing under the FAB at the end of the page.
+// Collected per run and checked once at the end.
 const AFTER = process.env.DESIGN_SHOTS === "after";
-const checks: Record<"axe" | "touchTargets" | "underFab", Record<string, string[]>> = { axe: {}, touchTargets: {}, underFab: {} };
+const checks: Record<"axe" | "touchTargets" | "underFab" | "placeholders", Record<string, string[]>> = { axe: {}, touchTargets: {}, underFab: {}, placeholders: {} };
 
 const shot = async (page: Page, project: string, name: string) => {
   // From the top: a full-page shot taken while scrolled down draws the
@@ -81,6 +82,7 @@ const shot = async (page: Page, project: string, name: string) => {
   await expectContrast(page, name);
   if (AFTER) {
     checks.axe[name] = await axeViolations(page);
+    checks.placeholders[name] = await fieldPlaceholders(page);
     if (project === "phone") {
       checks.touchTargets[name] = await smallTargets(page);
       checks.underFab[name] = await textUnderFab(page);
@@ -495,7 +497,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
 
   if (AFTER) {
     for (const [kind, found] of Object.entries(checks)) {
-      if (kind !== "axe" && project !== "phone") continue;
+      if (kind !== "axe" && kind !== "placeholders" && project !== "phone") continue;
       fs.writeFileSync(path.join(DESIGN.outDir, project, `${kind}.json`), `${JSON.stringify(found, null, 2)}\n`);
     }
     const failures = Object.entries(checks).flatMap(([kind, found]) => Object.entries(found).filter(([, list]) => list.length).map(([name, list]) => `${kind} ${name}: ${list.join("; ")}`));

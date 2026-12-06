@@ -62,3 +62,45 @@ export const textUnderFab = async (page: Page) => {
   await page.evaluate(() => window.scrollTo(0, 0));
   return found;
 };
+
+// UI-M B4: every visible text, number, email, phone, URL and search field
+// (and every text area) shows an "e.g." example, keeps a visible label, and
+// draws the example at 4.5:1 or more against the field. Password, date and
+// read-only fields are left alone.
+export const fieldPlaceholders = (page: Page) =>
+  page.evaluate(() => {
+    const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+    const luminance = (color: string) => {
+      const [r, g, b] = channels(color).map((value) => {
+        const c = value / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+      return (x + 0.05) / (y + 0.05);
+    };
+    const fields = Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")).filter((field) => {
+      if (field.closest("dialog:not([open])") || field.readOnly || field.disabled) return false;
+      const box = field.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return false;
+      return field instanceof HTMLTextAreaElement || ["text", "number", "email", "tel", "url", "search"].includes(field.type);
+    });
+    return fields.flatMap((field) => {
+      const name = field.labels?.[0]?.textContent?.trim() || field.getAttribute("aria-label") || field.name;
+      const problems: string[] = [];
+      if (!field.placeholder.startsWith("e.g. ")) problems.push("no e.g. placeholder");
+      // Visible: the label has a size and some of its text is not screen-reader only.
+      const label = field.labels?.[0];
+      const shown = label && !label.closest(".sr-only") && label.getBoundingClientRect().width > 1
+        ? Array.from(label.childNodes).some((node) => (node instanceof HTMLElement ? !node.classList.contains("sr-only") && Boolean(node.textContent?.trim()) : Boolean(node.textContent?.trim())))
+        : false;
+      // A search field may be named by its icon and a hidden label (M3 search bar).
+      if (!shown && field.type !== "search") problems.push("no visible label");
+      const placeholderColor = getComputedStyle(field, "::placeholder").color;
+      const background = getComputedStyle(field).backgroundColor;
+      if (field.placeholder && ratio(placeholderColor, background) < 4.5) problems.push(`placeholder contrast ${ratio(placeholderColor, background).toFixed(2)}:1`);
+      return problems.map((problem) => `${name}: ${problem}`);
+    });
+  });

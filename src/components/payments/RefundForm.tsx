@@ -22,6 +22,7 @@ import { formText } from "@/utils/auth";
 import { todayInZone } from "@/utils/format";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { ButtonVariant, HttpMethod, VerificationStatus } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const RETURN_TO = /^\/sales\/[a-f0-9]{24}(\/refund)?$/;
 
@@ -115,7 +116,7 @@ export default function RefundForm() {
         </label>
         <Input
           key={limit}
-          label={paymentsContent.refundAmount(payment.currency)}
+          label={paymentsContent.refundAmount(payment.currency)} placeholder={placeholders.amount}
           name="amount"
           inputMode="decimal"
           autoComplete="off"
@@ -132,8 +133,8 @@ export default function RefundForm() {
           />
           <Input label={paymentsContent.paidOutAt} name="paidOutAt" type="date" defaultValue={today} max={today} className="tabular-nums" required />
         </div>
-        <Input label={paymentsContent.payoutReference} name="payoutReference" maxLength={100} autoComplete="off" hint={paymentsContent.payoutReferenceHint} required />
-        <TextArea label={paymentsContent.refundReason} name="reason" rows={3} maxLength={500} required />
+        <Input label={paymentsContent.payoutReference} placeholder={placeholders.payoutReference} name="payoutReference" maxLength={100} autoComplete="off" hint={paymentsContent.payoutReferenceHint} required />
+        <TextArea label={paymentsContent.refundReason} placeholder={placeholders.refundReason} name="reason" rows={3} maxLength={500} required />
         <div className="grid grid-cols-1 gap-2 sm:flex">
           <Button type="submit" isLoading={save.isLoading}>
             {paymentsContent.saveRefund}

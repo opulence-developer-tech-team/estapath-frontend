@@ -18,6 +18,7 @@ import { paymentsContent } from "@/resources/payments";
 import { formText } from "@/utils/auth";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { ButtonVariant, HttpMethod, VerificationStatus } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // /payments/[id]/reverse: the money never really came (a bounced transfer
 // or cheque, a fake receipt). Not a refund: nothing is paid back.
@@ -68,7 +69,7 @@ export default function ReverseForm() {
       <form onSubmit={handleSubmit} aria-label={paymentsContent.reverseTitle} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <FormError message={formError ?? save.error} />
         <Input
-          label={paymentsContent.reverseAmount(payment.currency)}
+          label={paymentsContent.reverseAmount(payment.currency)} placeholder={placeholders.amount}
           name="amount"
           inputMode="decimal"
           autoComplete="off"
@@ -77,7 +78,7 @@ export default function ReverseForm() {
           hint={paymentsContent.reverseAmountHint(money(payment.remainingMinor))}
           required
         />
-        <TextArea label={paymentsContent.reverseReason} name="reason" rows={3} maxLength={500} required />
+        <TextArea label={paymentsContent.reverseReason} placeholder={placeholders.reverseReason} name="reason" rows={3} maxLength={500} required />
         <div className="grid grid-cols-1 gap-2 sm:flex">
           <Button type="submit" variant={ButtonVariant.Danger} isLoading={save.isLoading}>
             {paymentsContent.saveReverse}

@@ -6,6 +6,7 @@ import { salePage } from "@/constants/sale";
 import { collectionsContent } from "@/resources/collections";
 import { formatMoney } from "@/utils/money";
 import { dashboardContent } from "@/resources/dashboard";
+import { cardDescriptions } from "@/resources/cards";
 import { INSPECTION_TYPE_LABELS } from "@/resources/inspections";
 import { AttentionPanelProps } from "@/types/dashboard";
 import { formatInZone } from "@/utils/format";
@@ -13,13 +14,15 @@ import { IconName } from "@/utils/enum";
 
 const ITEM = "flex min-h-12 flex-col justify-center gap-0.5 px-4 py-2.5 transition-colors hover:bg-cf8fafc focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ce6f0ec";
 
-const Group = ({ id, icon, title, count, shown, children }: { id: string; icon: IconName; title: string; count: number; shown: number; children: React.ReactNode }) => (
+const Group = ({ id, icon, title, description, count, shown, children }: { id: string; icon: IconName; title: string; description: string; count: number; shown: number; children: React.ReactNode }) => (
   <div>
-    <h3 id={id} className="flex items-center gap-2 px-4 pt-4 pb-2 text-c14 font-inter-700 text-c0f172a">
+    <h3 id={id} className="flex items-center gap-2 px-4 pt-4 text-c14 font-inter-700 text-c0f172a">
       <Icon name={icon} className="size-4 text-c5b6b80" />
       {title}
       <span className="tabular-nums text-c5b6b80">({count})</span>
     </h3>
+    {/* UI-M B3: what the group counts. */}
+    <p className="px-4 pt-1 pb-2 text-body-s text-c5b6b80">{description}</p>
     <ul aria-labelledby={id} className="divide-y divide-cf1f5f9">
       {children}
     </ul>
@@ -43,7 +46,7 @@ export default function AttentionPanel({ summary, isOwner, locale, timezone }: A
       ) : (
         <div className="divide-y divide-cf1f5f9">
           {overdue.count > 0 && (
-            <Group id="attention-overdue" icon={IconName.Alert} title={dashboardContent.overdueTitle} count={overdue.count} shown={overdue.items.length}>
+            <Group id="attention-overdue" icon={IconName.Alert} title={dashboardContent.overdueTitle} description={cardDescriptions.overdueNextActions} count={overdue.count} shown={overdue.items.length}>
               {overdue.items.map((buyer) => (
                 <li key={buyer.id}>
                   <Link href={buyerPage(buyer.id)} className={ITEM}>
@@ -63,7 +66,7 @@ export default function AttentionPanel({ summary, isOwner, locale, timezone }: A
             </Group>
           )}
           {behind.count > 0 && (
-            <Group id="attention-instalments" icon={IconName.Money} title={dashboardContent.overdueInstalmentsTitle} count={behind.count} shown={behind.items.length}>
+            <Group id="attention-instalments" icon={IconName.Money} title={dashboardContent.overdueInstalmentsTitle} description={cardDescriptions.overdueInstalments} count={behind.count} shown={behind.items.length}>
               {behind.items.map((item) => (
                 <li key={item.saleId}>
                   <Link href={salePage(item.saleId)} className={ITEM}>
@@ -81,7 +84,7 @@ export default function AttentionPanel({ summary, isOwner, locale, timezone }: A
             </Group>
           )}
           {today.count > 0 && (
-            <Group id="attention-today" icon={IconName.Calendar} title={dashboardContent.todayTitle} count={today.count} shown={today.items.length}>
+            <Group id="attention-today" icon={IconName.Calendar} title={dashboardContent.todayTitle} description={cardDescriptions.inspectionsToday} count={today.count} shown={today.items.length}>
               {today.items.map((inspection) => (
                 <li key={inspection.id}>
                   <Link href={buyerPage(inspection.buyer.id)} className={ITEM}>
@@ -96,7 +99,7 @@ export default function AttentionPanel({ summary, isOwner, locale, timezone }: A
             </Group>
           )}
           {isOwner && unassigned && unassigned.count > 0 && (
-            <Group id="attention-unassigned" icon={IconName.UserQuestion} title={dashboardContent.unassignedTitle} count={unassigned.count} shown={unassigned.items.length}>
+            <Group id="attention-unassigned" icon={IconName.UserQuestion} title={dashboardContent.unassignedTitle} description={cardDescriptions.unassigned} count={unassigned.count} shown={unassigned.items.length}>
               {unassigned.items.map((buyer) => (
                 <li key={buyer.id}>
                   <Link href={buyerPage(buyer.id)} className={ITEM}>

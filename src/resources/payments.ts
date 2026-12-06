@@ -20,6 +20,18 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   [PaymentStatus.Refunded]: "Refunded",
 };
 
+// UI-M B3: one line under the payment's status saying what it means for
+// the money.
+export const PAYMENT_STATUS_DESCRIPTIONS: Record<PaymentStatus, string> = {
+  [PaymentStatus.PendingVerification]: "Not counted in any balance until someone allowed to verify payments confirms it.",
+  [PaymentStatus.Confirmed]: "Counted: the money is on the buyer's instalments, credit or held for them, as shown below.",
+  [PaymentStatus.Rejected]: "Not counted: it was rejected when checked against the bank. It stays on record with the reason.",
+  [PaymentStatus.PartReversed]: "Part of the money never arrived and was taken back off the sale; the rest still counts.",
+  [PaymentStatus.Reversed]: "The money never arrived: it was taken back off the sale and no longer counts.",
+  [PaymentStatus.PartRefunded]: "Part of the money was paid back to the buyer; the rest still counts.",
+  [PaymentStatus.Refunded]: "All of the money was paid back to the buyer and no longer counts.",
+};
+
 export const PAYMENT_LIST_LABELS: Record<PaymentList, string> = {
   [PaymentList.Verification]: "To verify",
   [PaymentList.Unmatched]: "Unmatched",

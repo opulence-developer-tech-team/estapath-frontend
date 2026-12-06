@@ -18,6 +18,7 @@ import { AppDispatch, RootState } from "@/store/redux";
 import { PublicOrganization } from "@/types/user";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 export default function OrganizationSettings() {
   const dispatch = useDispatch<AppDispatch>();
@@ -55,7 +56,7 @@ export default function OrganizationSettings() {
         </div>
         <FormError message={error} />
         <FormNotice message={notice} />
-        <Input label={organizationContent.name} name="name" defaultValue={organization.name} required />
+        <Input label={organizationContent.name} placeholder={placeholders.companyName} name="name" defaultValue={organization.name} required />
         <div className="grid gap-5 sm:grid-cols-2">
           <Input label={organizationContent.country} value={organization.country} readOnly disabled />
           <Input

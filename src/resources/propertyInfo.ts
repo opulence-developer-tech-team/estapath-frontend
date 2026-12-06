@@ -67,7 +67,6 @@ export const editorContent = {
   itemStatus: "Status",
   inspectionDays: "Inspection days",
   inspectionTimes: "Times",
-  inspectionTimesHint: "For example 10am to 2pm.",
   meetingPoint: "Meeting point",
   videoAvailable: "Video inspection available",
   approvedOffers: { add: "Add offer", row: (n: number) => `Offer ${n}`, hint: "Only offers you have approved. The AI never invents a discount." },

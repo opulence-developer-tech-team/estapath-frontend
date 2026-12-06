@@ -11,6 +11,7 @@ import { PublicPaymentPlan } from "@/types/paymentPlan";
 import { TermsFieldsProps } from "@/types/sale";
 import { CUSTOM_TERMS } from "@/utils/terms";
 import { DepositType, HttpMethod, InstalmentAmountRule } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const DEPOSIT_TYPES = Object.values(DepositType).map((type) => ({ value: type, label: DEPOSIT_TYPE_LABELS[type] }));
 const RULES = Object.values(InstalmentAmountRule).map((rule) => ({ value: rule, label: INSTALMENT_RULE_LABELS[rule] }));
@@ -56,12 +57,12 @@ export default function TermsFields({ estateId, market, initialPlanId }: TermsFi
       />
       {choice === CUSTOM_TERMS && (
         <div className="flex flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cf8fafc p-4">
-          <Input label={salesContent.termsName} name="termsName" maxLength={80} autoComplete="off" />
+          <Input label={salesContent.termsName} placeholder={placeholders.termsName} name="termsName" maxLength={80} autoComplete="off" />
           <div className="grid gap-5 sm:grid-cols-2">
             <Select label={paymentPlansContent.depositType} name="depositType" value={depositType} onChange={(event) => setDepositType(event.target.value as DepositType)} options={DEPOSIT_TYPES} />
             <Input
               key={depositType}
-              label={depositType === DepositType.Percent ? paymentPlansContent.depositPercent : paymentPlansContent.depositAmount(currency)}
+              label={depositType === DepositType.Percent ? paymentPlansContent.depositPercent : paymentPlansContent.depositAmount(currency)} placeholder={depositType === DepositType.Percent ? placeholders.depositPercent : placeholders.deposit}
               name="deposit"
               inputMode="decimal"
               autoComplete="off"
@@ -71,7 +72,7 @@ export default function TermsFields({ estateId, market, initialPlanId }: TermsFi
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Input
-              label={paymentPlansContent.instalmentCount}
+              label={paymentPlansContent.instalmentCount} placeholder={placeholders.instalmentCount}
               name="instalmentCount"
               type="number"
               inputMode="numeric"
@@ -86,7 +87,7 @@ export default function TermsFields({ estateId, market, initialPlanId }: TermsFi
             <Select label={paymentPlansContent.instalmentRule} name="instalmentAmountRule" value={rule} onChange={(event) => setRule(event.target.value as InstalmentAmountRule)} options={RULES} />
           </div>
           {rule === InstalmentAmountRule.FixedAmount && (
-            <Input label={paymentPlansContent.instalmentAmount(currency)} name="instalmentAmount" inputMode="decimal" autoComplete="off" className="tabular-nums" required />
+            <Input label={paymentPlansContent.instalmentAmount(currency)} placeholder={placeholders.instalment} name="instalmentAmount" inputMode="decimal" autoComplete="off" className="tabular-nums" required />
           )}
         </div>
       )}

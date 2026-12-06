@@ -13,9 +13,11 @@ import { useHttp } from "@/hooks/useHttp";
 import { useIsOwner, usePermission } from "@/hooks/usePermission";
 import { COLLECTIONS_API } from "@/constants/collections";
 import { collectionsContent } from "@/resources/collections";
+import { cardDescriptions } from "@/resources/cards";
 import { RootState } from "@/store/redux";
 import { CollectionsData } from "@/types/collections";
 import { formatMoney } from "@/utils/money";
+import { addDaysToDate, formatCalendarDate, formatDateInZone } from "@/utils/format";
 import { HttpMethod, IconName, Permission } from "@/utils/enum";
 
 const CARD = "flex flex-col gap-2 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card md:p-5";
@@ -24,7 +26,8 @@ const Figure = ({ icon, label, value, tone }: { icon: IconName; label: string; v
   <span className="flex items-start justify-between gap-3">
     <span className="min-w-0">
       <span className="block text-c14 font-inter-600 text-c334155">{label}</span>
-      <span className={`mt-1 block wrap-break-word text-c24 font-inter-700 tabular-nums ${tone ?? "text-c0f172a"}`}>{value}</span>
+      {/* A money figure never breaks in the middle (UI-M: "₦875,0 / 00" in a quarter-width card). */}
+      <span className={`mt-1 block whitespace-nowrap text-c24 font-inter-700 tabular-nums ${tone ?? "text-c0f172a"}`}>{value}</span>
     </span>
     <span aria-hidden className="hidden size-10 shrink-0 place-items-center rounded-c10 bg-cf1f5f9 text-c334155 sm:grid">
       <Icon name={icon} />
@@ -38,7 +41,8 @@ const Figure = ({ icon, label, value, tone }: { icon: IconName; label: string; v
 export default function CollectionsHome() {
   const isOwner = useIsOwner();
   const canExport = usePermission(Permission.ExportData);
-  const locale = useSelector((state: RootState) => state.auth.organization?.locale);
+  const organization = useSelector((state: RootState) => state.auth.organization);
+  const locale = organization?.locale;
   const { sendHttpRequest, error } = useHttp();
   const [data, setData] = useState<CollectionsData | null>(null);
 
@@ -60,27 +64,35 @@ export default function CollectionsHome() {
   }
   const { totals, overdue } = data;
   const money = (minor: number) => formatMoney(minor, totals.currency, locale);
+  const timezone = organization?.timezone;
+  // The last day counted "in the next 7 (30) days", today included.
+  const until = (days: number) => formatCalendarDate(addDaysToDate(totals.today, days - 1), locale);
+  const describe = (text: string) => <span className="text-body-s text-c5b6b80">{text}</span>;
 
   return (
     <>
       {header}
-      <section aria-label={collectionsContent.figures} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-start md:gap-4">
+      <section aria-label={collectionsContent.figures} className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-start md:gap-4 2xl:grid-cols-4">
         <div className={CARD}>
           <Figure icon={IconName.Money} label={collectionsContent.collected} value={money(totals.collectedMinor)} />
+          {describe(cardDescriptions.collected(formatDateInZone(totals.monthStart, timezone, locale)))}
           <span className="text-c14 text-c5b6b80">{collectionsContent.collectedHint(totals.collectedCount)}</span>
           <span className="text-c14 text-c334155">{totals.pendingCount > 0 ? collectionsContent.pending(money(totals.pendingMinor), totals.pendingCount) : collectionsContent.noPending}</span>
         </div>
         <div className={CARD}>
           <Figure icon={IconName.Alert} label={collectionsContent.overdue} value={money(totals.overdueMinor)} tone={totals.overdueMinor > 0 ? "text-cbe123c" : undefined} />
+          {describe(cardDescriptions.overdue)}
           <span className="text-c14 text-c5b6b80">{totals.overdueBuyers > 0 ? collectionsContent.overdueHint(totals.overdueBuyers) : collectionsContent.nothingOverdue}</span>
           {totals.coveredSales > 0 && <span className="text-c14 text-c334155">{collectionsContent.covered(money(totals.coveredMinor), totals.coveredSales)}</span>}
         </div>
         <div className={CARD}>
           <Figure icon={IconName.Calendar} label={collectionsContent.dueNext7} value={money(totals.dueNext7Minor)} />
+          {describe(cardDescriptions.dueNext7(until(7)))}
           <span className="text-c14 text-c5b6b80">{collectionsContent.dueHint(totals.dueNext7Count)}</span>
         </div>
         <div className={CARD}>
           <Figure icon={IconName.Calendar} label={collectionsContent.dueNext30} value={money(totals.dueNext30Minor)} />
+          {describe(cardDescriptions.dueNext30(until(30)))}
           <span className="text-c14 text-c5b6b80">{collectionsContent.dueHint(totals.dueNext30Count)}</span>
         </div>
       </section>
@@ -91,7 +103,7 @@ export default function CollectionsHome() {
             {collectionsContent.listTitle}
             <span className="tabular-nums text-c5b6b80">({overdue.count})</span>
           </h2>
-          <p className="mt-0.5 text-c14 text-c5b6b80">{collectionsContent.listHint}</p>
+          <p className="mt-0.5 text-body-s text-c5b6b80">{cardDescriptions.overdueList}</p>
         </div>
         {overdue.count === 0 ? (
           <div className="p-4">

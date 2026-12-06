@@ -19,6 +19,7 @@ import { AppDispatch } from "@/store/redux";
 import { InvitationPreview, SignedInAccount } from "@/types/user";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 export default function AcceptInviteForm() {
   const router = useRouter();
@@ -90,8 +91,8 @@ export default function AcceptInviteForm() {
         <FormError message={accept.error} />
         <Input label={acceptInviteContent.email} value={invitation.email} readOnly disabled />
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label={acceptInviteContent.firstName} name="firstName" defaultValue={invitation.firstName} autoComplete="given-name" required />
-          <Input label={acceptInviteContent.lastName} name="lastName" autoComplete="family-name" required />
+          <Input label={acceptInviteContent.firstName} placeholder={placeholders.firstName} name="firstName" defaultValue={invitation.firstName} autoComplete="given-name" required />
+          <Input label={acceptInviteContent.lastName} placeholder={placeholders.lastName} name="lastName" autoComplete="family-name" required />
         </div>
         <Input
           label={acceptInviteContent.password}

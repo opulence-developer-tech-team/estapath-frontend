@@ -272,3 +272,17 @@ test("a campaign with a rep puts that rep in the assignee picker; the owner can 
   await expect(card(page, "Assigned to")).toContainText("Tunde Bello");
   await expect(card(page, "Campaign")).toContainText(campaign);
 });
+
+// UI-M B4: each field shows an example starting "e.g.", its label stays
+// visible above it, and the phone example comes from the market file.
+test("the add-buyer form shows e.g. examples under visible labels", async ({ page }) => {
+  await signIn(page, SEEDED.owner);
+  await expect(page.getByRole("heading", { name: greeting() })).toBeVisible();
+  await page.goto("/buyers/new");
+  const name = page.getByLabel("Full name");
+  await expect(name).toHaveAttribute("placeholder", "e.g. Amaka Okafor");
+  await expect(page.locator("label", { hasText: "Full name" })).toBeVisible();
+  await expect(page.getByLabel("Phone number")).toHaveAttribute("placeholder", "e.g. 0803 555 0100");
+  await name.fill("Typed");
+  await expect(page.locator("label", { hasText: "Full name" })).toBeVisible();
+});

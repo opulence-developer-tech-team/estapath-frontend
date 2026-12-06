@@ -24,11 +24,14 @@ import { formText } from "@/utils/auth";
 import { formatPhone } from "@/utils/format";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { CampaignPlatform, DestinationChannel, EstateStatus, HttpMethod, LeadCaptureMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
+import { usePhoneExample } from "@/hooks/usePhoneExample";
 
 // Add a campaign, or edit one (when `campaign` is given). Only the fields
 // the chosen destination needs are shown; the WhatsApp message is previewed
 // with the reference code the buyer's message will carry.
 export default function CampaignForm({ campaign }: CampaignFormProps) {
+  const phoneExample = usePhoneExample();
   const router = useRouter();
   const organization = useSelector((state: RootState) => state.auth.organization);
   const currency = campaign?.currency ?? organization?.currency ?? "NGN";
@@ -112,7 +115,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
           label={campaignsContent.name}
           name="name"
           defaultValue={campaign?.name}
-          placeholder={campaignsContent.namePlaceholder}
+          placeholder={placeholders.campaignName}
           required
           maxLength={120}
           autoComplete="off"
@@ -125,7 +128,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
         />
         {isNew ? (
           <Input
-            label={campaignsContent.refCode}
+            label={campaignsContent.refCode} placeholder={placeholders.refCode}
             hint={campaignsContent.refCodeHint}
             name="refCode"
             value={refCode}
@@ -148,7 +151,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
         {channel === DestinationChannel.WhatsApp && (
           <>
             <Input
-              label={campaignsContent.whatsappNumber}
+              label={campaignsContent.whatsappNumber} placeholder={placeholders.phone(phoneExample)}
               hint={campaignsContent.whatsappNumberHint}
               name="destinationPhone"
               type="tel"
@@ -157,7 +160,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
               defaultValue={campaign?.destinationPhoneE164 ? formatPhone(campaign.destinationPhoneE164) : ""}
             />
             <TextArea
-              label={campaignsContent.message}
+              label={campaignsContent.message} placeholder={placeholders.campaignMessage}
               hint={campaignsContent.messageHint(CAMPAIGN_MESSAGE_MAX)}
               name="prefilledMessage"
               rows={2}
@@ -173,7 +176,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
         )}
         {(channel === DestinationChannel.Messenger || channel === DestinationChannel.Instagram) && (
           <Input
-            label={channel === DestinationChannel.Messenger ? campaignsContent.pageId : campaignsContent.instagramAccount}
+            label={channel === DestinationChannel.Messenger ? campaignsContent.pageId : campaignsContent.instagramAccount} placeholder={channel === DestinationChannel.Messenger ? placeholders.facebookPage : placeholders.instagramAccount}
             hint={campaignsContent.pageIdHint}
             name="destinationPageId"
             defaultValue={campaign?.destinationPageId}
@@ -184,7 +187,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
         )}
         {channel === DestinationChannel.ExternalLink && (
           <Input
-            label={campaignsContent.destinationUrl}
+            label={campaignsContent.destinationUrl} placeholder={placeholders.destinationUrl}
             hint={campaignsContent.destinationUrlHint}
             name="destinationUrl"
             type="url"
@@ -216,7 +219,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
             options={repOptions}
           />
           <Input
-            label={campaignsContent.adSpend(currency)}
+            label={campaignsContent.adSpend(currency)} placeholder={placeholders.adSpend}
             hint={campaignsContent.adSpendHint}
             name="adSpend"
             inputMode="decimal"

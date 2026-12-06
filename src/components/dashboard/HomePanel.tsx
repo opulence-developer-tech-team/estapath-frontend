@@ -66,7 +66,7 @@ export default function HomePanel() {
       {empty && <DashboardEmpty isOwner={isOwner} />}
       {summary && !empty && (
         <div className="flex flex-col gap-6">
-          <KeyNumbers summary={summary} locale={locale} timezone={timezone} />
+          <KeyNumbers summary={summary} isOwner={isOwner} locale={locale} timezone={timezone} />
           <AttentionPanel summary={summary} isOwner={isOwner} locale={locale} timezone={timezone} />
           {summary.recentBuyers.length > 0 && (
             <RecentBuyers buyers={summary.recentBuyers} showAssignee={isOwner} locale={locale} timezone={timezone} now={loadedAt} />

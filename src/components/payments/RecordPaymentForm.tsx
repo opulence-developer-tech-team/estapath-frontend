@@ -28,6 +28,7 @@ import { formText } from "@/utils/auth";
 import { todayInZone } from "@/utils/format";
 import { toMinorUnits } from "@/utils/money";
 import { ButtonVariant, HttpMethod, Permission } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // /payments/new?buyerId=&saleId=: record what a buyer sent, on a phone.
 // From a sale page the buyer and sale are fixed; from the payments page
@@ -121,7 +122,7 @@ export default function RecordPaymentForm() {
         <p className="text-c16 text-c0f172a">{forName ? paymentsContent.newFor(forName, sale?.unit.label) : paymentsContent.newUnmatched}</p>
         <FormError message={formError ?? save.error} />
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label={paymentsContent.amount(currency)} name="amount" inputMode="decimal" autoComplete="off" className="tabular-nums" hint={paymentsContent.amountHint} required />
+          <Input label={paymentsContent.amount(currency)} placeholder={placeholders.amount} name="amount" inputMode="decimal" autoComplete="off" className="tabular-nums" hint={paymentsContent.amountHint} required />
           <Input label={paymentsContent.paidAt} name="paidAt" type="date" defaultValue={todayInZone(timezone)} max={todayInZone(timezone)} className="tabular-nums" required />
         </div>
         <Select
@@ -130,12 +131,12 @@ export default function RecordPaymentForm() {
           defaultValue={market.paymentMethods.length === 1 ? market.paymentMethods[0] : ""}
           options={[{ value: "", label: paymentsContent.chooseMethod }, ...market.paymentMethods.map((value) => ({ value, label: methodLabel(value) }))]}
         />
-        <Input label={paymentsContent.reference} name="reference" maxLength={100} autoComplete="off" hint={paymentsContent.referenceHint} />
+        <Input label={paymentsContent.reference} placeholder={placeholders.reference} name="reference" maxLength={100} autoComplete="off" hint={paymentsContent.referenceHint} />
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label={paymentsContent.senderName} name="senderName" maxLength={120} autoComplete="off" />
-          <Input label={paymentsContent.senderBank} name="senderBank" maxLength={80} autoComplete="off" />
+          <Input label={paymentsContent.senderName} placeholder={placeholders.senderName} name="senderName" maxLength={120} autoComplete="off" />
+          <Input label={paymentsContent.senderBank} placeholder={placeholders.senderBank} name="senderBank" maxLength={80} autoComplete="off" />
         </div>
-        <Input label={paymentsContent.senderLast4} name="senderAccountLast4" inputMode="numeric" maxLength={4} autoComplete="off" className="tabular-nums" />
+        <Input label={paymentsContent.senderLast4} placeholder={placeholders.last4} name="senderAccountLast4" inputMode="numeric" maxLength={4} autoComplete="off" className="tabular-nums" />
         <ReceiptUpload value={receipt} onChange={setReceipt} timezone={timezone} locale={locale} />
         <div className="grid grid-cols-1 gap-2 sm:flex">
           <Button type="submit" isLoading={save.isLoading}>

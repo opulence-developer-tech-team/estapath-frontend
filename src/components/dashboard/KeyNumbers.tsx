@@ -4,6 +4,7 @@ import { ROUTES } from "@/constants/auth";
 import { buyersEnquiredFrom, buyersWithStage } from "@/constants/buyer";
 import { STAGE_LABELS, STAGE_ORDER } from "@/resources/buyers";
 import { dashboardContent } from "@/resources/dashboard";
+import { cardDescriptions } from "@/resources/cards";
 import { KeyNumbersProps } from "@/types/dashboard";
 import { formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
@@ -30,7 +31,7 @@ const Figure = ({ icon, label, value }: { icon: IconName; label: string; value: 
 // cards per row from md up and the stage card on its own row: beside the
 // sidebar, five columns left each card about 150 px, too narrow for a money
 // figure or "Inspections this week" (P4-S5).
-export default function KeyNumbers({ summary, locale, timezone }: KeyNumbersProps) {
+export default function KeyNumbers({ summary, isOwner, locale, timezone }: KeyNumbersProps) {
   const day = (value: string) => formatDateInZone(value, timezone, locale);
   const short = (value: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: timezone }).format(new Date(value));
   // The week's last day is the day before the next Monday.
@@ -44,15 +45,16 @@ export default function KeyNumbers({ summary, locale, timezone }: KeyNumbersProp
       </h2>
       <Link href={buyersEnquiredFrom(summary.monthStart)} className={LINK_CARD}>
         <Figure icon={IconName.UserPlus} label={dashboardContent.newThisMonth} value={summary.enquiredThisMonth} />
-        <span className="text-c14 text-c5b6b80">{dashboardContent.newThisMonthHint(day(summary.monthStart))}</span>
+        <span className="text-body-s text-c5b6b80">{cardDescriptions.newThisMonth(day(summary.monthStart), isOwner)}</span>
       </Link>
       <Link href={ROUTES.INSPECTIONS} className={LINK_CARD}>
         <Figure icon={IconName.Calendar} label={dashboardContent.inspectionsThisWeek} value={summary.inspectionsThisWeek} />
-        <span className="text-c14 text-c5b6b80">{dashboardContent.inspectionsThisWeekHint(short(summary.weekStart), short(weekLastDay))}</span>
+        <span className="text-body-s text-c5b6b80">{cardDescriptions.inspectionsThisWeek(short(summary.weekStart), short(weekLastDay), isOwner)}</span>
       </Link>
       <Link href={ROUTES.COLLECTIONS} className={`${LINK_CARD} col-span-2 md:col-span-1`}>
         <Figure icon={IconName.Trend} label={dashboardContent.collections} value={formatMoney(summary.collections.collectedMinor, summary.collections.currency, locale)} />
-        <span className="text-c14 text-c5b6b80">
+        <span className="text-body-s text-c5b6b80">{cardDescriptions.collectedThisMonth(day(summary.monthStart))}</span>
+        <span className="text-c14 text-c334155">
           {summary.collections.pendingMinor > 0
             ? dashboardContent.collectionsPending(formatMoney(summary.collections.pendingMinor, summary.collections.currency, locale))
             : dashboardContent.collectionsNonePending}
@@ -62,6 +64,7 @@ export default function KeyNumbers({ summary, locale, timezone }: KeyNumbersProp
         <Link href={ROUTES.BUYERS} className="rounded-c10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec">
           <Figure icon={IconName.Layers} label={dashboardContent.byStage} value={summary.stageCounts.total} />
         </Link>
+        <p className="-mt-2 text-body-s text-c5b6b80">{cardDescriptions.byStage(isOwner)}</p>
         {/* Compact: stage and count in two columns; each opens that stage's list. */}
         <ul aria-label={dashboardContent.byStage} className="grid grid-cols-2 gap-x-4 gap-y-0.5">
           {stages.map((stage) => (

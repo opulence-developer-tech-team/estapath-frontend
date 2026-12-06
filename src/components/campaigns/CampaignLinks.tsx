@@ -15,6 +15,7 @@ import { sharedContent } from "@/resources/shared";
 import { CampaignLinksProps, PublicTrackedLink } from "@/types/campaign";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // The campaign's links: add one per place it appears, then copy the address
 // or print the QR code.
@@ -61,12 +62,12 @@ export default function CampaignLinks({ campaign, onChange }: CampaignLinksProps
       <p className="text-c14 text-c5b6b80">{campaignsContent.linksDescription}</p>
       <form key={formKey} onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
         <FormError message={add.error} />
-        <Input label={campaignsContent.linkLabel} name="label" placeholder={campaignsContent.linkLabelPlaceholder} maxLength={80} autoComplete="off" required />
+        <Input label={campaignsContent.linkLabel} name="label" placeholder={placeholders.linkLabel} maxLength={80} autoComplete="off" required />
         <details className="group">
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-c14 font-inter-600 text-c1a5c48">{sharedContent.moreDetails}</summary>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <Input label={campaignsContent.utmSource} name="utmSource" maxLength={100} autoComplete="off" autoCapitalize="none" />
-            <Input label={campaignsContent.utmMedium} name="utmMedium" maxLength={100} autoComplete="off" autoCapitalize="none" />
+            <Input label={campaignsContent.utmSource} placeholder={placeholders.utmSource} name="utmSource" maxLength={100} autoComplete="off" autoCapitalize="none" />
+            <Input label={campaignsContent.utmMedium} placeholder={placeholders.utmMedium} name="utmMedium" maxLength={100} autoComplete="off" autoCapitalize="none" />
           </div>
         </details>
         <Button type="submit" isLoading={add.isLoading} className="sm:self-start">

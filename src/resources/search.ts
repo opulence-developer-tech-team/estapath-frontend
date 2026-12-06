@@ -3,7 +3,7 @@ import { SEARCH_MIN_LENGTH } from "@/constants/search";
 // UI-M F: the header's one search box.
 export const searchContent = {
   label: "Search",
-  placeholder: "e.g. Amaka, A-12 or 0803 555 0100",
+  placeholder: "e.g. Amaka, A-12 or TRF-2291",
   open: "Search buyers, sales and payments",
   close: "Close search",
   dialogTitle: "Search",

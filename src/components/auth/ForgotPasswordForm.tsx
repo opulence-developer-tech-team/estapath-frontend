@@ -12,6 +12,7 @@ import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, ROUTES } from "@/constants/auth"
 import { forgotPasswordContent, invalidEmailMessage } from "@/resources/auth";
 import { formText, withQuery } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 export default function ForgotPasswordForm() {
   const router = useRouter();
@@ -41,7 +42,7 @@ export default function ForgotPasswordForm() {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error} />
-        <Input label={forgotPasswordContent.email} name="email" type="email" autoComplete="email" required />
+        <Input label={forgotPasswordContent.email} placeholder={placeholders.email} name="email" type="email" autoComplete="email" required />
         <Button type="submit" isLoading={isLoading}>
           {forgotPasswordContent.submit}
         </Button>

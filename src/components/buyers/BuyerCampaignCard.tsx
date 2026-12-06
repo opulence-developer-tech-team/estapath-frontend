@@ -11,6 +11,7 @@ import { buyerApi } from "@/constants/buyer";
 import { buyersContent } from "@/resources/buyers";
 import { BuyerCampaignCardProps, PublicBuyer } from "@/types/buyer";
 import { ButtonVariant, CapturedVia, HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // The buyer's campaign, and a box to paste a message they sent: a
 // reference code in it ("[ref TK-07]") offers to link that campaign.
@@ -36,7 +37,7 @@ export default function BuyerCampaignCard({ buyer, campaignName, onChange }: Buy
       <p className="text-c16 text-c0f172a">{buyer.campaignId ? (campaignName ?? "…") : buyersContent.noCampaignYet}</p>
       <FormError message={error} />
       <TextArea
-        label={buyersContent.pasteToFind}
+        label={buyersContent.pasteToFind} placeholder={placeholders.pastedMessage}
         hint={buyersContent.pasteToFindHint}
         rows={2}
         maxLength={4096}

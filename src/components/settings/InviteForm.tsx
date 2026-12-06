@@ -13,6 +13,7 @@ import { ROLE_LABELS } from "@/resources/team";
 import { InviteFormProps } from "@/types/dashboard";
 import { formText } from "@/utils/auth";
 import { HttpMethod, Role } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 const ROLE_OPTIONS = Object.values(Role).map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
@@ -46,8 +47,8 @@ export default function InviteForm({ onInvited }: InviteFormProps) {
       <FormError message={error} />
       <FormNotice message={notice} />
       <div className="grid gap-5 md:grid-cols-3">
-        <Input label={teamContent.inviteEmail} name="email" type="email" autoComplete="off" required />
-        <Input label={teamContent.inviteFirstName} name="firstName" autoComplete="off" />
+        <Input label={teamContent.inviteEmail} placeholder={placeholders.email} name="email" type="email" autoComplete="off" required />
+        <Input label={teamContent.inviteFirstName} placeholder={placeholders.firstName} name="firstName" autoComplete="off" />
         <Select label={teamContent.inviteRole} name="role" defaultValue={Role.SalesRep} options={ROLE_OPTIONS} />
       </div>
       <Button type="submit" isLoading={isLoading} className="sm:self-start">

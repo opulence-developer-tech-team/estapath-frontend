@@ -37,6 +37,8 @@ import { formText } from "@/utils/auth";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { fromZonedInput } from "@/utils/format";
 import { BuyerLocationType, BuyerStage, CampaignStatus, CapturedVia, EstateStatus, HttpMethod, MessageResponse, PreferredChannel, Role, UnitType } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
+import { usePhoneExample } from "@/hooks/usePhoneExample";
 
 const CHECKBOX = "size-5 shrink-0 rounded border-c7c8ba1 accent-c1a5c48";
 
@@ -45,6 +47,7 @@ const CHECKBOX = "size-5 shrink-0 rounded border-c7c8ba1 accent-c1a5c48";
 // already used stops the save and shows whose it is; the same name only
 // warns, with "Add anyway" (Q34: never merged).
 export default function BuyerForm({ buyer }: BuyerFormProps) {
+  const phoneExample = usePhoneExample();
   const router = useRouter();
   const user = useSelector((state: RootState) => state.auth.user);
   const organization = useSelector((state: RootState) => state.auth.organization);
@@ -229,9 +232,9 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
             </Button>
           </div>
         )}
-        <Input label={buyersContent.name} name="name" defaultValue={buyer?.name} required maxLength={120} autoComplete="off" />
+        <Input label={buyersContent.name} placeholder={placeholders.fullName} name="name" defaultValue={buyer?.name} required maxLength={120} autoComplete="off" />
         <Input
-          label={buyersContent.phone}
+          label={buyersContent.phone} placeholder={placeholders.phone(phoneExample)}
           name="phone"
           type="tel"
           inputMode="tel"
@@ -244,7 +247,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
         {isNew && (
           <div className="flex flex-col gap-2">
             <TextArea
-              label={buyersContent.pastedMessage}
+              label={buyersContent.pastedMessage} placeholder={placeholders.pastedMessage}
               hint={buyersContent.pastedMessageHint}
               name="pastedMessage"
               rows={2}
@@ -269,7 +272,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
         {isNew && (
           <>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Input label={buyersContent.nextAction} name="nextAction" hint={buyersContent.nextActionHint} maxLength={280} autoComplete="off" />
+              <Input label={buyersContent.nextAction} placeholder={placeholders.nextAction} name="nextAction" maxLength={280} autoComplete="off" />
               <Input label={buyersContent.nextActionAt} name="nextActionAt" type="datetime-local" />
             </div>
             {isOwner && (
@@ -324,7 +327,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
               />
               {locationType === BuyerLocationType.Abroad && (
                 <Input
-                  label={buyersContent.country}
+                  label={buyersContent.country} placeholder={placeholders.countryCode}
                   name="countryCode"
                   defaultValue={buyer?.locationType === BuyerLocationType.Abroad ? buyer.countryCode : ""}
                   hint={buyersContent.countryHint}
@@ -334,10 +337,10 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
                 />
               )}
             </div>
-            <Input label={buyersContent.city} name="city" defaultValue={buyer?.city} maxLength={80} />
+            <Input label={buyersContent.city} placeholder={placeholders.city} name="city" defaultValue={buyer?.city} maxLength={80} />
             <div className="grid gap-5 sm:grid-cols-2">
               <Input
-                label={buyersContent.budgetMin}
+                label={buyersContent.budgetMin} placeholder={placeholders.budgetMin}
                 name="budgetMin"
                 inputMode="decimal"
                 autoComplete="off"
@@ -346,7 +349,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
                 className="tabular-nums"
               />
               <Input
-                label={buyersContent.budgetMax}
+                label={buyersContent.budgetMax} placeholder={placeholders.budgetMax}
                 name="budgetMax"
                 inputMode="decimal"
                 autoComplete="off"
@@ -385,8 +388,8 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
                 </div>
               </fieldset>
             )}
-            <Input label={buyersContent.interestNotes} name="interestNotes" defaultValue={buyer?.interests.notes} maxLength={500} />
-            <TextArea label={buyersContent.notes} name="notes" defaultValue={buyer?.notes} hint={buyersContent.notesHint} maxLength={2000} rows={3} />
+            <Input label={buyersContent.interestNotes} placeholder={placeholders.interest} name="interestNotes" defaultValue={buyer?.interests.notes} maxLength={500} />
+            <TextArea label={buyersContent.notes} placeholder={placeholders.buyerNotes} name="notes" defaultValue={buyer?.notes} hint={buyersContent.notesHint} maxLength={2000} rows={3} />
           </div>
         </details>
         <Button type="submit" isLoading={isLoading} className="sm:self-start">

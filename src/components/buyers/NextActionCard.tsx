@@ -14,6 +14,7 @@ import { BuyerCardProps, PublicBuyer } from "@/types/buyer";
 import { formText } from "@/utils/auth";
 import { fromZonedInput, toZonedInput } from "@/utils/format";
 import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { placeholders } from "@/resources/placeholders";
 
 // What to do next with the buyer and when, in the organisation's time zone.
 export default function NextActionCard({ buyer, onChange }: BuyerCardProps) {
@@ -38,7 +39,7 @@ export default function NextActionCard({ buyer, onChange }: BuyerCardProps) {
       {/* Keyed so the fields show the saved values after each save. */}
       <form key={`${buyer.nextAction}|${buyer.nextActionAt}`} onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <FormError message={error} />
-        <Input label={buyersContent.nextAction} name="nextAction" defaultValue={buyer.nextAction} maxLength={280} autoComplete="off" />
+        <Input label={buyersContent.nextAction} placeholder={placeholders.nextAction} name="nextAction" defaultValue={buyer.nextAction} maxLength={280} autoComplete="off" />
         <Input
           label={buyersContent.nextActionAt}
           name="nextActionAt"

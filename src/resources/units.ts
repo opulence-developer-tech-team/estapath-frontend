@@ -12,7 +12,6 @@ export const unitsContent = {
   emptyFiltered: "None with this status.",
   // Search (P2-FIX: estates can have hundreds of plots).
   search: "Search by plot number",
-  searchPlaceholder: "For example C-147",
   emptySearch: (query: string) => `No plot or unit matches “${query}”.`,
   // Desktop column headings.
   columns: { unit: "Plot or unit", size: "Type and size", price: "Price", status: "Status", actions: "Actions" },

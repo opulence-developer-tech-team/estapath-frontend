@@ -17,7 +17,6 @@ export const paymentPlansContent = {
   addTitle: "Add a payment plan",
   editTitle: (name: string) => `Edit ${name}`,
   name: "Plan name",
-  nameHint: "For example: 12 months, or Outright.",
   depositType: "Deposit type",
   depositPercent: "Deposit (%)",
   depositAmount: (currency: string) => `Deposit (${currency})`,
