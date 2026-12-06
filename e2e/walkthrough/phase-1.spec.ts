@@ -632,9 +632,12 @@ test("4. Password reset", async ({ browser }, testInfo) => {
   });
 
   let sent = 0;
-  await s.step("Sign in → Forgot password? → enter email → Send code", "Reset page with the email filled in; a code arrives", async () => {
+  await s.step("Sign in → email → Continue → Forgot password? → enter email → Send code", "Reset page with the email filled in; a code arrives", async () => {
     sent = inboxCount(account.email);
     await page.goto("/sign-in");
+    // Step-by-step sign-in (UI-M G): the link is on the password step.
+    await field(page, "Email").fill(account.email);
+    await button(page, "Continue").click();
     await page.getByRole("link", { name: "Forgot password?" }).click();
     await seeHeading(page, "Reset your password");
     await field(page, "Email").fill(account.email);
