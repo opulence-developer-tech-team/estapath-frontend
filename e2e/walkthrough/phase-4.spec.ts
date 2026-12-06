@@ -76,6 +76,19 @@ const headerText = (page: Page, text: string) => page.locator("header").getByTex
 const messageWith = (page: Page | Locator, text: string | RegExp) => page.getByRole("alert").filter({ hasText: text }).filter({ visible: true }).first();
 const statusWith = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text }).filter({ visible: true }).first();
 
+// Waits until the page has stopped scrolling (the same position twice, 200 ms apart).
+const settledScroll = async (page: Page) => {
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const y = await page.evaluate(() => window.scrollY);
+      const still = y === last;
+      last = y;
+      return still;
+    }, { intervals: [200] })
+    .toBe(true);
+};
+
 const signInAs = async (person: Person, email: string, firstName: string) => {
   const { page } = person;
   await page.goto("/sign-in");
@@ -1500,7 +1513,11 @@ test("49. UI-M Part 2", async ({ browser }, testInfo) => {
       await page.mouse.wheel(0, 600);
       await expect(fab).toHaveAttribute("data-collapsed", "true");
       await expect(page.getByRole("link", { name: "Add buyer" }).filter({ visible: true })).toHaveCount(1);
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // The wheel scrolls smoothly: going to the top before it ends lets it
+      // carry the page down again (seen once, at 49 px, late in a full run).
+      await settledScroll(page);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       await expect(fab).not.toHaveAttribute("data-collapsed", /.*/);
       const under = await textUnderFab(page);
       expect(under, under.join("; ")).toEqual([]);
