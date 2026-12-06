@@ -43,8 +43,10 @@ test("UI-M screens", async ({ page, browser }, testInfo) => {
   // On a phone the navigation bar and the FAB are fixed to the screen, so a
   // full-page picture would draw them part-way down; each phone screen is
   // shot as the screen shows it, plus the whole page (-full) for its content.
-  const shot = async (target: Page, name: string, { axe = true, fullPage = true } = {}) => {
+  const shot = async (target: Page, name: string, { axe = true, fullPage = true, loaded = true } = {}) => {
     await settle(target);
+    // Every part of the page has arrived (no loading placeholders left).
+    if (loaded) await expect(target.getByTestId("skeleton").filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
     await target.evaluate(() => window.scrollTo(0, 0));
     await target.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished)));
     const phoneScreen = project === "phone" && fullPage;
@@ -112,7 +114,7 @@ test("UI-M screens", async ({ page, browser }, testInfo) => {
   fs.writeFileSync(path.join(outDir, "axe.json"), `${JSON.stringify(results, null, 2)}\n`);
 });
 
-type Shot = (target: Page, name: string, options?: { axe?: boolean; fullPage?: boolean }) => Promise<void>;
+type Shot = (target: Page, name: string, options?: { axe?: boolean; fullPage?: boolean; loaded?: boolean }) => Promise<void>;
 
 // On a phone, every control of a UI-M screen is at least 48 × 48 px (inline
 // links inside a sentence excepted). Returns the ones that aren't.
@@ -172,7 +174,7 @@ const afterOnly = async (page: Page, browser: import("@playwright/test").Browser
   });
   await page.goto("/buyers");
   await expect(page.getByTestId("skeleton")).toBeVisible();
-  await shot(page, "8-buyers-loading", { axe: false, fullPage: false });
+  await shot(page, "8-buyers-loading", { axe: false, fullPage: false, loaded: false });
   release();
   await expect(page.getByTestId("skeleton")).toBeHidden({ timeout: 30_000 });
   await page.unroute("**/api/v1/buyers?*");

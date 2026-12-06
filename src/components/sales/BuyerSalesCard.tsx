@@ -7,11 +7,13 @@ import BuyerCard from "@/components/buyers/BuyerCard";
 import { SaleStatusBadge } from "@/components/sales/SaleStatusBadge";
 import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
+import { SkeletonFrame, SkeletonText } from "@/components/shared/Skeleton";
 import { useHttp } from "@/hooks/useHttp";
 import { useMarket } from "@/hooks/useMarket";
 import { paymentPage } from "@/constants/payment";
 import { SALE_API, newSalePage, salePage } from "@/constants/sale";
 import { salesContent } from "@/resources/sales";
+import { sharedContent } from "@/resources/shared";
 import { RootState } from "@/store/redux";
 import { BuyerSalesData } from "@/types/sale";
 import { formatCalendarDate, formatDateInZone } from "@/utils/format";
@@ -71,6 +73,15 @@ export default function BuyerSalesCard({ buyerId, version, offerRecordSale = tru
             </ButtonLink>
           )}
         </section>
+      )}
+      {/* UI-M: the card's shape while its sales load, not a bare title. */}
+      {sales === null && !error && (
+        <SkeletonFrame label={sharedContent.loading}>
+          <div className="flex flex-col gap-2">
+            <SkeletonText />
+            <SkeletonText className="w-1/2" />
+          </div>
+        </SkeletonFrame>
       )}
       {sales !== null && sales.length === 0 && <p className="text-c14 text-c5b6b80">{isOwner ? salesContent.noSalesOwner : salesContent.noSalesRep}</p>}
       {sales !== null && sales.length > 0 && (
