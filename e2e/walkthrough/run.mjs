@@ -5,7 +5,7 @@
 // First the backend's walkthrough:reset (P3-FIX A3) clears what earlier
 // runs left in the demo companies and reseeds, so every run starts from the
 // same data.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,14 @@ const phases = fs
   .sort((a, b) => a - b);
 
 const backend = path.resolve(dir, "../..", process.env.BACKEND_PATH || "../estapath-backend");
+// A run takes over an hour per device. On a Mac, idle sleep froze the whole
+// stack for 16 minutes in the middle of one (6 December 2026): the database
+// connection went stale and the browser session expired. caffeinate keeps the
+// machine awake until this process exits.
+if (process.platform === "darwin") {
+  spawn("caffeinate", ["-i", "-s", "-w", String(process.pid)], { stdio: "ignore", detached: true }).unref();
+}
+
 console.log("── Walkthrough reset ──");
 const reset = spawnSync("npm", ["--prefix", backend, "run", "walkthrough:reset"], { encoding: "utf8" });
 // Only the reset's own lines: the connection line names the database host.

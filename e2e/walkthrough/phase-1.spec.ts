@@ -465,9 +465,11 @@ test("3. Team", async ({ browser }, testInfo) => {
   });
 
   // Phase 2 added Estates (read only for reps); Phase 3 added Buyers and Inspections.
-  await s.step("Rep's menu", "Only Home, Buyers, Inspections, Estates and Security", async () => {
+  // Collections joined every role's menu in P4-S4 (a rep sees their own
+  // buyers' collections); a rep without payment permissions has no Payments.
+  await s.step("Rep's menu", "Only Home, Buyers, Collections, Inspections, Estates and Security", async () => {
     const links = await repPerson.page.getByRole("navigation").getByRole("link").allInnerTexts();
-    expect(links).toEqual(["Home", "Buyers", "Inspections", "Estates", "Security"]);
+    expect(links).toEqual(["Home", "Buyers", "Collections", "Inspections", "Estates", "Security"]);
   });
   await s.step("Rep types the Team, Company and Support access addresses", "Each says 'You do not have access to this.'; no team data", async () => {
     for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {

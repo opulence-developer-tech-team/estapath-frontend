@@ -2,6 +2,7 @@ import Axios, { AxiosError, isAxiosError } from "axios";
 import appConfig from "@/lib/config";
 import { NO_REFRESH_PATHS, REFRESH_PATHS } from "@/constants/auth";
 import { PLATFORM_API_PREFIX } from "@/constants/platform";
+import { IDEMPOTENCY_HEADER } from "@/constants/sale";
 import { RetriableRequestConfig } from "@/types/http";
 
 // The API is on its own origin (api. in production, :4000 locally); its
@@ -11,6 +12,16 @@ const axios = Axios.create({
   withCredentials: true,
   timeout: 15000,
   headers: { Accept: "application/json" },
+});
+
+// A money write (it carries an Idempotency-Key) may take longer: it is
+// saved even if the browser stops waiting, and Try again only replays it.
+// Against the distant test database a confirm or reversal took over 15 s
+// at times (6 December 2026); same-region production takes well under 1 s.
+const MONEY_WRITE_TIMEOUT_MS = 30000;
+axios.interceptors.request.use((config) => {
+  if (config.headers.has(IDEMPOTENCY_HEADER)) config.timeout = MONEY_WRITE_TIMEOUT_MS;
+  return config;
 });
 
 const CONFLICT = 409;

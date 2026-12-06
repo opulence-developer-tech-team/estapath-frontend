@@ -92,3 +92,29 @@ test("a request that times out shows the same message with Try again", async ({ 
   await tryAgain(page).click();
   await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 });
+
+// 6 December 2026: against the distant test database a money write can take
+// more than 15 s and still be saved (the production-mode walkthrough saw a
+// reversal saved after the browser had said "Service temporarily
+// unavailable"). A write with an Idempotency-Key is safe to wait for, and
+// Try again would only replay it, so the browser waits longer for it.
+const RECORD_PAYMENT = (url: URL) => url.pathname === "/api/v1/payments";
+
+test("a money write that takes longer than 15 s is waited for and saved", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signedIn(page);
+  await page.route(RECORD_PAYMENT, async (route: Route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await new Promise((resolve) => setTimeout(resolve, 17_000));
+    await route.continue();
+  });
+  await page.goto("/payments/new");
+  const form = page.getByRole("form", { name: "Record a payment" });
+  await form.getByLabel("Amount (NGN)").fill("150000");
+  await form.getByLabel("How it was paid").selectOption({ label: "Bank transfer" });
+  await form.getByLabel("Reference (optional)").fill(`QA slow write ${Date.now()}`);
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/, { timeout: 40_000 });
+  await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
+  await expect(alert(page)).toHaveCount(0);
+});
