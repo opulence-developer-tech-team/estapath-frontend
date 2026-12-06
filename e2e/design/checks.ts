@@ -104,6 +104,28 @@ export const fieldPlaceholders = (page: Page) =>
       const placeholderColor = getComputedStyle(field, "::placeholder").color;
       const background = getComputedStyle(field).backgroundColor;
       if (field.placeholder && ratio(placeholderColor, background) < 4.5) problems.push(`placeholder contrast ${ratio(placeholderColor, background).toFixed(2)}:1`);
+      // The example must read as written: not "E.G. TK-01", not "e . g .  1 2 3".
+      const placeholderStyle = getComputedStyle(field, "::placeholder");
+      if (placeholderStyle.textTransform !== "none") problems.push(`placeholder text-transform ${placeholderStyle.textTransform}`);
+      if (parseFloat(placeholderStyle.letterSpacing) > 1) problems.push(`placeholder letter-spacing ${placeholderStyle.letterSpacing}`);
       return problems.map((problem) => `${name}: ${problem}`);
     });
+  });
+
+// Money and sizes are never cut short: a name may end in "…", "₦15,000,"
+// may not. Every visible element whose text holds an amount or an area and
+// is wider than its box is reported.
+export const clippedFigures = (page: Page) =>
+  page.evaluate(() => {
+    const figure = /[₦$€£]\s?\d|\d\s?(m²|sqm|ha)\b/;
+    return Array.from(document.querySelectorAll<HTMLElement>("body *"))
+      .filter((element) => {
+        if (!figure.test(element.textContent ?? "") || element.closest("dialog:not([open]), [hidden], [aria-hidden=true]")) return false;
+        const box = element.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return false;
+        const style = getComputedStyle(element);
+        const clips = style.overflowX !== "visible" || style.textOverflow === "ellipsis";
+        return clips && element.scrollWidth > element.clientWidth + 1 && !["auto", "scroll"].includes(style.overflowX);
+      })
+      .map((element) => (element.textContent ?? "").trim().slice(0, 80));
   });

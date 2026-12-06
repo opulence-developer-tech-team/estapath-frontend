@@ -18,12 +18,12 @@ export const UNIT_STATUS_TONES: Record<UnitStatus, BadgeTone> = {
 export const unitColumns = (withActions: boolean) =>
   cn(
     "grid items-center gap-4",
-    withActions ? "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_7.5rem_16rem]" : "grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_7.5rem]"
+    withActions ? "grid-cols-[minmax(3.5rem,1fr)_minmax(max-content,1.2fr)_minmax(max-content,1fr)_7.5rem_16rem]" : "grid-cols-[minmax(3.5rem,1fr)_minmax(max-content,1.2fr)_minmax(max-content,1fr)_7.5rem]"
   );
 
-// One plot or unit (P2-FIX). On a phone: a compact row (number, type and
+// One plot or unit (P2-FIX). Below 1280 px: a compact row (number, type and
 // size, price, status) that opens its actions when tapped, so hundreds of
-// plots stay easy to scroll. On a desktop: a table line with the actions
+// plots stay easy to scroll. From 1280 px: a table line with the actions
 // always shown.
 export default function UnitRow({ unit, locale, canChange, busy, isDesktop, open, onToggle, onEdit, onStatus, onRemove }: UnitRowProps) {
   const fromSale = unit.status === UnitStatus.Sold || unit.status === UnitStatus.Allocated;

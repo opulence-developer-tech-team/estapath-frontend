@@ -333,7 +333,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
                   hint={buyersContent.countryHint}
                   maxLength={2}
                   autoComplete="country"
-                  className="uppercase"
+                  className="uppercase placeholder:normal-case"
                 />
               )}
             </div>

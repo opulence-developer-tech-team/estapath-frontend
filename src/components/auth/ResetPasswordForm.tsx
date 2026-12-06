@@ -62,7 +62,7 @@ export default function ResetPasswordForm() {
           autoComplete="one-time-code"
           maxLength={AUTH_RULES.OTP_LENGTH}
           required
-          className="text-center text-c20 font-inter-600 tabular-nums tracking-[0.4em]"
+          className="text-center text-c20 font-inter-600 tabular-nums tracking-[0.4em] placeholder:tracking-normal placeholder:font-inter-400"
         />
         <Input
           label={resetPasswordContent.newPassword}

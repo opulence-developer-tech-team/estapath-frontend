@@ -39,7 +39,9 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
   const [editing, setEditing] = useState<string | null>(null);
   // Phone: the one row whose actions are open.
   const [openId, setOpenId] = useState<string | null>(null);
-  const isDesktop = useMediaQuery("(min-width: 768px)");
+  // The table needs a wide screen: below 1280 px (tablets and small laptops,
+  // beside the navigation rail) its prices would be cut short.
+  const isDesktop = useMediaQuery("(min-width: 1280px)");
 
   const refresh = useCallback(
     () =>

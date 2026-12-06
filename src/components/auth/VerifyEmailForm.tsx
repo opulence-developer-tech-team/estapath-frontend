@@ -84,7 +84,7 @@ export default function VerifyEmailForm() {
           pattern="\d*"
           maxLength={AUTH_RULES.OTP_LENGTH}
           required
-          className="text-center text-c20 font-inter-600 tabular-nums tracking-[0.4em]"
+          className="text-center text-c20 font-inter-600 tabular-nums tracking-[0.4em] placeholder:tracking-normal placeholder:font-inter-400"
         />
         <Button type="submit" isLoading={verify.isLoading}>
           {verifyEmailContent.submit}

@@ -136,7 +136,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
             maxLength={12}
             autoCapitalize="characters"
             autoComplete="off"
-            className="uppercase"
+            className="uppercase placeholder:normal-case"
           />
         ) : (
           <p className="text-c14 font-inter-500 text-c334155">{campaignsContent.refCodeFixed(campaign.refCode)}</p>

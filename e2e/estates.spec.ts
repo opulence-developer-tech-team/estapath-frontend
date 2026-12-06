@@ -348,3 +348,22 @@ test("a sales rep sees only approved property information, with no way to change
   await expect(page.getByRole("button", { name: /Edit information|Write the information|Discard draft/ })).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Versions" })).toHaveCount(0);
 });
+
+// UI-M: on a tablet (800 px, with the navigation rail), on a small laptop
+// (1024 px) and where the table starts (1280 px), no price, size or plot
+// number is cut short.
+for (const width of [800, 1024, 1280]) test(`at ${width} px, the owner's units list shows every price and size in full`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 1100 });
+  await signedIn(page, SEEDED.owner);
+  await openSeededEstate(page, "Palm Grove Estate");
+  const list = page.getByRole("list", { name: "Units" }).filter({ visible: true });
+  await expect(list.locator("li").first()).toBeVisible();
+  const clipped = await list.evaluate((element) =>
+    Array.from(element.querySelectorAll<HTMLElement>("li, li span, li p"))
+      .filter((node) => node.tagName === "LI" || node.childElementCount === 0 || node.classList.contains("truncate"))
+      .filter((node) => node.scrollWidth > node.clientWidth + 1)
+      .map((node) => node.textContent?.trim())
+  );
+  expect(clipped).toEqual([]);
+  await expect(list.locator("li").filter({ hasText: "A-1" }).first()).toContainText("₦15,000,000");
+});
