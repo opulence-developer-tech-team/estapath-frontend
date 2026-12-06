@@ -13,6 +13,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { buyerApi } from "@/constants/buyer";
 import { INSPECTION_STATUS_LABELS, INSPECTION_TYPE_LABELS, INTEREST_LABELS, inspectionsContent } from "@/resources/inspections";
 import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_LABELS, SWITCH_LABELS, buyersContent, timelineContent } from "@/resources/buyers";
+import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
 import { formatInZone } from "@/utils/format";
@@ -79,7 +80,16 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
       const money = (minor: unknown) => formatMoney(Number(minor), String(data.currency), zone?.locale);
       const from = (data.from ?? {}) as Record<string, unknown>;
       const to = (data.to ?? {}) as Record<string, unknown>;
-      return [timelineContent.salePlanChanged(money(from.priceMinor), money(to.priceMinor)), String(to.plan ?? ""), ...(data.reason ? [timelineContent.reason(String(data.reason))] : [])];
+      return [
+        timelineContent.salePlanChanged(money(from.priceMinor), money(to.priceMinor)),
+        timelineContent.salePlanTerms(String(from.plan ?? ""), String(to.plan ?? "")),
+        ...(data.reason ? [timelineContent.reason(String(data.reason))] : []),
+      ];
+    }
+    case SystemEventType.SaleReallocated: {
+      const money = (minor: unknown) => formatMoney(Number(minor), String(data.currency), zone?.locale);
+      const name = (sequence: unknown) => (Number(sequence) === 0 ? salesContent.deposit.toLowerCase() : salesContent.instalment(Number(sequence)).toLowerCase());
+      return [timelineContent.saleReallocated(money(data.amountMinor), name(data.fromSequence), name(data.toSequence)), ...(data.reason ? [timelineContent.reason(String(data.reason))] : [])];
     }
     case SystemEventType.SaleCancelled: {
       const money = (minor: unknown) => formatMoney(Number(minor), String(data.currency), zone?.locale);

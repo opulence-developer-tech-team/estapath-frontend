@@ -215,6 +215,52 @@ test("reverse and refund are separate; a cancelled sale offers the refund step",
   await expect(card(page, "History")).toContainText("Reversed ₦1,000,000");
 });
 
+test("an Owner/Admin moves money between two instalments with a reason (Q28)", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signedIn(page, SEEDED.owner);
+  const name = `QA Move Buyer ${Date.now()}`;
+  const salePath = await buyerWithSale(page, name);
+  const buyerPath = new URL((await page.getByRole("link", { name: new RegExp(name) }).first().getAttribute("href"))!, page.url()).pathname;
+  // Nothing paid yet: the action isn't offered.
+  await expect(page.getByRole("link", { name: "Move money between instalments" })).toHaveCount(0);
+
+  // ₦4,500,000 confirmed: the deposit is paid in full.
+  const form = await recordOnSale(page, salePath, "4500000");
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Payment confirmed.")).toBeVisible();
+  await page.goto(salePath);
+  await page.getByRole("link", { name: "Move money between instalments" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Move money between instalments" })).toBeVisible();
+  const move = page.getByRole("form", { name: "Move money between instalments" });
+  await move.getByLabel("Move money from").selectOption({ label: "Deposit · ₦4,500,000 paid" });
+  await move.getByLabel("Move it to").selectOption({ label: "Instalment 1 · ₦875,000 owed" });
+
+  // A reason is required; more than instalment 1 owes is refused.
+  await move.getByLabel("Amount to move (NGN)").fill("500000");
+  await move.getByRole("button", { name: "Move the money" }).click();
+  await expect(move.getByRole("alert")).toContainText("Please say why");
+  await move.getByLabel("Why is the money being moved?").fill("Buyer asked for it to count towards January");
+  await move.getByLabel("Amount to move (NGN)").fill("900000");
+  await move.getByRole("button", { name: "Move the money" }).click();
+  await expect(move.getByRole("alert")).toContainText("That is more than the second instalment still owes.");
+
+  // ₦500,000: deposit ₦4,000,000 of ₦4,500,000; instalment 1 ₦500,000 of ₦875,000.
+  await move.getByLabel("Amount to move (NGN)").fill("500000");
+  await move.getByRole("button", { name: "Move the money" }).click();
+  await expect(page).toHaveURL(new RegExp(`${salePath}$`));
+  const schedule = page.getByRole("list", { name: "Schedule" });
+  await expect(schedule.getByRole("listitem").first()).toContainText("₦4,000,000 of ₦4,500,000 paid");
+  await expect(schedule.getByRole("listitem").nth(1)).toContainText("₦500,000 of ₦875,000 paid");
+  const figures = page.getByRole("region", { name: "Where it stands" });
+  await expect(figures.getByText("Paid", { exact: true }).locator("..")).toContainText("₦4,500,000");
+
+  // The buyer's timeline records it with the reason.
+  await page.goto(buyerPath);
+  await expect(card(page, "Timeline")).toContainText("₦500,000 moved from deposit to instalment 1");
+  await expect(card(page, "Timeline")).toContainText("Buyer asked for it to count towards January");
+});
+
 test("as of a past day, as recorded and as corrected", async ({ page }) => {
   test.setTimeout(180_000);
   await signedIn(page, SEEDED.owner);

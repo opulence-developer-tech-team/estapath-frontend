@@ -259,6 +259,8 @@ export const timelineContent = {
   saleTerms: (plan: string, count: number) => `${plan}, ${count} ${count === 1 ? "payment" : "payments"} in the schedule`,
   unappliedUsed: (amount: string) => `${amount} unapplied money applied`,
   salePlanChanged: (from: string, to: string) => `Plan changed: price ${from} → ${to}`,
+  salePlanTerms: (from: string, to: string) => `Terms: ${from} → ${to}`,
+  saleReallocated: (amount: string, from: string, to: string) => `${amount} moved from ${from} to ${to}`,
   saleCancelled: "Sale cancelled",
   paidOnSale: (amount: string) => `${amount} had been paid on it`,
   reason: (text: string) => `Reason: ${text}`,

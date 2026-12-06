@@ -376,6 +376,7 @@ export enum SystemEventType {
   CampaignDetected = "campaign_detected",
   SaleCreated = "sale_created",
   SalePlanChanged = "sale_plan_changed",
+  SaleReallocated = "sale_reallocated",
   SaleCancelled = "sale_cancelled",
   UnappliedApplied = "unapplied_applied",
 }

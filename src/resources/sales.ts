@@ -98,6 +98,21 @@ export const salesContent = {
   keepSale: "Keep the sale",
   moneyOnCancelled: (paid: string) => `${paid} was paid on this sale.`,
   cancelled: "Sale cancelled.",
+  // Moving money between instalments (Q28)
+  moveMoney: "Move money between instalments",
+  moveTitle: "Move money between instalments",
+  moveDescription: "For money paid on one instalment that should count towards another. The sale's paid and balance stay the same.",
+  moveFrom: "Move money from",
+  moveTo: "Move it to",
+  chooseInstalment: "Choose an instalment",
+  moveFromOption: (name: string, paid: string) => `${name} · ${paid} paid`,
+  moveToOption: (name: string, owed: string) => `${name} · ${owed} owed`,
+  moveAmount: (currency: string) => `Amount to move (${currency})`,
+  moveReason: "Why is the money being moved?",
+  saveMove: "Move the money",
+  nothingToMove: "No instalment on this sale has money on it yet.",
+  chooseBoth: "Please choose two different instalments.",
+  badAmount: "Please enter an amount above zero, for example 500000.",
 };
 
 export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {

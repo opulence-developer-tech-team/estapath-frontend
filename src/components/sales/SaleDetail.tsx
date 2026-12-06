@@ -18,7 +18,7 @@ import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useMarket } from "@/hooks/useMarket";
 import { useSale } from "@/hooks/useSale";
 import { buyerPage } from "@/constants/buyer";
-import { saleApplyUnappliedApi, saleCancelPage, salePlanChangePage } from "@/constants/sale";
+import { saleApplyUnappliedApi, saleCancelPage, saleMoveMoneyPage, salePlanChangePage } from "@/constants/sale";
 import { saleRefundPage } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
 import { salesContent } from "@/resources/sales";
@@ -163,6 +163,11 @@ export default function SaleDetail() {
               <ButtonLink href={salePlanChangePage(sale.id)} variant={ButtonVariant.Secondary}>
                 {salesContent.changePlan}
               </ButtonLink>
+              {sale.instalments.some((row) => row.paidMinor > 0) && (
+                <ButtonLink href={saleMoveMoneyPage(sale.id)} variant={ButtonVariant.Secondary}>
+                  {salesContent.moveMoney}
+                </ButtonLink>
+              )}
               <ButtonLink href={saleCancelPage(sale.id)} variant={ButtonVariant.Danger}>
                 {salesContent.cancelSale}
               </ButtonLink>

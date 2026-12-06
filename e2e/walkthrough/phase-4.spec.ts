@@ -112,10 +112,10 @@ const moveStage = async (page: Page, to: string) => {
 };
 
 // Record a sale from the buyer's page on the QA estate. Returns its path.
-const recordSale = async (page: Page, unit: string, saleDate = today(), firstDue = addMonths(today(), 1), check?: (sale: Locator) => Promise<void>) => {
+const recordSale = async (page: Page, unit: string, saleDate = today(), firstDue = addMonths(today(), 1), check?: (sale: Locator) => Promise<void>, estate = state.estate!) => {
   await link(region(page, "Stage"), "Record a sale").click();
   const sale = form(page, "Record a sale");
-  await field(sale, "Estate").selectOption({ label: state.estate! });
+  await field(sale, "Estate").selectOption({ label: estate });
   await field(sale, "Unit").selectOption({ label: `${unit} · ${naira(PRICE)}` });
   await field(sale, "How they pay").selectOption({ label: `Plan: ${PLAN}` });
   await field(sale, "Sale date").fill(saleDate);
@@ -1042,4 +1042,413 @@ test("43. Request times", async ({ browser }, testInfo) => {
     }, /^GET \/dashboard /)
   );
   await owner.context.close();
+});
+
+// ── 44–48. The rest of the money steps through the screens ──────────────────
+//
+// Each scenario sets up its own QA estate (removed by the walkthrough reset)
+// with its own buyers, sales and payments. Units cost ₦10,000,000; the plans
+// are "QA 4 months" (₦2,000,000 deposit, 4 × ₦2,000,000) and "QA 3 months"
+// (₦2,000,000 deposit, the rest in 3 equal instalments).
+
+interface IQaEstate {
+  name: string;
+  units: string[];
+}
+
+const qaEstate = async (owner: Person, tag: string, unitCount: number): Promise<IQaEstate> => {
+  const api = apiAs(owner);
+  const name = `QA Money ${tag} ${ID}`;
+  const estate = await api.write("post", "/estates", { name, location: { region: "Lagos", city: "Epe" }, description: "Walkthrough money scenarios." });
+  expect(estate.status()).toBe(201);
+  const estateId = (await estate.json()).data.estate.id;
+  const units: string[] = [];
+  for (let n = 1; n <= unitCount; n++) {
+    const unit = await api.write("post", "/units", { estateId, label: `Q-${n}`, type: "plot", size: { value: 500, unit: "sqm" }, priceMinor: PRICE * NAIRA });
+    expect(unit.status()).toBe(201);
+    units.push(`Q-${n}`);
+  }
+  for (const [planName, count] of [[PLAN, 4], ["QA 3 months", 3]] as const) {
+    const plan = await api.write("post", "/payment-plans", {
+      estateId,
+      name: planName,
+      depositType: "fixed",
+      depositMinor: 2_000_000 * NAIRA,
+      instalmentCount: count,
+      instalmentAmountRule: "equal_split",
+      frequency: "monthly",
+    });
+    expect(plan.status()).toBe(201);
+  }
+  return { name, units };
+};
+
+const qaSale = async (page: Page, estate: IQaEstate, buyer: string) => {
+  const buyerPath = await addBuyer(page, buyer);
+  const salePath = await recordSale(page, estate.units.shift()!, today(), addMonths(today(), 1), undefined, estate.name);
+  return { buyerPath, salePath };
+};
+
+// A write as someone, with a fresh Idempotency-Key.
+const postAs = (person: Person, url: string, data: unknown) =>
+  person.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1${url}`, {
+    headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    data,
+  });
+
+const scheduleRow = (page: Page, index: number) => region(page, "Schedule").getByRole("listitem").nth(index);
+
+const changePlanTo = async (page: Page, salePath: string, price: number, plan: string, firstDue: string, reason: string, preview: (lines: Locator) => Promise<void>) => {
+  await page.goto(salePath);
+  await link(page, "Change the plan").click();
+  await expect(heading1(page, "Change the plan")).toBeVisible();
+  const change = form(page, "Change the plan");
+  await field(change, "Price (NGN)").fill(String(price));
+  await field(change, "How they pay").selectOption({ label: `Plan: ${plan}` });
+  await field(change, "First instalment due").fill(firstDue);
+  await button(change, "Show the schedule").click();
+  await preview(region(change, "The schedule").getByRole("listitem"));
+  await field(change, "Why is it changing?").fill(reason);
+  await button(change, "Save the new plan").click();
+  await expect(page).toHaveURL(new RegExp(`${salePath}$`));
+};
+
+// ── 44. A plan change: kept instalments, new terms, credit applied ──────────
+
+test("44. Plan change", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "44", "A plan change through the screens: price and terms changed with a reason, kept instalments, credit applied", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const P = testInfo.project.name;
+  const buyer = `QA Plan Change ${P} ${ID}`;
+  let estate: IQaEstate = { name: "", units: [] };
+  let salePath = "";
+  let buyerPath = "";
+
+  await s.step("Sign in as the owner and set up a QA estate with the plans QA 4 months and QA 3 months", "Dashboard; the estate exists", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    estate = await qaEstate(owner, `Plan ${P}`, 1);
+    return estate.name;
+  }, { critical: true });
+  await s.step("A sale at ₦10,000,000 on QA 4 months; ₦3,000,000 confirmed", "Paid ₦3,000,000, balance ₦7,000,000; the deposit paid, instalment 1 ₦1,000,000 of ₦2,000,000", async () => {
+    ({ salePath, buyerPath } = await qaSale(page, estate, buyer));
+    await recordOnSale(page, salePath, 3_000_000);
+    await confirmHere(page);
+    const figures = await expectFigures(page, salePath, "On track", { Paid: 3_000_000, Balance: 7_000_000 });
+    await expect(scheduleRow(page, 1)).toContainText("₦1,000,000 of ₦2,000,000 paid");
+    return figures;
+  }, { critical: true });
+  const firstDue = addMonths(today(), 2);
+  await s.step(
+    "Change it to ₦13,000,000 on QA 3 months, with a reason",
+    "The schedule shown first: the deposit and instalment 1 kept; 3 new instalments of ₦3,000,000 (₦13,000,000 − ₦4,000,000 kept = ₦9,000,000); paid ₦3,000,000, balance ₦10,000,000",
+    async () => {
+      await changePlanTo(page, salePath, 13_000_000, "QA 3 months", firstDue, "Buyer upgraded to a corner plot price", async (lines) => {
+        await expect(lines).toHaveCount(6);
+        await expect(lines.nth(0)).toContainText("Kept: money already on it");
+        await expect(lines.nth(0)).toContainText("₦2,000,000");
+        await expect(lines.nth(1)).toContainText("Kept: money already on it");
+        await expect(lines.nth(1)).toContainText("₦2,000,000");
+        for (const k of [2, 3, 4]) {
+          await expect(lines.nth(k)).toContainText(`Instalment ${k}`);
+          await expect(lines.nth(k)).toContainText("₦3,000,000");
+        }
+        await expect(lines.nth(5)).toContainText("₦13,000,000");
+      });
+      const figures = await expectFigures(page, salePath, "On track", { Price: 13_000_000, Paid: 3_000_000, Balance: 10_000_000 });
+      await expect(page.getByText("Terms: QA 3 months")).toBeVisible();
+      await expect(region(page, "Schedule").getByRole("listitem")).toHaveCount(5);
+      await expect(scheduleRow(page, 1)).toContainText("₦1,000,000 of ₦2,000,000 paid");
+      await expect(scheduleRow(page, 4)).toContainText("₦3,000,000");
+      return figures;
+    }
+  );
+  await s.step("The buyer's timeline", "Plan changed: price ₦10,000,000 → ₦13,000,000; Terms: QA 4 months → QA 3 months; the reason", async () => {
+    await page.goto(buyerPath);
+    const timeline = region(page, "Timeline");
+    await expect(timeline).toContainText("Plan changed: price ₦10,000,000 → ₦13,000,000");
+    await expect(timeline).toContainText("Terms: QA 4 months → QA 3 months");
+    await expect(timeline).toContainText("Reason: Buyer upgraded to a corner plot price");
+  });
+  await s.step("₦10,500,000 more confirmed", "₦13,500,000 against ₦13,000,000: Fully paid, paid ₦13,000,000, balance ₦0, credit ₦500,000", async () => {
+    await recordOnSale(page, salePath, 10_500_000);
+    await confirmHere(page);
+    return expectFigures(page, salePath, "Fully paid", { Paid: 13_000_000, Balance: 0, Credit: 500_000 });
+  });
+  await s.step(
+    "Change it to ₦14,000,000 on QA 4 months, with a reason: the credit is applied",
+    "All 5 instalments kept (₦13,000,000); 4 new of ₦250,000 (₦1,000,000); the ₦500,000 credit pays instalments 5 and 6: paid ₦13,500,000, balance ₦500,000, no credit",
+    async () => {
+      await changePlanTo(page, salePath, 14_000_000, PLAN, addMonths(today(), 6), "Survey fee added to the price", async (lines) => {
+        await expect(lines).toHaveCount(10);
+        for (const k of [5, 6, 7, 8]) await expect(lines.nth(k)).toContainText("₦250,000");
+        await expect(lines.nth(9)).toContainText("₦14,000,000");
+      });
+      const figures = await expectFigures(page, salePath, "On track", { Price: 14_000_000, Paid: 13_500_000, Balance: 500_000 });
+      await expect(figure(page, "Credit")).toHaveCount(0);
+      await expect(scheduleRow(page, 5)).toContainText("Paid");
+      await expect(scheduleRow(page, 6)).toContainText("Paid");
+      await expect(scheduleRow(page, 7)).toContainText("₦250,000");
+      await page.goto(buyerPath);
+      await expect(region(page, "Timeline")).toContainText("Plan changed: price ₦13,000,000 → ₦14,000,000");
+      await expect(region(page, "Timeline")).toContainText("Terms: QA 3 months → QA 4 months");
+      return figures;
+    }
+  );
+  await s.shot(page, "plan-change");
+  await owner.context.close();
+});
+
+// ── 45. A payment moved to the right buyer's sale (re-match) ────────────────
+
+test("45. Re-match", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "45", "A payment confirmed on the wrong buyer's sale, moved to the right one with a reason (Owner/Admin only)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const tunde = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const P = testInfo.project.name;
+  const wrong = `QA Rematch Wrong ${P} ${ID}`;
+  const right = `QA Rematch Right ${P} ${ID}`;
+  let estate: IQaEstate = { name: "", units: [] };
+  let wrongSale = "";
+  let rightSale = "";
+  let rightBuyer = "";
+  let payment = "";
+
+  await s.step("Sign in the owner and Tunde; set up a QA estate", "Dashboards; the estate exists", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    await signInAs(tunde, REP1.email, REP1.firstName);
+    estate = await qaEstate(owner, `Rematch ${P}`, 2);
+    return estate.name;
+  }, { critical: true });
+  await s.step("Two buyers, each with a ₦10,000,000 sale", "Both: paid ₦0, balance ₦10,000,000", async () => {
+    ({ salePath: wrongSale } = await qaSale(page, estate, wrong));
+    ({ salePath: rightSale, buyerPath: rightBuyer } = await qaSale(page, estate, right));
+    await expectFigures(page, wrongSale, "On track", { Paid: 0, Balance: PRICE });
+    return expectFigures(page, rightSale, "On track", { Paid: 0, Balance: PRICE });
+  }, { critical: true });
+  await s.step("₦2,000,000 recorded and confirmed on the wrong buyer's sale", "Wrong: paid ₦2,000,000, balance ₦8,000,000; right: paid ₦0", async () => {
+    payment = await recordOnSale(page, wrongSale, 2_000_000);
+    await confirmHere(page);
+    const figures = await expectFigures(page, wrongSale, "On track", { Paid: 2_000_000, Balance: 8_000_000 });
+    await expectFigures(page, rightSale, "On track", { Paid: 0, Balance: PRICE });
+    return figures;
+  }, { critical: true });
+  await s.step("Tunde (a sales rep) opens the payment, then tries to move it through the API", "No Move action; the API answers 403 (Owner/Admin only); nothing moves", async () => {
+    await tunde.page.goto(payment);
+    await expect(heading1(tunde.page, /Payment/).or(tunde.page.getByText("Payment not found."))).toBeVisible();
+    await expect(button(tunde.page, "Move to another buyer or sale")).toHaveCount(0);
+    const detail = await (await apiAs(owner).get(`/payments/${idOf(payment)}`)).json();
+    const saleId = idOf(rightSale);
+    const res = await postAs(tunde, `/payments/${idOf(payment)}/match`, {
+      buyerId: idOf(rightBuyer),
+      saleId,
+      supersedesEventId: detail.data.payment.currentMatchEventId,
+      reason: "Rep trying to move it",
+    });
+    expect(res.status()).toBe(403);
+    await expectFigures(page, wrongSale, "On track", { Paid: 2_000_000, Balance: 8_000_000 });
+    return `Status ${res.status()}.`;
+  });
+  await s.step("The owner moves it to the right buyer's sale, with a reason", "Payment moved; wrong: paid ₦0, balance ₦10,000,000; right: paid ₦2,000,000, balance ₦8,000,000", async () => {
+    await page.goto(payment);
+    await button(region(page, "Move to another buyer or sale"), "Move to another buyer or sale").click();
+    const move = form(page, "Move to another buyer or sale");
+    await field(move, "Find the buyer").fill(right);
+    await button(move, `Choose ${right}`).click();
+    await expect(field(move, "Sale").locator("option")).toHaveCount(2);
+    const options = await field(move, "Sale").locator("option").allTextContents();
+    await field(move, "Sale").selectOption({ label: options.find((text) => text.includes(estate.name))! });
+    await field(move, "Why is it moving?").fill("Transfer was for the other buyer");
+    await button(move, "Save the match").click();
+    await expect(statusWith(page, "Payment moved.")).toBeVisible();
+    await expect(region(page, "History")).toContainText(`Matched to ${right}`);
+    await expect(region(page, "History")).toContainText("Transfer was for the other buyer");
+    const after = await expectFigures(page, wrongSale, "On track", { Paid: 0, Balance: PRICE });
+    return `${after}; ${await expectFigures(page, rightSale, "On track", { Paid: 2_000_000, Balance: 8_000_000 })}`;
+  });
+  await s.shot(page, "rematch");
+  await owner.context.close();
+  await tunde.context.close();
+});
+
+// ── 46. A partial reversal, then the rest ───────────────────────────────────
+
+test("46. Partial reversal", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "46", "Part of a confirmed payment reversed, then the rest", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const P = testInfo.project.name;
+  let estate: IQaEstate = { name: "", units: [] };
+  let salePath = "";
+  let payment = "";
+
+  await s.step("Sign in as the owner and set up a QA estate", "Dashboard; the estate exists", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    estate = await qaEstate(owner, `Reverse ${P}`, 1);
+    return estate.name;
+  }, { critical: true });
+  await s.step("A ₦10,000,000 sale; ₦4,000,000 confirmed", "Paid ₦4,000,000, balance ₦6,000,000", async () => {
+    ({ salePath } = await qaSale(page, estate, `QA Partial Reverse ${P} ${ID}`));
+    payment = await recordOnSale(page, salePath, 4_000_000);
+    await confirmHere(page);
+    return expectFigures(page, salePath, "On track", { Paid: 4_000_000, Balance: 6_000_000 });
+  }, { critical: true });
+  await s.step("Reverse ₦1,500,000 of it, with a reason", "Partly reversed; paid ₦2,500,000 (₦4,000,000 − ₦1,500,000), balance ₦7,500,000", async () => {
+    await page.goto(payment);
+    await link(page, "Reverse: the money never came").click();
+    const reverse = form(page, "Reverse the payment");
+    await expect(reverse.getByText("Up to ₦4,000,000.")).toBeVisible();
+    await field(reverse, "Amount to reverse (NGN)").fill("1500000");
+    await field(reverse, "Why is it being reversed?").fill("Part of the transfer was recalled by the bank");
+    await button(reverse, "Reverse the payment").click();
+    await expect(headerText(page, "Partly reversed")).toBeVisible();
+    await expect(region(page, "History")).toContainText("Reversed ₦1,500,000");
+    return expectFigures(page, salePath, "On track", { Paid: 2_500_000, Balance: 7_500_000 });
+  });
+  await s.step("Reverse the rest, ₦2,500,000, with a reason", "The form offers up to ₦2,500,000; Reversed; paid ₦0, balance ₦10,000,000; nothing left to reverse", async () => {
+    await page.goto(payment);
+    await link(page, "Reverse: the money never came").click();
+    const reverse = form(page, "Reverse the payment");
+    await expect(reverse.getByText("Up to ₦2,500,000.")).toBeVisible();
+    await expect(field(reverse, "Amount to reverse (NGN)")).toHaveValue("2500000");
+    await field(reverse, "Why is it being reversed?").fill("The rest bounced too");
+    await button(reverse, "Reverse the payment").click();
+    await expect(headerText(page, "Reversed")).toBeVisible();
+    await expect(region(page, "History")).toContainText("Reversed ₦2,500,000");
+    await expect(link(page, "Reverse: the money never came")).toHaveCount(0);
+    return expectFigures(page, salePath, "On track", { Paid: 0, Balance: PRICE });
+  });
+  await owner.context.close();
+});
+
+// ── 47. Two partial refunds, then one over the limit ────────────────────────
+
+test("47. Partial refunds", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "47", "Two partial refunds on one payment, then a third over the limit refused", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const P = testInfo.project.name;
+  let estate: IQaEstate = { name: "", units: [] };
+  let salePath = "";
+  let payment = "";
+  const refund = async (amount: number, reason: string, n: number) => {
+    await page.goto(payment);
+    await link(page, "Refund: pay money back").click();
+    const refundForm = form(page, "Refund money");
+    await field(refundForm, "Amount to refund (NGN)").fill(String(amount));
+    await field(refundForm, "Payout reference").fill(`QA-PAYOUT-${P}-${ID}-${n}`);
+    await field(refundForm, "Why is it being refunded?").fill(reason);
+    await button(refundForm, "Record the refund").click();
+    return refundForm;
+  };
+
+  await s.step("Sign in as the owner and set up a QA estate", "Dashboard; the estate exists", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    estate = await qaEstate(owner, `Refund ${P}`, 1);
+    return estate.name;
+  }, { critical: true });
+  await s.step("A ₦10,000,000 sale; ₦4,000,000 confirmed", "Paid ₦4,000,000, balance ₦6,000,000", async () => {
+    ({ salePath } = await qaSale(page, estate, `QA Partial Refund ${P} ${ID}`));
+    payment = await recordOnSale(page, salePath, 4_000_000);
+    await confirmHere(page);
+    return expectFigures(page, salePath, "On track", { Paid: 4_000_000, Balance: 6_000_000 });
+  }, { critical: true });
+  await s.step("Refund ₦1,000,000 (no credit, so from instalments)", "Partly refunded; paid ₦3,000,000, balance ₦7,000,000", async () => {
+    await refund(1_000_000, "Buyer asked for part back", 1);
+    await expect(page).toHaveURL(new RegExp(`${payment}$`));
+    await expect(headerText(page, "Partly refunded")).toBeVisible();
+    await expect(region(page, "History")).toContainText("Refunded ₦1,000,000");
+    return expectFigures(page, salePath, "On track", { Paid: 3_000_000, Balance: 7_000_000 });
+  });
+  await s.step("Refund ₦1,500,000 more", "Paid ₦1,500,000 (₦4,000,000 − ₦2,500,000), balance ₦8,500,000", async () => {
+    await refund(1_500_000, "Second part back", 2);
+    await expect(page).toHaveURL(new RegExp(`${payment}$`));
+    await expect(region(page, "History")).toContainText("Refunded ₦1,500,000");
+    return expectFigures(page, salePath, "On track", { Paid: 1_500_000, Balance: 8_500_000 });
+  });
+  await s.step(
+    "A third refund of ₦2,000,000: more than the ₦1,500,000 left",
+    "Refused: That is more than can be refunded from this payment.; nothing changes (two refunds; paid ₦1,500,000, balance ₦8,500,000)",
+    async () => {
+      const refundForm = await refund(2_000_000, "Third part back", 3);
+      await expect(messageWith(refundForm, "That is more than can be refunded from this payment.")).toBeVisible();
+      await expect(refundForm.getByText("Up to ₦1,500,000 in all.")).toBeVisible();
+      await page.goto(payment);
+      await expect(region(page, "History").getByText(/^Refunded /)).toHaveCount(2);
+      return expectFigures(page, salePath, "On track", { Paid: 1_500_000, Balance: 8_500_000 });
+    }
+  );
+  await owner.context.close();
+});
+
+// ── 48. Money moved between two instalments (Q28) ───────────────────────────
+
+test("48. Move money between instalments", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "48", "Money moved by hand from one instalment to another, with a reason (Q28, Owner/Admin only)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const tunde = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const P = testInfo.project.name;
+  const buyer = `QA Move Money ${P} ${ID}`;
+  let estate: IQaEstate = { name: "", units: [] };
+  let salePath = "";
+  let buyerPath = "";
+
+  await s.step("Sign in the owner and Tunde; set up a QA estate", "Dashboards; the estate exists", async () => {
+    await signInAs(owner, SEEDED.owner, "Adaeze");
+    await signInAs(tunde, REP1.email, REP1.firstName);
+    estate = await qaEstate(owner, `Move ${P}`, 1);
+    return estate.name;
+  }, { critical: true });
+  await s.step("A ₦10,000,000 sale; ₦3,000,000 confirmed", "Deposit ₦2,000,000 paid; instalment 1 ₦1,000,000 of ₦2,000,000; paid ₦3,000,000, balance ₦7,000,000", async () => {
+    ({ salePath, buyerPath } = await qaSale(page, estate, buyer));
+    await recordOnSale(page, salePath, 3_000_000);
+    await confirmHere(page);
+    const figures = await expectFigures(page, salePath, "On track", { Paid: 3_000_000, Balance: 7_000_000 });
+    await expect(scheduleRow(page, 1)).toContainText("₦1,000,000 of ₦2,000,000 paid");
+    return figures;
+  }, { critical: true });
+  await s.step("Try to move ₦1,500,000 from the deposit to instalment 1", "Refused: That is more than the second instalment still owes. (it owes ₦1,000,000)", async () => {
+    await page.goto(salePath);
+    await link(page, "Move money between instalments").click();
+    const move = form(page, "Move money between instalments");
+    await field(move, "Move money from").selectOption({ label: "Deposit · ₦2,000,000 paid" });
+    await field(move, "Move it to").selectOption({ label: "Instalment 1 · ₦1,000,000 owed" });
+    await field(move, "Amount to move (NGN)").fill("1500000");
+    await field(move, "Why is the money being moved?").fill("Buyer wants instalment 1 settled first");
+    await button(move, "Move the money").click();
+    await expect(messageWith(move, "That is more than the second instalment still owes.")).toBeVisible();
+  });
+  await s.step("Move ₦500,000 instead", "Deposit ₦1,500,000 of ₦2,000,000; instalment 1 ₦1,500,000 of ₦2,000,000; paid ₦3,000,000 and balance ₦7,000,000 unchanged", async () => {
+    const move = form(page, "Move money between instalments");
+    await field(move, "Amount to move (NGN)").fill("500000");
+    await button(move, "Move the money").click();
+    await expect(page).toHaveURL(new RegExp(`${salePath}$`));
+    await expect(scheduleRow(page, 0)).toContainText("₦1,500,000 of ₦2,000,000 paid");
+    await expect(scheduleRow(page, 1)).toContainText("₦1,500,000 of ₦2,000,000 paid");
+    return expectFigures(page, salePath, "On track", { Paid: 3_000_000, Balance: 7_000_000 });
+  });
+  await s.step("The buyer's timeline", "₦500,000 moved from deposit to instalment 1, with the reason", async () => {
+    await page.goto(buyerPath);
+    await expect(region(page, "Timeline")).toContainText("₦500,000 moved from deposit to instalment 1");
+    await expect(region(page, "Timeline")).toContainText("Reason: Buyer wants instalment 1 settled first");
+  });
+  await s.step("Attack: Tunde moves money on the sale through the API", "403 (Owner/Admin only); nothing moves", async () => {
+    const detail = await (await apiAs(owner).get(`/sales/${idOf(salePath)}`)).json();
+    const rows = detail.data.sale.instalments as { id: string; sequence: number }[];
+    const res = await postAs(tunde, `/sales/${idOf(salePath)}/reallocate`, {
+      fromInstalmentId: rows[0].id,
+      toInstalmentId: rows[1].id,
+      amountMinor: 100_000 * NAIRA,
+      reason: "Rep trying to move money",
+    });
+    expect(res.status()).toBe(403);
+    await page.goto(salePath);
+    await expect(scheduleRow(page, 0)).toContainText("₦1,500,000 of ₦2,000,000 paid");
+    return `Status ${res.status()}.`;
+  });
+  await s.shot(page, "move-money");
+  await owner.context.close();
+  await tunde.context.close();
 });
