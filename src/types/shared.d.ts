@@ -84,11 +84,8 @@ export interface AppLogoProps {
   onDark?: boolean;
   // Headers: only the mark on screens under 400 px.
   compact?: boolean;
-}
-
-export interface LogoMarkProps {
-  size?: number;
-  onDark?: boolean;
+  // Height in px; the width follows the drawing (default 32).
+  height?: number;
 }
 
 // What the security headers depend on, per request (src/lib/security.ts).

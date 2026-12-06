@@ -15,8 +15,9 @@ export const DESIGN = {
 
 export default defineConfig({
   testDir: ".",
-  // UI-M has its own five screens (uim.spec.ts); every other set uses screens.spec.ts.
-  testMatch: process.env.DESIGN_SET === "ui-m" ? /uim\.spec\.ts/ : /screens\.spec\.ts/,
+  // UI-M has its own five screens (uim.spec.ts), the logo its own sheet
+  // (logo.spec.ts); every other set uses screens.spec.ts.
+  testMatch: process.env.DESIGN_SET === "ui-m" ? /uim\.spec\.ts/ : process.env.DESIGN_SET === "logo" ? /logo\.spec\.ts/ : /screens\.spec\.ts/,
   workers: 1,
   retries: 0,
   // The hosted test database answers in seconds, not milliseconds.
