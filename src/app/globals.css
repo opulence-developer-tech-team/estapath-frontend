@@ -291,6 +291,16 @@ data,
   }
 }
 
+/* UI-M: with the navigation bar fixed at the bottom of a phone, whatever is
+   scrolled into view (a focused field, a link to a section) stops above the
+   bar, not under it. The sticky header gets the same at the top. */
+@media (max-width: 639.98px) {
+  html:has([data-nav-bar]) {
+    scroll-padding-top: calc(64px + env(safe-area-inset-top)); /* the phone header is h-16 */
+    scroll-padding-bottom: calc(var(--spacing-nav-bar) + env(safe-area-inset-bottom) + 16px);
+  }
+}
+
 /* Short, subtle movement only for people who haven't asked for less. */
 @media (prefers-reduced-motion: reduce) {
   *,

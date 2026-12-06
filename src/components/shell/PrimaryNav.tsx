@@ -37,6 +37,7 @@ export function NavigationBar({ items, moreActive, moreOpen, onMore }: PrimaryNa
   return (
     <nav
       aria-label={navigationContent.mainLabel}
+      data-nav-bar
       className="fixed inset-x-0 bottom-0 z-40 border-t border-ce2e8f0 bg-cffffff pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] sm:hidden"
     >
       <ul className="grid h-(--spacing-nav-bar) grid-cols-5">

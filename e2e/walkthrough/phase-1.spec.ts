@@ -922,7 +922,7 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
   });
   await s.step("Demo owner sees the admin's view in Support access → Activity", "'Viewed your team (read-only)' by the named support person", async () => {
     await demoOwner.page.reload();
-    const activity = demoOwner.page.locator("section").filter({ hasText: "Activity" });
+    const activity = demoOwner.page.locator("main section").filter({ hasText: "Activity" });
     await expect(activity.getByText("Viewed your team (read-only)").first()).toBeVisible();
     await expect(activity.locator("li").first()).toContainText("(Estapath support)");
   });

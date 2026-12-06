@@ -35,10 +35,12 @@ const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" }).f
 const moreButton = (page: Page) => mainNav(page).getByRole("button", { name: "More", exact: true });
 const moreSheet = (page: Page) => page.getByRole("dialog", { name: "More" });
 
-// Opens a menu page, through More if it isn't in the bar.
+// Opens a menu page, through More if it isn't in the bar. (The platform
+// console has its own menu, with no More.)
 export const openMenu = async (page: Page, label: string) => {
-  await expect(mainNav(page).first()).toBeVisible();
-  const link = mainNav(page).getByRole("link", { name: label, exact: true });
+  const anyNav = page.getByRole("navigation").filter({ visible: true });
+  await expect(anyNav.first()).toBeVisible();
+  const link = anyNav.getByRole("link", { name: label, exact: true });
   if (await link.count()) return link.first().click();
   await moreButton(page).click();
   await moreSheet(page).getByRole("link", { name: label, exact: true }).click();
