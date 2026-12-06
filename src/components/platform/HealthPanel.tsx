@@ -9,7 +9,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { PLATFORM_API } from "@/constants/platform";
 import { platformContent } from "@/resources/platform";
 import { HealthReport } from "@/types/user";
-import { BadgeTone, HttpMethod, ServiceHealth } from "@/utils/enum";
+import { BadgeTone, HttpMethod, ServiceHealth, LoadingShape } from "@/utils/enum";
 
 const toneFor = (health: ServiceHealth) =>
   health === ServiceHealth.Up ? BadgeTone.Good : health === ServiceHealth.Down ? BadgeTone.Bad : BadgeTone.Neutral;
@@ -29,7 +29,7 @@ export default function HealthPanel() {
     <>
       <PageHeader title={platformContent.healthTitle} description={platformContent.healthDescription} />
       <FormError message={error} />
-      {!report && !error && <LoadingState message={platformContent.loading} />}
+      {!report && !error && <LoadingState message={platformContent.loading} shape={LoadingShape.Detail} />}
       {report && (
         <div className="max-w-2xl rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
           <dl className="divide-y divide-cf1f5f9">

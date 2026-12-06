@@ -1,9 +1,8 @@
 "use client";
 
-import { SubmitEvent, useState } from "react";
+import { SubmitEvent } from "react";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
-import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
 import Select from "@/components/shared/Select";
 import { useHttp } from "@/hooks/useHttp";
@@ -14,16 +13,17 @@ import { InviteFormProps } from "@/types/dashboard";
 import { formText } from "@/utils/auth";
 import { HttpMethod, Role } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 const ROLE_OPTIONS = Object.values(Role).map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
 export default function InviteForm({ onInvited }: InviteFormProps) {
   const { isLoading, error, sendHttpRequest } = useHttp();
-  const [notice, setNotice] = useState<string | null>(null);
+  // UI-M: a success is a snackbar, not a notice in the page.
+  const snackbar = useSnackbar();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setNotice(null);
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     const body = { email: formText(form, "email"), firstName: formText(form, "firstName"), role: formText(form, "role") };
@@ -31,7 +31,7 @@ export default function InviteForm({ onInvited }: InviteFormProps) {
     sendHttpRequest({
       requestConfig: { url: TEAM_API.INVITATIONS, method: HttpMethod.Post, body },
       successRes: () => {
-        setNotice(teamContent.invited(body.email));
+        snackbar.show({ message: teamContent.invited(body.email) });
         formElement.reset();
         onInvited();
       },
@@ -45,7 +45,6 @@ export default function InviteForm({ onInvited }: InviteFormProps) {
         <p className="mt-1 text-c14 text-c5b6b80">{teamContent.inviteDescription}</p>
       </div>
       <FormError message={error} />
-      <FormNotice message={notice} />
       <div className="grid gap-5 md:grid-cols-3">
         <Input label={teamContent.inviteEmail} placeholder={placeholders.email} name="email" type="email" autoComplete="off" required />
         <Input label={teamContent.inviteFirstName} placeholder={placeholders.firstName} name="firstName" autoComplete="off" />

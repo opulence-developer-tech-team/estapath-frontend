@@ -1,10 +1,9 @@
 "use client";
 
-import { SubmitEvent, useMemo, useState } from "react";
+import { SubmitEvent, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
-import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
@@ -19,17 +18,18 @@ import { PublicOrganization } from "@/types/user";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 export default function OrganizationSettings() {
   const dispatch = useDispatch<AppDispatch>();
   const organization = useSelector((state: RootState) => state.auth.organization)!;
   const { isLoading, error, sendHttpRequest } = useHttp();
-  const [notice, setNotice] = useState<string | null>(null);
+  // UI-M: a success is a snackbar, not a notice in the page.
+  const snackbar = useSnackbar();
   const timeZones = useMemo(() => Intl.supportedValuesOf("timeZone").map((zone) => ({ value: zone, label: zone })), []);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setNotice(null);
     const form = new FormData(event.currentTarget);
     const body = {
       name: formText(form, "name"),
@@ -41,7 +41,7 @@ export default function OrganizationSettings() {
       requestConfig: { url: TEAM_API.ORGANIZATION, method: HttpMethod.Patch, body },
       successRes: (res) => {
         dispatch(authActions.setOrganization(res.data.data.organization as PublicOrganization));
-        setNotice(organizationContent.saved);
+        snackbar.show({ message: organizationContent.saved });
       },
     });
   };
@@ -55,7 +55,6 @@ export default function OrganizationSettings() {
           <p className="mt-1 text-c14 text-c5b6b80">{organizationContent.detailsDescription}</p>
         </div>
         <FormError message={error} />
-        <FormNotice message={notice} />
         <Input label={organizationContent.name} placeholder={placeholders.companyName} name="name" defaultValue={organization.name} required />
         <div className="grid gap-5 sm:grid-cols-2">
           <Input label={organizationContent.country} value={organization.country} readOnly disabled />

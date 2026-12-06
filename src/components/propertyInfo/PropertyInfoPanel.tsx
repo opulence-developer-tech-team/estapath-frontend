@@ -18,7 +18,7 @@ import { RootState } from "@/store/redux";
 import { PublicPaymentPlan } from "@/types/paymentPlan";
 import { PropertyInfoPanelProps, PublicVersion, VersionSummary } from "@/types/propertyInfo";
 import { formatDateTime } from "@/utils/format";
-import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, PropertyInfoStatus, Role } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, PropertyInfoStatus, Role, LoadingShape } from "@/utils/enum";
 
 enum Mode {
   View = "view",
@@ -107,7 +107,7 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
   const approvedSummary = versions?.find((version) => version.status === PropertyInfoStatus.Approved);
   const ready = versions && market && (!draftSummary || draft) && (!approvedSummary || approved);
 
-  if (!ready) return loadError ? <FormError message={loadError} /> : <LoadingState message={propertyInfoContent.loading} />;
+  if (!ready) return loadError ? <FormError message={loadError} /> : <LoadingState message={propertyInfoContent.loading} shape={LoadingShape.Form} />;
 
   if (mode === Mode.Edit && draft) {
     return <PropertyInfoEditor key={draft.updatedAt} draft={draft} market={market} plans={plans} onSaved={changed} onCancel={() => setMode(Mode.View)} />;

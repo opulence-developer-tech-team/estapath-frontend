@@ -9,7 +9,6 @@ import VerifyItem from "@/components/payments/VerifyItem";
 import ButtonLink from "@/components/shared/ButtonLink";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
-import FormNotice from "@/components/shared/FormNotice";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import { useHttp } from "@/hooks/useHttp";
@@ -21,7 +20,9 @@ import { PAYMENT_LIST_LABELS, paymentsContent } from "@/resources/payments";
 import { RootState } from "@/store/redux";
 import { PublicPayment } from "@/types/payment";
 import { cn } from "@/lib/utils";
-import { HttpMethod, PaymentList, Permission } from "@/utils/enum";
+import { HttpMethod, PaymentList, Permission, IconName } from "@/utils/enum";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
+import Fab from "@/components/shell/Fab";
 
 // /payments: the verification queue (oldest first) and the unmatched list,
 // as two tabs. Whoever may record payments has Record a payment here.
@@ -38,7 +39,9 @@ export default function PaymentsHome() {
   const [data, setData] = useState<{ list: PaymentList; payments: PublicPayment[]; total: number } | null>(null);
   // Messages belong to the tab they were given on. A stale one: someone
   // else decided first; their outcome stands and the queue reloads.
-  const [message, setMessage] = useState<{ list: PaymentList; notice?: string; stale?: string } | null>(null);
+  const [message, setMessage] = useState<{ list: PaymentList; stale?: string } | null>(null);
+  // UI-M: a decision is confirmed in a snackbar.
+  const snackbar = useSnackbar();
 
   const load = useCallback(() => {
     if (!list) return;
@@ -57,7 +60,8 @@ export default function PaymentsHome() {
   const shown = message?.list === list ? message : null;
 
   const decided = (payment: PublicPayment, text: string) => {
-    setMessage({ list, notice: text });
+    setMessage(null);
+    snackbar.show({ message: text });
     setData((was) => (was ? { ...was, payments: was.payments.filter((row) => row.id !== payment.id), total: was.total - 1 } : was));
   };
 
@@ -66,7 +70,7 @@ export default function PaymentsHome() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader title={paymentsContent.title} description={paymentsContent.description} />
         {canRecord && (
-          <ButtonLink href={recordPaymentPage()} className="sm:shrink-0">
+          <ButtonLink href={recordPaymentPage()} className="hidden sm:inline-flex sm:shrink-0">
             {paymentsContent.record}
           </ButtonLink>
         )}
@@ -90,7 +94,6 @@ export default function PaymentsHome() {
       )}
       <div className="flex flex-col gap-3">
         <p className="text-c14 text-c5b6b80">{list === PaymentList.Verification ? paymentsContent.queueHint : paymentsContent.unmatchedHint}</p>
-        <FormNotice message={shown?.notice ?? null} />
         <FormError message={shown?.stale ?? null} />
         {!current || !market ? (
           error ? <FormError message={error} /> : <LoadingState message={paymentsContent.loading} />
@@ -117,6 +120,8 @@ export default function PaymentsHome() {
           </>
         )}
       </div>
+      {/* UI-M: Record a payment is the FAB on phones, the header button from 640 px. */}
+      {canRecord && <Fab href={recordPaymentPage()} label={paymentsContent.record} icon={IconName.Money} />}
     </>
   );
 }

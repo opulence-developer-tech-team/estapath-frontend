@@ -496,6 +496,14 @@ export enum IconName {
   Back = "back",
 }
 
+// UI-M E: the shape a page shows while it loads (LoadingState).
+export enum LoadingShape {
+  List = "list",
+  Detail = "detail",
+  Form = "form",
+  Card = "card",
+}
+
 // The part of the day for the dashboard greeting (organisation time).
 export enum DayPart {
   Morning = "morning",

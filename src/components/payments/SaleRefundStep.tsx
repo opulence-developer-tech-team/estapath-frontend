@@ -19,7 +19,7 @@ import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { PublicPayment } from "@/types/payment";
 import { formatMoney } from "@/utils/money";
-import { ButtonVariant, HttpMethod, VerificationStatus } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, VerificationStatus, LoadingShape } from "@/utils/enum";
 
 // /sales/[id]/refund: the refund step offered after a sale is cancelled or
 // its plan changed. The sale's confirmed payments with money left on them;
@@ -45,7 +45,7 @@ export default function SaleRefundStep() {
 
   if (!data || !market || !payments) {
     const failed = error ?? requestError;
-    return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingSale} />;
+    return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingSale} shape={LoadingShape.Form} />;
   }
   const { sale } = data;
 

@@ -27,7 +27,7 @@ import { SaleDetailData } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { todayInZone } from "@/utils/format";
 import { toMinorUnits } from "@/utils/money";
-import { ButtonVariant, HttpMethod, Permission } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, Permission, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 // /payments/new?buyerId=&saleId=: record what a buyer sent, on a phone.
@@ -68,7 +68,7 @@ export default function RecordPaymentForm() {
   const waiting = !market || (saleId && !sale) || (!saleId && buyerId && !buyer);
   if (waiting) {
     const failed = marketError ?? contextError;
-    return failed ? <FormError message={failed} /> : <LoadingState message={paymentsContent.loadingForm} />;
+    return failed ? <FormError message={failed} /> : <LoadingState message={paymentsContent.loadingForm} shape={LoadingShape.Form} />;
   }
   const currency = market.currency;
   const locale = market.locale;

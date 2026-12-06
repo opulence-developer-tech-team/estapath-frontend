@@ -19,7 +19,7 @@ import { salesContent } from "@/resources/sales";
 import { PublicSale } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { formatMoney } from "@/utils/money";
-import { BuyerStage, ButtonVariant, CancelBuyerStage, HttpMethod, LostReason } from "@/utils/enum";
+import { BuyerStage, ButtonVariant, CancelBuyerStage, HttpMethod, LostReason, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 const STAGE_CHOICES = [
@@ -53,7 +53,7 @@ export default function CancelSaleForm() {
 
   if (!data || !market || onlySale === null) {
     const failed = error ?? othersError;
-    return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingSale} />;
+    return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingSale} shape={LoadingShape.Form} />;
   }
   const { sale } = data;
 

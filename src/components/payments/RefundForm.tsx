@@ -21,7 +21,7 @@ import { RootState } from "@/store/redux";
 import { formText } from "@/utils/auth";
 import { todayInZone } from "@/utils/format";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
-import { ButtonVariant, HttpMethod, VerificationStatus } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, VerificationStatus, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 const RETURN_TO = /^\/sales\/[a-f0-9]{24}(\/refund)?$/;
@@ -40,7 +40,7 @@ export default function RefundForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [fromInstalments, setFromInstalments] = useState<boolean | null>(null);
 
-  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={paymentsContent.loadingPayment} />;
+  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={paymentsContent.loadingPayment} shape={LoadingShape.Form} />;
   const { payment } = data;
   const money = (minor: number) => formatMoney(minor, payment.currency, market.locale);
   // Where to go after: back to the sale's refund step (only a sale page of

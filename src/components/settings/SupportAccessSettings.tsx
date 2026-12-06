@@ -5,7 +5,6 @@ import Link from "next/link";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
-import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
@@ -21,6 +20,7 @@ import { formText } from "@/utils/auth";
 import { formatDateTime } from "@/utils/format";
 import { AuditLogKind, BadgeTone, ButtonVariant, HttpMethod, SupportGrantStatus } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 const DURATION_OPTIONS = SUPPORT_GRANT_HOURS.OPTIONS.map((hours) => ({
   value: String(hours),
@@ -34,7 +34,8 @@ export default function SupportAccessSettings() {
   const [staff, setStaff] = useState<SupportStaffMember[]>([]);
   const [grants, setGrants] = useState<PublicSupportGrant[] | null>(null);
   const [activity, setActivity] = useState<PublicAuditEvent[] | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // UI-M: a success is a snackbar, not a notice in the page.
+  const snackbar = useSnackbar();
 
   const { sendHttpRequest: load } = loader;
   const refresh = useCallback(() => {
@@ -56,7 +57,6 @@ export default function SupportAccessSettings() {
 
   const handleGrant = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setNotice(null);
     const form = new FormData(event.currentTarget);
     const body = {
       platformAdminId: formText(form, "platformAdminId"),
@@ -66,7 +66,7 @@ export default function SupportAccessSettings() {
     grantRequest.sendHttpRequest({
       requestConfig: { url: TEAM_API.SUPPORT_GRANTS, method: HttpMethod.Post, body },
       successRes: () => {
-        setNotice(supportAccessContent.granted);
+        snackbar.show({ message: supportAccessContent.granted });
         refresh();
       },
     });
@@ -95,7 +95,6 @@ export default function SupportAccessSettings() {
             <p className="mt-1 text-c14 text-c5b6b80">{supportAccessContent.grantDescription}</p>
           </div>
           <FormError message={grantRequest.error ?? loader.error} />
-          <FormNotice message={notice} />
           {staff.length === 0 ? (
             <p className="text-c14 text-c5b6b80">{supportAccessContent.noStaff}</p>
           ) : (

@@ -14,7 +14,7 @@ import { campaignsContent } from "@/resources/campaigns";
 import { sharedContent } from "@/resources/shared";
 import { CampaignLinksProps, PublicTrackedLink } from "@/types/campaign";
 import { formText } from "@/utils/auth";
-import { HttpMethod } from "@/utils/enum";
+import { HttpMethod, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 // The campaign's links: add one per place it appears, then copy the address
@@ -75,7 +75,7 @@ export default function CampaignLinks({ campaign, onChange }: CampaignLinksProps
         </Button>
       </form>
       <FormError message={listError} />
-      {!links && !listError && <LoadingState message={campaignsContent.loadingCampaign} />}
+      {!links && !listError && <LoadingState message={campaignsContent.loadingCampaign} shape={LoadingShape.Card} />}
       {links && links.length === 0 && <EmptyState message={campaignsContent.linksEmpty} />}
       {links && links.length > 0 && (
         <ul aria-label={campaignsContent.linksLabel} className="-mx-4 divide-y divide-cf1f5f9 border-y border-cf1f5f9 sm:-mx-5">

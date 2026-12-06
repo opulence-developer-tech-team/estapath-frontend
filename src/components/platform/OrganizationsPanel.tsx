@@ -5,7 +5,6 @@ import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
-import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
@@ -19,6 +18,7 @@ import { formText } from "@/utils/auth";
 import { formatDateTime } from "@/utils/format";
 import { BadgeTone, ButtonVariant, HttpMethod, OrganizationStatus } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 // Desktop columns: company, market, users, created, status, action.
 const ROW_GRID = "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto]";
@@ -33,7 +33,8 @@ export default function OrganizationsPanel() {
   const organizations = listing?.organizations ?? [];
   const pages = listing ? Math.max(1, Math.ceil(listing.total / listing.pageSize)) : 1;
   const [markets, setMarkets] = useState<PublicMarket[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
+  // UI-M: a success is a snackbar, not a notice in the page.
+  const snackbar = useSnackbar();
 
   const { sendHttpRequest: load } = list;
   // Newest first, a page at a time; the search matches any part of the name.
@@ -69,7 +70,6 @@ export default function OrganizationsPanel() {
 
   const handleCreate = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setNotice(null);
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     create.sendHttpRequest({
@@ -84,7 +84,7 @@ export default function OrganizationsPanel() {
         },
       },
       successRes: () => {
-        setNotice(platformContent.created);
+        snackbar.show({ message: platformContent.created });
         formElement.reset();
         refresh();
       },
@@ -200,7 +200,6 @@ export default function OrganizationsPanel() {
             <p className="mt-1 text-c14 text-c5b6b80">{platformContent.createDescription}</p>
           </div>
           <FormError message={create.error} />
-          <FormNotice message={notice} />
           <div className="grid gap-5 sm:grid-cols-2">
             <Input label={platformContent.name} placeholder={placeholders.companyName} name="name" required />
             <Select

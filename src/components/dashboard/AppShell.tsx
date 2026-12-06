@@ -52,7 +52,9 @@ export default function AppShell({ children }: ChildrenProps) {
     });
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // UI-M is on every signed-in screen (data-ui-m: 48 px touch targets on
+    // phones and the UI-M styles of shared components).
+    <div data-ui-m className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-ce2e8f0 bg-cffffff pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-c6xl items-center justify-between gap-4 px-4 sm:h-c18 md:px-8">
           {/* The home link is a 48 px target like every other control. */}

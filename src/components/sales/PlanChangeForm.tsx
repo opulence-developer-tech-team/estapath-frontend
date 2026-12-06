@@ -21,7 +21,7 @@ import { PlanChangePreview } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { readTerms } from "@/utils/terms";
-import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 // /sales/[id]/change-plan: an Owner/Admin changes the price and terms with a
@@ -37,7 +37,7 @@ export default function PlanChangeForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ body: Record<string, unknown>; result: PlanChangePreview } | null>(null);
 
-  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={salesContent.loadingSale} />;
+  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={salesContent.loadingSale} shape={LoadingShape.Form} />;
   const { sale } = data;
   const locale = market.locale;
   const money = (minor: number) => formatMoney(minor, sale.currency, locale);

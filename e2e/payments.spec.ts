@@ -309,12 +309,14 @@ test("who may do what: a rep who records payments, a rep who doesn't, and the Q2
   await expect(box).not.toBeChecked();
   await box.check();
   await setting.getByRole("button", { name: "Save this setting" }).click();
-  await expect(setting.getByText("Saved.")).toBeVisible();
+  // UI-M: the save is confirmed in a snackbar.
+  await expect(page.getByTestId("snackbar").getByText("Saved.")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("form", { name: "Verifying payments" }).getByLabel("Require a different person to verify")).toBeChecked();
   await page.getByRole("form", { name: "Verifying payments" }).getByLabel("Require a different person to verify").uncheck();
   await page.getByRole("form", { name: "Verifying payments" }).getByRole("button", { name: "Save this setting" }).click();
-  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByTestId("snackbar").getByText("Saved.")).toBeVisible();
+  await expect(page.getByRole("form", { name: "Verifying payments" }).getByLabel("Require a different person to verify")).not.toBeChecked();
 });
 
 test("another organisation's payment address shows nothing", async ({ page }) => {

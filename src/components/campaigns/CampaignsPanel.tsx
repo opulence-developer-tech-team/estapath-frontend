@@ -12,7 +12,8 @@ import { ROUTES } from "@/constants/auth";
 import { CAMPAIGN_API } from "@/constants/campaign";
 import { campaignsContent } from "@/resources/campaigns";
 import { PublicCampaign } from "@/types/campaign";
-import { HttpMethod } from "@/utils/enum";
+import { HttpMethod, IconName } from "@/utils/enum";
+import Fab from "@/components/shell/Fab";
 
 // /campaigns (Owner/Admin): active first, each with its links, clicks and buyers.
 export default function CampaignsPanel() {
@@ -30,7 +31,7 @@ export default function CampaignsPanel() {
     <>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader title={campaignsContent.title} description={campaignsContent.description} />
-        <ButtonLink href={ROUTES.CAMPAIGN_NEW} className="mb-6 shrink-0">
+        <ButtonLink href={ROUTES.CAMPAIGN_NEW} className="mb-6 hidden shrink-0 sm:inline-flex">
           {campaignsContent.add}
         </ButtonLink>
       </div>
@@ -46,6 +47,8 @@ export default function CampaignsPanel() {
           </ul>
         </div>
       )}
+      {/* UI-M: Add campaign is the FAB on phones, the header button from 640 px. */}
+      <Fab href={ROUTES.CAMPAIGN_NEW} label={campaignsContent.add} icon={IconName.Megaphone} />
     </>
   );
 }

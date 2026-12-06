@@ -19,7 +19,7 @@ import { salesContent } from "@/resources/sales";
 import { SaleInstalment } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { formatMoney, toMinorUnits } from "@/utils/money";
-import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 const instalmentName = (row: SaleInstalment) => (row.isDeposit ? salesContent.deposit : salesContent.instalment(row.sequence));
@@ -35,7 +35,7 @@ export default function MoveMoneyForm() {
   const idempotencyHeaders = useIdempotencyKey();
   const [formError, setFormError] = useState<string | null>(null);
 
-  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={salesContent.loadingSale} />;
+  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={salesContent.loadingSale} shape={LoadingShape.Form} />;
   const { sale } = data;
   const money = (minor: number) => formatMoney(minor, sale.currency, market.locale);
   const withMoney = sale.instalments.filter((row) => row.paidMinor > 0);

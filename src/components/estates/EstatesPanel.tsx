@@ -14,7 +14,8 @@ import { ESTATE_API } from "@/constants/estate";
 import { estatesContent } from "@/resources/estates";
 import { RootState } from "@/store/redux";
 import { PublicEstate } from "@/types/estate";
-import { EstateStatus, HttpMethod, Role } from "@/utils/enum";
+import { EstateStatus, HttpMethod, Role, IconName } from "@/utils/enum";
+import Fab from "@/components/shell/Fab";
 
 // Every estate, active first. Archived ones are behind a toggle.
 export default function EstatesPanel() {
@@ -38,7 +39,7 @@ export default function EstatesPanel() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader title={estatesContent.title} description={isOwner ? estatesContent.ownerDescription : estatesContent.repDescription} />
         {isOwner && (
-          <ButtonLink href={ROUTES.ESTATE_NEW} className="mb-6 shrink-0">
+          <ButtonLink href={ROUTES.ESTATE_NEW} className="mb-6 hidden shrink-0 sm:inline-flex">
             {estatesContent.add}
           </ButtonLink>
         )}
@@ -62,6 +63,8 @@ export default function EstatesPanel() {
           {showArchived ? estatesContent.hideArchived : `${estatesContent.showArchived} (${archived.length})`}
         </button>
       )}
+      {/* UI-M: Add estate is the FAB on phones, the header button from 640 px. */}
+      {isOwner && <Fab href={ROUTES.ESTATE_NEW} label={estatesContent.add} icon={IconName.Estate} />}
     </>
   );
 }

@@ -17,7 +17,7 @@ import { paymentActionApi, paymentPage } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
 import { formText } from "@/utils/auth";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
-import { ButtonVariant, HttpMethod, VerificationStatus } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, VerificationStatus, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 // /payments/[id]/reverse: the money never really came (a bounced transfer
@@ -30,7 +30,7 @@ export default function ReverseForm() {
   const idempotencyHeaders = useIdempotencyKey();
   const [formError, setFormError] = useState<string | null>(null);
 
-  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={paymentsContent.loadingPayment} />;
+  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={paymentsContent.loadingPayment} shape={LoadingShape.Form} />;
   const { payment } = data;
   const money = (minor: number) => formatMoney(minor, payment.currency, market.locale);
   const back = (

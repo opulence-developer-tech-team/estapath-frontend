@@ -18,7 +18,7 @@ import { RootState } from "@/store/redux";
 import { CollectionsData } from "@/types/collections";
 import { formatMoney } from "@/utils/money";
 import { addDaysToDate, formatCalendarDate, formatDateInZone } from "@/utils/format";
-import { HttpMethod, IconName, Permission } from "@/utils/enum";
+import { HttpMethod, IconName, Permission, LoadingShape } from "@/utils/enum";
 
 const CARD = "flex flex-col gap-2 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card md:p-5";
 
@@ -58,7 +58,7 @@ export default function CollectionsHome() {
     return (
       <>
         {header}
-        {error ? <FormError message={error} /> : <LoadingState message={collectionsContent.loading} />}
+        {error ? <FormError message={error} /> : <LoadingState message={collectionsContent.loading} shape={LoadingShape.Detail} />}
       </>
     );
   }

@@ -1,4 +1,4 @@
-import { BadgeTone, ButtonVariant, IconName, NavLayout, NavTheme } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, IconName, LoadingShape, NavLayout, NavTheme } from "@/utils/enum";
 
 export interface ClientProviderProps {
   children: React.ReactNode;
@@ -31,6 +31,10 @@ export interface SpinnerProps {
 
 export interface MessageStateProps {
   message: string;
+}
+
+export interface LoadingStateProps extends MessageStateProps {
+  shape?: LoadingShape;
 }
 
 export interface PageHeaderProps {

@@ -7,7 +7,6 @@ import { useDispatch } from "react-redux";
 import AuthCard from "@/components/auth/AuthCard";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
-import FormNotice from "@/components/shared/FormNotice";
 import Input from "@/components/shared/Input";
 import { useHttp } from "@/hooks/useHttp";
 import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, ROUTES } from "@/constants/auth";
@@ -18,6 +17,7 @@ import { SignedInAccount } from "@/types/user";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
@@ -27,7 +27,8 @@ export default function VerifyEmailForm() {
   const email = useSearchParams().get(AUTH_QUERY_KEYS.EMAIL) ?? "";
   const verify = useHttp();
   const resend = useHttp();
-  const [notice, setNotice] = useState<string | null>(null);
+  // UI-M: a success is a snackbar, not a notice in the page.
+  const snackbar = useSnackbar();
   const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SECONDS);
 
   useEffect(() => {
@@ -49,7 +50,6 @@ export default function VerifyEmailForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setNotice(null);
     const formElement = event.currentTarget;
     const otp = formText(new FormData(formElement), "otp");
     verify.sendHttpRequest({
@@ -63,11 +63,10 @@ export default function VerifyEmailForm() {
   };
 
   const resendCode = () => {
-    setNotice(null);
     resend.sendHttpRequest({
       requestConfig: { url: AUTH_API.RESEND_OTP, method: HttpMethod.Post, body: { email } },
       successRes: (res) => {
-        setNotice(verifyEmailContent.resent);
+        snackbar.show({ message: verifyEmailContent.resent });
         setSecondsLeft(res.data.data.resendAvailableInSeconds || RESEND_COOLDOWN_SECONDS);
       },
     });
@@ -77,7 +76,6 @@ export default function VerifyEmailForm() {
     <AuthCard title={verifyEmailContent.title} description={`${verifyEmailContent.description} ${email}.`}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={verify.error ?? resend.error} />
-        <FormNotice message={notice} />
         <Input
           label={verifyEmailContent.code} placeholder={placeholders.code}
           name="otp"

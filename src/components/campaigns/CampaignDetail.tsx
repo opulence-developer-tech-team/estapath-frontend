@@ -22,7 +22,7 @@ import { PublicCampaign } from "@/types/campaign";
 import { PublicEstate } from "@/types/estate";
 import { formatPhone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
-import { ButtonVariant, CampaignStatus, DestinationChannel, HttpMethod } from "@/utils/enum";
+import { ButtonVariant, CampaignStatus, DestinationChannel, HttpMethod, LoadingShape } from "@/utils/enum";
 
 const destinationLine = (campaign: PublicCampaign) => {
   const where = DESTINATION_LABELS[campaign.destinationChannel];
@@ -55,7 +55,7 @@ export default function CampaignDetail() {
     });
   }, [sendEstateRequest, estateId]);
 
-  if (!campaign) return error ? <FormError message={error} /> : <LoadingState message={campaignsContent.loadingCampaign} />;
+  if (!campaign) return error ? <FormError message={error} /> : <LoadingState message={campaignsContent.loadingCampaign} shape={LoadingShape.Detail} />;
 
   const setStatus = (status: CampaignStatus) => {
     if (status === CampaignStatus.Ended && !window.confirm(campaignsContent.confirmEnd)) return;

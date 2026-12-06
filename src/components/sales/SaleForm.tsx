@@ -29,7 +29,7 @@ import { formText } from "@/utils/auth";
 import { addMonthsToDate, todayInZone } from "@/utils/format";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { readTerms } from "@/utils/terms";
-import { ButtonVariant, EstateStatus, HttpMethod, UnitStatus } from "@/utils/enum";
+import { ButtonVariant, EstateStatus, HttpMethod, UnitStatus, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 // /buyers/[id]/sales/new: an Owner/Admin records a sale on a phone. Estate,
@@ -86,7 +86,7 @@ export default function SaleForm() {
 
   if (!buyer || !market || estates === null) {
     const failed = buyerError ?? marketError ?? estatesError;
-    return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingOptions} />;
+    return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingOptions} shape={LoadingShape.Form} />;
   }
   const currency = market.currency;
   const locale = market.locale;

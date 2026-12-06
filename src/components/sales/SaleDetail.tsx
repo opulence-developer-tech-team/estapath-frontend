@@ -11,7 +11,6 @@ import { SaleStatusBadge } from "@/components/sales/SaleStatusBadge";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
-import FormNotice from "@/components/shared/FormNotice";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
@@ -27,8 +26,9 @@ import { SaleDetailData } from "@/types/sale";
 import { cn } from "@/lib/utils";
 import { formatCalendarDate, formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
-import { ButtonVariant, HttpMethod, Role } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, Role, LoadingShape } from "@/utils/enum";
 import { cardDescriptions } from "@/resources/cards";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 // One figure: a label and an amount, with an optional line under it.
 const Figure = ({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "overdue" }) => (
@@ -50,11 +50,12 @@ export default function SaleDetail() {
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const apply = useHttp();
   const idempotencyHeaders = useIdempotencyKey();
-  const [notice, setNotice] = useState<string | null>(null);
+  // UI-M: a success is a snackbar, not a notice in the page.
+  const snackbar = useSnackbar();
   // Bumped when money moves here, so the payments list reloads.
   const [version, setVersion] = useState(0);
 
-  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={salesContent.loadingSale} />;
+  if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={salesContent.loadingSale} shape={LoadingShape.Detail} />;
   const { sale, unappliedMinor } = data;
   const locale = market.locale;
   const money = (minor: number) => formatMoney(minor, sale.currency, locale);
@@ -69,7 +70,7 @@ export default function SaleDetail() {
         const next = res.data.data as SaleDetailData;
         setData(next);
         setVersion((was) => was + 1);
-        setNotice(salesContent.applied(money(next.appliedMinor ?? 0)));
+        snackbar.show({ message: salesContent.applied(money(next.appliedMinor ?? 0)) });
       },
     });
   };
@@ -93,7 +94,6 @@ export default function SaleDetail() {
       </header>
 
       <div className="flex flex-col gap-4">
-        <FormNotice message={notice} />
         <FormError message={apply.error} />
 
         {!sale.isActive && sale.cancelledAt && (

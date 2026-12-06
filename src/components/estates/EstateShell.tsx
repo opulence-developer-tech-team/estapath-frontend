@@ -16,7 +16,7 @@ import { ESTATE_STATUS_LABELS, estatesContent } from "@/resources/estates";
 import { RootState } from "@/store/redux";
 import { EstateShellProps } from "@/types/estate";
 import { placeLine } from "@/utils/format";
-import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, NavLayout, Role } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, NavLayout, Role, LoadingShape } from "@/utils/enum";
 
 // Every page under one estate: loads it, shows its name and place, the
 // Owner/Admin's Edit and Archive, the estate's tabs, then the tab itself.
@@ -34,7 +34,7 @@ export default function EstateShell({ children }: EstateShellProps) {
   };
 
   if (!estate) {
-    return error ? <FormError message={error} /> : <LoadingState message={estatesContent.loading} />;
+    return error ? <FormError message={error} /> : <LoadingState message={estatesContent.loading} shape={LoadingShape.Detail} />;
   }
 
   const archived = estate.status === EstateStatus.Archived;

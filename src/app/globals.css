@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* UI-M: styles only for the screens of the Material-inspired pass (they
-   carry data-ui-m), so components shared with other screens change there
-   alone until the pass is approved and rolled out. */
+/* UI-M: the Material-inspired pass. Every screen carries data-ui-m (the
+   signed-in shell, the staff console and the auth pages); the uim: variant
+   styles shared components inside it. */
 @custom-variant uim (&:where([data-ui-m] *));
 /* UI-M C: the auth pages' tablet layout. data-auth-tablet="band" (used) puts
    the brand band above the form; "panel" is the narrower side panel, kept
@@ -284,8 +284,7 @@ data,
 
 /* UI-M: on a phone, every control on a UI-M screen is at least 48×48 px
    (Material 3 touch target). Inline links inside text are left alone (an
-   inline box has no min-height). Screens opt in with data-ui-m; the other
-   screens follow once the pass is approved. */
+   inline box has no min-height). Every screen carries data-ui-m. */
 @media (max-width: 639.98px) {
   [data-ui-m] :is(a, button, select, input:not([type="checkbox"], [type="radio"]), summary, [role="button"]) {
     min-height: 48px;

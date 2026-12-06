@@ -16,7 +16,7 @@ import { platformActions } from "@/store/redux/platform-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { ChildrenProps } from "@/types/dashboard";
 import { PublicPlatformAdmin } from "@/types/user";
-import { HttpMethod, NavLayout, NavTheme } from "@/utils/enum";
+import { HttpMethod, NavLayout, NavTheme, LoadingShape } from "@/utils/enum";
 
 // Platform admin pages: loads the signed-in admin, then the shell.
 export default function PlatformShell({ children }: ChildrenProps) {
@@ -44,14 +44,15 @@ export default function PlatformShell({ children }: ChildrenProps) {
 
   if (!admin) {
     return (
-      <div className="mx-auto w-full max-w-c6xl p-6">
-        {error ? <FormError message={error} /> : <LoadingState message={platformContent.loading} />}
+      <div data-ui-m className="mx-auto w-full max-w-c6xl p-6">
+        {error ? <FormError message={error} /> : <LoadingState message={platformContent.loading} shape={LoadingShape.Detail} />}
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // UI-M on the staff console too.
+    <div data-ui-m className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 bg-c0f172a text-cffffff">
         <div className="mx-auto flex h-16 max-w-c6xl items-center justify-between gap-3 px-4 sm:h-c18 md:px-8">
           <span className="flex shrink-0 items-center gap-3">
