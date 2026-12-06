@@ -39,7 +39,7 @@ export default function AccountMenu({ user, onSignOut, isSigningOut }: AccountMe
       <button
         ref={trigger}
         type="button"
-        aria-label={sharedContent.accountMenu}
+        aria-label={sharedContent.accountMenu(initials(user))}
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}

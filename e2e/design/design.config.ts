@@ -20,7 +20,8 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   reporter: [["list"]],
   outputDir: path.resolve(__dirname, "../../test-results/design"),
-  use: { baseURL: WALKTHROUGH.appUrl, ...devices["Desktop Chrome"] },
+  // A missing element fails in a minute, not at the end of the test.
+  use: { baseURL: WALKTHROUGH.appUrl, actionTimeout: 60_000, ...devices["Desktop Chrome"] },
   projects: [
     { name: "phone", use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },

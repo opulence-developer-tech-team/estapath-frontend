@@ -5,7 +5,7 @@ import { DESIGN } from "./design.config";
 import { nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
-// Every Phase 1, 2 and 3 screen, full page, at the project's size. Part 1 judged the
+// Every Phase 1–4 screen, full page, at the project's size. Part 1 judged the
 // first five; part 2 adds the rest. The run leaves no data behind: the
 // invitation and the support grant it makes are revoked at the end.
 
@@ -21,6 +21,33 @@ const expectContrast = async (page: Page, name: string) => {
     return result.violations.flatMap((violation) => violation.nodes.map((node) => `${node.target.join(" ")}: ${node.failureSummary}`));
   });
   expect(violations, `${name}: ${violations.join("\n")}`).toEqual([]);
+};
+
+// Every WCAG 2 A and AA rule (Phase 4 screens): zero violations.
+const expectAxe = async (page: Page, name: string) => {
+  await page.evaluate(AXE);
+  const violations = await page.evaluate(async () => {
+    const axe = (window as unknown as { axe: { run: (context: Document, options: object) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;
+    const result = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+    return result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
+  });
+  expect(violations, `${name}: ${violations.join("\n")}`).toEqual([]);
+};
+
+// P4-S5: no money figure is wider than its card, and none breaks in the middle.
+const expectFiguresFit = async (scope: Locator, name: string) => {
+  const spilled = await scope.evaluate((root) =>
+    Array.from(root.querySelectorAll("p, span"))
+      .filter((element) => /^₦[\d,.]+$/.test(element.textContent?.trim() ?? ""))
+      .filter((element) => {
+        const box = element.getBoundingClientRect();
+        const card = element.parentElement!.getBoundingClientRect();
+        const lineHeight = parseFloat(getComputedStyle(element).lineHeight) || 24;
+        return box.right > card.right + 1 || element.scrollWidth > element.clientWidth + 1 || box.height > lineHeight * 1.5;
+      })
+      .map((element) => element.textContent!.trim())
+  );
+  expect(spilled, `${name}: money wider than its card or on two lines`).toEqual([]);
 };
 
 const shot = async (page: Page, project: string, name: string) => {
@@ -44,7 +71,8 @@ const signIn = async (page: Page, url: string, email: string, password: string) 
 };
 
 test("design screens", async ({ page, browser }, testInfo) => {
-  test.setTimeout(240_000);
+  // Ten minutes: about 50 screens on each size, against the hosted test database.
+  test.setTimeout(600_000);
   const project = testInfo.project.name;
   const isPhone = project === "phone";
   const password = seedPassword();
@@ -87,6 +115,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible({ timeout: 20_000 });
   await settle(page);
   await shot(page, project, "3-dashboard");
+  await expectFiguresFit(page.locator('section[aria-labelledby="key-numbers"]'), "3-dashboard");
 
   if (isPhone) {
     await page.getByRole("button", { name: "Account menu" }).click();
@@ -148,7 +177,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await shot(page, project, "18-estates");
 
   await visible(page.getByRole("list", { name: "Estates" }).locator("li").filter({ hasText: "Palm Grove Estate" })).click();
-  await expect(page.getByRole("list", { name: "Units" }).locator("li")).toHaveCount(12);
+  await expect(page.getByRole("list", { name: "Units" }).locator("li")).toHaveCount(18);
   await settle(page);
   await shot(page, project, "19-estate-units");
 
@@ -164,7 +193,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
   if (await toggle.count()) await toggle.click();
   await expect(page.getByRole("group", { name: "Actions for B-2" })).toBeVisible();
   await page.getByLabel("Search by plot number").filter({ visible: true }).fill("B");
-  await expect(page.getByRole("list", { name: "Units" }).locator("li")).toHaveCount(4);
+  await expect(page.getByRole("list", { name: "Units" }).locator("li")).toHaveCount(6);
   await settle(page);
   await shot(page, project, "27-units-search-and-actions");
 
@@ -279,6 +308,95 @@ test("design screens", async ({ page, browser }, testInfo) => {
   await expect(visible(page.getByRole("button", { name: "Add campaign" }))).toBeEnabled();
   await settle(page);
   await shot(page, project, "37-campaign-form");
+
+  // Phase 4: collections, sales, payments and their forms, on seeded data,
+  // read only: forms are opened, never saved, and nothing seeded changes.
+  const shot4 = async (target: Page, name: string) => {
+    await settle(target);
+    await shot(target, project, name);
+    await expectAxe(target, name);
+  };
+  await page.goto("/collections");
+  await expect(visible(page.getByRole("list", { name: /Overdue buyers/ })).getByRole("link").first()).toBeVisible();
+  await shot4(page, "40-collections");
+
+  const openSale = async (buyer: string) => {
+    await openBuyer(buyer);
+    // The sale's row, not the "Record a sale" link in the card's header.
+    await visible(page.getByRole("region", { name: "Sales" })).getByRole("list").getByRole("link").first().click();
+    await expect(visible(page.getByRole("region", { name: "Where it stands" }))).toBeVisible();
+    await expect(visible(page.getByRole("region", { name: "Payments" })).getByRole("listitem").first()).toBeVisible();
+  };
+  await openSale("Sola Martins");
+  await shot4(page, "41-sale-overdue");
+  await expectFiguresFit(visible(page.getByRole("region", { name: "Where it stands" })), "41-sale-overdue");
+
+  await openSale("Bola Adebayo");
+  const asOf = visible(page.getByRole("region", { name: "Where it stood on a day" }));
+  await asOf.getByRole("button", { name: "Show" }).click();
+  await expect(asOf.getByRole("region")).toBeVisible();
+  await shot4(page, "42-sale-as-of");
+
+  await openBuyer("Rita Ugo");
+  await visible(page.getByRole("region", { name: "Stage" })).getByRole("link", { name: "Record a sale" }).click();
+  const saleForm = visible(page.getByRole("form", { name: "Record a sale" }));
+  await saleForm.getByLabel("Estate").selectOption({ label: "Palm Grove Estate" });
+  const unitSelect = saleForm.getByLabel("Unit", { exact: true });
+  await expect(unitSelect.locator("option")).not.toHaveCount(1);
+  await unitSelect.selectOption({ index: 1 });
+  await saleForm.getByLabel("How they pay").selectOption({ label: "Plan: 12 months" });
+  await saleForm.getByRole("button", { name: "Show the schedule" }).click();
+  await expect(saleForm.getByRole("region", { name: "The schedule" })).toBeVisible();
+  await shot4(page, "43-sale-form");
+
+  await page.goto("/payments");
+  await expect(visible(page.getByRole("list", { name: "To verify" })).getByRole("listitem").first()).toBeVisible();
+  await expect(visible(page.getByRole("list", { name: "To verify" })).getByRole("img").first()).toBeVisible();
+  await shot4(page, "44-payments-to-verify");
+
+  await page.goto("/payments?list=unmatched");
+  await expect(visible(page.getByRole("list", { name: "Unmatched" })).getByRole("listitem").first()).toBeVisible();
+  await shot4(page, "45-payments-unmatched");
+
+  await page.goto("/payments/new");
+  await expect(visible(page.getByRole("form", { name: "Record a payment" }))).toBeVisible();
+  await shot4(page, "46-record-payment");
+
+  await openSale("Sola Martins");
+  await visible(page.getByRole("region", { name: "Payments" })).getByRole("link", { name: "₦500,000" }).click();
+  await expect(visible(page.getByRole("region", { name: "Receipt" })).getByRole("img")).toBeVisible();
+  await shot4(page, "47-payment-page");
+
+  await openSale("Kunle Adeyemi");
+  await visible(page.getByRole("region", { name: "Payments" })).getByRole("list").getByRole("link").first().click();
+  // A confirmed payment: where its ₦15,500,000 went, each figure in its card.
+  await expect(page.locator('section[aria-labelledby="payment-figures"]')).toBeVisible();
+  await expectFiguresFit(page.locator('section[aria-labelledby="payment-figures"]'), "Kunle's payment");
+  await visible(page.getByRole("link", { name: "Refund: pay money back" })).click();
+  await expect(visible(page.getByRole("form", { name: "Refund money" }))).toBeVisible();
+  await shot4(page, "48-refund-form");
+
+  // P3-UI fix (b): a buyer's stage shows once, in the header, not again in the stage card.
+  await openBuyer("Bola Adebayo");
+  await expect(page.locator("header").getByText("Paying instalments", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(visible(page.getByRole("region", { name: "Stage" })).getByText("Paying instalments", { exact: true })).toHaveCount(0);
+
+  // P3-UI fix (a): on desktop the small key-number cards keep their own
+  // height; only the stage card is tall.
+  if (!isPhone) {
+    await page.goto("/dashboard");
+    const small = visible(page.getByRole("link", { name: /New buyers this month/ }));
+    const stages = visible(page.getByRole("list", { name: "Buyers by stage" }));
+    await expect(stages).toBeVisible();
+    const smallBox = await small.boundingBox();
+    const stageBox = await stages.boundingBox();
+    expect(smallBox!.height).toBeLessThan(160);
+    expect(smallBox!.height).toBeLessThan(stageBox!.height + 80);
+    // P4-S5: the money figure on one line, however large (it once broke as "₦19 / 8,37 / 5,00 / 0").
+    const collected = visible(page.getByRole("link", { name: /Collected this month/ })).getByText(/^₦[\d,]+$/);
+    const lineBox = await collected.boundingBox();
+    expect(lineBox!.height).toBeLessThan(40);
+  }
 
   // P3-UI: the dashboard as a sales rep sees it (their own buyers only), and
   // a company with no buyers yet (Second Homes has none seeded).

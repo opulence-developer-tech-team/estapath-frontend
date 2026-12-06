@@ -28,3 +28,14 @@ test("a sales rep's dashboard has no unassigned list", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Unassigned buyers/ })).toHaveCount(0);
 });
+
+// P4-S5 (design shots' axe check): the account menu shows the person's
+// initials, so its name says them too: a speech user can say what they see
+// (WCAG 2.5.3, label in name).
+test("the account menu's name includes the initials it shows", async ({ page }) => {
+  await signIn(page, SEEDED.owner);
+  const menu = page.getByRole("button", { name: /^Account menu/ }).filter({ visible: true });
+  const initials = (await menu.innerText()).trim();
+  expect(initials).toMatch(/^[A-Z]{1,2}$/);
+  await expect(menu).toHaveAccessibleName(`Account menu, ${initials}`);
+});

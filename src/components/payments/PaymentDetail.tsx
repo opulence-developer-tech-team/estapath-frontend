@@ -182,7 +182,8 @@ export default function PaymentDetail() {
             <h2 id="payment-figures" className="text-c18 font-inter-700 text-c0f172a">
               {paymentsContent.figuresTitle}
             </h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {/* Three to a row at most, so a large amount fits its card (P4-S5). */}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <Figure label={paymentsContent.onInstalments} value={money(payment.appliedMinor)} />
               <Figure label={paymentsContent.credit} value={money(payment.creditMinor)} />
               <Figure label={paymentsContent.unapplied} value={money(payment.unappliedMinor)} />

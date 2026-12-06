@@ -133,9 +133,9 @@ test("9. Seeded estates", async ({ browser }, testInfo) => {
     state.palmId = await estateIdByName(owner, SEEDED_ESTATES.palm);
     state.riversideId = await estateIdByName(owner, SEEDED_ESTATES.riverside);
   });
-  await s.step("Read Palm Grove's card", "12 units, 3 payment plans, information v1 approved", async () => {
+  await s.step("Read Palm Grove's card", "18 units (12, plus the 6 the Phase 4 seed added for its sales), 3 payment plans, information v1 approved", async () => {
     const card = estateCard(page, SEEDED_ESTATES.palm);
-    await expect(card).toContainText("12 units");
+    await expect(card).toContainText("18 units");
     await expect(card).toContainText("3 payment plans");
     await expect(card).toContainText("Information v1 approved");
     return (await card.innerText()).replace(/\s+/g, " ");
@@ -151,13 +151,13 @@ test("9. Seeded estates", async ({ browser }, testInfo) => {
     await expect(tabs).toHaveText(["Units", "Payment plans", "Property information", "About"]);
     await expect(tabs.first()).toHaveAttribute("aria-current", "page");
   });
-  await s.step("Read the units", "A-1 first, in plot order, with size and price in naira", async () => {
-    await expect(units(page).locator("li")).toHaveCount(12);
+  await s.step("Read the units", "18 units, A-1 first, in plot order (A-1 to A-12, then B-1 to B-6), with size and price in naira", async () => {
+    await expect(units(page).locator("li")).toHaveCount(18);
     const first = units(page).locator("li").first();
     await expect(first).toContainText("A-1");
     await expect(first).toContainText("Plot · 500 m²");
     await expect(first).toContainText("₦15,000,000");
-    await expect(units(page).locator("li").nth(8)).toContainText("B-1");
+    await expect(units(page).locator("li").nth(12)).toContainText("B-1");
   });
   await s.step("Open Payment plans", "Outright, 12 months and 24 months with their terms", async () => {
     await openTab(page, "Payment plans");

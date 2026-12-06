@@ -11,7 +11,8 @@ export const sharedContent = {
   showPassword: "Show",
   hidePassword: "Hide",
   signOut: "Sign out",
-  accountMenu: "Account menu",
+  // The visible initials are part of the name, so a speech user can say what they see (WCAG 2.5.3).
+  accountMenu: (initials: string) => `Account menu, ${initials}`,
   save: "Save changes",
   moreDetails: "More details",
   cancel: "Cancel",

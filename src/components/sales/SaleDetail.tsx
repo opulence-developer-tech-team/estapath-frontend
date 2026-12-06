@@ -129,7 +129,8 @@ export default function SaleDetail() {
           <h2 id="sale-figures" className="sr-only">
             {salesContent.figuresTitle}
           </h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {/* Three to a row at most: six beside the sidebar left ₦1,079,166.66 wider than its card (P4-S5). */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Figure label={salesContent.priceLabel} value={money(sale.priceMinor)} />
             <Figure label={salesContent.paid} value={money(figures.paidMinor)} />
             <Figure label={salesContent.balance} value={money(figures.balanceMinor)} />
