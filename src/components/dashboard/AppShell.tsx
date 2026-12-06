@@ -7,6 +7,8 @@ import AccountMenu from "@/components/dashboard/AccountMenu";
 import AppLogo from "@/components/shared/AppLogo";
 import NavLinks from "@/components/shared/NavLinks";
 import MoreSheet from "@/components/shell/MoreSheet";
+import SearchDialog from "@/components/shell/SearchDialog";
+import SearchPanel from "@/components/shell/SearchPanel";
 import { NavigationBar, NavigationRail, isActive } from "@/components/shell/PrimaryNav";
 import { useBottomChrome } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
@@ -57,12 +59,20 @@ export default function AppShell({ children }: ChildrenProps) {
           <span className="shrink-0 [&>a]:inline-flex [&>a]:min-h-12 [&>a]:min-w-12 [&>a]:items-center">
             <AppLogo href={ROUTES.DASHBOARD} compact />
           </span>
-          <div className="flex min-w-0 items-center gap-4">
+          {/* UI-M F: one search for buyers, sales and payments; an icon
+              opening a full-screen search on phones. */}
+          <div className="hidden max-w-md min-w-0 flex-1 sm:block">
+            <SearchPanel />
+          </div>
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             {/* Shown on phones too (QA2 answer 5): which company, as whom. */}
             <div data-testid="account-summary" className="min-w-0 text-right">
               <p className="truncate text-title-s font-inter-600 text-c0f172a">{organization?.name}</p>
               <p className="truncate text-body-s text-c5b6b80">{user && ROLE_LABELS[user.role]}</p>
             </div>
+            <span className="shrink-0 sm:hidden">
+              <SearchDialog />
+            </span>
             {user && (
               <span className="shrink-0 sm:hidden">
                 <AccountMenu user={user} onSignOut={signOut} isSigningOut={isLoading} />

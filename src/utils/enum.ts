@@ -492,6 +492,8 @@ export enum IconName {
   Plus = "plus",
   Settings = "settings",
   SignOut = "sign-out",
+  Search = "search",
+  Back = "back",
 }
 
 // The part of the day for the dashboard greeting (organisation time).

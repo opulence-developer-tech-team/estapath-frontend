@@ -32,6 +32,8 @@ const PATHS: Record<IconName, string[]> = {
   [IconName.Plus]: ["M12 5v14", "M5 12h14"],
   [IconName.Settings]: ["M4 6h10", "M18 6h2", "M4 12h4", "M12 12h8", "M4 18h12", "M20 18h0", "M16 4v4", "M10 10v4", "M18 16v4"],
   [IconName.SignOut]: ["M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4", "M10 16l-4-4 4-4", "M6 12h10"],
+  [IconName.Search]: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z", "m20 20-4.2-4.2"],
+  [IconName.Back]: ["M19 12H5", "m11 6-6 6 6 6"],
 };
 
 export default function Icon({ name, className }: IconProps) {
