@@ -1208,7 +1208,7 @@ test("8. Accessibility", async ({ browser }, testInfo) => {
       expect(problems, problems.join("; ")).toEqual([]);
     });
 
-  await s.step("Sign in with the keyboard only", "Tab to Email, type, Tab to Password, type, Enter: dashboard", async () => {
+  await s.step("Sign in with the keyboard only", "Tab to Email, type, Enter; focus moves to Password, type, Enter: dashboard", async () => {
     await page.goto("/sign-in");
     await field(page, "Email").waitFor();
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -1218,11 +1218,13 @@ test("8. Accessibility", async ({ browser }, testInfo) => {
       guard += 1;
     }
     await page.keyboard.type(owner.email);
-    await page.keyboard.press("Tab");
+    // Step-by-step sign-in (UI-M G): Enter goes on, and the password field takes focus.
+    await page.keyboard.press("Enter");
+    await expect(field(page, "Password")).toBeFocused();
     await page.keyboard.type(owner.password);
     await page.keyboard.press("Enter");
     await expectSignedIn(page, owner.firstName);
-    return `Reached Email after ${guard} Tab presses.`;
+    return `Reached Email after ${guard} Tab presses; Enter moved focus to Password.`;
   });
   await s.step("Invite with the keyboard only", "Tab through the invite form, Enter sends it", async () => {
     await navTo(page, "Team");
