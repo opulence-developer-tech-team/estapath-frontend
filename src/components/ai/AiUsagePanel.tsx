@@ -74,12 +74,11 @@ export default function AiUsagePanel() {
           {usage.totals.length ? (
             <dl className="flex flex-col divide-y divide-cf1f5f9">
               {usage.totals.map((total) => (
-                <div key={total.task} className="flex flex-col gap-0.5 py-2 text-c14">
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <dt className="text-c334155">{AI_TASK_LABELS[total.task] ?? total.task}</dt>
-                    <dd className="font-inter-600 text-c0f172a">{formatUsd(total.costMicroUsd, true)}</dd>
-                  </div>
-                  <dd className="text-c12 text-c5b6b80">
+                // dt and its dd's directly inside the one wrapper (a valid <dl>).
+                <div key={total.task} className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 py-2 text-c14">
+                  <dt className="text-c334155">{AI_TASK_LABELS[total.task] ?? total.task}</dt>
+                  <dd className="font-inter-600 text-c0f172a">{formatUsd(total.costMicroUsd, true)}</dd>
+                  <dd className="basis-full text-c12 text-c5b6b80">
                     {aiUsageContent.runsCount(total.runs)} · {aiUsageContent.tokens(total.inputTokens, total.outputTokens)}
                   </dd>
                 </div>

@@ -144,6 +144,10 @@ test("Estapath AI screens", async ({ page, browser }, testInfo) => {
   const options = { ...(testInfo.project.use as BrowserContextOptions), baseURL: WALKTHROUGH.appUrl };
   const admin = await (await browser.newContext(options)).newPage();
   await signIn(admin, "/platform-admin/login", SEEDED.platformAdmin);
+  // Newest first, a page at a time: find the seeded companies by name.
+  const search = admin.getByRole("search");
+  await search.getByLabel("Search by company name").fill("Ltd");
+  await search.getByRole("button", { name: "Search" }).click();
   await expect(admin.getByText(SEEDED.secondOrg).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
   await shot(admin, project, "7-platform-organisations-ai");
   await admin.goto("/platform-admin/health");

@@ -137,11 +137,11 @@ test("50. AI refused while incomplete", async ({ browser }, testInfo) => {
     await approveDraft(page, 1);
   }, { critical: true });
 
-  await s.step("Open the estate's Estapath AI tab", "Switch off and disabled; AI not active: 2 items missing", async () => {
+  await s.step("Open the estate's Estapath AI tab", "Switch off and disabled; AI not active: 8 items missing (2 for what's included and fees, 6 questions)", async () => {
     await openAi(page);
     await expect(aiSwitch(page)).toBeDisabled();
     await expect(aiSwitch(page)).toHaveAttribute("aria-checked", "false");
-    await seeText(page, "AI not active: 2 items missing");
+    await seeText(page, "AI not active: 8 items missing");
     await seeText(page, "Add the missing information below and approve it to switch the AI on.");
   });
 
@@ -160,7 +160,8 @@ test("50. AI refused while incomplete", async ({ browser }, testInfo) => {
     const res = await apiAs(owner).write("patch", `/ai/estates/${state.estateId}`, { enabled: true });
     expect(res.status()).toBe(409);
     const body = await res.json();
-    expect(body.data.readiness.missingCount).toBe(2);
+    expect(body.data.readiness.missingCount).toBe(8);
+    expect(body.data.readiness.missing).toHaveLength(2);
     return `409: ${body.description}`;
   });
   await s.shot(page, "ai-refused");
@@ -174,11 +175,11 @@ test("51. Complete and switch on", async ({ browser }, testInfo) => {
   const owner = await newPerson(browser, testInfo);
   const { page } = owner;
 
-  await s.step("Sign in and open the estate's Estapath AI tab", "Two items missing", async () => {
+  await s.step("Sign in and open the estate's Estapath AI tab", "8 items missing", async () => {
     await signInAs(owner, OWNER);
     await openEstate(page, state.estate!);
     await openAi(page);
-    await seeText(page, "AI not active: 2 items missing");
+    await seeText(page, "AI not active: 8 items missing");
   }, { critical: true });
 
   await s.step("Follow Add what's included and extra fees", "A new draft opens at What's included", async () => {
