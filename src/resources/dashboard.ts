@@ -1,6 +1,7 @@
 import { ROUTES } from "@/constants/auth";
 import { NavItem } from "@/types/shared";
 import { DayPart, IconName } from "@/utils/enum";
+import { joinList } from "@/utils/format";
 
 const DAY_PART_WORDS: Record<DayPart, string> = {
   [DayPart.Morning]: "Good morning",
@@ -19,8 +20,8 @@ export const dashboardContent = {
       overdue > 0 && `${overdue} ${overdue === 1 ? "follow-up is" : "follow-ups are"} overdue`,
       behind > 0 && `${behind} ${behind === 1 ? "sale has" : "sales have"} overdue instalments`,
       today > 0 && `${today} ${today === 1 ? "inspection is" : "inspections are"} booked for today`,
-    ].filter(Boolean);
-    return `${parts.join(", and ")}.`;
+    ].filter((part): part is string => Boolean(part));
+    return `${joinList(parts)}.`;
   },
   keyNumbers: "Key numbers",
   newThisMonth: "New buyers this month",
