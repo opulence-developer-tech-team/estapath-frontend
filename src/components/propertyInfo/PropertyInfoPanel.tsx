@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
@@ -46,6 +47,12 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
   const [draft, setDraft] = useState<PublicVersion | null>(null);
   const [plans, setPlans] = useState<PublicPaymentPlan[]>([]);
   const [mode, setMode] = useState(Mode.View);
+  // ?edit=<section>: opened from one of the AI's missing items.
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const linkedSection = canChange ? searchParams.get("edit") : null;
+  const startedFromLink = useRef(false);
 
   const fetchVersion = useCallback(
     (summary: VersionSummary | undefined, set: (version: PublicVersion | null) => void) => {
@@ -81,8 +88,14 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
     refresh();
   }, [refresh]);
 
+  // Back to the plain page address once the linked edit is over.
+  const clearLink = () => {
+    if (searchParams.get("edit")) router.replace(pathname);
+  };
+
   const changed = () => {
     setMode(Mode.View);
+    clearLink();
     refresh();
     onChange();
   };
@@ -103,18 +116,42 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
     action.sendHttpRequest({ requestConfig: { url: `${propertyInfoApi(draft.id)}/discard`, method: HttpMethod.Patch }, successRes: changed });
   };
 
+  // A missing item's link opens the editor at that section: in the open
+  // draft, or in a new one started once for the link.
+  const noDraftYet = Boolean(versions) && !versions?.some((version) => version.status === PropertyInfoStatus.Draft);
+  useEffect(() => {
+    if (!linkedSection || !noDraftYet || startedFromLink.current) return;
+    startedFromLink.current = true;
+    startDraft();
+    // startDraft is recreated each render; this runs once per link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedSection, noDraftYet]);
+
   const draftSummary = versions?.find((version) => version.status === PropertyInfoStatus.Draft);
   const approvedSummary = versions?.find((version) => version.status === PropertyInfoStatus.Approved);
   const ready = versions && market && (!draftSummary || draft) && (!approvedSummary || approved);
 
   if (!ready) return loadError ? <FormError message={loadError} /> : <LoadingState message={propertyInfoContent.loading} shape={LoadingShape.Form} />;
 
-  if (mode === Mode.Edit && draft) {
-    return <PropertyInfoEditor key={draft.updatedAt} draft={draft} market={market} plans={plans} onSaved={changed} onCancel={() => setMode(Mode.View)} />;
-  }
   if (mode === Mode.Review && draft) {
     const basedOn = approved && draft.basedOnVersion === approved.version ? approved : null;
-    return <PropertyInfoReview draft={draft} basedOn={basedOn} market={market} plans={plans} onApproved={changed} onBack={() => setMode(Mode.View)} />;
+    return <PropertyInfoReview estate={estate} draft={draft} basedOn={basedOn} market={market} plans={plans} onApproved={changed} onBack={() => setMode(Mode.View)} />;
+  }
+  if ((mode === Mode.Edit || linkedSection) && draft) {
+    return (
+      <PropertyInfoEditor
+        key={draft.updatedAt}
+        draft={draft}
+        market={market}
+        plans={plans}
+        focusSection={linkedSection}
+        onSaved={changed}
+        onCancel={() => {
+          setMode(Mode.View);
+          clearLink();
+        }}
+      />
+    );
   }
 
   return (

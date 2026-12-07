@@ -8,15 +8,17 @@ import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import NavLinks from "@/components/shared/NavLinks";
 import StatusBadge from "@/components/shared/StatusBadge";
+import AiBadge from "@/components/ai/AiBadge";
 import { useEstate } from "@/hooks/useEstate";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
-import { estateAboutPage, estateApi, estateEditPage, estateInfoPage, estatePage, estatePlansPage } from "@/constants/estate";
+import { estateAboutPage, estateAiPage, estateApi, estateEditPage, estateInfoPage, estatePage, estatePlansPage } from "@/constants/estate";
+import { aiContent } from "@/resources/ai";
 import { ESTATE_STATUS_LABELS, estatesContent } from "@/resources/estates";
 import { RootState } from "@/store/redux";
 import { EstateShellProps } from "@/types/estate";
 import { placeLine } from "@/utils/format";
-import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, NavLayout, Role, LoadingShape } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, EstateAiState, EstateStatus, HttpMethod, NavLayout, Role, LoadingShape } from "@/utils/enum";
 
 // Every page under one estate: loads it, shows its name and place, the
 // Owner/Admin's Edit and Archive, the estate's tabs, then the tab itself.
@@ -26,7 +28,9 @@ export default function EstateShell({ children }: EstateShellProps) {
   const action = useHttp();
 
   const setStatus = (archive: boolean) => {
-    if (archive && !window.confirm(estatesContent.confirmArchive)) return;
+    // Archiving stops a working AI: say so first (spec §15 item 13).
+    const aiWorks = estate?.summary?.ai.state === EstateAiState.Active;
+    if (archive && !window.confirm(aiWorks ? aiContent.confirmArchive(estate!.name) : estatesContent.confirmArchive)) return;
     action.sendHttpRequest({
       requestConfig: { url: `${estateApi(id)}/${archive ? "archive" : "restore"}`, method: HttpMethod.Patch },
       successRes: refresh,
@@ -49,6 +53,7 @@ export default function EstateShell({ children }: EstateShellProps) {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c0f172a">{estate.name}</h1>
             {archived && <StatusBadge label={ESTATE_STATUS_LABELS[estate.status]} tone={BadgeTone.Neutral} />}
+            {estate.summary && <AiBadge ai={estate.summary.ai} />}
           </div>
           {placeLine(estate.location) && <p className="mt-1 text-c16 text-c5b6b80">{placeLine(estate.location)}</p>}
         </div>
@@ -70,6 +75,7 @@ export default function EstateShell({ children }: EstateShellProps) {
             { href: estatePage(estate.id), label: estatesContent.tabUnits, exact: true },
             { href: estatePlansPage(estate.id), label: estatesContent.tabPlans },
             { href: estateInfoPage(estate.id), label: estatesContent.tabInfo },
+            { href: estateAiPage(estate.id), label: aiContent.tab },
             { href: estateAboutPage(estate.id), label: estatesContent.tabAbout },
           ]}
         />

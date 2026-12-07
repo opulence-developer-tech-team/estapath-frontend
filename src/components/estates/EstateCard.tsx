@@ -1,5 +1,6 @@
 import Link from "next/link";
 import StatusBadge from "@/components/shared/StatusBadge";
+import AiBadge from "@/components/ai/AiBadge";
 import { estatePage } from "@/constants/estate";
 import { ESTATE_STATUS_LABELS, estatesContent } from "@/resources/estates";
 import { EstateCardProps } from "@/types/estate";
@@ -41,6 +42,7 @@ export default function EstateCard({ estate }: EstateCardProps) {
               label={approved ? estatesContent.infoApproved(approved) : summary.propertyInfo.hasDraft ? estatesContent.infoDraft : estatesContent.infoNone}
               tone={approved ? BadgeTone.Good : summary.propertyInfo.hasDraft ? BadgeTone.Pending : BadgeTone.Neutral}
             />
+            {estate.status === EstateStatus.Active && <AiBadge ai={summary.ai} />}
           </div>
         )}
       </Link>

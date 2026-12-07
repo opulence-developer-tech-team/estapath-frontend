@@ -79,6 +79,7 @@ export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.SETTINGS_TEAM, label: "Team", icon: IconName.Team },
   { href: ROUTES.SETTINGS_ORGANIZATION, label: "Company", icon: IconName.Company },
   { href: ROUTES.SETTINGS_ACTIVITY, label: "Activity log", icon: IconName.Activity },
+  { href: ROUTES.SETTINGS_AI_USAGE, label: "AI usage", icon: IconName.Sparkle },
   { href: ROUTES.SETTINGS_SUPPORT, label: "Support access", icon: IconName.Support },
   { href: ROUTES.SETTINGS_SECURITY, label: "Security", icon: IconName.Shield },
 ];

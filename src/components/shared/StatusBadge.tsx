@@ -12,6 +12,7 @@ const TONES: Record<BadgeTone, { classes: string; icon: IconName }> = {
   [BadgeTone.Pending]: { classes: "bg-ce4edfb text-c1d4b99", icon: IconName.Clock },
   [BadgeTone.Overdue]: { classes: "bg-cfff1f2 text-cbe123c", icon: IconName.Alert },
   [BadgeTone.Rejected]: { classes: "bg-cfbe6e6 text-ca81e1e", icon: IconName.Ban },
+  [BadgeTone.Ai]: { classes: "bg-cf5f3ff text-c5b21b6", icon: IconName.Sparkle },
 };
 
 export default function StatusBadge({ label, tone }: StatusBadgeProps) {

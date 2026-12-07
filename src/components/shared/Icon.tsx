@@ -34,6 +34,8 @@ const PATHS: Record<IconName, string[]> = {
   [IconName.SignOut]: ["M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4", "M10 16l-4-4 4-4", "M6 12h10"],
   [IconName.Search]: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z", "m20 20-4.2-4.2"],
   [IconName.Back]: ["M19 12H5", "m11 6-6 6 6 6"],
+  // Estapath AI's mark: a four-point spark and a small one.
+  [IconName.Sparkle]: ["M10 3.5 11.9 8.6 17 10.5 11.9 12.4 10 17.5 8.1 12.4 3 10.5 8.1 8.6Z", "M18 14v6", "M15 17h6"],
 };
 
 export default function Icon({ name, className }: IconProps) {

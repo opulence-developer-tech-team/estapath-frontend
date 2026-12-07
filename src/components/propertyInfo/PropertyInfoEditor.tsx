@@ -1,6 +1,6 @@
 "use client";
 
-import { SubmitEvent, useState } from "react";
+import { SubmitEvent, useEffect, useState } from "react";
 import Button from "@/components/shared/Button";
 import EditorRows from "@/components/propertyInfo/EditorRows";
 import FormError from "@/components/shared/FormError";
@@ -13,6 +13,7 @@ import { UNIT_TYPE_LABELS } from "@/resources/units";
 import { depositText, instalmentText } from "@/resources/paymentPlans";
 import {
   editorContent,
+  FEE_TIMING_LABELS,
   INFRASTRUCTURE_STATUS_LABELS,
   propertyInfoContent,
   SECTION_LABELS,
@@ -20,19 +21,19 @@ import {
   WEEKDAY_LABELS,
 } from "@/resources/propertyInfo";
 import { EditorState, PropertyInfoEditorProps } from "@/types/propertyInfo";
-import { fromEditor, toEditor } from "@/utils/propertyInfo";
-import { ButtonVariant, HttpMethod, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
+import { editorAnchor, fromEditor, toEditor } from "@/utils/propertyInfo";
+import { ButtonVariant, FeeTiming, HttpMethod, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 const options = <T extends string>(labels: Record<T, string>) => (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
 
 // Rows in each section, as limited by the API (07 §3).
-const LIMITS = { prices: 50, paymentPlans: 20, titleDocuments: 20, infrastructure: 30, approvedOffers: 20, faqs: 50 };
+const LIMITS = { prices: 50, paymentPlans: 20, titleDocuments: 20, infrastructure: 30, approvedOffers: 20, faqs: 50, included: 30, extraFees: 20 };
 
 type ListKey = keyof typeof LIMITS;
 
 // Edits a draft section by section; Save sends the whole content.
-export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCancel }: PropertyInfoEditorProps) {
+export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCancel, focusSection }: PropertyInfoEditorProps) {
   const { sendHttpRequest, isLoading, error } = useHttp();
   const [state, setState] = useState<EditorState>(() => toEditor(draft.content));
   const [formError, setFormError] = useState<string | null>(null);
@@ -54,11 +55,27 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
     setRow("paymentPlans", index, { paymentPlanId: id, ...(summary && !state.paymentPlans[index].summary && { summary }) });
   };
 
+  // Opened from a missing item: go to that section, its first field focused.
+  useEffect(() => {
+    if (!focusSection) return;
+    const section = document.getElementById(editorAnchor(focusSection));
+    section?.scrollIntoView({ block: "start" });
+    section?.querySelector<HTMLElement>("input, textarea, select, button")?.focus({ preventScroll: true });
+  }, [focusSection]);
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = fromEditor(state, currency);
+    const result = fromEditor(state, market);
     if ("badPriceRow" in result) {
       setFormError(propertyInfoContent.badPrice(result.badPriceRow));
+      return;
+    }
+    if ("badFeeRow" in result) {
+      setFormError(propertyInfoContent.badFee(result.badFeeRow));
+      return;
+    }
+    if ("feesAndNone" in result) {
+      setFormError(propertyInfoContent.feesAndNone);
       return;
     }
     setFormError(null);
@@ -67,6 +84,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
 
   const rows = (key: ListKey, labels: { add: string; row: (n: number) => string; hint: string }, add: () => void, row: (index: number) => React.ReactNode) => (
     <EditorRows
+      id={editorAnchor(key)}
       title={SECTION_LABELS[key]}
       hint={labels.hint}
       count={state[key].length}
@@ -197,7 +215,60 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         )
       )}
 
-      <fieldset className="flex flex-col gap-4 border-t border-cf1f5f9 pt-5">
+      {rows(
+        "included",
+        editorContent.included,
+        () => addRow("included", { item: "" }),
+        (index) => (
+          <Input
+            label={editorContent.includedItem}
+            placeholder={placeholders.includedItem}
+            value={state.included[index].item}
+            onChange={(event) => setRow("included", index, { item: event.target.value })}
+            maxLength={120}
+          />
+        )
+      )}
+
+      {rows(
+        "extraFees",
+        editorContent.extraFees,
+        () => addRow("extraFees", { name: "", amount: "", whenPaid: FeeTiming.WithDocuments, note: "" }),
+        (index) => (
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Input label={editorContent.feeName} placeholder={placeholders.feeName} value={state.extraFees[index].name} onChange={(event) => setRow("extraFees", index, { name: event.target.value })} maxLength={80} />
+              <Input
+                label={editorContent.feeAmount(currency)}
+                placeholder={placeholders.feeAmount}
+                value={state.extraFees[index].amount}
+                onChange={(event) => setRow("extraFees", index, { amount: event.target.value })}
+                inputMode="decimal"
+                className="tabular-nums"
+                autoComplete="off"
+              />
+              <Select
+                label={editorContent.whenPaid}
+                value={state.extraFees[index].whenPaid}
+                onChange={(event) => setRow("extraFees", index, { whenPaid: event.target.value as FeeTiming })}
+                options={options(FEE_TIMING_LABELS)}
+              />
+            </div>
+            <Input label={editorContent.note} placeholder={placeholders.note} value={state.extraFees[index].note} onChange={(event) => setRow("extraFees", index, { note: event.target.value })} maxLength={300} />
+          </>
+        )
+      )}
+      <label className="-mt-2 inline-flex min-h-11 items-center gap-3 text-c14 text-c0f172a">
+        <input
+          type="checkbox"
+          className="size-5 accent-c1a5c48"
+          checked={state.noExtraFees}
+          onChange={(event) => setState((current) => ({ ...current, noExtraFees: event.target.checked }))}
+        />
+        {editorContent.noExtraFees}
+      </label>
+
+      <fieldset id={editorAnchor("inspection")} className="flex scroll-mt-24 flex-col gap-4 border-t border-cf1f5f9 pt-5">
         <legend className="text-c16 font-inter-700 text-c0f172a">{SECTION_LABELS.inspection}</legend>
         <div role="group" aria-label={editorContent.inspectionDays} className="flex flex-col gap-2">
           <p className="text-c14 font-inter-500 text-c0f172a">{editorContent.inspectionDays}</p>
@@ -274,6 +345,22 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         )
       )}
 
+      <fieldset id={editorAnchor("requiredQuestions")} className="flex scroll-mt-24 flex-col gap-3 border-t border-cf1f5f9 pt-5">
+        <legend className="text-c16 font-inter-700 text-c0f172a">{editorContent.requiredQuestions}</legend>
+        <p className="-mt-1 text-c14 text-c5b6b80">{editorContent.requiredQuestionsHint}</p>
+        {market.buyerQuestions.map((question) => (
+          <TextArea
+            key={question.key}
+            label={question.question}
+            placeholder={placeholders.answer}
+            value={state.requiredAnswers[question.key] ?? ""}
+            onChange={(event) => setState((current) => ({ ...current, requiredAnswers: { ...current.requiredAnswers, [question.key]: event.target.value } }))}
+            maxLength={2000}
+            rows={2}
+          />
+        ))}
+      </fieldset>
+
       {rows(
         "faqs",
         editorContent.faqs,
@@ -292,7 +379,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
         )
       )}
 
-      <div className="border-t border-cf1f5f9 pt-5">
+      <div id={editorAnchor("locationDescription")} className="scroll-mt-24 border-t border-cf1f5f9 pt-5">
         <TextArea
           label={editorContent.locationDescription} placeholder={placeholders.locationDescription}
           hint={editorContent.locationDescriptionHint}

@@ -168,8 +168,9 @@
   --color-cfff6df: #fff6df;
   --color-cf3d58a: #f3d58a;
 
-  /* AI: reserved for AI-drafted content from Phase 5; not used yet. Violet,
-     not blue, because pending is blue. */
+  /* AI (Phase 5a): Estapath AI and what it drafts, always with the sparkle
+     icon and the word "AI" (never colour alone). Violet, not blue, because
+     pending is blue. */
   --color-c5b21b6: #5b21b6; /* 8.2:1 on its tint, 7.6:1 on #ede9fe */
   --color-cf5f3ff: #f5f3ff;
 

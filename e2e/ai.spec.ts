@@ -1,0 +1,118 @@
+import { expect, Page, test } from "@playwright/test";
+import { SEEDED, signIn, greeting, openMenu } from "./helpers";
+
+// Phase 5a: Estapath AI on a phone, against the fake AI provider.
+
+const signedIn = async (page: Page, email: string) => {
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+};
+
+const openEstateAi = async (page: Page, estate: string) => {
+  await openMenu(page, "Estates");
+  await page.getByRole("list", { name: "Estates" }).getByRole("link", { name: new RegExp(estate) }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: estate })).toBeVisible();
+  await page.getByRole("link", { name: "Estapath AI", exact: true }).click();
+  await expect(page.getByRole("switch", { name: "Estapath AI for this estate" })).toBeVisible();
+};
+
+test("an estate with missing information can't switch the AI on, and each missing item links to its section", async ({ page }) => {
+  await signedIn(page, SEEDED.owner);
+  await openEstateAi(page, "Palm Grove Estate");
+
+  const toggle = page.getByRole("switch", { name: "Estapath AI for this estate" });
+  await expect(toggle).toBeDisabled();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByText(/AI not active: \d+ items? missing/).first()).toBeVisible();
+  const checklist = page.getByRole("list", { name: "What Estapath AI needs" });
+  await expect(checklist.getByText("Missing").first()).toBeVisible();
+
+  await checklist.getByRole("link", { name: /^Add what's included/i }).click();
+  await expect(page).toHaveURL(/\/information\?edit=included/);
+  // The editor opens with that section's first field focused.
+  await expect(page.locator("#info-edit-included :focus")).toHaveCount(1);
+});
+
+test("an owner switches the AI on, gets suggestions, accepts, edits and rejects them, and sees the run in AI usage", async ({ page }) => {
+  await signedIn(page, SEEDED.owner);
+  await openEstateAi(page, "Cedar Court");
+
+  const toggle = page.getByRole("switch", { name: "Estapath AI for this estate" });
+  await expect(toggle).toBeEnabled();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("AI ready", { exact: true }).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Suggest buyer questions" }).click();
+  const pending = page.getByRole("list", { name: "Suggestions to decide" });
+  await expect(pending.getByRole("listitem")).toHaveCount(3);
+  await expect(pending.getByText("Suggested by Estapath AI").first()).toBeVisible();
+
+  await pending.getByRole("listitem").filter({ hasText: "service charge" }).getByRole("button", { name: "Accept" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Added to the draft" })).toBeVisible();
+  await expect(pending.getByRole("listitem")).toHaveCount(2);
+
+  // While editing, the question is in the field, not in the card's text.
+  await pending.getByRole("listitem").filter({ hasText: "weekday" }).getByRole("button", { name: "Edit" }).click();
+  await expect(pending.getByLabel("Question")).toHaveValue(/weekday/);
+  await pending.getByLabel("Question").fill("Can I inspect the estate on a weekday?");
+  await pending.getByRole("button", { name: "Save and accept" }).click();
+  await expect(pending.getByRole("listitem")).toHaveCount(1);
+
+  await pending.getByRole("listitem").getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByText("No suggestions waiting. Ask Estapath AI for some.")).toBeVisible();
+
+  // The accepted questions wait in the draft, unanswered.
+  await page.getByRole("link", { name: "Answer in property information" }).click();
+  await expect(page.getByText("Draft").first()).toBeVisible();
+
+  await page.goto("/settings/ai-usage");
+  await expect(page.getByRole("heading", { level: 1, name: "AI usage" })).toBeVisible();
+  await expect(page.getByRole("meter", { name: "Share of this month's allowance used" })).toBeVisible();
+  await expect(page.getByText("of USD 25.00")).toBeVisible();
+  const runs = page.getByRole("list", { name: "Latest runs" });
+  await expect(runs.getByText("Suggest buyer questions · Cedar Court").first()).toBeVisible();
+  await expect(runs.getByText("Done").first()).toBeVisible();
+
+  // Back off, so the seeded estate is as it was.
+  await page.goto("/estates");
+  await openEstateAi(page, "Cedar Court");
+  await page.getByRole("switch", { name: "Estapath AI for this estate" }).click();
+  await expect(page.getByRole("switch", { name: "Estapath AI for this estate" })).toHaveAttribute("aria-checked", "false");
+});
+
+test("a rep sees the AI's state but can't change it or open AI usage", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await openEstateAi(page, "Cedar Court");
+  await expect(page.getByRole("switch", { name: "Estapath AI for this estate" })).toBeDisabled();
+  await expect(page.getByText("Only an Owner or Admin can switch Estapath AI on or off.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Suggest buyer questions" })).toHaveCount(0);
+
+  await page.goto("/settings/ai-usage");
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ visible: true }).first()).toBeVisible();
+});
+
+test("a platform admin sees AI spend against the cap and changes a company's allowance", async ({ page }) => {
+  await page.goto("/platform-admin/login");
+  await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Second Homes Ltd")).toBeVisible();
+
+  const row = page.getByRole("listitem").filter({ hasText: "Second Homes Ltd" });
+  await expect(row.getByText("of USD 25.00")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept("30"));
+  await row.getByRole("button", { name: "AI allowance" }).click();
+  await expect(page.getByText("AI allowance set to USD 30.00 a month.")).toBeVisible();
+  await expect(row.getByText("of USD 30.00")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept("25"));
+  await row.getByRole("button", { name: "AI allowance" }).click();
+  await expect(row.getByText("of USD 25.00")).toBeVisible();
+
+  await page.getByRole("link", { name: "Health" }).click();
+  await expect(page.getByRole("heading", { name: "Estapath AI spend this month" })).toBeVisible();
+  await expect(page.getByRole("meter", { name: "Share of this month's platform cap used" })).toBeVisible();
+  await expect(page.getByText("Provider: fake")).toBeVisible();
+});

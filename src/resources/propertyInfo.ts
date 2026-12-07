@@ -1,5 +1,5 @@
 import { PropertyInfoSection } from "@/types/propertyInfo";
-import { InfrastructureStatus, PropertyInfoStatus, TitleDocumentStatus, Weekday } from "@/utils/enum";
+import { FeeTiming, InfrastructureStatus, PropertyInfoStatus, TitleDocumentStatus, Weekday } from "@/utils/enum";
 
 export const propertyInfoContent = {
   title: "Property information",
@@ -26,6 +26,8 @@ export const propertyInfoContent = {
   cancel: "Cancel",
   remove: "Remove",
   badPrice: (row: number) => `Price ${row}: please enter the price as a number, for example 15000000.`,
+  badFee: (row: number) => `Extra fee ${row}: please enter the amount as a number, for example 250000.`,
+  feesAndNone: 'Remove the extra fees, or untick "No extra fees".',
   // Review
   reviewTitle: (version: number) => `Review draft version ${version}`,
   changedSince: (version: number) => `Changed since version ${version}`,
@@ -35,6 +37,10 @@ export const propertyInfoContent = {
   approveNote: "Once approved, this version can never change. Your team and the AI use it from then on; to change it later, edit and approve a new version.",
   approve: "Approve this version",
   back: "Back",
+  // Before approving a version that would stop the AI (spec §15 item 13).
+  confirmAiStops: (estate: string, missing: string[]) =>
+    `Approving this version switches Estapath AI off in practice for ${estate}: it would be missing ${missing.join("; ")}. Buyers will be handled by a person until it is complete. Approve anyway?`,
+  unanswered: (count: number) => `${count} ${count === 1 ? "question has" : "questions have"} no answer yet. Answer them before approving.`,
 };
 
 export const SECTION_LABELS: Record<PropertyInfoSection, string> = {
@@ -45,7 +51,9 @@ export const SECTION_LABELS: Record<PropertyInfoSection, string> = {
   inspection: "Inspection",
   approvedOffers: "Offers",
   faqs: "Questions buyers ask",
-  locationDescription: "Location",
+  locationDescription: "Location and directions",
+  included: "What's included",
+  extraFees: "Extra fees",
 };
 
 export const editorContent = {
@@ -73,7 +81,17 @@ export const editorContent = {
   offerCode: "Code (optional)",
   offerDescription: "Offer",
   validUntil: "Valid until (optional)",
-  faqs: { add: "Add question", row: (n: number) => `Question ${n}`, hint: "Common questions and the answers your team gives." },
+  faqs: { add: "Add question", row: (n: number) => `Question ${n}`, hint: "Your own questions, and ones accepted from Estapath AI. Answer each before approving." },
+  requiredQuestions: "Common buyer questions",
+  requiredQuestionsHint: "Every buyer asks these. Estapath AI needs an answer to each before it can be switched on.",
+  noAnswerYet: "No answer yet",
+  included: { add: "Add item", row: (n: number) => `Included ${n}`, hint: "What the price includes: survey plan, fence, roads …" },
+  includedItem: "Included",
+  extraFees: { add: "Add extra fee", row: (n: number) => `Extra fee ${n}`, hint: "Fees on top of the price: development levy, legal fee, survey …" },
+  feeName: "Fee",
+  feeAmount: (currency: string) => `Amount (${currency})`,
+  whenPaid: "When it's paid",
+  noExtraFees: "No extra fees: the price is all a buyer pays",
   question: "Question",
   answer: "Answer",
   locationDescription: "How to describe the location",
@@ -106,4 +124,13 @@ export const WEEKDAY_LABELS: Record<Weekday, string> = {
   [Weekday.Friday]: "Friday",
   [Weekday.Saturday]: "Saturday",
   [Weekday.Sunday]: "Sunday",
+};
+
+export const FEE_TIMING_LABELS: Record<FeeTiming, string> = {
+  [FeeTiming.WithDeposit]: "With the deposit",
+  [FeeTiming.BeforeAllocation]: "Before allocation",
+  [FeeTiming.WithDocuments]: "With the documents",
+  [FeeTiming.BeforeBuilding]: "Before building",
+  [FeeTiming.Yearly]: "Every year",
+  [FeeTiming.Other]: "Other",
 };

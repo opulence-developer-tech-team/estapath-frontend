@@ -98,6 +98,10 @@ export const placeholders = {
   answer: eg("No. The title is a registered C of O."),
   sizeLabel: eg("500 sqm"),
   locationDescription: eg("Off the Lekki-Epe Expressway, 5 minutes past the Ajah roundabout"),
+  includedItem: eg("Survey plan"),
+  feeName: eg("Development levy"),
+  feeAmount: eg("500000"),
+  aiQuestion: eg("Is the road to the estate tarred all the way?"),
 
   // Team and support
   supportReason: eg("A payment shows on the wrong sale"),

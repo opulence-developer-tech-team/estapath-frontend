@@ -15,7 +15,11 @@ export const platformContent = {
   consoleBadge: "Platform",
   // Not "Organisations": that is the page title (and what tests look for).
   listTitle: "Companies",
-  columns: { company: "Company", market: "Market", users: "Users", created: "Created", status: "Status" },
+  columns: { company: "Company", market: "Market", users: "Users", created: "Created", ai: "AI this month", status: "Status" },
+  aiSpend: (spent: string, allowance: string) => `${spent} of ${allowance}`,
+  changeAllowance: "AI allowance",
+  allowancePrompt: (name: string, current: string) => `Monthly Estapath AI allowance for ${name}, in US dollars (now ${current}). 0 pauses its AI.`,
+  badAllowance: "Enter an amount in US dollars between 0 and 10,000, with at most two decimal places.",
   createTitle: "Create an organisation",
   createDescription: "For a developer you're onboarding. Their owner gets an email to set a password.",
   name: "Company name",
@@ -51,6 +55,15 @@ export const platformContent = {
   readOnlyNotice: "Read-only support view. This visit is recorded in the company's activity log.",
   backToSupport: "Back to support access",
   noTeam: "No team members.",
+  aiTitle: "Estapath AI spend this month",
+  aiProvider: (provider: string) => `Provider: ${provider}`,
+  aiCap: (spent: string, cap: string) => `${spent} of the ${cap} platform cap`,
+  aiMeter: "Share of this month's platform cap used",
+  aiLevels: {
+    ok: "Within the platform cap.",
+    warning: (percent: number) => `${percent}% of the platform cap used. At 100% Estapath AI pauses for every company until next month.`,
+    reached: "The platform cap is reached: Estapath AI is paused for every company until next month. Everything else works as usual.",
+  },
   uptime: (seconds: number) => `Up for ${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`,
 };
 

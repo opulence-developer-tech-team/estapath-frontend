@@ -97,6 +97,8 @@ export enum AuditEntity {
   TrackedLink = "tracked_link",
   Inspection = "inspection",
   Export = "export",
+  AiSuggestion = "ai_suggestion",
+  AiUsage = "ai_usage",
 }
 
 // Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
@@ -163,6 +165,16 @@ export enum AuditAction {
   InspectionRescheduled = "inspection.rescheduled",
   InspectionStatusChanged = "inspection.status_changed",
   ExportBuyers = "export.buyers",
+  // Phase 5a: Estapath AI
+  EstateAiEnabled = "estate.ai_enabled",
+  EstateAiDisabled = "estate.ai_disabled",
+  EstateAiHandedOver = "estate.ai_handed_over",
+  AiSuggestionAccepted = "ai_suggestion.accepted",
+  AiSuggestionEdited = "ai_suggestion.edited",
+  AiSuggestionRejected = "ai_suggestion.rejected",
+  OrganizationAiAllowanceChanged = "organization.ai_allowance_changed",
+  AiUsageWarning = "ai_usage.warning",
+  AiUsageLimitReached = "ai_usage.limit_reached",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -226,6 +238,8 @@ export enum BadgeTone {
   Pending = "pending",
   Overdue = "overdue",
   Rejected = "rejected",
+  // Estapath AI only (violet, with the sparkle): never for anything else.
+  Ai = "ai",
 }
 
 // Mirrors EstateStatus in estapath-backend/src/estate/enum.ts.
@@ -494,6 +508,7 @@ export enum IconName {
   SignOut = "sign-out",
   Search = "search",
   Back = "back",
+  Sparkle = "sparkle",
 }
 
 // UI-M E: the shape a page shows while it loads (LoadingState).
@@ -589,4 +604,69 @@ export enum PaymentAction {
 export enum SignInStep {
   Email = "email",
   Password = "password",
+}
+
+// Mirrors FeeTiming in estapath-backend/src/propertyInfo/enum.ts.
+export enum FeeTiming {
+  WithDeposit = "with_deposit",
+  BeforeAllocation = "before_allocation",
+  WithDocuments = "with_documents",
+  BeforeBuilding = "before_building",
+  Yearly = "yearly",
+  Other = "other",
+}
+
+// Mirrors estapath-backend/src/ai/enum.ts and src/llm/enum.ts (Phase 5a).
+export enum EstateAiState {
+  Off = "off",
+  Active = "active",
+  Inactive = "inactive",
+}
+
+export enum AiReadinessItem {
+  PricesAndPlans = "prices_and_plans",
+  LocationAndDirections = "location_and_directions",
+  TitleDocuments = "title_documents",
+  IncludedAndFees = "included_and_fees",
+  InspectionTimes = "inspection_times",
+  BuyerQuestions = "buyer_questions",
+}
+
+export enum AiLimitLevel {
+  Ok = "ok",
+  Warning = "warning",
+  Reached = "reached",
+}
+
+export enum AiImpactChange {
+  ApproveVersion = "approve_version",
+  DeactivatePlan = "deactivate_plan",
+  DeletePlan = "delete_plan",
+  ArchiveEstate = "archive_estate",
+}
+
+export enum AiTask {
+  SuggestBuyerQuestions = "suggest_buyer_questions",
+}
+
+export enum AiModel {
+  Haiku55 = "claude-haiku-5-5",
+  Sonnet55 = "claude-sonnet-5-5",
+  Opus55 = "claude-opus-5-5",
+}
+
+export enum AiRunOutcome {
+  Ok = "ok",
+  ValidationFailed = "validation_failed",
+  Refused = "refused",
+  Error = "error",
+  Blocked = "blocked",
+}
+
+export enum AiSuggestionStatus {
+  Pending = "pending",
+  Accepted = "accepted",
+  Edited = "edited",
+  Rejected = "rejected",
+  Expired = "expired",
 }

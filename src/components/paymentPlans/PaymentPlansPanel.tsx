@@ -10,11 +10,13 @@ import PaymentPlanCard from "@/components/paymentPlans/PaymentPlanCard";
 import PaymentPlanForm from "@/components/paymentPlans/PaymentPlanForm";
 import { useHttp } from "@/hooks/useHttp";
 import { useMarket } from "@/hooks/useMarket";
+import { useAiImpact } from "@/hooks/useAiImpact";
+import { aiContent } from "@/resources/ai";
 import { ESTATE_API, paymentPlanApi } from "@/constants/estate";
 import { paymentPlansContent } from "@/resources/paymentPlans";
 import { RootState } from "@/store/redux";
 import { PaymentPlansPanelProps, PublicPaymentPlan } from "@/types/paymentPlan";
-import { EstateStatus, HttpMethod, Role } from "@/utils/enum";
+import { AiImpactChange, EstateStatus, HttpMethod, Role } from "@/utils/enum";
 
 // The estate's payment plans, offered ones first. Owner/Admins add, edit,
 // stop offering and remove them while the estate is active.
@@ -24,6 +26,14 @@ export default function PaymentPlansPanel({ estate, onChange }: PaymentPlansPane
   const { market } = useMarket();
   const { sendHttpRequest: loadPlans, error: loadError } = useHttp();
   const action = useHttp();
+  const { impactOf } = useAiImpact();
+
+  // Warn before a change that would leave Estapath AI without a plan to quote.
+  const aiStillOk = async (plan: PublicPaymentPlan, change: AiImpactChange) => {
+    const impact = await impactOf(estate.id, { change, targetId: plan.id });
+    if (!impact?.wouldDeactivate) return true;
+    return window.confirm(aiContent.confirmPlan(plan.name, impact.missingAfter.map((item) => item.label.toLowerCase())));
+  };
   const [plans, setPlans] = useState<PublicPaymentPlan[] | null>(null);
   // null: no form; "new": adding; otherwise the id being edited.
   const [editing, setEditing] = useState<string | null>(null);
@@ -47,11 +57,14 @@ export default function PaymentPlansPanel({ estate, onChange }: PaymentPlansPane
     onChange();
   };
 
-  const setActive = (plan: PublicPaymentPlan, isActive: boolean) =>
+  const setActive = async (plan: PublicPaymentPlan, isActive: boolean) => {
+    if (!isActive && !(await aiStillOk(plan, AiImpactChange.DeactivatePlan))) return;
     action.sendHttpRequest({ requestConfig: { url: `${paymentPlanApi(plan.id)}/active`, method: HttpMethod.Patch, body: { isActive } }, successRes: changed });
+  };
 
-  const remove = (plan: PublicPaymentPlan) => {
+  const remove = async (plan: PublicPaymentPlan) => {
     if (!window.confirm(paymentPlansContent.confirmRemove(plan.name))) return;
+    if (!(await aiStillOk(plan, AiImpactChange.DeletePlan))) return;
     action.sendHttpRequest({ requestConfig: { url: paymentPlanApi(plan.id), method: HttpMethod.Delete }, successRes: changed });
   };
 

@@ -13,6 +13,7 @@ export const ROUTES = {
   SETTINGS_SECURITY: "/settings/security",
   SETTINGS_SUPPORT: "/settings/support-access",
   SETTINGS_ACTIVITY: "/settings/activity",
+  SETTINGS_AI_USAGE: "/settings/ai-usage",
   ESTATES: "/estates",
   ESTATE_NEW: "/estates/new",
   BUYERS: "/buyers",

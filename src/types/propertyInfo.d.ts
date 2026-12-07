@@ -1,4 +1,4 @@
-import { InfrastructureStatus, PropertyInfoStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
+import { FeeTiming, InfrastructureStatus, PropertyInfoStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
 import { OrganizationMarket, PublicEstate } from "@/types/estate";
 import { PublicPaymentPlan } from "@/types/paymentPlan";
 
@@ -42,8 +42,18 @@ export interface OfferLine {
 }
 
 export interface FaqLine {
+  // One of the market's required questions, or absent.
+  key?: string;
   question: string;
   answer: string;
+}
+
+export interface ExtraFeeLine {
+  name: string;
+  amountMinor: number;
+  currency: string;
+  whenPaid: FeeTiming;
+  note?: string;
 }
 
 export interface PropertyInfoContent {
@@ -55,9 +65,14 @@ export interface PropertyInfoContent {
   approvedOffers: OfferLine[];
   faqs: FaqLine[];
   locationDescription?: string;
+  // Phase 5a (absent on versions approved before it).
+  included?: string[];
+  extraFees?: ExtraFeeLine[];
+  noExtraFees?: boolean;
 }
 
-export type PropertyInfoSection = keyof PropertyInfoContent;
+// The sections shown and compared; "No extra fees" belongs to extraFees.
+export type PropertyInfoSection = Exclude<keyof PropertyInfoContent, "noExtraFees">;
 
 // Mirrors IPublicVersionSummary and IPublicVersion.
 export interface VersionSummary {
@@ -90,6 +105,13 @@ export interface OfferRow {
   validUntil: string;
 }
 
+export interface FeeRow {
+  name: string;
+  amount: string;
+  whenPaid: FeeTiming;
+  note: string;
+}
+
 export interface EditorState {
   prices: PriceRow[];
   paymentPlans: PlanLine[];
@@ -97,8 +119,13 @@ export interface EditorState {
   infrastructure: { item: string; status: InfrastructureStatus; note: string }[];
   inspection: { days: Weekday[]; times: string; meetingPoint: string; videoAvailable: boolean };
   approvedOffers: OfferRow[];
-  faqs: FaqLine[];
+  // The market's required questions, by key; then everyone else's questions.
+  requiredAnswers: Record<string, string>;
+  faqs: { question: string; answer: string }[];
   locationDescription: string;
+  included: { item: string }[];
+  extraFees: FeeRow[];
+  noExtraFees: boolean;
 }
 
 export interface PropertyInfoPanelProps {
@@ -120,9 +147,12 @@ export interface PropertyInfoEditorProps {
   plans: PublicPaymentPlan[];
   onSaved: () => void;
   onCancel: () => void;
+  // Scrolled to on open (a link from the AI's missing items).
+  focusSection?: string | null;
 }
 
 export interface PropertyInfoReviewProps {
+  estate: PublicEstate;
   draft: PublicVersion;
   basedOn: PublicVersion | null;
   market: OrganizationMarket;
@@ -132,6 +162,8 @@ export interface PropertyInfoReviewProps {
 }
 
 export interface EditorRowsProps {
+  // The section's anchor (links from the AI's missing items).
+  id?: string;
   title: string;
   hint?: string;
   count: number;

@@ -1,3 +1,4 @@
+import { OrganizationMarket } from "@/types/estate";
 import { EditorState, PropertyInfoContent, PropertyInfoSection } from "@/types/propertyInfo";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 
@@ -10,6 +11,8 @@ export const SECTIONS: PropertyInfoSection[] = [
   "approvedOffers",
   "faqs",
   "locationDescription",
+  "included",
+  "extraFees",
 ];
 
 // The same value always gives the same text (keys sorted, empty values
@@ -32,14 +35,19 @@ const canonical = (value: unknown): unknown => {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a ?? null)) === JSON.stringify(canonical(b ?? null));
 
+// A section's value for comparing; "No extra fees" is part of the fees.
+const sectionValue = (content: PropertyInfoContent, section: PropertyInfoSection) =>
+  section === "extraFees" ? { fees: content.extraFees ?? [], none: Boolean(content.noExtraFees) } : (content[section] ?? []);
+
 // The sections a draft changes compared with the version it started from.
 export const changedSections = (draft: PropertyInfoContent, basedOn: PropertyInfoContent) =>
-  SECTIONS.filter((section) => !same(draft[section], basedOn[section]));
+  SECTIONS.filter((section) => !same(sectionValue(draft, section), sectionValue(basedOn, section)));
 
 export const isEmptyContent = (content: PropertyInfoContent) =>
   SECTIONS.every((section) => {
     const value = content[section];
     if (section === "inspection") return !content.inspection.days.length && !content.inspection.times && !content.inspection.meetingPoint;
+    if (section === "extraFees") return !content.extraFees?.length && !content.noExtraFees;
     return Array.isArray(value) ? value.length === 0 : !value;
   });
 
@@ -65,19 +73,38 @@ export const toEditor = (content: PropertyInfoContent): EditorState => ({
     description: line.description,
     validUntil: line.validUntil ? line.validUntil.slice(0, 10) : "",
   })),
-  faqs: content.faqs.map((line) => ({ question: line.question, answer: line.answer })),
+  requiredAnswers: Object.fromEntries(content.faqs.filter((line) => line.key).map((line) => [line.key, line.answer])),
+  faqs: content.faqs.filter((line) => !line.key).map((line) => ({ question: line.question, answer: line.answer })),
   locationDescription: content.locationDescription ?? "",
+  included: (content.included ?? []).map((item) => ({ item })),
+  extraFees: (content.extraFees ?? []).map((fee) => ({ name: fee.name, amount: fromMinorUnits(fee.amountMinor, fee.currency), whenPaid: fee.whenPaid, note: fee.note ?? "" })),
+  noExtraFees: Boolean(content.noExtraFees),
 });
 
-// The editor's rows → the body the API takes, or the number of the first
-// price that isn't an amount.
-export const fromEditor = (state: EditorState, currency: string): { content: object } | { badPriceRow: number } => {
+export type EditorProblem = { badPriceRow: number } | { badFeeRow: number } | { feesAndNone: true };
+
+// The editor's rows → the body the API takes, or the first problem: a price
+// or fee that isn't an amount, or fees with "No extra fees" ticked. The
+// market's required questions go first, each with its key; an unanswered
+// one is left out (the AI's checklist shows it as missing).
+export const fromEditor = (state: EditorState, market: Pick<OrganizationMarket, "currency" | "buyerQuestions">): { content: object } | EditorProblem => {
+  const { currency } = market;
   const prices = [];
   for (const [index, row] of state.prices.entries()) {
     const priceMinor = toMinorUnits(row.price, currency);
     if (priceMinor === null || priceMinor < 1) return { badPriceRow: index + 1 };
     prices.push({ unitType: row.unitType, sizeLabel: row.sizeLabel.trim(), priceMinor, note: row.note.trim() });
   }
+  const extraFees = [];
+  for (const [index, row] of state.extraFees.entries()) {
+    const amountMinor = toMinorUnits(row.amount, currency);
+    if (amountMinor === null || amountMinor < 1) return { badFeeRow: index + 1 };
+    extraFees.push({ name: row.name.trim(), amountMinor, whenPaid: row.whenPaid, note: row.note.trim() });
+  }
+  if (state.noExtraFees && extraFees.length) return { feesAndNone: true };
+  const required = market.buyerQuestions
+    .filter((question) => state.requiredAnswers[question.key]?.trim())
+    .map((question) => ({ key: question.key, question: question.question, answer: state.requiredAnswers[question.key].trim() }));
   return {
     content: {
       prices,
@@ -95,8 +122,14 @@ export const fromEditor = (state: EditorState, currency: string): { content: obj
         description: line.description.trim(),
         validUntil: line.validUntil || null,
       })),
-      faqs: state.faqs.map((line) => ({ question: line.question.trim(), answer: line.answer.trim() })),
+      faqs: [...required, ...state.faqs.map((line) => ({ question: line.question.trim(), answer: line.answer.trim() }))],
       locationDescription: state.locationDescription.trim(),
+      included: state.included.map((row) => row.item.trim()).filter(Boolean),
+      extraFees,
+      noExtraFees: state.noExtraFees,
     },
   };
 };
+
+// The editor section a link opens at: a section key, or "requiredQuestions".
+export const editorAnchor = (section: string) => `info-edit-${section}`;

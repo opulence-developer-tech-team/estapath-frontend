@@ -1,6 +1,8 @@
 import StatusBadge from "@/components/shared/StatusBadge";
 import { UNIT_TYPE_LABELS } from "@/resources/units";
 import {
+  editorContent,
+  FEE_TIMING_LABELS,
   INFRASTRUCTURE_STATUS_LABELS,
   propertyInfoContent,
   SECTION_LABELS,
@@ -120,6 +122,34 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
         </p>
       )}
       {section(
+        "included",
+        Boolean(content.included?.length),
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-c14 text-c334155">
+          {content.included?.map((item, index) => (
+            <li key={index}>{item}</li>
+          ))}
+        </ul>
+      )}
+      {section(
+        "extraFees",
+        Boolean(content.extraFees?.length) || Boolean(content.noExtraFees),
+        content.noExtraFees ? (
+          <p className="text-c14 text-c334155">{editorContent.noExtraFees}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {content.extraFees?.map((fee, index) => (
+              <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-3 text-c14">
+                <span className="text-c334155">
+                  {fee.name} · {FEE_TIMING_LABELS[fee.whenPaid].toLowerCase()}
+                  {fee.note && <span className="text-c5b6b80"> ({fee.note})</span>}
+                </span>
+                <span className="font-inter-700 tabular-nums text-c0f172a">{formatMoney(fee.amountMinor, fee.currency, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+      {section(
         "approvedOffers",
         content.approvedOffers.length > 0,
         <ul className="flex flex-col gap-1 text-c14 text-c334155">
@@ -139,7 +169,7 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
           {content.faqs.map((line, index) => (
             <div key={index}>
               <dt className="font-inter-600 text-c0f172a">{line.question}</dt>
-              <dd className="mt-0.5 whitespace-pre-line text-c334155">{line.answer}</dd>
+              <dd className="mt-0.5 whitespace-pre-line text-c334155">{line.answer || <span className="italic text-c5b6b80">{editorContent.noAnswerYet}</span>}</dd>
             </div>
           ))}
         </dl>

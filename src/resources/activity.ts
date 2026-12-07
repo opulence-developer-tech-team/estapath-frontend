@@ -202,6 +202,24 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Added the link ${text(details.label)} to ${text(details.campaignName)}`;
     case AuditAction.TrackedLinkStatusChanged:
       return `Turned ${details.to === TrackedLinkStatus.Active ? "on" : "off"} the link ${text(details.label)} in ${text(details.campaignName)}`;
+    case AuditAction.EstateAiEnabled:
+      return `Switched Estapath AI on for ${text(details.name)}`;
+    case AuditAction.EstateAiDisabled:
+      return `Switched Estapath AI off for ${text(details.name)}`;
+    case AuditAction.EstateAiHandedOver:
+      return `Estapath AI handed ${text(details.name)} to a person: its information is incomplete`;
+    case AuditAction.AiSuggestionAccepted:
+      return `Accepted an Estapath AI suggestion for ${text(details.estateName) || "an estate"}`;
+    case AuditAction.AiSuggestionEdited:
+      return `Edited and accepted an Estapath AI suggestion for ${text(details.estateName) || "an estate"}`;
+    case AuditAction.AiSuggestionRejected:
+      return "Rejected an Estapath AI suggestion";
+    case AuditAction.OrganizationAiAllowanceChanged:
+      return `Set the Estapath AI allowance${kind === AuditLogKind.Platform ? ` of ${company}` : ""} to USD ${(Number(details.toMicroUsd ?? 0) / 1_000_000).toFixed(2)} a month`;
+    case AuditAction.AiUsageWarning:
+      return `Estapath AI reached ${Number(details.percent ?? 0)}% of ${kind === AuditLogKind.Platform ? "the platform cap" : "this month's allowance"}`;
+    case AuditAction.AiUsageLimitReached:
+      return `Estapath AI stopped: ${kind === AuditLogKind.Platform ? "the platform cap" : "this month's allowance"} is used up`;
     default:
       return event.action;
   }

@@ -1,4 +1,4 @@
-import { ActorType, AuditAction, AuditEntity, InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
+import { ActorType, AiLimitLevel, AuditAction, AuditEntity, InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
 
 // Mirrors IPublicUser in estapath-backend/src/user/interface.ts.
 export interface PublicUser {
@@ -119,6 +119,8 @@ export interface PublicPlatformAdmin {
 
 export interface PlatformOrganizationRow extends PublicOrganization {
   users: number;
+  // This month's Estapath AI spend against the organisation's allowance.
+  ai: { plan: string; allowanceMicroUsd: number; spentMicroUsd: number };
 }
 
 // GET /platform-admin/organizations (paged, newest first).
@@ -136,6 +138,18 @@ export interface HealthReport {
   redis: ServiceHealth;
   uptimeSeconds: number;
   time: string;
+}
+
+// Mirrors IPlatformAiHealth: this month's spend across every organisation
+// against the platform cap.
+export interface PlatformAiHealth {
+  month: string;
+  provider: string;
+  spentMicroUsd: number;
+  capMicroUsd: number;
+  percent: number;
+  level: AiLimitLevel;
+  warnAtPercent: number;
 }
 
 export interface PersonName {

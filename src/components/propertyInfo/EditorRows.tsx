@@ -5,9 +5,9 @@ import { ButtonVariant } from "@/utils/enum";
 
 // One repeatable section of the editor: its rows, each in a labelled group
 // with Remove, then Add (until the section's limit).
-export default function EditorRows({ title, hint, count, max, addLabel, rowLabel, onAdd, onRemove, children }: EditorRowsProps) {
+export default function EditorRows({ id, title, hint, count, max, addLabel, rowLabel, onAdd, onRemove, children }: EditorRowsProps) {
   return (
-    <fieldset className="flex flex-col gap-3 border-t border-cf1f5f9 pt-5 first:border-t-0 first:pt-0">
+    <fieldset id={id} className="flex scroll-mt-24 flex-col gap-3 border-t border-cf1f5f9 pt-5 first:border-t-0 first:pt-0">
       <legend className="text-c16 font-inter-700 text-c0f172a">{title}</legend>
       {hint && <p className="-mt-1 text-c14 text-c5b6b80">{hint}</p>}
       {Array.from({ length: count }, (_, index) => (

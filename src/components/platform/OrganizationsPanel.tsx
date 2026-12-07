@@ -15,13 +15,14 @@ import { PLATFORM_API } from "@/constants/platform";
 import { platformContent } from "@/resources/platform";
 import { PlatformOrganizationPage, PlatformOrganizationRow, PublicMarket } from "@/types/user";
 import { formText } from "@/utils/auth";
+import { formatUsd } from "@/resources/ai";
 import { formatDateTime } from "@/utils/format";
 import { BadgeTone, ButtonVariant, HttpMethod, OrganizationStatus } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
-// Desktop columns: company, market, users, created, status, action.
-const ROW_GRID = "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto]";
+// Desktop columns: company, market, users, created, AI spend, status, actions.
+const ROW_GRID = "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)_auto]";
 
 export default function OrganizationsPanel() {
   const list = useHttp();
@@ -105,6 +106,22 @@ export default function OrganizationsPanel() {
     });
   };
 
+  // The organisation's monthly Estapath AI allowance (Pilot: USD 25 unless
+  // changed here). The API checks the range again.
+  const setAllowance = (organization: PlatformOrganizationRow) => {
+    const answer = window.prompt(platformContent.allowancePrompt(organization.name, formatUsd(organization.ai.allowanceMicroUsd)));
+    if (answer === null) return;
+    const amount = answer.trim().replace(/^usd\s*/i, "");
+    if (!/^\d{1,5}(\.\d{1,2})?$/.test(amount) || Number(amount) > 10_000) return window.alert(platformContent.badAllowance);
+    action.sendHttpRequest({
+      requestConfig: { url: `${PLATFORM_API.ORGANIZATIONS}/${organization.id}/ai-allowance`, method: HttpMethod.Patch, body: { monthlyAllowanceUsd: Number(amount) } },
+      successRes: (res) => {
+        snackbar.show({ message: res.data.description as string });
+        refresh();
+      },
+    });
+  };
+
   return (
     <>
       <PageHeader title={platformContent.organizationsTitle} description={platformContent.organizationsDescription} />
@@ -136,6 +153,7 @@ export default function OrganizationsPanel() {
                 <span>{platformContent.columns.market}</span>
                 <span className="text-right">{platformContent.columns.users}</span>
                 <span>{platformContent.columns.created}</span>
+                <span>{platformContent.columns.ai}</span>
                 <span>{platformContent.columns.status}</span>
                 <span />
               </div>
@@ -163,18 +181,22 @@ export default function OrganizationsPanel() {
                         <dd className="text-right text-c334155 md:text-left">
                           <time dateTime={organization.createdAt}>{formatDateTime(organization.createdAt)}</time>
                         </dd>
+                        <dt className="text-c5b6b80 md:hidden">{platformContent.columns.ai}</dt>
+                        <dd className="text-right text-c334155 tabular-nums md:text-left">
+                          {platformContent.aiSpend(formatUsd(organization.ai.spentMicroUsd), formatUsd(organization.ai.allowanceMicroUsd))}
+                        </dd>
                       </dl>
                       <span className="hidden md:block">
                         <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
                       </span>
-                      <Button
-                        variant={isActive ? ButtonVariant.Danger : ButtonVariant.Secondary}
-                        disabled={action.isLoading}
-                        className="h-11 md:justify-self-end"
-                        onClick={() => setStatus(organization)}
-                      >
-                        {isActive ? platformContent.suspend : platformContent.reactivate}
-                      </Button>
+                      <div className="grid grid-cols-2 gap-2 md:flex md:justify-self-end">
+                        <Button variant={ButtonVariant.Secondary} disabled={action.isLoading} className="h-11" onClick={() => setAllowance(organization)}>
+                          {platformContent.changeAllowance}
+                        </Button>
+                        <Button variant={isActive ? ButtonVariant.Danger : ButtonVariant.Secondary} disabled={action.isLoading} className="h-11" onClick={() => setStatus(organization)}>
+                          {isActive ? platformContent.suspend : platformContent.reactivate}
+                        </Button>
+                      </div>
                     </li>
                   );
                 })}

@@ -75,6 +75,9 @@ export default function MoreSheet({ sections, open, onClose, onSignOut, isSignin
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
+                      // The page already showing: the address won't change,
+                      // so close here rather than waiting for it.
+                      onClick={() => item.href === pathname && onClose()}
                       className={cn(ROW, active ? "bg-ce6f0ec font-inter-600 text-c1a5c48" : "font-inter-500 text-c0f172a hover:bg-cf1f5f9")}
                     >
                       <Icon name={item.icon ?? IconName.Dot} className={cn("size-6", active ? "text-c1a5c48" : "text-c5b6b80")} />

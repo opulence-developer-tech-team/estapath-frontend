@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AiSpendMeter from "@/components/ai/AiSpendMeter";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
@@ -8,8 +9,9 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { useHttp } from "@/hooks/useHttp";
 import { PLATFORM_API } from "@/constants/platform";
 import { platformContent } from "@/resources/platform";
-import { HealthReport } from "@/types/user";
-import { BadgeTone, HttpMethod, ServiceHealth, LoadingShape } from "@/utils/enum";
+import { formatUsd } from "@/resources/ai";
+import { HealthReport, PlatformAiHealth } from "@/types/user";
+import { AiLimitLevel, BadgeTone, HttpMethod, ServiceHealth, LoadingShape } from "@/utils/enum";
 
 const toneFor = (health: ServiceHealth) =>
   health === ServiceHealth.Up ? BadgeTone.Good : health === ServiceHealth.Down ? BadgeTone.Bad : BadgeTone.Neutral;
@@ -17,11 +19,15 @@ const toneFor = (health: ServiceHealth) =>
 export default function HealthPanel() {
   const { sendHttpRequest, error } = useHttp();
   const [report, setReport] = useState<HealthReport | null>(null);
+  const [ai, setAi] = useState<PlatformAiHealth | null>(null);
 
   useEffect(() => {
     sendHttpRequest({
       requestConfig: { url: PLATFORM_API.HEALTH, method: HttpMethod.Get },
-      successRes: (res) => setReport(res.data.data.health as HealthReport),
+      successRes: (res) => {
+        setReport(res.data.data.health as HealthReport);
+        setAi(res.data.data.ai as PlatformAiHealth);
+      },
     });
   }, [sendHttpRequest]);
 
@@ -49,6 +55,23 @@ export default function HealthPanel() {
             {platformContent.uptime(report.uptimeSeconds)}
           </p>
         </div>
+      )}
+      {ai && (
+        <section aria-labelledby="platform-ai" className="mt-6 flex max-w-2xl flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="platform-ai" className="text-c16 font-inter-700 text-c0f172a">
+              {platformContent.aiTitle}
+            </h2>
+            <p className="text-c14 text-c5b6b80">{platformContent.aiProvider(ai.provider)}</p>
+          </div>
+          <p className="text-c18 font-inter-700 text-c0f172a tabular-nums">{platformContent.aiCap(formatUsd(ai.spentMicroUsd, true), formatUsd(ai.capMicroUsd))}</p>
+          <AiSpendMeter
+            label={platformContent.aiMeter}
+            percent={ai.percent}
+            level={ai.level}
+            message={ai.level === AiLimitLevel.Warning ? platformContent.aiLevels.warning(ai.percent) : platformContent.aiLevels[ai.level]}
+          />
+        </section>
       )}
     </>
   );

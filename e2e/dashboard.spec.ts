@@ -55,3 +55,13 @@ test("a rep's figures say they cover only their buyers", async ({ page }) => {
   await expect(page.getByText(/^Your buyers whose first enquiry was on or after /)).toBeVisible();
   await expect(page.getByText("Your assigned buyers, by the stage they're at now.")).toBeVisible();
 });
+
+// 5a QA: choosing the page already showing left the More sheet open over it.
+test("choosing the current page under More closes the sheet", async ({ page }) => {
+  await signIn(page, SEEDED.owner);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+  await openMenu(page, "Estates");
+  await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
+  await openMenu(page, "Estates");
+  await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
+});

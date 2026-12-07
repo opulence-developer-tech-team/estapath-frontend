@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PropertyInfoContent } from "@/types/propertyInfo";
 import { changedSections, fromEditor, isEmptyContent, toEditor } from "@/utils/propertyInfo";
-import { InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
+import { FeeTiming, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
 
 const BASE: PropertyInfoContent = {
   prices: [{ unitType: UnitType.Plot, sizeLabel: "500 sqm", priceMinor: 1_500_000_000, currency: "NGN", note: "" }],
@@ -12,6 +12,15 @@ const BASE: PropertyInfoContent = {
   approvedOffers: [{ description: "10% off", validUntil: "2026-12-31T00:00:00.000Z" }],
   faqs: [{ question: "Dry?", answer: "Yes" }],
   locationDescription: "Near the road",
+};
+
+// The market's required questions (two of Nigeria's, for the test).
+const MARKET = {
+  currency: "NGN",
+  buyerQuestions: [
+    { key: "title", question: "What title does the estate have?" },
+    { key: "survey", question: "Will I get a survey plan?" },
+  ],
 };
 
 describe("property information helpers", () => {
@@ -30,7 +39,7 @@ describe("property information helpers", () => {
   });
 
   it("goes to the editor and back without losing anything", () => {
-    const result = fromEditor(toEditor(BASE), "NGN");
+    const result = fromEditor(toEditor(BASE), MARKET);
     expect(result).toEqual({
       content: {
         prices: [{ unitType: "plot", sizeLabel: "500 sqm", priceMinor: 1_500_000_000, note: "" }],
@@ -41,14 +50,48 @@ describe("property information helpers", () => {
         approvedOffers: [{ code: "", description: "10% off", validUntil: "2026-12-31" }],
         faqs: [{ question: "Dry?", answer: "Yes" }],
         locationDescription: "Near the road",
+        included: [],
+        extraFees: [],
+        noExtraFees: false,
       },
     });
+  });
+
+  it("keeps the market's required questions first with their keys, leaving unanswered ones out", () => {
+    const state = toEditor({ ...BASE, faqs: [{ key: "title", question: "Old wording?", answer: "C of O" }, ...BASE.faqs] });
+    expect(state.requiredAnswers).toEqual({ title: "C of O" });
+    expect(state.faqs).toEqual([{ question: "Dry?", answer: "Yes" }]);
+    state.requiredAnswers.survey = "  ";
+    const result = fromEditor(state, MARKET) as { content: { faqs: unknown[] } };
+    expect(result.content.faqs).toEqual([
+      { key: "title", question: "What title does the estate have?", answer: "C of O" },
+      { question: "Dry?", answer: "Yes" },
+    ]);
+  });
+
+  it("converts extra fees, drops blank included items, and refuses fees with \"No extra fees\"", () => {
+    const state = toEditor(BASE);
+    state.included = [{ item: " Survey plan " }, { item: "  " }];
+    state.extraFees = [{ name: "Levy", amount: "250000", whenPaid: FeeTiming.BeforeBuilding, note: "" }];
+    const result = fromEditor(state, MARKET) as { content: { included: string[]; extraFees: unknown[] } };
+    expect(result.content.included).toEqual(["Survey plan"]);
+    expect(result.content.extraFees).toEqual([{ name: "Levy", amountMinor: 25_000_000, whenPaid: "before_building", note: "" }]);
+    state.extraFees.push({ name: "Legal", amount: "lots", whenPaid: FeeTiming.Other, note: "" });
+    expect(fromEditor(state, MARKET)).toEqual({ badFeeRow: 2 });
+    state.extraFees.pop();
+    state.noExtraFees = true;
+    expect(fromEditor(state, MARKET)).toEqual({ feesAndNone: true });
+  });
+
+  it("compares the fees and the \"No extra fees\" tick as one section", () => {
+    expect(changedSections({ ...BASE, noExtraFees: true }, BASE)).toEqual(["extraFees"]);
+    expect(isEmptyContent({ prices: [], paymentPlans: [], titleDocuments: [], infrastructure: [], inspection: { days: [], videoAvailable: false }, approvedOffers: [], faqs: [], noExtraFees: true })).toBe(false);
   });
 
   it("names the first price that isn't an amount", () => {
     const state = toEditor(BASE);
     state.prices.push({ unitType: UnitType.House, sizeLabel: "", price: "a lot", note: "" });
-    expect(fromEditor(state, "NGN")).toEqual({ badPriceRow: 2 });
+    expect(fromEditor(state, MARKET)).toEqual({ badPriceRow: 2 });
   });
 
   it("knows an empty draft", () => {

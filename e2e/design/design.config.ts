@@ -10,6 +10,7 @@ import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 //   DESIGN_SET=ui-m DESIGN_SHOTS=before|after npm run design:shots
 //   DESIGN_SET=ui-m/rollout DESIGN_SHOTS=before|after npm run design:shots (every screen)
 //   DESIGN_SET=ui-m/auth npm run design:shots (the auth pages, UI-M C)
+//   DESIGN_SET=5a DESIGN_SHOTS=after npm run design:shots (the Estapath AI screens, Phase 5a)
 export const DESIGN = {
   outDir: path.join(WALKTHROUGH.backendPath, "docs/design", process.env.DESIGN_SET || "p3-ui", process.env.DESIGN_SHOTS || "after"),
 };
@@ -18,7 +19,7 @@ export default defineConfig({
   testDir: ".",
   // UI-M has its own five screens (uim.spec.ts), the logo its own sheet
   // (logo.spec.ts); every other set uses screens.spec.ts.
-  testMatch: process.env.DESIGN_SET === "ui-m" ? /uim\.spec\.ts/ : process.env.DESIGN_SET === "logo" ? /logo\.spec\.ts/ : process.env.DESIGN_SET === "ui-m/auth" ? /auth\.spec\.ts/ : /screens\.spec\.ts/,
+  testMatch: process.env.DESIGN_SET === "ui-m" ? /uim\.spec\.ts/ : process.env.DESIGN_SET === "logo" ? /logo\.spec\.ts/ : process.env.DESIGN_SET === "ui-m/auth" ? /auth\.spec\.ts/ : process.env.DESIGN_SET === "5a" ? /ai\.spec\.ts/ : /screens\.spec\.ts/,
   workers: 1,
   retries: 0,
   // The hosted test database answers in seconds, not milliseconds.

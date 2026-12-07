@@ -1,4 +1,4 @@
-import { EstateStatus } from "@/utils/enum";
+import { EstateAiState, EstateStatus } from "@/utils/enum";
 
 // Mirrors IEstateLocation in estapath-backend/src/estate/interface.ts.
 export interface EstateLocation {
@@ -14,6 +14,8 @@ export interface EstateSummary {
   units: { total: number; available: number; reserved: number; sold: number; allocated: number };
   paymentPlans: number;
   propertyInfo: { approvedVersion: number | null; hasDraft: boolean };
+  // Estapath AI (5a): "AI ready" / "AI not active: N items missing".
+  ai: { enabled: boolean; state: EstateAiState; ready: boolean; missingCount: number };
 }
 
 // Mirrors IPublicEstate.
@@ -38,6 +40,8 @@ export interface OrganizationMarket {
   sizeUnits: string[];
   titleDocuments: { code: string; label: string }[];
   paymentMethods: string[];
+  // The questions every buyer asks in this market; the AI needs each answered.
+  buyerQuestions: { key: string; question: string }[];
 }
 
 export interface EstateIdProps {
