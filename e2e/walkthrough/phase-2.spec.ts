@@ -144,12 +144,12 @@ test("9. Seeded estates", async ({ browser }, testInfo) => {
   await s.step("Read Riverside Gardens' card", "No approved information: Draft waiting", async () => {
     await expect(estateCard(page, SEEDED_ESTATES.riverside)).toContainText("Draft waiting");
   });
-  await s.step("Open Palm Grove Estate", "Name, place line and the four sections; Units open", async () => {
+  await s.step("Open Palm Grove Estate", "Name, place line and the five sections (Estapath AI from 5a); Units open", async () => {
     await estateCard(page, SEEDED_ESTATES.palm).click();
     await expect(page.getByRole("heading", { level: 1, name: SEEDED_ESTATES.palm })).toBeVisible();
     await seeText(page, "Eleko, Ibeju-Lekki, Lagos");
     const tabs = page.getByRole("navigation", { name: "Estate sections" }).getByRole("link");
-    await expect(tabs).toHaveText(["Units", "Payment plans", "Property information", "About"]);
+    await expect(tabs).toHaveText(["Units", "Payment plans", "Property information", "Estapath AI", "About"]);
     await expect(tabs.first()).toHaveAttribute("aria-current", "page");
   });
   await s.step("Read the units", "18 units, A-1 first, in plot order (A-1 to A-12, then B-1 to B-6), with size and price in naira", async () => {
