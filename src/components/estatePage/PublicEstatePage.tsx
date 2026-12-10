@@ -299,7 +299,7 @@ export default function PublicEstatePage({ page, source }: PublicEstatePageProps
       </main>
 
       {whatsapp && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-ce2e8f0 bg-cffffff px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+        <div data-testid="whatsapp-bar" className="fixed inset-x-0 bottom-0 border-t border-ce2e8f0 bg-cffffff px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
           {whatsappButton("w-full")}
         </div>
       )}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
+import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
 import StatusBadge from "@/components/shared/StatusBadge";
 import ShareEstateButton from "@/components/estatePage/ShareEstateButton";
@@ -14,7 +15,7 @@ import { estatePageApi, estatePageStatsApi } from "@/constants/estate";
 import { estatePageContent, PAGE_SOURCE_LABELS } from "@/resources/estatePage";
 import { RootState } from "@/store/redux";
 import { EstatePageCardProps, EstatePageStats } from "@/types/estate";
-import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, Role } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, EstateStatus, HttpMethod, PageVisitSource, Role } from "@/utils/enum";
 
 // The estate's public page: whether it is published and its address
 // (everyone, to share it), publishing and search engines (Owner/Admin), and
@@ -84,14 +85,9 @@ export default function EstatePageCard({ estate, onChange }: EstatePageCardProps
             <Button variant={ButtonVariant.Secondary} onClick={copy}>
               {estatePageContent.copyLink}
             </Button>
-            <a
-              href={page.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center rounded-c12 border border-ce2e8f0 bg-cffffff px-4 text-c14 font-inter-600 text-c0f172a"
-            >
+            <ButtonLink href={page.url} variant={ButtonVariant.Secondary} external>
               {estatePageContent.openPage}
-            </a>
+            </ButtonLink>
           </div>
           <p className="text-c14 text-c5b6b80">{estatePageContent.publishedNote}</p>
         </div>
@@ -156,7 +152,7 @@ export default function EstatePageCard({ estate, onChange }: EstatePageCardProps
                 {stats.bySource.map((row) => (
                   <tr key={`${row.source}-${row.label}`} className="border-b border-cf1f5f9">
                     <th scope="row" className="py-2 pr-3 font-inter-500 wrap-break-word text-c0f172a">
-                      <span className="block text-c12 text-c5b6b80">{PAGE_SOURCE_LABELS[row.source]}</span>
+                      {row.source !== PageVisitSource.Direct && <span className="block text-c12 text-c5b6b80">{PAGE_SOURCE_LABELS[row.source]}</span>}
                       {row.label}
                     </th>
                     <td className="py-2 pr-3 text-right tabular-nums text-c334155">{row.views}</td>

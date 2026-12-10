@@ -1,5 +1,8 @@
-import { expect, Locator, Page, test } from "@playwright/test";
-import { alert, apiAs, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
+import fs from "node:fs";
+import path from "node:path";
+import { Browser, expect, Locator, Page, test } from "@playwright/test";
+import { alert, apiAs, navTo, newPerson, notice, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
+import { WALKTHROUGH } from "./walkthrough.config";
 
 // Phase 5a walkthrough: Estapath AI's foundation, as the Owner/Admin, a
 // sales rep and another company. Runs after phase-4.spec.ts on the same
@@ -420,5 +423,538 @@ test("55. Another company", async ({ browser }, testInfo) => {
     await expect(page.getByText(state.estate!)).toHaveCount(0);
   });
   await s.shot(page, "other-company-ai");
+  await other.context.close();
+});
+
+// ═══ 10 December: estate photos, video links and the estate page ═══════════
+//
+// Each project works on its own QA estate ("QA Page …", removed by the
+// walkthrough reset with its photos, shares, visits and campaign). The
+// company's WhatsApp number is set on the seeded company (a setting, not
+// money). Buyers are fresh phone browsers on slow 3G with no session.
+
+const FIXTURES = path.join(__dirname, "../fixtures");
+const fixture = (name: string) => path.join(FIXTURES, name);
+const REP_NAME = "Tunde Bello";
+const SCRIPT_CAPTION = "<img src=x onerror=alert(1)> Main gate";
+const DRAFT_ONLY = "QA draft only: not approved wording";
+const page5: { estate?: string; estateId?: string; url?: string; slug?: string; photoIds: string[]; campaign?: string; code?: string; shortUrl?: string; shareUrl?: string } = { photoIds: [] };
+
+// Location and camera details: the EXIF block, its GPS pointer, XMP.
+const EXIF = Buffer.from("Exif\0\0");
+const hasGps = (bytes: Buffer) => bytes.includes(EXIF) && (bytes.includes(Buffer.from([0x88, 0x25])) || bytes.includes(Buffer.from([0x25, 0x88])));
+const hasMetadata = (bytes: Buffer) => ["Exif", "EXIF", "XMP ", "ns.adobe.com/xap"].some((marker) => bytes.includes(Buffer.from(marker)));
+
+// A buyer: a fresh phone (390×844, touch) on slow 3G in every pass, no session.
+const newBuyerPhone = async (browser: Browser): Promise<Person> => {
+  const context = await browser.newContext({ baseURL: WALKTHROUGH.appUrl, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, ...WALKTHROUGH.slow3g });
+  page.once("close", () => void cdp.detach().catch(() => undefined));
+  // A caption or title that ran as script would open a dialog.
+  page.on("dialog", (dialog) => {
+    void dialog.dismiss();
+    throw new Error(`A dialog opened on the buyer's page: ${dialog.message()}`);
+  });
+  return { context, page };
+};
+
+// Opens an address and waits for the page's visit to be counted.
+const openAndCount = async (buyer: Page, url: string) => {
+  const counted = buyer.waitForResponse((res) => /\/public\/estate-pages\/[^/]+\/visits$/.test(res.url()) && res.request().method() === "POST", { timeout: 120_000 });
+  const started = Date.now();
+  await buyer.goto(url, { waitUntil: "commit" });
+  await expect(buyer.getByRole("heading", { level: 1, name: page5.estate! })).toBeVisible({ timeout: 120_000 });
+  const seconds = (Date.now() - started) / 1000;
+  await buyer.waitForLoadState("load", { timeout: 120_000 });
+  expect((await counted).status()).toBe(204);
+  return seconds;
+};
+
+// Taps the page's WhatsApp button: the API counts the enquiry and redirects
+// to WhatsApp, which points at this machine (walkthrough.config), so the step
+// reads where the redirect sent the phone. Returns that address.
+const tapWhatsApp = async (buyer: Page) => {
+  const sent = buyer.waitForEvent("request", { predicate: (request) => request.url().startsWith("https://wa.me/"), timeout: 120_000 });
+  await buyer.getByRole("link", { name: "Chat on WhatsApp" }).filter({ visible: true }).first().click();
+  const request = await sent;
+  expect((await request.redirectedFrom()?.response())?.status()).toBe(302);
+  return new URL(request.url());
+};
+
+const pageTab = async (page: Page) => {
+  await openTab(page, "Estate page");
+  await expect(page.getByRole("heading", { level: 2, name: "Estate page" })).toBeVisible();
+};
+
+// ── 56. Photos and video links ──────────────────────────────────────────────
+
+test("56. Photos and video links", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "56", "Upload estate photos and add video links; location removed, wrong files and sites refused (Owner/Admin)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  page5.estate = `QA Page ${testInfo.project.name} ${ID}`;
+  page5.photoIds = [];
+
+  await s.step("Sign in and save the company's WhatsApp number", "WhatsApp number saved.", async () => {
+    await signInAs(owner, OWNER);
+    await navTo(page, "Company");
+    await field(page, "Company WhatsApp number").fill("0803 555 0101");
+    await button(page, "Save number").click();
+    await expect(notice(page)).toContainText("WhatsApp number saved.");
+  }, { critical: true });
+
+  await s.step("Add a QA estate in Lekki", "The new estate's page", async () => {
+    await page.goto("/estates/new");
+    await field(page, "Estate name").fill(page5.estate!);
+    await field(page, "State or region").selectOption("Lagos");
+    await field(page, "City or town").fill("Lagos");
+    await field(page, "Area").fill("Lekki");
+    await button(page, "Add estate").click();
+    await expect(heading1(page, page5.estate!)).toBeVisible();
+    page5.estateId = page.url().split("/estates/")[1]?.split(/[/?#]/)[0];
+  }, { critical: true });
+
+  await s.step("Write the information: price, title, inspection, location, what's included", "Draft version 1 open with the Photos and Video links sections", async () => {
+    await openTab(page, "Property information");
+    await button(page, "Write the information").click();
+    const editor = form(page, "Edit draft version 1");
+    await button(editor, "Add price").click();
+    const price = editor.getByRole("group", { name: "Price 1" });
+    await field(price, "Size").fill("500 sqm");
+    await field(price, "Price (NGN)").fill("15000000");
+    await button(editor, "Add title document").click();
+    await field(editor.getByRole("group", { name: "Title document 1" }), "Document").selectOption({ label: "Excision" });
+    await field(editor.getByRole("group", { name: "Title document 1" }), "Status").selectOption({ label: "Obtained" });
+    await editor.getByRole("group", { name: "Inspection days" }).getByLabel("Saturday").check();
+    await field(editor, "Times").fill("10am to 2pm");
+    await field(editor, "How to describe the location").fill("Five minutes past the Lekki toll gate; turn left at the filling station.");
+    await button(editor.locator("#info-edit-included"), "Add item").click();
+    await field(editor.getByRole("group", { name: "Included 1" }), "Included").fill("Survey plan and perimeter fence");
+    await expect(field(editor, "Upload photos")).toBeAttached();
+    await expect(button(editor, "Add video link")).toBeVisible();
+  }, { critical: true });
+
+  await s.step("Upload a file that only says it is a JPEG", "Refused: A photo must be a JPEG, PNG or WebP image.", async () => {
+    await page.getByLabel("Upload photos").setInputFiles(fixture("not-a-photo.jpg"));
+    await seeText(page, "not-a-photo.jpg: A photo must be a JPEG, PNG or WebP image.");
+    await expect(page.getByRole("group", { name: /^Photo \d+$/ })).toHaveCount(0);
+  });
+
+  await s.step("Upload a site photo with GPS location, the layout plan and the estate map", "Three photos; the first is the Cover", async () => {
+    expect(hasGps(fs.readFileSync(fixture("estate-site-gps.jpg"))), "the fixture carries GPS").toBe(true);
+    await page.getByLabel("Upload photos").setInputFiles([fixture("estate-site-gps.jpg"), fixture("estate-layout-plan.png"), fixture("estate-map.webp")]);
+    const photos = page.getByRole("group", { name: /^Photo \d+$/ });
+    await expect(photos).toHaveCount(3, { timeout: 180_000 });
+    await expect(page.getByText("Loading photo…")).toHaveCount(0, { timeout: 120_000 });
+    await expect(photos.first().getByText("Cover")).toBeVisible();
+  }, { critical: true });
+
+  await s.step("Set what each photo shows and a caption with markup in it", "Saved as typed", async () => {
+    const photos = page.getByRole("group", { name: /^Photo \d+$/ });
+    await field(photos.nth(0), "Caption (optional)").fill(SCRIPT_CAPTION);
+    await field(photos.nth(1), "Shows").selectOption({ label: "Layout plan" });
+    await field(photos.nth(1), "Caption (optional)").fill("Layout plan, phase 1");
+    await field(photos.nth(2), "Shows").selectOption({ label: "Estate map" });
+  });
+
+  await s.step("Move the layout plan up, then back", "The cover follows the first photo", async () => {
+    const photos = page.getByRole("group", { name: /^Photo \d+$/ });
+    await button(photos.nth(1), "Move up").click();
+    await expect(field(photos.first(), "Shows")).toHaveValue("layout_plan");
+    await expect(photos.first().getByText("Cover")).toBeVisible();
+    await button(photos.nth(1), "Move up").click();
+    await expect(field(photos.first(), "Shows")).toHaveValue("site");
+  });
+
+  await s.step("Add a video link from a site that isn't allowed (Vimeo)", "Refused: use an https:// link from YouTube, Instagram, TikTok, Facebook or Google Drive", async () => {
+    const editor = form(page, "Edit draft version 1");
+    await button(editor, "Add video link").click();
+    await field(editor, "Video link").fill("https://vimeo.com/123456");
+    await field(editor, "Video title").fill("Drone tour");
+    await button(editor, "Save draft").click();
+    await expect(alert(page)).toHaveText("Video 1: use an https:// link from YouTube, Instagram, TikTok, Facebook or Google Drive.");
+    return `Message: ${await alert(page).innerText()}`;
+  });
+
+  await s.step("Ask the API to take a look-alike site anyway", "Refused (400)", async () => {
+    const versions = await apiAs(owner).get(`/property-info?estateId=${page5.estateId}`);
+    const draft = (await versions.json()).data.versions.find((version: { status: string }) => version.status === "draft");
+    const res = await apiAs(owner).write("patch", `/property-info/${draft.id}`, { content: { ...draft.content, videos: [{ url: "https://youtube.com.evil.example/watch?v=1", title: "Tour" }] } });
+    expect(res.status()).toBe(400);
+    const description = (await res.json()).description as string;
+    expect(description).toMatch(/video/i);
+    return `400: ${description}`;
+  });
+
+  await s.step("Use a YouTube link instead and save", "Draft version 1 saved with three photos and one video", async () => {
+    const editor = form(page, "Edit draft version 1");
+    await field(editor, "Video link").fill("https://youtu.be/qa-estate-tour");
+    await button(editor, "Save draft").click();
+    await expect(region(page, "Draft version 1")).toBeVisible();
+  });
+  await s.shot(page, "estate-photos-draft");
+  await s.step("Download the site photo as stored", "No EXIF, no GPS, no XMP in the phone, full or link-preview sizes", async () => {
+    const versions = await apiAs(owner).get(`/property-info?estateId=${page5.estateId}`);
+    const draftId = (await versions.json()).data.versions.find((version: { status: string }) => version.status === "draft").id;
+    const draft = (await (await apiAs(owner).get(`/property-info/${draftId}`)).json()).data.version;
+    expect(draft.content.videos).toEqual([expect.objectContaining({ url: "https://youtu.be/qa-estate-tour", title: "Drone tour", host: "youtube" })]);
+    page5.photoIds = draft.content.photos.map((photo: { photoId: string }) => photo.photoId);
+    expect(page5.photoIds).toHaveLength(3);
+    const sizes = [];
+    for (const size of ["phone", "full", "share"]) {
+      const res = await apiAs(owner).get(`/estate-photos/${page5.photoIds[0]}/${size}`);
+      expect(res.status(), size).toBe(200);
+      const bytes = await res.body();
+      expect(hasGps(bytes), `${size}: GPS`).toBe(false);
+      expect(hasMetadata(bytes), `${size}: metadata`).toBe(false);
+      sizes.push(`${size} ${res.headers()["content-type"]} ${Math.round(bytes.length / 1024)} KB`);
+    }
+    return `Original had GPS; stored: ${sizes.join(", ")}, none with location or camera details.`;
+  });
+
+
+  await s.step("Review and approve version 1", "Approved version 1 shows the photos and the video link", async () => {
+    await approveDraft(page, 1);
+    const approved = region(page, "Approved version 1");
+    await expect(approved.getByRole("link", { name: /Drone tour/ })).toHaveAttribute("href", "https://youtu.be/qa-estate-tour");
+    await expect(approved.getByText(SCRIPT_CAPTION)).toBeVisible();
+  });
+
+  await s.step("Start version 2 with new location wording; don't approve it", "Draft version 2 saved", async () => {
+    await button(page, "Edit information").click();
+    const editor = form(page, "Edit draft version 2");
+    await field(editor, "How to describe the location").fill(DRAFT_ONLY);
+    await button(editor, "Save draft").click();
+    await expect(region(page, "Draft version 2")).toBeVisible();
+  });
+  await owner.context.close();
+});
+
+// ── 57. Publish; a buyer opens the page on a phone ──────────────────────────
+
+test("57. Publish and the buyer's page", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "57", "Publish the estate page; a buyer opens it on a phone on slow 3G and sees only approved information", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+
+  await s.step("Sign in and open the Estate page tab", "Not published, with a Publish page button", async () => {
+    await signInAs(owner, OWNER);
+    await openEstate(page, page5.estate!);
+    await pageTab(page);
+    await seeText(page, "Not published");
+    await expect(button(page, "Publish page")).toBeVisible();
+  }, { critical: true });
+
+  await s.step("Publish it", "Published, with its address and Copy link", async () => {
+    await button(page, "Publish page").click();
+    await expect(button(page, "Unpublish page")).toBeVisible();
+    page5.url = (await page.getByTestId("estate-page-url").filter({ visible: true }).first().textContent())!.trim();
+    page5.slug = page5.url.split("/e/")[1];
+    expect(page5.url).toMatch(/\/e\/qa-page-[a-z0-9-]+$/);
+    return page5.url;
+  }, { critical: true });
+  await s.shot(page, "estate-page-published");
+
+  const buyer = await newBuyerPhone(browser);
+  const images: string[] = [];
+  buyer.page.on("request", (request) => void (request.resourceType() === "image" && images.push(request.url())));
+
+  await s.step("A buyer opens the address on a phone, slow 3G", "The estate's name, area, cover photo and price; the visit is counted", async () => {
+    const seconds = await openAndCount(buyer.page, page5.url!);
+    const cover = buyer.page.locator("main img").first();
+    await expect(cover).toHaveJSProperty("complete", true, { timeout: 120_000 });
+    expect(await cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await seeText(buyer.page, "Lekki");
+    await seeText(buyer.page, /15,000,000/);
+    return `Name shown after ${seconds.toFixed(1)} s on slow 3G.`;
+  }, { critical: true });
+
+  await s.step("Look at what the phone downloaded", "Phone-sized photos only; photos below the first load lazily", async () => {
+    const lazy = await buyer.page.locator("main img").evaluateAll((all) => all.slice(1).map((image) => (image as HTMLImageElement).loading));
+    expect(lazy.every((value) => value === "lazy")).toBe(true);
+    const photos = images.filter((url) => url.includes("/photos/"));
+    expect(photos.length).toBeGreaterThan(0);
+    expect(photos.every((url) => url.endsWith("/phone"))).toBe(true);
+    const timing = await buyer.page.evaluate(() => {
+      const paint = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0;
+      const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+      const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+      const bytes = (list: PerformanceResourceTiming[]) => Math.round(list.reduce((sum, entry) => sum + entry.transferSize, 0) / 1024);
+      return {
+        paint: (paint / 1000).toFixed(1),
+        html: Math.round(navigation.transferSize / 1024),
+        scripts: bytes(resources.filter((entry) => entry.initiatorType === "script")),
+        styles: bytes(resources.filter((entry) => entry.initiatorType === "link" || entry.name.endsWith(".css"))),
+        images: bytes(resources.filter((entry) => entry.initiatorType === "img")),
+        fonts: bytes(resources.filter((entry) => /\.(woff2?|ttf)$/.test(entry.name))),
+      };
+    });
+    return `${photos.length} photo request(s), all phone size; ${lazy.length} below the fold lazy. First paint ${timing.paint} s; downloaded: page ${timing.html} KB, scripts ${timing.scripts} KB, styles ${timing.styles} KB, fonts ${timing.fonts} KB, images ${timing.images} KB.`;
+  });
+
+  await s.step("Read the photos, video link and inspection times", "Caption shown as text (no script ran); video as a link to YouTube, no player", async () => {
+    await seeText(buyer.page, SCRIPT_CAPTION);
+    await expect(buyer.page.getByRole("link", { name: /Drone tour/ })).toHaveAttribute("href", "https://youtu.be/qa-estate-tour");
+    await expect(buyer.page.locator("iframe, video")).toHaveCount(0);
+    await seeText(buyer.page, "10am to 2pm");
+    await seeText(buyer.page, "Survey plan and perimeter fence");
+  });
+
+  await s.step("Look for the draft's wording, buyers and team", "None of it: only approved version 1", async () => {
+    const text = await buyer.page.locator("body").innerText();
+    for (const hidden of [DRAFT_ONLY, "Halima Musa", "Funmi Coker", "Yusuf Abdullahi", "Adaeze", REP_NAME, "@example.com"]) expect(text, hidden).not.toContain(hidden);
+    await seeText(buyer.page, "Five minutes past the Lekki toll gate");
+  });
+
+  await s.step("Read the page through the public API", "Only the page's documented fields; no ids of people, buyers or notes", async () => {
+    const res = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}`);
+    expect(res.status()).toBe(200);
+    const view = (await res.json()).data.page;
+    const allowed = ["approvedAt", "availableUnits", "company", "description", "directions", "extraFees", "faqs", "hasWhatsApp", "included", "infrastructure", "inspection", "locale", "location", "name", "noExtraFees", "offers", "paymentPlans", "photos", "prices", "searchEngines", "slug", "titleDocuments", "version", "videos"];
+    expect(Object.keys(view).filter((key) => !allowed.includes(key))).toEqual([]);
+    expect(Object.keys(view.company)).toEqual(["name"]);
+    const text = JSON.stringify(view);
+    for (const hidden of [DRAFT_ONLY, "Halima", "@example.com", page5.estateId!, "organizationId", "createdBy"]) expect(text, hidden).not.toContain(hidden);
+    expect(view.version).toBe(1);
+  });
+
+  await s.step("Read the link preview and search settings", "og:title, og:image (a 1200×630 JPEG); robots noindex", async () => {
+    await expect(buyer.page.locator('meta[property="og:title"]')).toHaveAttribute("content", new RegExp(`^${page5.estate}`));
+    const image = await buyer.page.locator('meta[property="og:image"]').getAttribute("content");
+    const preview = await buyer.context.request.get(image!);
+    expect(preview.headers()["content-type"]).toBe("image/jpeg");
+    await expect(buyer.page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+    return `og:image ${preview.headers()["content-type"]}, ${Math.round((await preview.body()).length / 1024)} KB`;
+  });
+  await s.shot(buyer.page, "estate-page-buyer");
+
+  await s.step("Tap Chat on WhatsApp", "WhatsApp opens to the company's number with the estate's name", async () => {
+    const sentTo = await tapWhatsApp(buyer.page);
+    expect(sentTo.pathname).toBe("/2348035550101");
+    const message = sentTo.searchParams.get("text");
+    expect(message).toBe(`Hi, I'm interested in ${page5.estate}`);
+    return `Message: ${message}`;
+  });
+  await buyer.context.close();
+  await owner.context.close();
+});
+
+// ── 58. Shared through a campaign's tracked link ────────────────────────────
+
+test("58. Campaign link to the page", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "58", "A campaign's tracked link opens the estate page; the visit and the WhatsApp enquiry count for the campaign (Owner/Admin)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  page5.campaign = `QA Page campaign ${testInfo.project.name} ${ID}`;
+
+  await s.step("Sign in and add an Instagram campaign that sends buyers to the estate's page", "Saved with an IG code", async () => {
+    await signInAs(owner, OWNER);
+    await page.goto("/campaigns/new");
+    await field(page, "Campaign name").fill(page5.campaign!);
+    await field(page, "Platform").selectOption({ label: "Instagram" });
+    await field(page, "Send buyers to").selectOption({ label: "The estate's page" });
+    await seeText(page, /Links open the estate's page/);
+    await field(page, "Estate (optional)").selectOption({ label: page5.estate! });
+    await button(page, "Add campaign").click();
+    await expect(heading1(page, page5.campaign!)).toBeVisible();
+    page5.code = (await page.getByText(/^IG-\d{2,}$/).filter({ visible: true }).first().innerText()).trim();
+    return `Code ${page5.code}.`;
+  }, { critical: true });
+
+  await s.step("Add a link for the Instagram bio", "A short link", async () => {
+    const links = region(page, "Links and QR codes");
+    await field(links, "Where it appears").fill("Instagram bio");
+    await button(links, "Add link").click();
+    const row = links.getByRole("list", { name: "Links" }).getByRole("listitem").filter({ hasText: "Instagram bio" });
+    page5.shortUrl = (await row.getByText(/\/[A-Za-z0-9]{7}$/).innerText()).trim();
+    return page5.shortUrl;
+  }, { critical: true });
+
+  const buyer = await newBuyerPhone(browser);
+  await s.step("A buyer opens the short link on a phone, slow 3G", "The estate page with the link's code in the address; the visit is counted", async () => {
+    const seconds = await openAndCount(buyer.page, page5.shortUrl!);
+    expect(buyer.page.url()).toMatch(new RegExp(`/e/${page5.slug}\\?l=[A-Za-z0-9]{7}$`));
+    return `Landed on ${new URL(buyer.page.url()).pathname} after ${seconds.toFixed(1)} s.`;
+  }, { critical: true });
+
+  await s.step("The buyer taps Chat on WhatsApp", "The message carries the campaign's code", async () => {
+    const message = (await tapWhatsApp(buyer.page)).searchParams.get("text");
+    expect(message).toBe(`Hi, I'm interested in ${page5.estate} [ref ${page5.code}]`);
+    return `Message: ${message}`;
+  });
+  await buyer.context.close();
+
+  await s.step("Back in the app: the campaign and the estate page's visits", "The campaign has 1 click; the page's visits show the campaign with 1 visit and 1 enquiry", async () => {
+    await page.reload();
+    await expect(region(page, "Summary")).toContainText("1 click");
+    await openEstate(page, page5.estate!);
+    await pageTab(page);
+    const row = page.getByRole("table", { name: /Visits in the last/ }).getByRole("row").filter({ hasText: page5.campaign! });
+    await expect(row).toContainText("Campaign");
+    await expect(row.getByRole("cell")).toHaveText(["1", "1"]);
+  });
+  await s.shot(page, "estate-page-visits");
+  await owner.context.close();
+});
+
+// ── 59. A rep shares the page; can't upload or publish ──────────────────────
+
+test("59. Rep shares the page", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "59", "A sales rep shares the estate page on WhatsApp; their share is counted; they can't upload photos or publish", PHASE);
+  const rep = await newPerson(browser, testInfo);
+  const { page } = rep;
+  await rep.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: WALKTHROUGH.appUrl });
+  await rep.context.route("https://wa.me/**", (route) => route.fulfill({ status: 200, contentType: "text/plain", body: "WhatsApp" }));
+
+  await s.step("Sign in as a rep, filter estates by Lekki and select the QA estate", "Share 1 estate", async () => {
+    await signInAs(rep, REP);
+    await navTo(page, "Estates");
+    await field(page, "Area").selectOption("Lekki");
+    await page.getByRole("checkbox", { name: `Select ${page5.estate} to share` }).check();
+    await expect(button(page, "Share 1 estate")).toBeVisible();
+  }, { critical: true });
+
+  await s.step("Share it", "WhatsApp opens with the estate, its place and a link naming the rep's share", async () => {
+    const [popup] = await Promise.all([page.waitForEvent("popup"), button(page, "Share 1 estate").click()]);
+    await popup.waitForURL(/^https:\/\/wa\.me\//);
+    const message = new URL(popup.url()).searchParams.get("text") ?? "";
+    expect(message).toContain(page5.estate!);
+    expect(message).toContain("Lekki, Lagos");
+    page5.shareUrl = message.match(/https?:\/\/\S+\?s=[A-Za-z0-9]{10}/)?.[0];
+    expect(page5.shareUrl).toBeTruthy();
+    expect(page5.shareUrl!.startsWith(page5.url!)).toBe(true);
+    await popup.close();
+    return `Message: ${message.replace(/\n/g, " / ")}`;
+  }, { critical: true });
+
+  await s.step("Open the Estate page tab", "The address, Copy link and Share; no Publish, no visits table", async () => {
+    await openEstate(page, page5.estate!);
+    await pageTab(page);
+    await expect(button(page, "Share estate page")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Publish page|Unpublish page/ })).toHaveCount(0);
+    await expect(page.getByRole("table", { name: /Visits in the last/ })).toHaveCount(0);
+  });
+  await s.shot(page, "rep-estate-page");
+
+  await s.step("Open Property information", "Approved version 1, with no editing and no photo upload", async () => {
+    await openTab(page, "Property information");
+    await expect(region(page, "Approved version 1")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Edit information|Continue editing|Write the information/ })).toHaveCount(0);
+    await expect(page.getByLabel("Upload photos")).toHaveCount(0);
+  });
+
+  await s.step("Upload a photo, publish or unpublish, and read visits through the API", "Refused (403) each time", async () => {
+    const upload = await rep.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/estate-photos?estateId=${page5.estateId}`, {
+      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg" },
+      data: fs.readFileSync(fixture("estate-site-gps.jpg")),
+    });
+    expect(upload.status()).toBe(403);
+    expect((await apiAs(rep).write("patch", `/estates/${page5.estateId}/page`, { published: false })).status()).toBe(403);
+    expect((await apiAs(rep).get(`/estates/${page5.estateId}/page-stats`)).status()).toBe(403);
+  });
+  await rep.context.close();
+
+  const buyer = await newBuyerPhone(browser);
+  await s.step("A buyer opens the rep's link and taps WhatsApp", "The page opens; the visit is counted; the enquiry goes to the company", async () => {
+    await openAndCount(buyer.page, page5.shareUrl!);
+    const message = (await tapWhatsApp(buyer.page)).searchParams.get("text");
+    expect(message).toBe(`Hi, I'm interested in ${page5.estate}`);
+  });
+  await buyer.context.close();
+});
+
+// ── 60. Visits by source; unpublish ─────────────────────────────────────────
+
+test("60. Unpublish", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "60", "The page's visits by source, then unpublish: buyers see the not-available page (Owner/Admin)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+
+  await s.step("Sign in and open the Estate page tab", "Visits: direct 1/1, the campaign 1/1, Tunde Bello's share 1/1", async () => {
+    await signInAs(owner, OWNER);
+    await openEstate(page, page5.estate!);
+    await pageTab(page);
+    const table = page.getByRole("table", { name: /Visits in the last/ });
+    for (const [source, label] of [["Direct", "Direct"], ["Campaign", page5.campaign!], ["Shared by", REP_NAME]]) {
+      const row = table.getByRole("row").filter({ hasText: label }).filter({ hasText: source });
+      await expect(row.getByRole("cell"), label).toHaveText(["1", "1"]);
+    }
+    await expect(table.getByRole("row").last().getByRole("cell")).toHaveText(["3", "3"]);
+  }, { critical: true });
+
+  await s.step("Unpublish the page", "A warning first; then Not published", async () => {
+    let warning = "";
+    page.once("dialog", (dialog) => void (warning = dialog.message()));
+    await button(page, "Unpublish page").click();
+    await expect(button(page, "Publish page")).toBeVisible();
+    await seeText(page, "Not published");
+    return `Warning: ${warning}`;
+  }, { critical: true });
+  await s.shot(page, "estate-page-unpublished");
+
+  const buyer = await newBuyerPhone(browser);
+  await s.step("A buyer opens the page's address", "Estate page not available, with the Estapath logo and noindex; nothing of the estate", async () => {
+    await buyer.page.goto(page5.url!);
+    await expect(buyer.page.getByRole("heading", { level: 1, name: "Estate page not available" })).toBeVisible({ timeout: 120_000 });
+    await expect(buyer.page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+    await expect(buyer.page.getByText(page5.estate!)).toHaveCount(0);
+  });
+  await s.shot(buyer.page, "estate-page-not-available");
+
+  await s.step("The buyer opens the rep's link and the campaign's short link", "Not available, and the short link answers 410", async () => {
+    await buyer.page.goto(page5.shareUrl!);
+    await expect(buyer.page.getByRole("heading", { level: 1, name: "Estate page not available" })).toBeVisible({ timeout: 120_000 });
+    const res = await buyer.context.request.get(page5.shortUrl!, { maxRedirects: 0 });
+    expect(res.status()).toBe(410);
+    const api = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}`);
+    expect(api.status()).toBe(404);
+    const photo = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}/photos/${page5.photoIds[0]}/phone`);
+    expect(photo.status()).toBe(404);
+    return `Short link ${res.status()}; page API ${api.status()}; photo ${photo.status()}.`;
+  });
+  await buyer.context.close();
+  await owner.context.close();
+});
+
+// ── 61. Another company ─────────────────────────────────────────────────────
+
+test("61. Another company and the page", async ({ browser }, testInfo) => {
+  const s = new Scenario(testInfo, "61", "Another company's owner can't see, publish or share this estate's page or photos", PHASE);
+  const other = await newPerson(browser, testInfo);
+  const { page } = other;
+
+  await s.step("Sign in as Second Homes' owner", "Their dashboard", () => signInAs(other, OTHER), { critical: true });
+  await s.step("Open the estate's page tab by its address", "Not found: no Publish, no address", async () => {
+    await page.goto(`/estates/${page5.estateId}/page`);
+    await expect(page.getByRole("button", { name: /Publish page|Unpublish page/ })).toHaveCount(0);
+    await expect(page.getByTestId("estate-page-url")).toHaveCount(0);
+  });
+  await s.step("Publish it, read its visits, share it, read and add its photos through the API", "404 or refused every time", async () => {
+    const results = {
+      publish: (await apiAs(other).write("patch", `/estates/${page5.estateId}/page`, { published: true })).status(),
+      stats: (await apiAs(other).get(`/estates/${page5.estateId}/page-stats`)).status(),
+      share: (await apiAs(other).write("post", "/estates/shares", { estateIds: [page5.estateId] })).status(),
+      photo: (await apiAs(other).get(`/estate-photos/${page5.photoIds[0]}/phone`)).status(),
+      upload: (
+        await other.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/estate-photos?estateId=${page5.estateId}`, {
+          headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg" },
+          data: fs.readFileSync(fixture("estate-site-gps.jpg")),
+        })
+      ).status(),
+    };
+    expect(results.publish).toBe(404);
+    expect(results.stats).toBe(404);
+    expect([400, 404]).toContain(results.share);
+    expect(results.photo).toBe(404);
+    expect(results.upload).toBe(404);
+    return JSON.stringify(results);
+  });
+  await s.step("Open the estate's public address", "Still not available (the page stayed unpublished)", async () => {
+    await page.goto(page5.url!);
+    await expect(page.getByRole("heading", { level: 1, name: "Estate page not available" })).toBeVisible();
+  });
   await other.context.close();
 });
