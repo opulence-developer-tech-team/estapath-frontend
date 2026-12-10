@@ -189,7 +189,7 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
                 {index === 0 && <StatusBadge label={editorContent.cover} tone={BadgeTone.Good} />}
                 {PHOTO_KIND_LABELS[photo.kind]}
               </p>
-              {photo.caption && <p className="text-c14 break-words text-c334155">{photo.caption}</p>}
+              {photo.caption && <p className="text-c14 wrap-break-word text-c334155">{photo.caption}</p>}
             </li>
           ))}
         </ul>

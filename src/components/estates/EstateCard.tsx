@@ -21,7 +21,7 @@ export default function EstateCard({ estate, selected, onSelect }: EstateCardPro
       <Link href={estatePage(estate.id)} className="group flex flex-1 flex-col gap-3 rounded-c12 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-c18 font-inter-700 break-words text-c0f172a">{estate.name}</p>
+            <p className="text-c18 font-inter-700 wrap-break-word text-c0f172a">{estate.name}</p>
             {placeLine(estate.location) && <p className="mt-0.5 text-c14 text-c5b6b80">{placeLine(estate.location)}</p>}
           </div>
           {estate.status === EstateStatus.Archived ? (

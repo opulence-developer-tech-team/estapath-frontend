@@ -23,7 +23,7 @@ const Figure = ({ icon, label, value }: { icon: IconName; label: string; value: 
       </span>
     </span>
     {/* A money figure never breaks in the middle (P4-S5: "₦19 / 8,37 / 5,00 / 0" in a narrow card). */}
-    <span className={`block font-inter-700 tabular-nums text-c0f172a ${typeof value === "number" ? "break-words text-c24 md:text-c30" : "whitespace-nowrap text-c24"}`}>{value}</span>
+    <span className={`block font-inter-700 tabular-nums text-c0f172a ${typeof value === "number" ? "wrap-break-word text-c24 md:text-c30" : "whitespace-nowrap text-c24"}`}>{value}</span>
   </span>
 );
 

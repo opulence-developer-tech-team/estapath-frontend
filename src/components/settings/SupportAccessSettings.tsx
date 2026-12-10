@@ -141,7 +141,7 @@ export default function SupportAccessSettings() {
                         tone={grant.status === SupportGrantStatus.Active ? BadgeTone.Good : BadgeTone.Neutral}
                       />
                     </div>
-                    <p className="mt-1 text-c14 break-words text-c5b6b80">
+                    <p className="mt-1 text-c14 wrap-break-word text-c5b6b80">
                       {grant.reason} · <time dateTime={grant.expiresAt}>{supportAccessContent.until(formatDateTime(grant.expiresAt))}</time>
                     </p>
                   </div>
@@ -168,7 +168,7 @@ export default function SupportAccessSettings() {
             <ul className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
               {shownActivity.map((event) => (
                 <li key={event.id} className="flex flex-col gap-1 p-4 sm:px-6">
-                  <p className="text-c14 font-inter-500 break-words text-c0f172a">{describeEvent(event, AuditLogKind.Organization)}</p>
+                  <p className="text-c14 font-inter-500 wrap-break-word text-c0f172a">{describeEvent(event, AuditLogKind.Organization)}</p>
                   <p className="text-c12 text-c5b6b80">
                     {actorLabel(event, AuditLogKind.Organization)} · <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
                   </p>

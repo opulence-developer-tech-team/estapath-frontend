@@ -170,9 +170,9 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
                     )}
                   </span>
                 )}
-                <span className="text-c16 text-c0f172a whitespace-pre-line break-words">{headline}</span>
+                <span className="text-c16 text-c0f172a whitespace-pre-line wrap-break-word">{headline}</span>
                 {more.map((line) => (
-                  <span key={line} className="text-c14 text-c334155 whitespace-pre-line break-words">
+                  <span key={line} className="text-c14 text-c334155 whitespace-pre-line wrap-break-word">
                     {line}
                   </span>
                 ))}

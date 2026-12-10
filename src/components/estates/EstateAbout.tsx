@@ -10,10 +10,10 @@ export default function EstateAbout({ estate }: EstateAboutProps) {
       <h2 id="estate-about" className="text-c18 font-inter-700 text-c0f172a">
         {estatesContent.aboutTitle}
       </h2>
-      <p className="mt-2 text-c16 whitespace-pre-line break-words text-c334155">{estate.description || estatesContent.noDescription}</p>
+      <p className="mt-2 text-c16 whitespace-pre-line wrap-break-word text-c334155">{estate.description || estatesContent.noDescription}</p>
       {(address || mapUrl) && (
         <div className="mt-4 flex flex-col gap-1 border-t border-cf1f5f9 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          {address && <p className="text-c14 break-words text-c5b6b80">{address}</p>}
+          {address && <p className="text-c14 wrap-break-word text-c5b6b80">{address}</p>}
           {mapUrl && (
             <a
               href={mapUrl}

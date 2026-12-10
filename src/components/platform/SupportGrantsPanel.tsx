@@ -36,8 +36,8 @@ export default function SupportGrantsPanel() {
           {grants.map((grant) => (
             <li key={grant.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0">
-                <p className="text-c16 font-inter-600 break-words text-c0f172a">{grant.organizationName}</p>
-                <p className="mt-1 text-c14 break-words text-c5b6b80">
+                <p className="text-c16 font-inter-600 wrap-break-word text-c0f172a">{grant.organizationName}</p>
+                <p className="mt-1 text-c14 wrap-break-word text-c5b6b80">
                   {grant.reason} · <time dateTime={grant.expiresAt}>{platformContent.until(formatDateTime(grant.expiresAt))}</time>
                 </p>
               </div>

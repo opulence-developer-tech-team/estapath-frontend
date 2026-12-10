@@ -170,7 +170,7 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
             />
             <p className="rounded-c12 bg-cf8fafc px-4 py-3 text-c14 text-c334155">
               <span className="block font-inter-600 text-c0f172a">{campaignsContent.messagePreview}</span>
-              <span className="break-words">{preview}</span>
+              <span className="wrap-break-word">{preview}</span>
             </p>
           </>
         )}

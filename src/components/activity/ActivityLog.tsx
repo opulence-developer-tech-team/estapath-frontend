@@ -73,7 +73,7 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
           <ol aria-label={title} aria-busy={isLoading} className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
             {events.map((event) => (
               <li key={event.id} className="flex flex-col gap-1 p-4 sm:px-6">
-                <p className="text-c14 font-inter-500 break-words text-c0f172a">{describeEvent(event, kind)}</p>
+                <p className="text-c14 font-inter-500 wrap-break-word text-c0f172a">{describeEvent(event, kind)}</p>
                 <p className="text-c12 text-c5b6b80">
                   {actorLabel(event, kind)} · <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
                 </p>

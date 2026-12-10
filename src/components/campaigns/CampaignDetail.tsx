@@ -94,7 +94,7 @@ export default function CampaignDetail() {
       <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-c24 font-inter-700 tracking-tight break-words text-c0f172a">{campaign.name}</h1>
+            <h1 className="text-c24 font-inter-700 tracking-tight wrap-break-word text-c0f172a">{campaign.name}</h1>
             <CampaignStatusBadge status={campaign.status} />
           </div>
           <p className="mt-1 text-c16 font-inter-600 tabular-nums text-c334155">{campaign.refCode}</p>
@@ -124,7 +124,7 @@ export default function CampaignDetail() {
               .map(([label, value]) => (
                 <div key={label} className="contents">
                   <dt className="text-c14 font-inter-500 text-c5b6b80">{label}</dt>
-                  <dd className="mb-2 break-words text-c16 tabular-nums text-c0f172a sm:mb-0">{value}</dd>
+                  <dd className="mb-2 wrap-break-word text-c16 tabular-nums text-c0f172a sm:mb-0">{value}</dd>
                 </div>
               ))}
           </dl>

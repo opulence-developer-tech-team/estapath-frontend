@@ -85,7 +85,7 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
           <span className="block text-c16 font-inter-700 text-c0f172a">
             {INSPECTION_TYPE_LABELS[inspection.type]} · <span className="tabular-nums">{formatInZone(inspection.scheduledAt, timezone, organization?.locale)}</span>
           </span>
-          <span className="block break-words text-c14 text-c334155">{where}</span>
+          <span className="block wrap-break-word text-c14 text-c334155">{where}</span>
           {inspection.handledBy && <span className="block text-c14 text-c5b6b80">{inspectionsContent.handledByLine(inspection.handledBy.name)}</span>}
         </span>
         <InspectionStatusBadge status={inspection.status} />
@@ -93,11 +93,11 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
       {outcome && (
         <span className="flex flex-col gap-1 text-c14 text-c334155">
           {outcome.interestLevel && <span>{inspectionsContent.interestLine(INTEREST_LABELS[outcome.interestLevel])}</span>}
-          {outcome.objections.length > 0 && <span className="break-words">{inspectionsContent.concernsLine(outcome.objections.join(", "))}</span>}
-          {outcome.notes && <span className="whitespace-pre-line break-words">{outcome.notes}</span>}
+          {outcome.objections.length > 0 && <span className="wrap-break-word">{inspectionsContent.concernsLine(outcome.objections.join(", "))}</span>}
+          {outcome.notes && <span className="whitespace-pre-line wrap-break-word">{outcome.notes}</span>}
         </span>
       )}
-      {inspection.cancelReason && <span className="break-words text-c14 text-c334155">{inspectionsContent.cancelledBecause(inspection.cancelReason)}</span>}
+      {inspection.cancelReason && <span className="wrap-break-word text-c14 text-c334155">{inspectionsContent.cancelledBecause(inspection.cancelReason)}</span>}
       <FormError message={error} />
       {scheduled && !panel && (
         <span className="flex flex-wrap items-center gap-x-4">

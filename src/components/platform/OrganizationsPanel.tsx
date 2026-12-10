@@ -163,7 +163,7 @@ export default function OrganizationsPanel() {
                   return (
                     <li key={organization.id} className={`flex flex-col gap-3 p-4 md:grid md:items-center md:gap-4 md:px-5 ${ROW_GRID}`}>
                       <div className="flex min-w-0 items-start justify-between gap-3 md:block">
-                        <p className="text-c16 font-inter-600 break-words text-c0f172a">{organization.name}</p>
+                        <p className="text-c16 font-inter-600 wrap-break-word text-c0f172a">{organization.name}</p>
                         <span className="md:hidden">
                           <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
                         </span>

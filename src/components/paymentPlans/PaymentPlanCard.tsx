@@ -10,7 +10,7 @@ export default function PaymentPlanCard({ plan, locale, canChange, busy, onEdit,
   return (
     <li className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-c16 font-inter-700 break-words text-c0f172a">{plan.name}</p>
+        <p className="min-w-0 text-c16 font-inter-700 wrap-break-word text-c0f172a">{plan.name}</p>
         <StatusBadge
           label={plan.isActive ? paymentPlansContent.offered : paymentPlansContent.notOffered}
           tone={plan.isActive ? BadgeTone.Good : BadgeTone.Neutral}
