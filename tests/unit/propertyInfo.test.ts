@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PropertyInfoContent } from "@/types/propertyInfo";
 import { changedSections, fromEditor, isEmptyContent, toEditor } from "@/utils/propertyInfo";
-import { FeeTiming, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
+import { FeeTiming, PhotoKind, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
 
 const BASE: PropertyInfoContent = {
   prices: [{ unitType: UnitType.Plot, sizeLabel: "500 sqm", priceMinor: 1_500_000_000, currency: "NGN", note: "" }],
@@ -53,8 +53,21 @@ describe("property information helpers", () => {
         included: [],
         extraFees: [],
         noExtraFees: false,
+        photos: [],
+        videos: [],
       },
     });
+  });
+
+  it("keeps photo order and trimmed captions, trims videos, and refuses a link that isn't an allowed video", () => {
+    const state = toEditor(BASE);
+    state.photos = [{ photoId: "p2", caption: " Gate ", kind: PhotoKind.Site }, { photoId: "p1", caption: "", kind: PhotoKind.EstateMap }];
+    state.videos = [{ url: " https://youtu.be/abc ", title: " Tour " }];
+    const result = fromEditor(state, MARKET) as { content: { photos: unknown[]; videos: unknown[] } };
+    expect(result.content.photos).toEqual([{ photoId: "p2", caption: "Gate", kind: "site" }, { photoId: "p1", caption: "", kind: "estate_map" }]);
+    expect(result.content.videos).toEqual([{ url: "https://youtu.be/abc", title: "Tour" }]);
+    state.videos.push({ url: "https://vimeo.com/1", title: "Other" });
+    expect(fromEditor(state, MARKET)).toEqual({ badVideoRow: 2 });
   });
 
   it("keeps the market's required questions first with their keys, leaving unanswered ones out", () => {

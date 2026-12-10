@@ -1,9 +1,12 @@
 import StatusBadge from "@/components/shared/StatusBadge";
+import EstatePhotoImage from "@/components/propertyInfo/EstatePhotoImage";
 import { UNIT_TYPE_LABELS } from "@/resources/units";
 import {
   editorContent,
   FEE_TIMING_LABELS,
   INFRASTRUCTURE_STATUS_LABELS,
+  PHOTO_KIND_LABELS,
+  VIDEO_HOST_LABELS,
   propertyInfoContent,
   SECTION_LABELS,
   TITLE_STATUS_LABELS,
@@ -175,6 +178,35 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
         </dl>
       )}
       {section("locationDescription", Boolean(content.locationDescription), <p className="whitespace-pre-line text-c14 text-c334155">{content.locationDescription}</p>)}
+      {section(
+        "photos",
+        Boolean(content.photos?.length),
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {content.photos?.map((photo, index) => (
+            <li key={photo.photoId} className="flex flex-col gap-1">
+              <EstatePhotoImage id={photo.photoId} alt={editorContent.photoAlt(index + 1, photo.caption)} className="aspect-[4/3] w-full rounded-c10" />
+              <p className="flex flex-wrap items-center gap-1 text-c12 text-c5b6b80">
+                {index === 0 && <StatusBadge label={editorContent.cover} tone={BadgeTone.Good} />}
+                {PHOTO_KIND_LABELS[photo.kind]}
+              </p>
+              {photo.caption && <p className="text-c14 break-words text-c334155">{photo.caption}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {section(
+        "videos",
+        Boolean(content.videos?.length),
+        <ul className="flex flex-col gap-1 text-c14">
+          {content.videos?.map((video, index) => (
+            <li key={index}>
+              <a href={video.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center font-inter-600 break-all text-c1a5c48 underline underline-offset-4">
+                {editorContent.openVideo(video.title, VIDEO_HOST_LABELS[video.host])}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

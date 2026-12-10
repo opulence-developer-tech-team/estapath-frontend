@@ -28,6 +28,8 @@ export interface PublicOrganization {
   currencyLocked: boolean;
   // Q22: payments are verified by someone other than whoever recorded them.
   requireDifferentVerifier: boolean;
+  // The company's WhatsApp number (estate pages, WhatsApp campaigns).
+  salesPhoneE164: string | null;
   createdAt: string;
 }
 

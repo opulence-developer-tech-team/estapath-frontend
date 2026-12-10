@@ -428,6 +428,8 @@ export enum DestinationChannel {
   Messenger = "messenger",
   Instagram = "instagram",
   ExternalLink = "external_link",
+  // The campaign's estate's public page (10 December).
+  EstatePage = "estate_page",
 }
 
 // Mirrors LeadCaptureMethod in estapath-backend/src/campaign/enum.ts (Stage 1 methods).
@@ -669,4 +671,34 @@ export enum AiSuggestionStatus {
   Edited = "edited",
   Rejected = "rejected",
   Expired = "expired",
+}
+
+// Mirrors PhotoKind in estapath-backend/src/estatePhoto/enum.ts.
+export enum PhotoKind {
+  Site = "site",
+  LayoutPlan = "layout_plan",
+  EstateMap = "estate_map",
+}
+
+// Mirrors PhotoSize: phone (800 px), full (1920 px), share (1200x630 JPEG).
+export enum PhotoSize {
+  Phone = "phone",
+  Full = "full",
+  Share = "share",
+}
+
+// Mirrors VideoHost in estapath-backend/src/propertyInfo/enum.ts.
+export enum VideoHost {
+  YouTube = "youtube",
+  Instagram = "instagram",
+  TikTok = "tiktok",
+  Facebook = "facebook",
+  GoogleDrive = "google_drive",
+}
+
+// Mirrors PageVisitSource in estapath-backend/src/estatePage/enum.ts.
+export enum PageVisitSource {
+  Campaign = "campaign",
+  Share = "share",
+  Direct = "direct",
 }

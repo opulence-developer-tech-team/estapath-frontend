@@ -13,6 +13,8 @@ export const SECTIONS: PropertyInfoSection[] = [
   "locationDescription",
   "included",
   "extraFees",
+  "photos",
+  "videos",
 ];
 
 // The same value always gives the same text (keys sorted, empty values
@@ -79,9 +81,29 @@ export const toEditor = (content: PropertyInfoContent): EditorState => ({
   included: (content.included ?? []).map((item) => ({ item })),
   extraFees: (content.extraFees ?? []).map((fee) => ({ name: fee.name, amount: fromMinorUnits(fee.amountMinor, fee.currency), whenPaid: fee.whenPaid, note: fee.note ?? "" })),
   noExtraFees: Boolean(content.noExtraFees),
+  photos: (content.photos ?? []).map((photo) => ({ photoId: photo.photoId, caption: photo.caption ?? "", kind: photo.kind })),
+  videos: (content.videos ?? []).map((video) => ({ url: video.url, title: video.title })),
 });
 
-export type EditorProblem = { badPriceRow: number } | { badFeeRow: number } | { feesAndNone: true };
+export type EditorProblem = { badPriceRow: number } | { badFeeRow: number } | { feesAndNone: true } | { badVideoRow: number };
+
+// The video sites the API accepts, by exact host (it checks again).
+const VIDEO_HOSTS = new Set([
+  "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+  "instagram.com", "www.instagram.com",
+  "tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com",
+  "facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.watch",
+  "drive.google.com",
+]);
+
+export const isVideoLink = (value: string) => {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && !url.username && !url.password && !url.port && VIDEO_HOSTS.has(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+};
 
 // The editor's rows → the body the API takes, or the first problem: a price
 // or fee that isn't an amount, or fees with "No extra fees" ticked. The
@@ -102,6 +124,8 @@ export const fromEditor = (state: EditorState, market: Pick<OrganizationMarket, 
     extraFees.push({ name: row.name.trim(), amountMinor, whenPaid: row.whenPaid, note: row.note.trim() });
   }
   if (state.noExtraFees && extraFees.length) return { feesAndNone: true };
+  const badVideo = state.videos.findIndex((row) => !isVideoLink(row.url));
+  if (badVideo >= 0) return { badVideoRow: badVideo + 1 };
   const required = market.buyerQuestions
     .filter((question) => state.requiredAnswers[question.key]?.trim())
     .map((question) => ({ key: question.key, question: question.question, answer: state.requiredAnswers[question.key].trim() }));
@@ -127,6 +151,8 @@ export const fromEditor = (state: EditorState, market: Pick<OrganizationMarket, 
       included: state.included.map((row) => row.item.trim()).filter(Boolean),
       extraFees,
       noExtraFees: state.noExtraFees,
+      photos: state.photos.map((photo) => ({ photoId: photo.photoId, caption: photo.caption.trim(), kind: photo.kind })),
+      videos: state.videos.map((video) => ({ url: video.url.trim(), title: video.title.trim() })),
     },
   };
 };

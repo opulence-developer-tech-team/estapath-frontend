@@ -101,6 +101,8 @@ export const placeholders = {
   includedItem: eg("Survey plan"),
   feeName: eg("Development levy"),
   feeAmount: eg("500000"),
+  videoUrl: eg("https://youtu.be/…"),
+  videoTitle: eg("Drone tour of the site"),
   aiQuestion: eg("Is the road to the estate tarred all the way?"),
 
   // Team and support

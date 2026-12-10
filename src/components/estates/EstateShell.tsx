@@ -12,7 +12,8 @@ import AiBadge from "@/components/ai/AiBadge";
 import { useEstate } from "@/hooks/useEstate";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
-import { estateAboutPage, estateAiPage, estateApi, estateEditPage, estateInfoPage, estatePage, estatePlansPage } from "@/constants/estate";
+import { estateAboutPage, estateAiPage, estateApi, estateEditPage, estateInfoPage, estatePage, estatePageTab, estatePlansPage } from "@/constants/estate";
+import { estatePageContent } from "@/resources/estatePage";
 import { aiContent } from "@/resources/ai";
 import { ESTATE_STATUS_LABELS, estatesContent } from "@/resources/estates";
 import { RootState } from "@/store/redux";
@@ -76,6 +77,7 @@ export default function EstateShell({ children }: EstateShellProps) {
             { href: estatePlansPage(estate.id), label: estatesContent.tabPlans },
             { href: estateInfoPage(estate.id), label: estatesContent.tabInfo },
             { href: estateAiPage(estate.id), label: aiContent.tab },
+            { href: estatePageTab(estate.id), label: estatePageContent.tab },
             { href: estateAboutPage(estate.id), label: estatesContent.tabAbout },
           ]}
         />

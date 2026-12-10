@@ -30,6 +30,13 @@ export const teamContent = {
 };
 
 export const organizationContent = {
+  // The company's WhatsApp number (10 December).
+  whatsAppTitle: "WhatsApp number",
+  whatsAppDescription: "Buyers message this number from your estate pages. WhatsApp campaigns use it unless they give their own.",
+  whatsAppNumber: "Company WhatsApp number",
+  whatsAppHint: "Leave empty to remove it; estate pages then show no WhatsApp button.",
+  whatsAppSave: "Save number",
+  whatsAppSaved: "WhatsApp number saved.",
   title: "Company",
   description: "Your company's details. Only Owner/Admins can change them.",
   name: "Company name",

@@ -16,6 +16,7 @@ export const DESTINATION_LABELS: Record<DestinationChannel, string> = {
   [DestinationChannel.Messenger]: "Facebook Messenger",
   [DestinationChannel.Instagram]: "Instagram message",
   [DestinationChannel.ExternalLink]: "A web page",
+  [DestinationChannel.EstatePage]: "The estate's page",
 };
 
 export const CAPTURE_LABELS: Record<LeadCaptureMethod, string> = {
@@ -38,6 +39,7 @@ export const campaignsContent = {
   title: "Campaigns",
   description: "Each campaign has a reference code. Its links and QR codes record every click, then send the buyer to you with the code in their first message.",
   add: "Add campaign",
+  estatePageHint: "Links open the estate's page, with its photos and prices and a WhatsApp button to you. Choose the estate below; its page must be published. Visits and WhatsApp enquiries from these links count for this campaign.",
   loading: "Loading campaigns…",
   empty: "No campaigns yet. Add one to get a tracked link and QR code for your next ad, flyer or billboard.",
   listLabel: "Campaigns",

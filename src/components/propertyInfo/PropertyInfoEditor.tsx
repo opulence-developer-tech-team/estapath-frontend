@@ -3,6 +3,7 @@
 import { SubmitEvent, useEffect, useState } from "react";
 import Button from "@/components/shared/Button";
 import EditorRows from "@/components/propertyInfo/EditorRows";
+import PhotoEditor from "@/components/propertyInfo/PhotoEditor";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import Select from "@/components/shared/Select";
@@ -28,7 +29,7 @@ import { placeholders } from "@/resources/placeholders";
 const options = <T extends string>(labels: Record<T, string>) => (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
 
 // Rows in each section, as limited by the API (07 §3).
-const LIMITS = { prices: 50, paymentPlans: 20, titleDocuments: 20, infrastructure: 30, approvedOffers: 20, faqs: 50, included: 30, extraFees: 20 };
+const LIMITS = { prices: 50, paymentPlans: 20, titleDocuments: 20, infrastructure: 30, approvedOffers: 20, faqs: 50, included: 30, extraFees: 20, videos: 10 };
 
 type ListKey = keyof typeof LIMITS;
 
@@ -76,6 +77,10 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
     }
     if ("feesAndNone" in result) {
       setFormError(propertyInfoContent.feesAndNone);
+      return;
+    }
+    if ("badVideoRow" in result) {
+      setFormError(editorContent.badVideo(result.badVideoRow));
       return;
     }
     setFormError(null);
@@ -389,6 +394,35 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
           rows={4}
         />
       </div>
+
+      <PhotoEditor estateId={draft.estateId} photos={state.photos} onChange={(photos) => setState((current) => ({ ...current, photos }))} />
+
+      {rows(
+        "videos",
+        editorContent.videos,
+        () => addRow("videos", { url: "", title: "" }),
+        (index) => (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label={editorContent.videoUrl}
+              placeholder={placeholders.videoUrl}
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              value={state.videos[index].url}
+              onChange={(event) => setRow("videos", index, { url: event.target.value })}
+              maxLength={500}
+            />
+            <Input
+              label={editorContent.videoTitle}
+              placeholder={placeholders.videoTitle}
+              value={state.videos[index].title}
+              onChange={(event) => setRow("videos", index, { title: event.target.value })}
+              maxLength={120}
+            />
+          </div>
+        )
+      )}
 
       <div className="sticky bottom-0 -mx-4 grid grid-cols-2 gap-2 border-t border-ce2e8f0 bg-cffffff px-4 py-3 sm:static sm:mx-0 sm:flex sm:border-0 sm:p-0">
         <Button type="submit" isLoading={isLoading}>

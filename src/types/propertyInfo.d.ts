@@ -1,4 +1,4 @@
-import { FeeTiming, InfrastructureStatus, PropertyInfoStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
+import { FeeTiming, InfrastructureStatus, PhotoKind, PropertyInfoStatus, TitleDocumentStatus, UnitType, VideoHost, Weekday } from "@/utils/enum";
 import { OrganizationMarket, PublicEstate } from "@/types/estate";
 import { PublicPaymentPlan } from "@/types/paymentPlan";
 
@@ -56,6 +56,19 @@ export interface ExtraFeeLine {
   note?: string;
 }
 
+// A photo in the order shown; the first is the cover (10 December).
+export interface PhotoLine {
+  photoId: string;
+  caption?: string;
+  kind: PhotoKind;
+}
+
+export interface VideoLine {
+  url: string;
+  title: string;
+  host: VideoHost;
+}
+
 export interface PropertyInfoContent {
   prices: PriceLine[];
   paymentPlans: PlanLine[];
@@ -69,6 +82,9 @@ export interface PropertyInfoContent {
   included?: string[];
   extraFees?: ExtraFeeLine[];
   noExtraFees?: boolean;
+  // 10 December (absent on versions approved before it).
+  photos?: PhotoLine[];
+  videos?: VideoLine[];
 }
 
 // The sections shown and compared; "No extra fees" belongs to extraFees.
@@ -126,6 +142,8 @@ export interface EditorState {
   included: { item: string }[];
   extraFees: FeeRow[];
   noExtraFees: boolean;
+  photos: { photoId: string; caption: string; kind: PhotoKind }[];
+  videos: { url: string; title: string }[];
 }
 
 export interface PropertyInfoPanelProps {
@@ -173,4 +191,19 @@ export interface EditorRowsProps {
   onAdd: () => void;
   onRemove: (index: number) => void;
   children: (index: number) => React.ReactNode;
+}
+
+// Mirrors IPublicEstatePhoto.
+export interface PublicEstatePhoto {
+  id: string;
+  estateId: string;
+  width: number;
+  height: number;
+  createdAt: string;
+}
+
+export interface PhotoEditorProps {
+  estateId: string;
+  photos: EditorState["photos"];
+  onChange: (photos: EditorState["photos"]) => void;
 }

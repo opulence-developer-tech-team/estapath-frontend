@@ -197,6 +197,9 @@ export default function CampaignForm({ campaign }: CampaignFormProps) {
             autoComplete="off"
           />
         )}
+        {channel === DestinationChannel.EstatePage && (
+          <p className="rounded-c12 bg-cf8fafc px-4 py-3 text-c14 text-c334155">{campaignsContent.estatePageHint}</p>
+        )}
         <Select
           label={campaignsContent.capture}
           name="leadCaptureMethod"

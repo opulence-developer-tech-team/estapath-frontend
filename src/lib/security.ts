@@ -19,7 +19,8 @@ export const contentSecurityPolicy = ({ nonce, https }: SecurityHeaderOptions) =
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
-    "img-src 'self' data: blob:",
+    // The public estate page's photos are served by the API (10 December).
+    `img-src 'self' data: blob: ${new URL(appConfig.apiUrl).origin}`,
     "font-src 'self'",
     `connect-src 'self' ${new URL(appConfig.apiUrl).origin}`,
     "object-src 'none'",

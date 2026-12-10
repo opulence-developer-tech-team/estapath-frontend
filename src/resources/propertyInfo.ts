@@ -1,5 +1,5 @@
 import { PropertyInfoSection } from "@/types/propertyInfo";
-import { FeeTiming, InfrastructureStatus, PropertyInfoStatus, TitleDocumentStatus, Weekday } from "@/utils/enum";
+import { FeeTiming, InfrastructureStatus, PhotoKind, PropertyInfoStatus, TitleDocumentStatus, VideoHost, Weekday } from "@/utils/enum";
 
 export const propertyInfoContent = {
   title: "Property information",
@@ -54,6 +54,8 @@ export const SECTION_LABELS: Record<PropertyInfoSection, string> = {
   locationDescription: "Location and directions",
   included: "What's included",
   extraFees: "Extra fees",
+  photos: "Photos",
+  videos: "Video links",
 };
 
 export const editorContent = {
@@ -96,6 +98,41 @@ export const editorContent = {
   answer: "Answer",
   locationDescription: "How to describe the location",
   locationDescriptionHint: "Landmarks, travel times, what is nearby.",
+  // Photos and video links (10 December).
+  photosHint: "Site photos, the layout plan and the estate map. The first photo is the cover. Buyers see them only once this version is approved.",
+  uploadPhotos: "Upload photos",
+  uploading: (done: number, total: number) => `Uploading ${done} of ${total}…`,
+  photoTypes: "JPEG, PNG or WebP, up to 12 MB each. Location and camera details are removed.",
+  photoTooBig: (name: string) => `${name} is larger than 12 MB.`,
+  photoRow: (n: number) => `Photo ${n}`,
+  cover: "Cover",
+  caption: "Caption (optional)",
+  photoKind: "Shows",
+  moveUp: "Move up",
+  moveDown: "Move down",
+  photoLimit: (max: number) => `At most ${max} photos.`,
+  photoAlt: (n: number, caption?: string) => caption || `Estate photo ${n}`,
+  photoLoading: "Loading photo…",
+  photoFailed: "This photo couldn't be loaded.",
+  videos: { add: "Add video link", row: (n: number) => `Video ${n}`, hint: "Links to videos on YouTube, Instagram, TikTok, Facebook or Google Drive. Buyers open them on that site." },
+  videoUrl: "Video link",
+  videoTitle: "Video title",
+  badVideo: (row: number) => `Video ${row}: use an https:// link from YouTube, Instagram, TikTok, Facebook or Google Drive.`,
+  openVideo: (title: string, host: string) => `${title} (opens ${host})`,
+};
+
+export const PHOTO_KIND_LABELS: Record<PhotoKind, string> = {
+  [PhotoKind.Site]: "Site photo",
+  [PhotoKind.LayoutPlan]: "Layout plan",
+  [PhotoKind.EstateMap]: "Estate map",
+};
+
+export const VIDEO_HOST_LABELS: Record<VideoHost, string> = {
+  [VideoHost.YouTube]: "YouTube",
+  [VideoHost.Instagram]: "Instagram",
+  [VideoHost.TikTok]: "TikTok",
+  [VideoHost.Facebook]: "Facebook",
+  [VideoHost.GoogleDrive]: "Google Drive",
 };
 
 export const VERSION_STATUS_LABELS: Record<PropertyInfoStatus, string> = {

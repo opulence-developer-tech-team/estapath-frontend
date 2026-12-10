@@ -1,4 +1,4 @@
-import { EstateAiState, EstateStatus } from "@/utils/enum";
+import { EstateAiState, EstateStatus, FeeTiming, InfrastructureStatus, PageVisitSource, PhotoKind, TitleDocumentStatus, UnitType, VideoHost, Weekday } from "@/utils/enum";
 
 // Mirrors IEstateLocation in estapath-backend/src/estate/interface.ts.
 export interface EstateLocation {
@@ -18,6 +18,13 @@ export interface EstateSummary {
   ai: { enabled: boolean; state: EstateAiState; ready: boolean; missingCount: number };
 }
 
+// Mirrors IPublicEstatePage: the public page's state and address.
+export interface EstatePageState {
+  published: boolean;
+  url?: string;
+  searchEngines: boolean;
+}
+
 // Mirrors IPublicEstate.
 export interface PublicEstate {
   id: string;
@@ -25,6 +32,7 @@ export interface PublicEstate {
   location: EstateLocation;
   description?: string;
   status: EstateStatus;
+  page: EstatePageState;
   summary?: EstateSummary;
   createdAt: string;
   updatedAt: string;
@@ -54,6 +62,9 @@ export interface EstateFormProps {
 
 export interface EstateCardProps {
   estate: PublicEstate;
+  // Selecting published estates to share in one message (10 December).
+  selected?: boolean;
+  onSelect?: (estateId: string, selected: boolean) => void;
 }
 
 export interface EstateShellProps {
@@ -63,4 +74,58 @@ export interface EstateShellProps {
 
 export interface EstateAboutProps {
   estate: PublicEstate;
+}
+
+// Mirrors IEstatePageView in estapath-backend/src/estatePage/interface.ts:
+// what the public estate page shows (approved information only).
+export interface EstatePageView {
+  slug: string;
+  name: string;
+  location: EstateLocation;
+  description?: string;
+  directions?: string;
+  photos: { id: string; caption?: string; kind: PhotoKind; width: number; height: number }[];
+  videos: { url: string; title: string; host: VideoHost }[];
+  availableUnits: { unitType: UnitType; size?: string; count: number }[];
+  prices: { unitType: UnitType; sizeLabel?: string; priceMinor: number; currency: string; note?: string }[];
+  paymentPlans: string[];
+  included: string[];
+  extraFees: { name: string; amountMinor: number; currency: string; whenPaid: FeeTiming; note?: string }[];
+  noExtraFees: boolean;
+  titleDocuments: { label: string; status: TitleDocumentStatus; note?: string }[];
+  infrastructure: { item: string; status: InfrastructureStatus; note?: string }[];
+  inspection: { days: Weekday[]; times?: string; meetingPoint?: string; videoAvailable: boolean };
+  offers: { description: string; validUntil?: string | null }[];
+  faqs: { question: string; answer: string }[];
+  company: { name: string };
+  locale: string;
+  hasWhatsApp: boolean;
+  searchEngines: boolean;
+  version: number;
+  approvedAt: string;
+}
+
+// A share from the app: one link per estate, each carrying the share's code.
+export interface EstateShareLinks {
+  code: string;
+  links: { estateId: string; name: string; area?: string; city?: string; url: string }[];
+}
+
+// Mirrors IPageStats.
+export interface EstatePageStats {
+  days: number;
+  views: number;
+  enquiries: number;
+  bySource: { source: PageVisitSource; label: string; views: number; enquiries: number }[];
+}
+
+export interface EstatePageCardProps {
+  estate: PublicEstate;
+  onChange: () => void;
+}
+
+export interface PublicEstatePageProps {
+  page: EstatePageView;
+  // Where the visit came from: a campaign link (?l=) or a share (?s=).
+  source: { l?: string; s?: string };
 }
