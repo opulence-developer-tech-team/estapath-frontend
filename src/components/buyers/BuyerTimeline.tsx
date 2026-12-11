@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import TimelineComposer from "@/components/buyers/TimelineComposer";
@@ -119,6 +119,9 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
   const [noteBack, setNoteBack] = useState<{ body: string; error: string; at: number } | null>(null);
   const [entries, setEntries] = useState<TimelineEntry[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  // Notes added on this page (still saving, or saved): a timeline read before
+  // they were saved can arrive after them, and must not take them away.
+  const added = useRef(new Set<string>());
 
   const load = useCallback(
     (cursor?: string) =>
@@ -126,7 +129,12 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
         requestConfig: { url: `${buyerApi(buyerId)}/timeline`, method: HttpMethod.Get, params: cursor ? { cursor } : undefined },
         successRes: (res) => {
           const page = res.data.data as TimelinePage;
-          setEntries((current) => (cursor && current ? [...current, ...page.events] : page.events));
+          setEntries((current) => {
+            if (cursor && current) return [...current, ...page.events];
+            const arrived = new Set(page.events.map((entry) => entry.id));
+            const kept = (current ?? []).filter((entry) => added.current.has(entry.id) && !arrived.has(entry.id));
+            return [...kept, ...page.events];
+          });
           setNextCursor(page.nextCursor);
         },
       }),
@@ -152,6 +160,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
       pending: true,
     };
     setNoteBack(null);
+    added.current.add(temporary.id);
     setEntries((current) => [temporary, ...(current ?? [])]);
     const outcome: { saved?: TimelineEntry; refusal?: string } = {};
     await note.sendHttpRequest({
@@ -164,8 +173,15 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
       },
     });
     const { saved } = outcome;
+    added.current.delete(temporary.id);
     if (saved) {
-      setEntries((current) => current?.map((row) => (row.id === temporary.id ? saved : row)) ?? [saved]);
+      added.current.add(saved.id);
+      setEntries((current) => {
+        const rest = (current ?? []).filter((row) => row.id !== temporary.id && row.id !== saved.id);
+        // In its place, or at the top if a timeline read replaced it meanwhile.
+        const at = (current ?? []).findIndex((row) => row.id === temporary.id);
+        return at === -1 ? [saved, ...rest] : [...rest.slice(0, at), saved, ...rest.slice(at)];
+      });
       return;
     }
     setEntries((current) => current?.filter((row) => row.id !== temporary.id) ?? null);
@@ -177,7 +193,11 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
     if (!window.confirm(buyersContent.confirmHideNote)) return;
     hide.sendHttpRequest({
       requestConfig: { url: `${buyerApi(buyerId)}/notes/${noteId}/hide`, method: HttpMethod.Post },
-      successRes: () => onLogged(),
+      successRes: () => {
+        // Hidden: the next timeline read leaves it out, and so does this page.
+        added.current.delete(noteId);
+        onLogged();
+      },
     });
   };
 

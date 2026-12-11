@@ -34,9 +34,10 @@ export default function StageCard({ buyer, onChange, onPreview }: BuyerCardProps
   const [target, setTarget] = useState<BuyerStage>(nextStage(buyer.stage));
   const snackbar = useSnackbar();
 
+  // The server's answer replaces the buyer; "Move to" keeps whatever the
+  // rep chose while it was saving.
   const moved = (updated: PublicBuyer) => {
     onChange(updated);
-    setTarget(nextStage(updated.stage));
   };
 
   // UI-M Undo: moving the buyer back is a new stage move, with its own
@@ -53,6 +54,7 @@ export default function StageCard({ buyer, onChange, onPreview }: BuyerCardProps
           requestConfig: { url: `${buyerApi(buyer.id)}/stage`, method: HttpMethod.Patch, body },
           successRes: (res) => {
             moved(res.data.data.buyer as PublicBuyer);
+            setTarget(nextStage(before.stage));
             snackbar.show({ message: buyersContent.movedBack(STAGE_LABELS[before.stage]) });
           },
         }),
@@ -73,6 +75,8 @@ export default function StageCard({ buyer, onChange, onPreview }: BuyerCardProps
     const before = buyer;
     const lostNote = formText(form, "lostNote");
     setRefusal(null);
+    // The next stage is suggested at once, with the new stage.
+    setTarget(nextStage(target));
     onPreview?.({ ...buyer, stage: target, ...(lost ? { lostReason: lostReason as LostReason, lostNote } : { lostReason: undefined, lostNote: undefined }) });
     const outcome: { updated?: PublicBuyer; refusal?: string } = {};
     await sendHttpRequest({
@@ -90,6 +94,7 @@ export default function StageCard({ buyer, onChange, onPreview }: BuyerCardProps
       return;
     }
     onPreview?.(before);
+    setTarget(target);
     setRefusal(buyersContent.notMoved(STAGE_LABELS[before.stage], outcome.refusal ?? sharedContent.networkError));
   };
 

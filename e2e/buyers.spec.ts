@@ -286,3 +286,85 @@ test("the add-buyer form shows e.g. examples under visible labels", async ({ pag
   await name.fill("Typed");
   await expect(page.locator("label", { hasText: "Full name" })).toBeVisible();
 });
+
+// Walkthrough bug (11 December, Part B): the stage shows at once, but the
+// server's answer then reset "Move to" to its own suggestion, replacing the
+// stage the rep had chosen meanwhile, and the next Move went to the wrong one.
+test("a stage chosen while the previous move is saving is kept", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signedIn(page, SEEDED.rep);
+  const name = `QA Quick Mover ${Date.now()}`;
+  await addBuyer(page, name, localPhone());
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  const stage = card(page, "Stage");
+  const moveTo = stage.getByLabel("Move to");
+  // A slow connection: each move takes two seconds to be saved.
+  await page.route("**/api/v1/buyers/*/stage", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await route.continue().catch(() => undefined);
+  });
+  await moveTo.selectOption({ label: "Contacted" });
+  await stage.getByRole("button", { name: "Move" }).click();
+  await expect(page.locator("header").getByText("Contacted", { exact: true })).toBeVisible();
+  // Chosen while Contacted is still saving.
+  await moveTo.selectOption({ label: "Negotiation" });
+  await expect(page.getByText("Moved to Contacted.")).toBeVisible({ timeout: 10_000 });
+  await expect(moveTo.locator("option:checked")).toHaveText("Negotiation");
+  await stage.getByRole("button", { name: "Move" }).click();
+  await expect(page.getByText("Moved to Negotiation.")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("header").getByText("Negotiation", { exact: true })).toBeVisible();
+});
+
+// Walkthrough bug (11 December, Part B): two notes added one after the
+// other, then Hide on the first, without reloading the page.
+test("a note added just before another can be hidden at once", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await addBuyer(page, `QA Two Notes ${Date.now()}`, localPhone());
+  const timeline = card(page, "Timeline");
+  const composer = timeline.getByRole("group", { name: "Add to the timeline" });
+  // A slow connection: each note takes two seconds to be saved.
+  await page.route("**/api/v1/buyers/*/notes", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await route.continue().catch(() => undefined);
+  });
+  for (const text of ["Wrong number written here.", "Wants a corner plot."]) {
+    await composer.getByRole("button", { name: "Note" }).click();
+    await timeline.getByLabel("Note", { exact: true }).fill(text);
+    await timeline.getByRole("button", { name: "Add note" }).click();
+    await expect(timeline.getByRole("listitem").filter({ hasText: text })).toHaveCount(1);
+  }
+  const first = timeline.getByRole("listitem").filter({ hasText: "Wrong number written here." });
+  page.once("dialog", (dialog) => dialog.accept());
+  await first.getByRole("button", { name: /^Hide/ }).click({ timeout: 10_000 });
+  await expect(first).toHaveCount(0);
+  await expect(timeline.getByText("A note was hidden")).toBeVisible();
+  await expect(timeline.getByRole("listitem").filter({ hasText: "Wants a corner plot." })).toHaveCount(1);
+});
+
+// Walkthrough bug (11 December, Part B): notes added while the timeline was
+// still loading vanished when it arrived (they were saved, but not shown).
+test("notes added while the timeline is still loading stay on it", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  // A slow connection: the timeline is read at once but takes four seconds
+  // to arrive.
+  await page.route("**/api/v1/buyers/*/timeline**", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 4_000));
+    await route.fulfill({ response }).catch(() => undefined);
+  });
+  await addBuyer(page, `QA Early Notes ${Date.now()}`, localPhone());
+  const timeline = card(page, "Timeline");
+  const composer = timeline.getByRole("group", { name: "Add to the timeline" });
+  for (const text of ["Wrong number written here.", "Wants a corner plot."]) {
+    await composer.getByRole("button", { name: "Note" }).click();
+    await timeline.getByLabel("Note", { exact: true }).fill(text);
+    await timeline.getByRole("button", { name: "Add note" }).click();
+  }
+  // Once the timeline has arrived, both notes are still there, saved.
+  await expect(timeline.getByText("Buyer added at Enquiry")).toBeVisible({ timeout: 15_000 });
+  for (const text of ["Wrong number written here.", "Wants a corner plot."]) {
+    await expect(timeline.getByRole("listitem").filter({ hasText: text })).toHaveCount(1);
+  }
+  await expect(timeline.getByText("Saving…")).toHaveCount(0);
+});
