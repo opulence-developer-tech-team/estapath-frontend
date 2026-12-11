@@ -85,7 +85,8 @@ export interface EstatePageView {
   location: EstateLocation;
   description?: string;
   directions?: string;
-  photos: { id: string; caption?: string; kind: PhotoKind; width: number; height: number }[];
+  // preview: a tiny blurred picture shown while the photo loads (Part B).
+  photos: { id: string; caption?: string; kind: PhotoKind; width: number; height: number; preview?: string }[];
   videos: { url: string; title: string; host: VideoHost }[];
   availableUnits: { unitType: UnitType; size?: string; count: number }[];
   prices: { unitType: UnitType; sizeLabel?: string; house?: HouseDetails; priceMinor: number; currency: string; note?: string }[];
@@ -129,4 +130,17 @@ export interface PublicEstatePageProps {
   page: EstatePageView;
   // Where the visit came from: a campaign link (?l=) or a share (?s=).
   source: { l?: string; s?: string };
+}
+
+export interface PagePhotoProps {
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+  width: number;
+  height: number;
+  alt: string;
+  preview?: string;
+  // The first photo: fetched first, not lazily.
+  priority?: boolean;
+  className?: string;
 }

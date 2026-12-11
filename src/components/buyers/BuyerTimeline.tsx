@@ -16,7 +16,9 @@ import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_L
 import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
-import { formatInZone } from "@/utils/format";
+import { formatInZone, fullName } from "@/utils/format";
+import { sharedContent } from "@/resources/shared";
+import { cn } from "@/lib/utils";
 import { formatMoney } from "@/utils/money";
 import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, InspectionStatus, InspectionType, InterestLevel, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
 
@@ -112,6 +114,9 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
   const userId = useSelector((state: RootState) => state.auth.user?.id);
   const { sendHttpRequest, isLoading, error } = useHttp();
   const hide = useHttp();
+  const note = useHttp();
+  const user = useSelector((state: RootState) => state.auth.user);
+  const [noteBack, setNoteBack] = useState<{ body: string; error: string; at: number } | null>(null);
   const [entries, setEntries] = useState<TimelineEntry[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
 
@@ -132,6 +137,42 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
     load();
   }, [load, version]);
 
+  // Part B: a note shows at once, marked "Saving…", and is swapped for the
+  // saved one when the server answers. Refused: it comes off the timeline
+  // and back into the box with the reason. Never used for money.
+  const addNote = async (body: string) => {
+    const temporary: TimelineEntry = {
+      id: `pending-${Date.now()}`,
+      kind: TimelineKind.InternalNote,
+      occurredAt: new Date().toISOString(),
+      actorType: "user",
+      actorUserId: user?.id,
+      actorName: user ? fullName(user) : undefined,
+      body,
+      pending: true,
+    };
+    setNoteBack(null);
+    setEntries((current) => [temporary, ...(current ?? [])]);
+    const outcome: { saved?: TimelineEntry; refusal?: string } = {};
+    await note.sendHttpRequest({
+      requestConfig: { url: `${buyerApi(buyerId)}/notes`, method: HttpMethod.Post, body: { body } },
+      successRes: (res) => {
+        outcome.saved = res.data.data.event as TimelineEntry;
+      },
+      errorRes: (res) => {
+        outcome.refusal = res.data?.description;
+      },
+    });
+    const { saved } = outcome;
+    if (saved) {
+      setEntries((current) => current?.map((row) => (row.id === temporary.id ? saved : row)) ?? [saved]);
+      return;
+    }
+    setEntries((current) => current?.filter((row) => row.id !== temporary.id) ?? null);
+    // No answer at all is almost always the connection.
+    setNoteBack({ body, error: outcome.refusal ?? sharedContent.networkError, at: Date.now() });
+  };
+
   const hideNote = (noteId: string) => {
     if (!window.confirm(buyersContent.confirmHideNote)) return;
     hide.sendHttpRequest({
@@ -142,7 +183,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
 
   return (
     <BuyerCard id="buyer-timeline" title={buyersContent.timelineTitle}>
-      <TimelineComposer buyerId={buyerId} onLogged={onLogged} />
+      <TimelineComposer buyerId={buyerId} onLogged={onLogged} onNote={(body) => void addNote(body)} noteBack={noteBack} />
       <FormError message={error ?? hide.error} />
       {!entries && !error && <LoadingState message={buyersContent.loadingBuyer} />}
       {entries && entries.length === 0 && <EmptyState message={buyersContent.timelineEmpty} />}
@@ -153,11 +194,11 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
             const note = entry.kind === TimelineKind.InternalNote;
             const badge = note ? buyersContent.noteBadge : entry.kind === TimelineKind.Call ? buyersContent.callBadge : null;
             return (
-              <li key={entry.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+              <li key={entry.id} className={cn("flex flex-col gap-1 py-3 first:pt-0 last:pb-0", entry.pending && "opacity-70")} aria-busy={entry.pending || undefined}>
                 {badge && (
                   <span className="flex items-center justify-between gap-2">
                     <StatusBadge label={badge} tone={note ? BadgeTone.Pending : BadgeTone.Neutral} />
-                    {note && entry.actorUserId === userId && (
+                    {note && entry.actorUserId === userId && !entry.pending && (
                       <button
                         type="button"
                         onClick={() => hideNote(entry.id)}
@@ -177,7 +218,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
                   </span>
                 ))}
                 <span className="text-c14 tabular-nums text-c5b6b80">
-                  {entry.actorName ?? timelineContent.system} · {formatInZone(entry.occurredAt, organization?.timezone, organization?.locale)}
+                  {entry.actorName ?? timelineContent.system} · {entry.pending ? <span role="status">{buyersContent.noteSaving}</span> : formatInZone(entry.occurredAt, organization?.timezone, organization?.locale)}
                 </span>
               </li>
             );

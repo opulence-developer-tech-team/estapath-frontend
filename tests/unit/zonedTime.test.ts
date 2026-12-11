@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatPhone, fromZonedInput, phoneDigits, toZonedInput } from "@/utils/format";
+import { fromZonedInput, phoneDigits, toZonedInput } from "@/utils/format";
+import { formatPhone } from "@/utils/phone";
 
 // Next-action times are typed in the organisation's time zone, whatever the
 // browser's own zone is, and stored as UTC.

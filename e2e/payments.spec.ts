@@ -397,3 +397,32 @@ test("money held on a buyer with no sale shows on the buyer page, linked, with R
   await expect(repHeld.getByRole("link", { name: "Record a sale with this money" })).toHaveCount(0);
   await repContext.close();
 });
+
+// Part B (11 December) bug: saving while the receipt was still uploading
+// saved the payment without it, and nobody was told. Now the form says the
+// receipt is still on its way and saves only once it is there.
+test("a payment saved while its receipt uploads waits for the receipt", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signedIn(page, SEEDED.owner);
+  const salePath = await buyerWithSale(page, `QA Slow Receipt ${Date.now()}`);
+  await page.goto(salePath);
+  await card(page, "Payments").getByRole("link", { name: "Record a payment" }).click();
+  const form = page.getByRole("form", { name: "Record a payment" });
+  // A slow connection: the receipt takes four seconds to arrive.
+  await page.route("**/api/v1/files/receipts**", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await new Promise((resolve) => setTimeout(resolve, 4_000));
+    await route.continue();
+  });
+  await form.getByLabel("Receipt (optional)").setInputFiles(receipt());
+  await form.getByLabel("Amount (NGN)").fill("4500000");
+  await form.getByLabel("How it was paid").selectOption({ label: "Bank transfer" });
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await expect(form.getByText("The receipt is still uploading. Save again once it shows as added.")).toBeVisible();
+  await expect(page).not.toHaveURL(/\/payments\/[a-f0-9]{24}$/);
+
+  await expect(form.getByText("Receipt added: transfer.png")).toBeVisible({ timeout: 20_000 });
+  await form.getByRole("button", { name: "Save the payment" }).click();
+  await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/);
+  await expect(card(page, "Receipt").getByRole("img", { name: "The payment's receipt" })).toBeVisible();
+});

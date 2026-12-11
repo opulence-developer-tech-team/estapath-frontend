@@ -256,6 +256,12 @@ export enum UnitType {
   Other = "other",
 }
 
+// Accept or reject an AI suggestion (the endpoint's last path part).
+export enum SuggestionDecision {
+  Accept = "accept",
+  Reject = "reject",
+}
+
 // Mirrors HouseType in estapath-backend/src/unit/enum.ts (11 December).
 export enum HouseType {
   Terrace = "terrace",

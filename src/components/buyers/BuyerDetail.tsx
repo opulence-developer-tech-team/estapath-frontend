@@ -33,7 +33,8 @@ import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { PublicEstate } from "@/types/estate";
 import { PublicCampaign } from "@/types/campaign";
-import { formatPhone, phoneDigits } from "@/utils/format";
+import { phoneDigits } from "@/utils/format";
+import { formatPhone } from "@/utils/phone";
 import { ButtonVariant, HttpMethod, IconName, Role } from "@/utils/enum";
 
 // /buyers/[id]: one buyer on a phone. Call and WhatsApp first, then the
@@ -79,6 +80,9 @@ export default function BuyerDetail() {
     setBuyer(next);
     setVersion((current) => current + 1);
   };
+
+  // Part B: shown at once while the server saves it (a stage move, a switch).
+  const preview = (next: PublicBuyer) => setBuyer(next);
 
   // A note or call was added: the timeline reloads; a call may move "last contact".
   const logged = (next?: PublicBuyer) => {
@@ -134,7 +138,7 @@ export default function BuyerDetail() {
       </header>
       <div className="flex flex-col gap-4">
         <FormError message={remove.error} />
-        <StageCard buyer={buyer} onChange={changed} />
+        <StageCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} />
         <NextActionCard buyer={buyer} onChange={changed} />
         <BuyerInspectionsCard buyer={buyer} onChange={logged} />
@@ -145,7 +149,7 @@ export default function BuyerDetail() {
             <p className="text-c16 text-c334155">{buyersContent.assignedToYou}</p>
           </BuyerCard>
         )}
-        <SwitchesCard buyer={buyer} onChange={changed} />
+        <SwitchesCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerCampaignCard buyer={buyer} campaignName={campaignName} onChange={changed} />
         <DetailsCard buyer={buyer} estateNames={estateNames} />
         <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} />

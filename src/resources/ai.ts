@@ -37,6 +37,9 @@ export const aiContent = {
   cancel: "Cancel",
   editLabel: "Question",
   accepted: "Added to the draft. Answer it in the property information, then approve the draft.",
+  rejected: "Suggestion rejected.",
+  // Part B: a decision shows at once; refused, the suggestion comes back.
+  notDecided: (reason: string) => `That didn't go through, so the suggestion is back in the list. ${reason}`,
   openDraft: "Answer in property information",
   // Warnings before a change (spec §15 item 13)
   confirmArchive: (estate: string) => `Archive ${estate}? Estapath AI stops working on it, and its buyers are handled by a person.`,

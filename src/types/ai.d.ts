@@ -1,4 +1,4 @@
-import { AiImpactChange, AiLimitLevel, AiModel, AiReadinessItem, AiRunOutcome, AiSuggestionStatus, AiTask, EstateAiState } from "@/utils/enum";
+import { AiImpactChange, AiLimitLevel, AiModel, AiReadinessItem, AiRunOutcome, AiSuggestionStatus, AiTask, EstateAiState, SuggestionDecision } from "@/utils/enum";
 import { PublicEstate } from "@/types/estate";
 
 // Mirrors estapath-backend/src/ai/interface.ts (Phase 5a).
@@ -95,7 +95,8 @@ export interface MissingListProps {
 
 export interface SuggestionCardProps {
   suggestion: PublicAiSuggestion;
-  onDecided: () => void;
+  // The panel takes the card off the list at once and sends the decision.
+  onDecide: (decision: SuggestionDecision, body?: object) => void;
 }
 
 export interface AiImpactChangeInput {

@@ -1,5 +1,6 @@
 import AppShell from "@/components/dashboard/AppShell";
 import SessionGate from "@/components/dashboard/SessionGate";
+import ClientProvider from "@/components/shared/ClientProvider";
 
 // Signed-in pages render only after the browser has loaded the session
 // (cookies are httpOnly and the API is on its own origin), so the server
@@ -9,8 +10,10 @@ export const instant = false;
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
   return (
-    <SessionGate>
-      <AppShell>{children}</AppShell>
-    </SessionGate>
+    <ClientProvider>
+      <SessionGate>
+        <AppShell>{children}</AppShell>
+      </SessionGate>
+    </ClientProvider>
   );
 }

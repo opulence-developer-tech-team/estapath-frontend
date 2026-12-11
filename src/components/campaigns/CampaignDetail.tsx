@@ -20,7 +20,7 @@ import { CAPTURE_LABELS, DESTINATION_LABELS, PLATFORM_LABELS, campaignsContent }
 import { RootState } from "@/store/redux";
 import { PublicCampaign } from "@/types/campaign";
 import { PublicEstate } from "@/types/estate";
-import { formatPhone } from "@/utils/format";
+import { formatPhone } from "@/utils/phone";
 import { formatMoney } from "@/utils/money";
 import { ButtonVariant, CampaignStatus, DestinationChannel, HttpMethod, LoadingShape } from "@/utils/enum";
 

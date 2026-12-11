@@ -4,6 +4,7 @@ import AuthFrame from "@/components/auth/AuthFrame";
 import AppShell from "@/components/dashboard/AppShell";
 import SessionGate from "@/components/dashboard/SessionGate";
 import NotFoundMessage from "@/components/shared/NotFoundMessage";
+import ClientProvider from "@/components/shared/ClientProvider";
 import { sharedContent } from "@/resources/shared";
 import { SessionHintCookie } from "@/utils/enum";
 
@@ -17,16 +18,20 @@ export default async function NotFound() {
   const signedIn = (await cookies()).has(SessionHintCookie.User);
   if (!signedIn) {
     return (
-      <AuthFrame>
-        <NotFoundMessage />
-      </AuthFrame>
+      <ClientProvider>
+        <AuthFrame>
+          <NotFoundMessage />
+        </AuthFrame>
+      </ClientProvider>
     );
   }
   return (
-    <SessionGate>
-      <AppShell>
-        <NotFoundMessage />
-      </AppShell>
-    </SessionGate>
+    <ClientProvider>
+      <SessionGate>
+        <AppShell>
+          <NotFoundMessage />
+        </AppShell>
+      </SessionGate>
+    </ClientProvider>
   );
 }

@@ -51,6 +51,7 @@ next-env.d.ts
 
 # phase walkthrough results (the report goes to estapath-backend/docs/qa)
 /walkthrough-results
+/perf-results
 
 # logo drafts: kept on disk for the owner, never tracked
 /src/assets/drafts/

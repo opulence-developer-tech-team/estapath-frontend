@@ -4,7 +4,8 @@ import Icon from "@/components/shared/Icon";
 import { BUYER_ROW_COLUMNS, buyerPage } from "@/constants/buyer";
 import { buyersContent } from "@/resources/buyers";
 import { BuyerRowProps } from "@/types/buyer";
-import { formatInZone, formatPhone } from "@/utils/format";
+import { formatInZone } from "@/utils/format";
+import { formatPhone } from "@/utils/phone";
 import { cn } from "@/lib/utils";
 import { IconName } from "@/utils/enum";
 

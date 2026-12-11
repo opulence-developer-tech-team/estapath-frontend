@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useId, useState } from "react";
+import { ChangeEvent, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -15,20 +15,27 @@ import { ButtonVariant, HttpMethod } from "@/utils/enum";
 
 // The receipt is uploaded as soon as it is chosen (the bytes, not a form):
 // the API checks it is an image and says if another payment already has it.
+// Part B: it is the form's first field, so it uploads while the rest is
+// typed; the chosen photo shows at once; the form knows while it uploads.
 export default function ReceiptUpload({
   value,
   onChange,
+  onUploading,
   timezone,
   locale,
 }: {
   value: ReceiptUploadData | null;
   onChange: (value: ReceiptUploadData | null) => void;
+  onUploading?: (uploading: boolean) => void;
   timezone: string;
   locale: string;
 }) {
   const inputId = useId();
   const upload = useHttp();
   const [problem, setProblem] = useState<string | null>(null);
+  // The chosen photo, from this device, while it uploads.
+  const [local, setLocal] = useState<string | null>(null);
+  useEffect(() => () => void (local && URL.revokeObjectURL(local)), [local]);
 
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -36,16 +43,23 @@ export default function ReceiptUpload({
     setProblem(null);
     if (!file) return;
     if (file.size > RECEIPT_MAX_BYTES) return setProblem(paymentsContent.receiptTooBig);
-    upload.sendHttpRequest({
-      requestConfig: {
-        url: PAYMENT_API.RECEIPTS,
-        method: HttpMethod.Post,
-        params: { name: file.name.slice(0, 200) },
-        body: file,
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-      },
-      successRes: (res) => onChange(res.data.data as ReceiptUploadData),
-    });
+    setLocal(URL.createObjectURL(file));
+    onUploading?.(true);
+    void upload
+      .sendHttpRequest({
+        requestConfig: {
+          url: PAYMENT_API.RECEIPTS,
+          method: HttpMethod.Post,
+          params: { name: file.name.slice(0, 200) },
+          body: file,
+          headers: { "Content-Type": file.type || "application/octet-stream" },
+        },
+        successRes: (res) => onChange(res.data.data as ReceiptUploadData),
+      })
+      .finally(() => {
+        setLocal(null);
+        onUploading?.(false);
+      });
   };
 
   return (
@@ -64,9 +78,13 @@ export default function ReceiptUpload({
             aria-describedby={`${inputId}-hint`}
             className="block w-full text-c14 text-c334155 file:mr-3 file:h-11 file:rounded-c12 file:border file:border-ce2e8f0 file:bg-cffffff file:px-4 file:font-inter-600 file:text-c0f172a"
           />
-          <p id={`${inputId}-hint`} className="text-c14 text-c5b6b80">
+          <p id={`${inputId}-hint`} className="text-c14 text-c5b6b80" {...(upload.isLoading && { role: "status" })}>
             {upload.isLoading ? paymentsContent.uploading : paymentsContent.receiptHint}
           </p>
+          {local && (
+            // eslint-disable-next-line @next/next/no-img-element -- a photo on this device (blob:), not from the API.
+            <img src={local} alt={paymentsContent.receiptChosen} className="max-h-48 self-start rounded-c10 border border-ce2e8f0 object-contain opacity-70" />
+          )}
         </>
       )}
       <FormError message={problem ?? upload.error} />

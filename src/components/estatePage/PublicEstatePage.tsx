@@ -1,7 +1,9 @@
 import StatusBadge from "@/components/shared/StatusBadge";
 import { houseSummary } from "@/utils/house";
 import VisitBeacon from "@/components/estatePage/VisitBeacon";
-import { pagePhotoUrl, pageWhatsAppUrl } from "@/lib/estatePage";
+import PagePhoto from "@/components/estatePage/PagePhoto";
+import GalleryDots from "@/components/estatePage/GalleryDots";
+import { pagePhotoUrl, pageVisitUrl, pageWhatsAppUrl } from "@/lib/estatePage";
 import { publicPageContent } from "@/resources/estatePage";
 import { FEE_TIMING_LABELS, INFRASTRUCTURE_STATUS_LABELS, PHOTO_KIND_LABELS, TITLE_STATUS_LABELS, VIDEO_HOST_LABELS, WEEKDAY_LABELS } from "@/resources/propertyInfo";
 import { UNIT_TYPE_LABELS } from "@/resources/units";
@@ -64,7 +66,7 @@ export default function PublicEstatePage({ page, source }: PublicEstatePageProps
 
   return (
     <div className="min-h-dvh bg-cf8fafc pb-24 sm:pb-10">
-      <VisitBeacon slug={page.slug} source={source} />
+      <VisitBeacon url={pageVisitUrl(page.slug)} source={source} />
       <header className="border-b border-ce2e8f0 bg-cffffff">
         <p className="mx-auto max-w-3xl px-4 py-3 text-c14 font-inter-600 text-c334155">{publicPageContent.from(page.company.name)}</p>
       </header>
@@ -73,17 +75,16 @@ export default function PublicEstatePage({ page, source }: PublicEstatePageProps
         {cover && (
           <figure className="sm:pt-6">
             <a href={photo(cover.id, PhotoSize.Full)} aria-label={publicPageContent.openPhoto(1)}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- next/image adds an inline style the CSP blocks; the API makes the sizes. */}
-              <img
+              <PagePhoto
                 src={photo(cover.id, PhotoSize.Phone)}
                 srcSet={`${photo(cover.id, PhotoSize.Phone)} 800w, ${photo(cover.id, PhotoSize.Full)} 1920w`}
                 sizes={SIZES}
                 width={cover.width}
                 height={cover.height}
                 alt={publicPageContent.photoAlt(page.name, 1, cover.caption)}
-                fetchPriority="high"
-                decoding="async"
-                className="aspect-4/3 w-full bg-ce2e8f0 object-cover sm:rounded-c12"
+                preview={cover.preview}
+                priority
+                className="sm:rounded-c12"
               />
             </a>
             {cover.caption && <figcaption className="px-4 pt-2 text-c14 text-c5b6b80 sm:px-0">{cover.caption}</figcaption>}
@@ -225,20 +226,20 @@ export default function PublicEstatePage({ page, source }: PublicEstatePageProps
 
         {photos.length > 0 && (
           <Section id="photos" title={publicPageContent.photosTitle}>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {/* Phones: one row to swipe, the next photo peeking in, with dots.
+                From 640 px: a grid (Part B). */}
+            <ul id="estate-gallery" className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
               {photos.map((item, index) => (
-                <li key={item.id}>
+                <li key={item.id} className="w-[82%] shrink-0 snap-start sm:w-auto">
                   <figure className="flex flex-col gap-1">
                     <a href={photo(item.id, PhotoSize.Full)} aria-label={publicPageContent.openPhoto(index + 2)}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-                      <img
+                      <PagePhoto
                         src={photo(item.id, PhotoSize.Phone)}
                         width={item.width}
                         height={item.height}
                         alt={publicPageContent.photoAlt(page.name, index + 2, item.caption)}
-                        loading="lazy"
-                        decoding="async"
-                        className="aspect-4/3 w-full rounded-c10 bg-ce2e8f0 object-cover"
+                        preview={item.preview}
+                        className="rounded-c10"
                       />
                     </a>
                     <figcaption className="text-c14 wrap-break-word text-c5b6b80">{item.caption || PHOTO_KIND_LABELS[item.kind]}</figcaption>
@@ -246,6 +247,7 @@ export default function PublicEstatePage({ page, source }: PublicEstatePageProps
                 </li>
               ))}
             </ul>
+            <GalleryDots listId="estate-gallery" count={photos.length} />
           </Section>
         )}
 

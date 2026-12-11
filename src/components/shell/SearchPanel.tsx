@@ -14,7 +14,6 @@ import { searchContent } from "@/resources/search";
 import { STAGE_LABELS } from "@/resources/buyers";
 import { PAYMENT_STATUS_LABELS } from "@/resources/payments";
 import { SearchPanelProps, SearchResults } from "@/types/search";
-import { formatPhone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { HttpMethod, IconName } from "@/utils/enum";
 import { RootState } from "@/store/redux";
@@ -41,6 +40,12 @@ export default function SearchPanel({ onChoose, inDialog }: SearchPanelProps) {
   const ready = text.length >= SEARCH_MIN_LENGTH;
   const results = ready && answer?.q === text ? answer.results : null;
   const searching = ready && answer?.q !== text;
+  // The phone formatter and its 29 KB of phone data load once someone
+  // searches (Part B), not with every page; until then a number shows as stored.
+  const [formatPhone, setFormatPhone] = useState<((e164?: string) => string) | null>(null);
+  useEffect(() => {
+    if (ready && !formatPhone) void import("@/utils/phone").then((module) => setFormatPhone(() => module.formatPhone));
+  }, [ready, formatPhone]);
 
   useEffect(() => {
     // Every change makes any request in flight out of date.
@@ -151,7 +156,7 @@ export default function SearchPanel({ onChoose, inDialog }: SearchPanelProps) {
                 key: buyer.id,
                 href: buyerPage(buyer.id),
                 title: buyer.name,
-                line: [buyer.phoneE164 && formatPhone(buyer.phoneE164), STAGE_LABELS[buyer.stage]].filter(Boolean).join(" · "),
+                line: [buyer.phoneE164 && (formatPhone ? formatPhone(buyer.phoneE164) : buyer.phoneE164), STAGE_LABELS[buyer.stage]].filter(Boolean).join(" · "),
               }))
             )}
             {group(

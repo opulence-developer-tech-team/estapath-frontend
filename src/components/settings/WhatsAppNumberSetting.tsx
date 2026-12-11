@@ -14,7 +14,7 @@ import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { PublicOrganization } from "@/types/user";
 import { formText } from "@/utils/auth";
-import { formatPhone } from "@/utils/format";
+import { formatPhone } from "@/utils/phone";
 import { HttpMethod } from "@/utils/enum";
 
 // The company's WhatsApp number (10 December): the estate pages' WhatsApp

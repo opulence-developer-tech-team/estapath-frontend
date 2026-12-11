@@ -16,7 +16,7 @@ import { BuyerSummary } from "@/types/buyer";
 import { PaymentDetailData, PublicPayment } from "@/types/payment";
 import { PublicSale } from "@/types/sale";
 import { formText } from "@/utils/auth";
-import { formatPhone } from "@/utils/format";
+import { formatPhone } from "@/utils/phone";
 import { ButtonVariant, HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 import { usePhoneExample } from "@/hooks/usePhoneExample";

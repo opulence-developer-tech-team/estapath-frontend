@@ -21,7 +21,7 @@ import { RootState } from "@/store/redux";
 import { CampaignFormProps, PublicCampaign } from "@/types/campaign";
 import { PublicEstate } from "@/types/estate";
 import { formText } from "@/utils/auth";
-import { formatPhone } from "@/utils/format";
+import { formatPhone } from "@/utils/phone";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { CampaignPlatform, DestinationChannel, EstateStatus, HttpMethod, LeadCaptureMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";

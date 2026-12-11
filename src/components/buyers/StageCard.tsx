@@ -14,6 +14,7 @@ import { BuyerCardProps, PublicBuyer } from "@/types/buyer";
 import { formText } from "@/utils/auth";
 import { BuyerStage, HttpMethod, LostReason } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { sharedContent } from "@/resources/shared";
 
 // The stage a rep most likely wants next: the following one, or Enquiry
 // again for a lost buyer.
@@ -25,8 +26,9 @@ const nextStage = (stage: BuyerStage) => {
 
 // The buyer's stage, and a move to any stage a person sets by hand (Q32);
 // Lost asks why.
-export default function StageCard({ buyer, onChange }: BuyerCardProps) {
-  const { sendHttpRequest, isLoading, error } = useHttp();
+export default function StageCard({ buyer, onChange, onPreview }: BuyerCardProps) {
+  const { sendHttpRequest, isLoading, error, setError } = useHttp();
+  const [refusal, setRefusal] = useState<string | null>(null);
   const locked = SALE_STAGES.includes(buyer.stage);
   const choices = [...MANUAL_STAGES, BuyerStage.Lost].filter((stage) => stage !== buyer.stage);
   const [target, setTarget] = useState<BuyerStage>(nextStage(buyer.stage));
@@ -57,22 +59,38 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
     };
   };
 
-  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+  // Part B: the new stage shows at once; the server's answer replaces it,
+  // or the buyer goes back to their stage with the reason.
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const lost = target === BuyerStage.Lost;
-    sendHttpRequest({
-      requestConfig: {
-        url: `${buyerApi(buyer.id)}/stage`,
-        method: HttpMethod.Patch,
-        body: { stage: target, ...(lost && { lostReason: formText(form, "lostReason") || undefined, lostNote: formText(form, "lostNote") }) },
-      },
+    const lostReason = formText(form, "lostReason") as LostReason | "";
+    if (lost && !lostReason) {
+      setError(buyersContent.lostNeedsReason);
+      return;
+    }
+    const before = buyer;
+    const lostNote = formText(form, "lostNote");
+    setRefusal(null);
+    onPreview?.({ ...buyer, stage: target, ...(lost ? { lostReason: lostReason as LostReason, lostNote } : { lostReason: undefined, lostNote: undefined }) });
+    const outcome: { updated?: PublicBuyer; refusal?: string } = {};
+    await sendHttpRequest({
+      requestConfig: { url: `${buyerApi(buyer.id)}/stage`, method: HttpMethod.Patch, body: { stage: target, ...(lost && { lostReason, lostNote }) } },
       successRes: (res) => {
-        const updated = res.data.data.buyer as PublicBuyer;
-        moved(updated);
-        snackbar.show({ message: buyersContent.movedTo(STAGE_LABELS[updated.stage]), action: undoFor(buyer) });
+        outcome.updated = res.data.data.buyer as PublicBuyer;
+      },
+      errorRes: (res) => {
+        outcome.refusal = res.data?.description;
       },
     });
+    if (outcome.updated) {
+      moved(outcome.updated);
+      snackbar.show({ message: buyersContent.movedTo(STAGE_LABELS[outcome.updated.stage]), action: undoFor(before) });
+      return;
+    }
+    onPreview?.(before);
+    setRefusal(buyersContent.notMoved(STAGE_LABELS[before.stage], outcome.refusal ?? sharedContent.networkError));
   };
 
   return (
@@ -89,7 +107,7 @@ export default function StageCard({ buyer, onChange }: BuyerCardProps) {
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-          <FormError message={error} />
+          <FormError message={refusal ?? error} />
           <Select
             label={buyersContent.moveTo}
             name="stage"

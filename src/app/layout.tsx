@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import { preload } from "react-dom";
 import "./globals.css";
-import ClientProvider from "@/components/shared/ClientProvider";
 import { sharedContent } from "@/resources/shared";
 
 export const metadata: Metadata = {
@@ -40,7 +39,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <ClientProvider>{children}</ClientProvider>
+        {/* The app's client state is in each area's own layout, not here:
+            the public estate page needs none of it (Part B). */}
+        {children}
       </body>
     </html>
   );

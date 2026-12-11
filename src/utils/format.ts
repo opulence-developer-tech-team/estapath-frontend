@@ -1,4 +1,3 @@
-import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import { PersonName } from "@/types/user";
 
 // Dates in the viewer's locale; the organisation's own locale and time zone
@@ -22,13 +21,6 @@ export const placeLine = (location: { area?: string; city?: string; region?: str
     if (text && !parts.some((kept) => placeKey(kept) === placeKey(text))) parts.push(text);
   }
   return parts.join(", ");
-};
-
-// "+234 803 123 4567": a stored E.164 number, readable.
-export const formatPhone = (e164?: string) => {
-  if (!e164) return "";
-  const parsed = parsePhoneNumberFromString(e164);
-  return parsed ? parsed.formatInternational() : e164;
 };
 
 // Digits for wa.me and tel: links.

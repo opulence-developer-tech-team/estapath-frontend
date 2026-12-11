@@ -1,5 +1,10 @@
 import AuthFrame from "@/components/auth/AuthFrame";
+import ClientProvider from "@/components/shared/ClientProvider";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
-  return <AuthFrame>{children}</AuthFrame>;
+  return (
+    <ClientProvider>
+      <AuthFrame>{children}</AuthFrame>
+    </ClientProvider>
+  );
 }

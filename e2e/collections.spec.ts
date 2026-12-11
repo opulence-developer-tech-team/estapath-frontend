@@ -102,7 +102,7 @@ test("the Owner/Admin downloads payments and sales with balances", async ({ page
   await page.getByRole("button", { name: "Sales with balances (CSV)" }).click();
   const salesFile = await sales;
   expect(salesFile.suggestedFilename()).toMatch(/^sales-\d{4}-\d{2}-\d{2}\.csv$/);
-  expect((await readFile((await salesFile.path())!, "utf8")).startsWith("﻿Buyer,Phone,Unit,Estate,Assigned to")).toBe(true);
+  expect((await readFile((await salesFile.path())!, "utf8")).startsWith("﻿Buyer,Phone,Unit,Unit details,Estate,Assigned to")).toBe(true);
 });
 
 test("a rep without Export data sees their own collections and no downloads; the API refuses the files", async ({ page }) => {

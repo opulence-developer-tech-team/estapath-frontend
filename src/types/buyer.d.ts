@@ -61,6 +61,8 @@ export interface TimelineEntry {
   relatedEntityId?: string;
   body?: string;
   call?: { direction: CallDirection; outcome: CallOutcome; startedAt: string; durationSeconds?: number; notes?: string };
+  // Shown before the server has saved it (an optimistic note).
+  pending?: boolean;
 }
 
 export interface TimelinePage {
@@ -99,6 +101,9 @@ export interface BuyerFormProps {
 export interface BuyerCardProps {
   buyer: PublicBuyer;
   onChange: (buyer: PublicBuyer) => void;
+  // Shows a change before the server confirms it (Part B: safe, reversible
+  // actions only), and puts the buyer back if it refuses. Nothing reloads.
+  onPreview?: (buyer: PublicBuyer) => void;
 }
 
 export interface BuyerTimelineProps {
@@ -117,6 +122,10 @@ export interface TeamOption {
 export interface TimelineComposerProps {
   buyerId: string;
   onLogged: (buyer?: PublicBuyer) => void;
+  // A note is handed to the timeline, which shows it at once (Part B).
+  onNote: (body: string) => void;
+  // A note the server refused, put back with the reason.
+  noteBack: { body: string; error: string; at: number } | null;
 }
 
 export interface DetailsCardProps {

@@ -47,6 +47,7 @@ export default function RecordPaymentForm() {
   const [buyer, setBuyer] = useState<PublicBuyer | null>(null);
   const [sale, setSale] = useState<SaleDetailData["sale"] | null>(null);
   const [receipt, setReceipt] = useState<ReceiptUploadData | null>(null);
+  const [receiptUploading, setReceiptUploading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   // The buyer and sale named in the address, to say who it is for.
@@ -77,6 +78,11 @@ export default function RecordPaymentForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Never a payment without the receipt that is on its way (Part B bug).
+    if (receiptUploading) {
+      setFormError(paymentsContent.receiptStillUploading);
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const amountMinor = toMinorUnits(formText(form, "amount"), currency);
     const paidAt = formText(form, "paidAt");
@@ -121,6 +127,7 @@ export default function RecordPaymentForm() {
       <form onSubmit={handleSubmit} aria-label={paymentsContent.newTitle} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <p className="text-c16 text-c0f172a">{forName ? paymentsContent.newFor(forName, sale?.unit.label) : paymentsContent.newUnmatched}</p>
         <FormError message={formError ?? save.error} />
+        <ReceiptUpload value={receipt} onChange={setReceipt} onUploading={setReceiptUploading} timezone={timezone} locale={locale} />
         <div className="grid gap-5 sm:grid-cols-2">
           <Input label={paymentsContent.amount(currency)} placeholder={placeholders.amount} name="amount" inputMode="decimal" autoComplete="off" className="tabular-nums" hint={paymentsContent.amountHint} required />
           <Input label={paymentsContent.paidAt} name="paidAt" type="date" defaultValue={todayInZone(timezone)} max={todayInZone(timezone)} className="tabular-nums" required />
@@ -137,7 +144,6 @@ export default function RecordPaymentForm() {
           <Input label={paymentsContent.senderBank} placeholder={placeholders.senderBank} name="senderBank" maxLength={80} autoComplete="off" />
         </div>
         <Input label={paymentsContent.senderLast4} placeholder={placeholders.last4} name="senderAccountLast4" inputMode="numeric" maxLength={4} autoComplete="off" className="tabular-nums" />
-        <ReceiptUpload value={receipt} onChange={setReceipt} timezone={timezone} locale={locale} />
         <div className="grid grid-cols-1 gap-2 sm:flex">
           <Button type="submit" isLoading={save.isLoading}>
             {paymentsContent.save}

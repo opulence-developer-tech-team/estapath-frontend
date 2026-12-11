@@ -11,12 +11,13 @@ import FormError from "@/components/shared/FormError";
 import Icon from "@/components/shared/Icon";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
-import { AI_API, estateAiApi, estateInfoEditPage, estateInfoPage } from "@/constants/estate";
+import { AI_API, aiSuggestionApi, estateAiApi, estateInfoEditPage, estateInfoPage } from "@/constants/estate";
+import { sharedContent } from "@/resources/shared";
 import { aiContent, READINESS_LABELS, READINESS_SECTIONS } from "@/resources/ai";
 import { RootState } from "@/store/redux";
 import { EstateAiPanelProps, EstateAiStatus, PublicAiSuggestion } from "@/types/ai";
 import { cn } from "@/lib/utils";
-import { AiReadinessItem, AiSuggestionStatus, EstateAiState, EstateStatus, HttpMethod, IconName, LoadingShape, Role } from "@/utils/enum";
+import { AiReadinessItem, AiSuggestionStatus, EstateAiState, EstateStatus, HttpMethod, IconName, LoadingShape, Role, SuggestionDecision } from "@/utils/enum";
 
 // /estates/[id]/ai: the estate's Estapath AI. The switch (refused by the API
 // while anything is missing, and disabled here), what the AI needs with a
@@ -30,6 +31,10 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
   const [status, setStatus] = useState<EstateAiStatus | null>(null);
   const [suggestions, setSuggestions] = useState<PublicAiSuggestion[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  // Once a suggestion is accepted, the way to the draft stays on screen.
+  const [acceptedAny, setAcceptedAny] = useState(false);
+  const decision = useHttp();
+  const [decisionError, setDecisionError] = useState<string | null>(null);
   const { sendHttpRequest: fetchAi } = load;
 
   const refresh = useCallback(() => {
@@ -73,10 +78,32 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
     });
   };
 
-  const decided = () => {
-    setNotice(aiContent.accepted);
-    refresh();
-    onChange();
+  // Part B: the suggestion leaves the list at once; if the server refuses,
+  // it comes back where it was, with the reason.
+  const decide = async (suggestion: PublicAiSuggestion, choice: SuggestionDecision, body?: object) => {
+    const index = suggestions.findIndex((row) => row.id === suggestion.id);
+    setDecisionError(null);
+    setSuggestions((current) => current.filter((row) => row.id !== suggestion.id));
+    setNotice(choice === SuggestionDecision.Accept ? aiContent.accepted : aiContent.rejected);
+    const outcome: { done?: boolean; refusal?: string } = {};
+    await decision.sendHttpRequest({
+      requestConfig: { url: `${aiSuggestionApi(suggestion.id)}/${choice}`, method: HttpMethod.Patch, body },
+      successRes: () => {
+        outcome.done = true;
+      },
+      errorRes: (res) => {
+        outcome.refusal = res.data?.description;
+      },
+    });
+    if (outcome.done) {
+      if (choice === SuggestionDecision.Accept) setAcceptedAny(true);
+      refresh();
+      onChange();
+      return;
+    }
+    setNotice(null);
+    setSuggestions((current) => (current.some((row) => row.id === suggestion.id) ? current : [...current.slice(0, index), suggestion, ...current.slice(index)]));
+    setDecisionError(aiContent.notDecided(outcome.refusal ?? sharedContent.networkError));
   };
 
   const items = Object.values(AiReadinessItem);
@@ -183,18 +210,19 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
           {notice && (
             <p role="status" className="rounded-c12 bg-cf5f3ff px-4 py-3 text-c14 text-c5b21b6">
               {notice}{" "}
-              {notice === aiContent.accepted && (
+              {(notice === aiContent.accepted || acceptedAny) && (
                 <Link href={estateInfoPage(estate.id)} className="font-inter-600 underline underline-offset-4">
                   {aiContent.openDraft}
                 </Link>
               )}
             </p>
           )}
+          <FormError message={decisionError} />
           <h4 className="text-c14 font-inter-700 text-c0f172a">{aiContent.pendingTitle}</h4>
           {suggestions.length ? (
             <ul aria-label={aiContent.pendingTitle} className="flex flex-col gap-3">
               {suggestions.map((suggestion) => (
-                <SuggestionCard key={suggestion.id} suggestion={suggestion} onDecided={decided} />
+                <SuggestionCard key={suggestion.id} suggestion={suggestion} onDecide={(choice, body) => void decide(suggestion, choice, body)} />
               ))}
             </ul>
           ) : (

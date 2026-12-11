@@ -25,12 +25,20 @@ enum Composer {
 
 // Add a staff-only note, or log a call made or taken on a phone, to the
 // buyer's timeline. Closed until the rep chooses one.
-export default function TimelineComposer({ buyerId, onLogged }: TimelineComposerProps) {
+export default function TimelineComposer({ buyerId, onLogged, onNote, noteBack }: TimelineComposerProps) {
   const timezone = useSelector((state: RootState) => state.auth.organization?.timezone) ?? "UTC";
   const { sendHttpRequest, isLoading, error, setError } = useHttp();
   const [open, setOpen] = useState<Composer | null>(null);
   // The call time starts at the moment the form opens, in the company's zone.
   const [openedAt, setOpenedAt] = useState("");
+
+  // A refused note comes back into the box, with why (set while rendering,
+  // React's pattern for state that follows a prop).
+  const [shownBack, setShownBack] = useState(0);
+  if (noteBack && noteBack.at !== shownBack) {
+    setShownBack(noteBack.at);
+    setOpen(Composer.Note);
+  }
 
   const choose = (next: Composer) => {
     setError(null);
@@ -38,16 +46,18 @@ export default function TimelineComposer({ buyerId, onLogged }: TimelineComposer
     setOpen((current) => (current === next ? null : next));
   };
 
+  // Part B: the note goes into the timeline at once; the timeline saves it
+  // and puts it back here if the server refuses it.
   const saveNote = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    sendHttpRequest({
-      requestConfig: { url: `${buyerApi(buyerId)}/notes`, method: HttpMethod.Post, body: { body: formText(form, "body") } },
-      successRes: () => {
-        setOpen(null);
-        onLogged();
-      },
-    });
+    const body = formText(new FormData(event.currentTarget), "body");
+    if (!body) {
+      setError(buyersContent.noteEmpty);
+      return;
+    }
+    setError(null);
+    setOpen(null);
+    onNote(body);
   };
 
   const saveCall = (event: SubmitEvent<HTMLFormElement>) => {
@@ -101,11 +111,11 @@ export default function TimelineComposer({ buyerId, onLogged }: TimelineComposer
         {tab(Composer.Call, buyersContent.logCall)}
       </div>
       {open === Composer.Note && (
-        <form onSubmit={saveNote} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
-          <FormError message={error} />
-          <TextArea label={buyersContent.noteLabel} placeholder={placeholders.note} hint={buyersContent.noteHint} name="body" rows={3} maxLength={5000} required autoFocus />
+        <form key={noteBack?.at ?? 0} onSubmit={saveNote} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
+          <FormError message={error ?? (noteBack ? buyersContent.noteNotSaved(noteBack.error) : null)} />
+          <TextArea label={buyersContent.noteLabel} placeholder={placeholders.note} hint={buyersContent.noteHint} name="body" rows={3} maxLength={5000} required autoFocus defaultValue={noteBack?.body} />
           <div className="flex gap-3">
-            <Button type="submit" isLoading={isLoading}>
+            <Button type="submit">
               {buyersContent.saveNote}
             </Button>
             <Button type="button" variant={ButtonVariant.Secondary} onClick={() => setOpen(null)}>
