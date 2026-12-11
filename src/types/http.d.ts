@@ -8,6 +8,8 @@ type HttpRequestConfigType = {
   body?: unknown;
   // Extra headers, e.g. Idempotency-Key on money POSTs.
   headers?: Record<string, string>;
+  // Longer than the default for an upload (a ledger photo on a slow phone).
+  timeout?: number;
 };
 
 // Every API response: utils.customResponse in the backend.

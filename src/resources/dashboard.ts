@@ -76,6 +76,7 @@ export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.INSPECTIONS, label: "Inspections", icon: IconName.Calendar },
   { href: ROUTES.ESTATES, label: "Estates", icon: IconName.Estate },
   { href: ROUTES.CAMPAIGNS, label: "Campaigns", icon: IconName.Megaphone },
+  { href: ROUTES.IMPORTS, label: "Import records", icon: IconName.Upload },
   { href: ROUTES.SETTINGS_TEAM, label: "Team", icon: IconName.Team },
   { href: ROUTES.SETTINGS_ORGANIZATION, label: "Company", icon: IconName.Company },
   { href: ROUTES.SETTINGS_ACTIVITY, label: "Activity log", icon: IconName.Activity },

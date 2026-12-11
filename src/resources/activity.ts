@@ -5,7 +5,7 @@ import { ROLE_LABELS } from "@/resources/team";
 import { UNIT_STATUS_LABELS } from "@/resources/units";
 import { ActivityFilterOption } from "@/types/activity";
 import { PublicAuditEvent } from "@/types/user";
-import { ActorType, AuditAction, AuditEntity, AuditLogKind, BuyerStage, CampaignStatus, InspectionStatus, InspectionType, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
+import { ActorType, AuditAction, AuditEntity, ImportSourceKind, AuditLogKind, BuyerStage, CampaignStatus, InspectionStatus, InspectionType, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
 
 export const activityContent = {
   organizationTitle: "Activity log",
@@ -37,6 +37,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.PropertyInfo, label: "Property information" },
   { value: AuditEntity.Buyer, label: "Buyers" },
   { value: AuditEntity.Campaign, label: "Campaigns" },
+  { value: AuditEntity.ImportBatch, label: "Imports" },
   { value: AuditEntity.TrackedLink, label: "Campaign links" },
   { value: AuditEntity.Inspection, label: "Inspections" },
   { value: AuditEntity.Export, label: "Exports" },
@@ -218,6 +219,22 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Set the Estapath AI allowance${kind === AuditLogKind.Platform ? ` of ${company}` : ""} to USD ${(Number(details.toMicroUsd ?? 0) / 1_000_000).toFixed(2)} a month`;
     case AuditAction.AiUsageWarning:
       return `Estapath AI reached ${Number(details.percent ?? 0)}% of ${kind === AuditLogKind.Platform ? "the platform cap" : "this month's allowance"}`;
+    case AuditAction.ImportUploaded:
+      return `Uploaded ${details.kind === ImportSourceKind.Photo ? "ledger photos" : "a spreadsheet"} to import as ${text(details.code)}`;
+    case AuditAction.ImportMappingSaved:
+      return `Chose the columns of the import ${text(details.code)}`;
+    case AuditAction.ImportConfirmed:
+      return details.resumed
+        ? `Tried the import ${text(details.code)} again`
+        : `Confirmed the import ${text(details.code)}: ${Number(details.buyers ?? 0)} buyers, ${Number(details.sales ?? 0)} sales, ${Number(details.payments ?? 0)} payments`;
+    case AuditAction.ImportCompleted:
+      return `Imported ${text(details.code)}: ${Number(details.buyersCreated ?? 0)} buyers added, ${Number(details.sales ?? 0)} sales, ${Number(details.payments ?? 0)} payments`;
+    case AuditAction.ImportFailed:
+      return `The import ${text(details.code)} stopped: ${text(details.reason)}`;
+    case AuditAction.ImportUndone:
+      return `Undid the import ${text(details.code)}: ${text(details.reason)}`;
+    case AuditAction.ImportAbandoned:
+      return `Abandoned the import ${text(details.code)}`;
     case AuditAction.AiUsageLimitReached:
       return `Estapath AI stopped: ${kind === AuditLogKind.Platform ? "the platform cap" : "this month's allowance"} is used up`;
     default:

@@ -36,6 +36,7 @@ export const useHttp = () => {
           headers: { "Content-Type": "application/json", ...requestConfig.headers },
           ...(requestConfig.params && { params: requestConfig.params }),
           ...(requestConfig.body !== undefined && { data: requestConfig.body }),
+          ...(requestConfig.timeout && { timeout: requestConfig.timeout }),
         });
 
         successRes(res);

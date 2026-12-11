@@ -34,6 +34,7 @@ export const estatesContent = {
   back: "Back to estates",
   // Detail
   edit: "Edit",
+  importRecords: "Import records",
   archive: "Archive",
   restore: "Restore",
   confirmArchive: "Archive this estate? It stays in your records and can be restored.",

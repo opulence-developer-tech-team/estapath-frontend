@@ -1,0 +1,121 @@
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { expect, Page, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
+import { SEEDED, greeting, signIn } from "./helpers";
+
+// Phase 5b on a phone: importing the clean sample ledger into a QA estate
+// (its own, with the two plans of 09 §11 and plots A1 and A2), through
+// map → review → check totals → confirm, then undoing it. A rep can't
+// import. Phones in each run's copy of the file are unique, so nothing
+// matches an earlier run's buyers.
+
+const api = (route: string) => `${E2E.apiUrl}/api/v1${route}`;
+const FIXTURES = path.join(__dirname, "fixtures/import");
+
+const signedIn = async (page: Page, email: string) => {
+  await signIn(page, email);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+};
+
+// "QA Import Gardens <run>", its plans and its first two plots, through the API.
+const qaEstate = async (page: Page) => {
+  const run = crypto.randomBytes(3).toString("hex");
+  const estate = await page.request.post(api("/estates"), { data: { name: `QA Import Gardens ${run}` } });
+  expect(estate.status()).toBe(201);
+  const estateId = (await estate.json()).data.estate.id as string;
+  for (const plan of [
+    { name: "Outright", depositBasisPoints: 10_000, instalmentCount: 0 },
+    { name: "6 months", depositBasisPoints: 4_000, instalmentCount: 6 },
+  ]) {
+    const res = await page.request.post(api("/payment-plans"), { data: { estateId, depositType: "percent", instalmentAmountRule: "equal_split", ...plan } });
+    expect(res.status()).toBe(201);
+  }
+  for (const [label, naira] of [["A1", 10_000_000], ["A2", 12_000_000]] as const) {
+    const res = await page.request.post(api("/units"), { data: { estateId, label, type: "plot", size: { value: 500, unit: "sqm" }, priceMinor: naira * 100 } });
+    expect(res.status()).toBe(201);
+  }
+  return { estateId, name: `QA Import Gardens ${run}` };
+};
+
+// The clean sample with this run's own phone numbers.
+const cleanSheet = () => {
+  const prefix = `0809 ${String(Math.floor(Math.random() * 900) + 100)}`;
+  const text = fs.readFileSync(path.join(FIXTURES, "ledger-clean.csv"), "utf8").replaceAll("0803 111", prefix);
+  return { name: "ledger-clean.csv", mimeType: "text/csv", buffer: Buffer.from(text) };
+};
+
+const totalsRow = (page: Page, label: string) => page.getByRole("row", { name: new RegExp(`^${label}`) });
+
+test("the owner imports the clean ledger, checks the totals, confirms and undoes it", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signedIn(page, SEEDED.owner);
+  const estate = await qaEstate(page);
+
+  // Upload, with the estate pre-filled from the address.
+  await page.goto(`/imports/new?estateId=${estate.estateId}`);
+  await expect(page.getByRole("navigation", { name: "Import steps" })).toContainText("Step 1 of 5: Upload");
+  await expect(page.getByLabel("Estate")).toHaveValue(estate.estateId);
+  await expect(page.getByText("Day first (05/07/2026 is 5 July)")).toBeVisible();
+  await page.getByLabel("Spreadsheet", { exact: true }).setInputFiles(cleanSheet());
+  await page.getByRole("button", { name: "Upload and read" }).click();
+  await expect(page).toHaveURL(/\/imports\/[a-f0-9]{24}$/);
+
+  // Map: Estapath AI's proposal (the fake provider in tests), accepted.
+  await expect(page.getByRole("heading", { name: "Which column is which?" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel('Column H "Amount"')).toHaveValue("payment_amount");
+  await page.getByRole("button", { name: "Save and read the rows" }).click();
+
+  // Review: all 19 rows ready; nothing verified yet (D1).
+  await expect(page.getByRole("heading", { name: "Review the rows" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("19 rows to import, 0 skipped.")).toBeVisible();
+  const verifyAll = page.getByRole("checkbox", { name: /Mark all payments as verified/ });
+  await expect(verifyAll).not.toBeChecked();
+  await verifyAll.check();
+  await expect(verifyAll).toBeChecked();
+  await page.getByRole("button", { name: "Check the totals" }).click();
+
+  // The dry run's totals (09 §11.1), nothing saved yet.
+  await expect(page.getByRole("heading", { name: "Check the totals" })).toBeVisible({ timeout: 60_000 });
+  await expect(totalsRow(page, "Total price")).toContainText("₦79,000,000");
+  await expect(totalsRow(page, "Paid")).toContainText("₦59,900,000");
+  await expect(totalsRow(page, "Balance")).toContainText("₦19,100,000");
+  await expect(totalsRow(page, "Overdue today")).toContainText("₦19,100,000");
+  const buyers = await page.request.get(api(`/buyers?search=${encodeURIComponent("Dupe Martins")}`));
+  expect((await buyers.json()).data.buyers).toEqual([]);
+
+  // Confirm, with the totals in words.
+  await expect(page.getByText(/^Import 7 buyers, 7 sales and 18 payments \(18 marked verified\): ₦59,900,000 paid, ₦19,100,000 balance\.$/)).toBeVisible();
+  await page.getByRole("button", { name: "Confirm and import" }).click();
+  await expect(page.getByRole("heading", { name: "Imported", exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("7 buyers added, 0 matched, 7 sales and 18 payments imported.")).toBeVisible();
+  await expect(page.getByText(/^You can undo the whole import until /)).toBeVisible();
+
+  // Undo, with a reason.
+  await page.getByLabel("Why are you undoing it?").fill("Imported into the wrong estate");
+  await page.getByRole("button", { name: "Undo the import" }).click();
+  await expect(page.getByRole("heading", { name: "Undone" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/: Imported into the wrong estate$/)).toBeVisible();
+});
+
+test("the same file twice is refused, pointing to the first import", async ({ page }) => {
+  await signedIn(page, SEEDED.owner);
+  const estate = await qaEstate(page);
+  const sheet = cleanSheet();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.goto(`/imports/new?estateId=${estate.estateId}`);
+    await page.getByLabel("Spreadsheet", { exact: true }).setInputFiles(sheet);
+    await page.getByRole("button", { name: "Upload and read" }).click();
+  }
+  await expect(page.getByText(/^This file is already being imported as IMP-\d{4}\. Open that import instead\.$/)).toBeVisible();
+  await page.getByRole("link", { name: "Open that import" }).click();
+  await expect(page).toHaveURL(/\/imports\/[a-f0-9]{24}$/);
+});
+
+test("a sales rep isn't offered imports and can't open them", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await page.goto("/imports");
+  await expect(page.getByText("You do not have access to this.")).toBeVisible();
+  expect((await page.request.get(api("/imports"))).status()).toBe(403);
+});

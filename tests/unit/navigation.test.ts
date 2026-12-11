@@ -9,7 +9,7 @@ describe("navigationFor (UI-M)", () => {
   it("gives an Owner/Admin Home, Buyers, Payments, Collections, and the rest under More", () => {
     const nav = navigationFor({ role: Role.OwnerAdmin, permissions: [] });
     expect(labels(nav.primary)).toEqual(["Home", "Buyers", "Payments", "Collections"]);
-    expect(moreLabels(nav)).toEqual(["Inspections", "Estates", "Campaigns", "Team", "Company", "Activity log", "AI usage", "Support access", "Security"]);
+    expect(moreLabels(nav)).toEqual(["Inspections", "Estates", "Campaigns", "Import records", "Team", "Company", "Activity log", "AI usage", "Support access", "Security"]);
   });
 
   it("gives a sales rep Inspections in the bar", () => {

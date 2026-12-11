@@ -78,6 +78,9 @@ export const READINESS_LABELS: Record<AiReadinessItem, string> = {
 
 export const AI_TASK_LABELS: Record<AiTask, string> = {
   [AiTask.SuggestBuyerQuestions]: "Suggest buyer questions",
+  [AiTask.ImportMapColumns]: "Import: propose the columns",
+  [AiTask.ImportReadRows]: "Import: read unclear cells",
+  [AiTask.ImportReadPhoto]: "Import: read ledger photos",
 };
 
 export const AI_MODEL_LABELS: Record<AiModel, string> = {

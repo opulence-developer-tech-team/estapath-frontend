@@ -1,4 +1,4 @@
-import { EstateAiState, EstateStatus, FeeTiming, InfrastructureStatus, PageVisitSource, PhotoKind, TitleDocumentStatus, UnitType, VideoHost, Weekday } from "@/utils/enum";
+import { DateOrder, EstateAiState, EstateStatus, FeeTiming, InfrastructureStatus, PageVisitSource, PhotoKind, TitleDocumentStatus, UnitType, VideoHost, Weekday } from "@/utils/enum";
 import { HouseDetails } from "@/types/unit";
 
 // Mirrors IEstateLocation in estapath-backend/src/estate/interface.ts.
@@ -51,6 +51,8 @@ export interface OrganizationMarket {
   paymentMethods: string[];
   // The questions every buyer asks in this market; the AI needs each answered.
   buyerQuestions: { key: string; question: string }[];
+  // How the market writes dates (5b: imports read 05/07/2026 by it).
+  dateOrder?: DateOrder;
 }
 
 export interface EstateIdProps {

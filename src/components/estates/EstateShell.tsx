@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
+import { newImportPage } from "@/constants/import";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import NavLinks from "@/components/shared/NavLinks";
@@ -63,6 +64,11 @@ export default function EstateShell({ children }: EstateShellProps) {
             <ButtonLink href={estateEditPage(estate.id)} variant={ButtonVariant.Secondary}>
               {estatesContent.edit}
             </ButtonLink>
+            {!archived && (
+              <ButtonLink href={newImportPage(estate.id)} variant={ButtonVariant.Secondary}>
+                {estatesContent.importRecords}
+              </ButtonLink>
+            )}
             <Button variant={archived ? ButtonVariant.Secondary : ButtonVariant.Danger} isLoading={action.isLoading} onClick={() => setStatus(!archived)}>
               {archived ? estatesContent.restore : estatesContent.archive}
             </Button>

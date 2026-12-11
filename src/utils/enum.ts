@@ -99,6 +99,7 @@ export enum AuditEntity {
   Export = "export",
   AiSuggestion = "ai_suggestion",
   AiUsage = "ai_usage",
+  ImportBatch = "import_batch",
 }
 
 // Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
@@ -175,6 +176,14 @@ export enum AuditAction {
   OrganizationAiAllowanceChanged = "organization.ai_allowance_changed",
   AiUsageWarning = "ai_usage.warning",
   AiUsageLimitReached = "ai_usage.limit_reached",
+  // Phase 5b: importing records
+  ImportUploaded = "import.uploaded",
+  ImportMappingSaved = "import.mapping_saved",
+  ImportConfirmed = "import.confirmed",
+  ImportCompleted = "import.completed",
+  ImportFailed = "import.failed",
+  ImportUndone = "import.undone",
+  ImportAbandoned = "import.abandoned",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -200,6 +209,7 @@ export enum AuditLogKind {
 export enum HttpMethod {
   Get = "GET",
   Post = "POST",
+  Put = "PUT",
   Patch = "PATCH",
   Delete = "DELETE",
 }
@@ -534,6 +544,7 @@ export enum IconName {
   Search = "search",
   Back = "back",
   Sparkle = "sparkle",
+  Upload = "upload",
 }
 
 // UI-M E: the shape a page shows while it loads (LoadingState).
@@ -672,6 +683,9 @@ export enum AiImpactChange {
 
 export enum AiTask {
   SuggestBuyerQuestions = "suggest_buyer_questions",
+  ImportMapColumns = "import_map_columns",
+  ImportReadRows = "import_read_rows",
+  ImportReadPhoto = "import_read_photo",
 }
 
 export enum AiModel {
@@ -724,4 +738,139 @@ export enum PageVisitSource {
   Campaign = "campaign",
   Share = "share",
   Direct = "direct",
+}
+
+// Phase 5b: importing records. Mirrors estapath-backend/src/importBatch/enum.ts.
+export enum ImportBatchStatus {
+  Uploaded = "uploaded",
+  Mapping = "mapping",
+  Review = "review",
+  DryRun = "dry_run",
+  Confirmed = "confirmed",
+  Importing = "importing",
+  Done = "done",
+  Failed = "failed",
+  Undoing = "undoing",
+  Undone = "undone",
+  Abandoned = "abandoned",
+}
+
+export enum ImportSourceKind {
+  Sheet = "sheet",
+  Photo = "photo",
+}
+
+export enum ImportField {
+  BuyerName = "buyer_name",
+  Phone = "phone",
+  Email = "email",
+  Unit = "unit",
+  Price = "price",
+  Plan = "plan",
+  SaleDate = "sale_date",
+  PaymentDate = "payment_date",
+  Amount = "payment_amount",
+  Reference = "reference",
+  Notes = "notes",
+  Ignore = "ignore",
+}
+
+export enum DateOrder {
+  DayFirst = "day_first",
+  MonthFirst = "month_first",
+}
+
+export enum ImportJobKind {
+  Read = "read",
+  Convert = "convert",
+  DryRun = "dry_run",
+  Import = "import",
+  Undo = "undo",
+}
+
+export enum ImportConfidence {
+  High = "high",
+  Check = "check",
+  Low = "low",
+}
+
+export enum ImportRowDecision {
+  Import = "import",
+  Skip = "skip",
+}
+
+export enum ImportValueSource {
+  Code = "code",
+  Reader = "reader",
+  Photo = "photo",
+  Person = "person",
+}
+
+export enum ImportIssue {
+  UnreadableAmount = "unreadable_amount",
+  UnreadableDate = "unreadable_date",
+  AmbiguousDate = "ambiguous_date",
+  FutureDate = "future_date",
+  InvalidPhone = "invalid_phone",
+  MissingBuyer = "missing_buyer",
+  MissingUnit = "missing_unit",
+  MissingPrice = "missing_price",
+  MissingSaleDate = "missing_sale_date",
+  DuplicatePayment = "duplicate_payment",
+  PhoneMatchesExistingBuyer = "phone_matches_existing_buyer",
+  NameDiffersForPhone = "name_differs_for_phone",
+  UnitAlreadySold = "unit_already_sold",
+  PlanUnknown = "plan_unknown",
+  PaidMoreThanPrice = "paid_more_than_price",
+  ConflictingSaleDetails = "conflicting_sale_details",
+  NeedsPerson = "needs_person",
+  LowConfidence = "low_confidence",
+  NotARecord = "not_a_record",
+}
+
+export enum ImportSkipReason {
+  Blank = "blank",
+  Totals = "totals",
+  Header = "header",
+  NotARecord = "not_a_record",
+  Duplicate = "duplicate",
+  Person = "person",
+}
+
+export enum UndoBlock {
+  TooOld = "too_old",
+  OtherMoneyOnSale = "other_money_on_sale",
+  PaymentChanged = "payment_changed",
+  PlanChanged = "plan_changed",
+  SaleCancelled = "sale_cancelled",
+  DifferentPersonNeeded = "different_person_needed",
+  NotFinished = "not_finished",
+}
+
+export enum MappingSource {
+  Ai = "ai",
+  Guess = "guess",
+  Person = "person",
+}
+
+export enum BulkRowAction {
+  AcceptHigh = "accept_high",
+  SkipIssue = "skip_issue",
+  VerifyAll = "verify_all",
+  UnverifyAll = "unverify_all",
+}
+
+// The step indicator: upload → map → review → check totals → confirm.
+export enum ImportStep {
+  Upload = "upload",
+  Map = "map",
+  Review = "review",
+  Totals = "totals",
+  Confirm = "confirm",
+}
+
+// How a sale's terms are given when the file's plan isn't an estate plan (D3).
+export enum PlanChoiceMode {
+  Existing = "existing",
+  Terms = "terms",
 }
