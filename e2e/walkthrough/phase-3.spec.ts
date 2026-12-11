@@ -837,18 +837,20 @@ test("28. Request times", async ({ browser }, testInfo) => {
 // the browser follows the redirect and the step reads where it was sent.
 const openShortLink = async (page: Page, url: string) => {
   let sentTo = "";
-  let redirect = 0;
-  const watch = async (request: Request) => {
+  // The redirect's status is read after the browser has moved on, so the
+  // read is kept and awaited before returning (it was a race before).
+  let redirect: Promise<number> = Promise.resolve(0);
+  const watch = (request: Request) => {
     const from = request.redirectedFrom();
     if (from?.url() === url) {
       sentTo = request.url();
-      redirect = (await from.response())?.status() ?? 0;
+      redirect = from.response().then((r) => r?.status() ?? 0);
     }
   };
   page.on("request", watch);
   const response = await page.goto(url).catch(() => null);
   page.off("request", watch);
-  return { status: redirect || (response?.status() ?? 0), sentTo };
+  return { status: (await redirect) || (response?.status() ?? 0), sentTo };
 };
 
 // Reads a QR code image on the screen as a phone camera would.
