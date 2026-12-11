@@ -122,6 +122,8 @@ export const paymentsContent = {
   saleCancelled: "(cancelled)",
   method_: "Method",
   reference_: "Reference",
+  source_: "Source",
+  imported: (code: string) => `Imported (${code})`,
   sender: "Sender",
   senderAnonymised: "Removed on request",
   recordedOn: (name: string, date: string) => `Recorded by ${name} on ${date}`,

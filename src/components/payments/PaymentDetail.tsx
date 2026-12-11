@@ -251,6 +251,7 @@ export default function PaymentDetail() {
             )}
             <Row label={paymentsContent.method_}>{methodLabel(payment.method)}</Row>
             {payment.reference && <Row label={paymentsContent.reference_}>{payment.reference}</Row>}
+            {payment.importCode && <Row label={paymentsContent.source_}>{paymentsContent.imported(payment.importCode)}</Row>}
             <Row label={paymentsContent.sender}>
               {payment.sender.isAnonymised
                 ? paymentsContent.senderAnonymised

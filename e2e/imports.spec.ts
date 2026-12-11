@@ -91,6 +91,17 @@ test("the owner imports the clean ledger, checks the totals, confirms and undoes
   await expect(page.getByRole("heading", { name: "Imported", exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("7 buyers added, 0 matched, 7 sales and 18 payments imported.")).toBeVisible();
   await expect(page.getByText(/^You can undo the whole import until /)).toBeVisible();
+  const importPath = new URL(page.url()).pathname;
+
+  // A buyer's sale: the hand-calculated figures, and each payment says it was imported (09 §12 step 4).
+  const dupe = (await (await page.request.get(api(`/buyers?search=${encodeURIComponent("Dupe Martins")}`))).json()).data.buyers[0];
+  const sale = (await (await page.request.get(api(`/sales?buyerId=${dupe.id}`))).json()).data.sales[0];
+  await page.goto(`/sales/${sale.id}`);
+  const figures = page.getByRole("region", { name: "Where it stands" });
+  await expect(figures).toContainText("₦9,500,000");
+  await expect(figures).toContainText("₦5,500,000");
+  await expect(page.getByRole("region", { name: "Payments" }).getByText(/^Imported \(IMP-\d{4}\) · /).first()).toBeVisible();
+  await page.goto(importPath);
 
   // Undo, with a reason.
   await page.getByLabel("Why are you undoing it?").fill("Imported into the wrong estate");

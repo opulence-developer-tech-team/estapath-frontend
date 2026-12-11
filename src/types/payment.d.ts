@@ -33,6 +33,8 @@ export interface PublicPayment {
   method: string;
   reference?: string;
   source: string;
+  // IMP-0001 when the payment came from an import (phase 5b).
+  importCode?: string;
   createdAt: string;
   recordedBy: { id: string; name: string };
   sender: { name?: string; bank?: string; accountLast4?: string; isAnonymised: boolean };

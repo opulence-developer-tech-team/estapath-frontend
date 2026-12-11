@@ -13,7 +13,7 @@ import { BadgeTone } from "@/utils/enum";
 export default function PaymentSummary({ payment, timezone, locale, headingLevel = 3 }: { payment: PublicPayment; timezone: string; locale: string; headingLevel?: 2 | 3 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const who = [payment.buyer?.name ?? paymentsContent.noBuyer, payment.sale && paymentsContent.forSale(payment.sale.unitLabel)].filter(Boolean).join(" · ");
-  const how = [methodLabel(payment.method), payment.reference, payment.sender.name && paymentsContent.from(payment.sender.name)].filter(Boolean).join(" · ");
+  const how = [payment.importCode && paymentsContent.imported(payment.importCode), methodLabel(payment.method), payment.reference, payment.sender.name && paymentsContent.from(payment.sender.name)].filter(Boolean).join(" · ");
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
