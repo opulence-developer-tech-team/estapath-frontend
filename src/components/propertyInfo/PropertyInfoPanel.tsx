@@ -12,6 +12,7 @@ import PropertyInfoEditor from "@/components/propertyInfo/PropertyInfoEditor";
 import PropertyInfoReview from "@/components/propertyInfo/PropertyInfoReview";
 import PropertyInfoView from "@/components/propertyInfo/PropertyInfoView";
 import { useHttp } from "@/hooks/useHttp";
+import { propertyInfoWrites, writesSettled } from "@/lib/pendingWrites";
 import { useMarket } from "@/hooks/useMarket";
 import { ESTATE_API, propertyInfoApi } from "@/constants/estate";
 import { propertyInfoContent, VERSION_STATUS_LABELS } from "@/resources/propertyInfo";
@@ -62,7 +63,9 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
     [load]
   );
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback(async () => {
+    // Questions accepted on the AI tab a moment ago may still be on their way.
+    await writesSettled(propertyInfoWrites(estate.id));
     load({
       requestConfig: { url: ESTATE_API.PROPERTY_INFO, method: HttpMethod.Get, params: { estateId: estate.id } },
       successRes: (res) => {
@@ -85,7 +88,7 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
   }, [load, fetchVersion, estate.id]);
 
   useEffect(() => {
-    refresh();
+    void refresh();
   }, [refresh]);
 
   // Back to the plain page address once the linked edit is over.
@@ -96,7 +99,7 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
   const changed = () => {
     setMode(Mode.View);
     clearLink();
-    refresh();
+    void refresh();
     onChange();
   };
 
@@ -106,7 +109,7 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
       successRes: (res) => {
         setDraft(res.data.data.version as PublicVersion);
         setMode(Mode.Edit);
-        refresh();
+        void refresh();
         onChange();
       },
     });

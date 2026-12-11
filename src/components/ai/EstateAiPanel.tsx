@@ -11,6 +11,7 @@ import FormError from "@/components/shared/FormError";
 import Icon from "@/components/shared/Icon";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
+import { propertyInfoWrites, trackWrite } from "@/lib/pendingWrites";
 import { AI_API, aiSuggestionApi, estateAiApi, estateInfoEditPage, estateInfoPage } from "@/constants/estate";
 import { sharedContent } from "@/resources/shared";
 import { aiContent, READINESS_LABELS, READINESS_SECTIONS } from "@/resources/ai";
@@ -86,7 +87,8 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
     setSuggestions((current) => current.filter((row) => row.id !== suggestion.id));
     setNotice(choice === SuggestionDecision.Accept ? aiContent.accepted : aiContent.rejected);
     const outcome: { done?: boolean; refusal?: string } = {};
-    await decision.sendHttpRequest({
+    // An accept changes the draft: the property information tab waits for it.
+    const sent = decision.sendHttpRequest({
       requestConfig: { url: `${aiSuggestionApi(suggestion.id)}/${choice}`, method: HttpMethod.Patch, body },
       successRes: () => {
         outcome.done = true;
@@ -95,6 +97,7 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
         outcome.refusal = res.data?.description;
       },
     });
+    await trackWrite(propertyInfoWrites(estate.id), sent);
     if (outcome.done) {
       if (choice === SuggestionDecision.Accept) setAcceptedAny(true);
       refresh();

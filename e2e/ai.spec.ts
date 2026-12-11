@@ -56,6 +56,12 @@ test("an owner switches the AI on, gets suggestions, accepts, edits and rejects 
   await pending.getByRole("listitem").filter({ hasText: "weekday" }).getByRole("button", { name: "Edit" }).click();
   await expect(pending.getByLabel("Question")).toHaveValue(/weekday/);
   await pending.getByLabel("Question").fill("Can I inspect the estate on a weekday?");
+  // This accept reaches the server late (11 December walkthrough): the card
+  // leaves at once, and the draft opened straight after must still have it.
+  await page.route("**/ai/suggestions/*/accept", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await route.continue().catch(() => undefined);
+  });
   await pending.getByRole("button", { name: "Save and accept" }).click();
   await expect(pending.getByRole("listitem")).toHaveCount(1);
 
@@ -65,6 +71,11 @@ test("an owner switches the AI on, gets suggestions, accepts, edits and rejects 
   // The accepted questions wait in the draft, unanswered.
   await page.getByRole("link", { name: "Answer in property information" }).click();
   await expect(page.getByText("Draft").first()).toBeVisible();
+  await page.getByRole("button", { name: "Continue editing" }).first().click();
+  const asked = page.getByLabel("Question", { exact: true });
+  await expect.poll(() => asked.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value))).toContain("Can I inspect the estate on a weekday?");
+  await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 
   await page.goto("/settings/ai-usage");
   await expect(page.getByRole("heading", { level: 1, name: "AI usage" })).toBeVisible();
