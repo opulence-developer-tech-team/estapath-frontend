@@ -1410,10 +1410,10 @@ test("65. Import a messy sheet and a ledger photo", async ({ browser }, testInfo
     await field(page, "Phone number").fill(`0803 ${tag} 0007`);
     await field(page, "Where did they come from?").selectOption({ label: "Referral" });
     await button(page, "Add buyer").click();
-    // If the form refuses (e.g. the phone is taken), say what it said.
-    const refused = alert(page).or(page.getByText(/already|isn't valid|try again/i).filter({ visible: true }).first());
-    await expect(heading1(page, "QA Gbenga Ola").or(refused).first()).toBeVisible({ timeout: 30_000 });
-    if (!(await heading1(page, "QA Gbenga Ola").isVisible())) throw new Error(`Add buyer refused: ${await refused.first().innerText()}`);
+    // If the form refuses (e.g. the phone is taken), say what its alert said.
+    const added = heading1(page, "QA Gbenga Ola");
+    await expect(added.or(alert(page)).first()).toBeVisible({ timeout: 30_000 });
+    if (!(await added.isVisible())) throw new Error(`Add buyer refused: ${await alert(page).first().innerText()}`);
   }, { critical: true });
 
   await s.step("7. Upload ledger-messy.xlsx; correct one column by hand", "Both tables shown; the Remarks column set by hand and saved", async () => {
