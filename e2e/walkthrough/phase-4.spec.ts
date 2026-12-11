@@ -96,7 +96,12 @@ const signInAs = async (person: Person, email: string, firstName: string) => {
   await button(page, "Continue").click();
   await field(page, "Password").fill(seedPassword());
   await button(page, "Sign in").click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  // If sign-in doesn't go through, say what the form said (11 December: once
+  // it stayed on the page with nothing recorded).
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 }).catch(async (error: Error) => {
+    const said = await alert(page).innerText({ timeout: 1_000 }).catch(() => "no message");
+    throw new Error(`Still on sign-in (${said}): ${error.message.split("\n")[0]}`);
+  });
   await expect(heading1(page, greeting(firstName))).toBeVisible();
 };
 
