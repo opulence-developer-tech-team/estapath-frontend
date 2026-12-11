@@ -26,6 +26,11 @@ export const estateAiPage = (id: string) => `${ROUTES.ESTATES}/${id}/ai`;
 // The property information editor, opened at one section (a missing item's link).
 export const estateInfoEditPage = (id: string, section: string) => `${estateInfoPage(id)}?edit=${encodeURIComponent(section)}`;
 
+// Asking Estapath AI while the person waits: the API gives the model up to
+// 30 s (AI_TIMEOUT_MS) plus its own reads, so the browser waits longer than
+// that before calling it a bad connection (the usual limit is 15 s).
+export const AI_REQUEST_TIMEOUT_MS = 60_000;
+
 // Estapath AI (Phase 5a), relative to /api/v1.
 export const AI_API = {
   SUGGESTIONS: "/ai/suggestions",

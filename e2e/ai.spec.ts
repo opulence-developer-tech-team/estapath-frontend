@@ -92,6 +92,42 @@ test("an owner switches the AI on, gets suggestions, accepts, edits and rejects 
   await expect(page.getByRole("switch", { name: "Estapath AI for this estate" })).toHaveAttribute("aria-checked", "false");
 });
 
+// 11 December walkthrough: the API waits up to 30 s for the model, but the
+// browser gave up after 15 s and showed a connection error while the AI
+// finished (and was paid for) behind it.
+test("suggestions that take 20 seconds to come back are still shown", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signedIn(page, SEEDED.owner);
+  await openEstateAi(page, "Cedar Court");
+  const toggle = page.getByRole("switch", { name: "Estapath AI for this estate" });
+  if ((await toggle.getAttribute("aria-checked")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  const pending = page.getByRole("list", { name: "Suggestions to decide" });
+  // Anything an earlier run left waiting is rejected first.
+  while ((await pending.getByRole("listitem").count()) > 0) {
+    const before = await pending.getByRole("listitem").count();
+    await pending.getByRole("listitem").first().getByRole("button", { name: "Reject" }).click();
+    await expect(pending.getByRole("listitem")).toHaveCount(before - 1);
+  }
+
+  await page.route("**/suggest-questions", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 20_000));
+    await route.fulfill({ response }).catch(() => undefined);
+  });
+  await page.getByRole("button", { name: "Suggest buyer questions" }).click();
+  await expect(pending.getByRole("listitem")).toHaveCount(3, { timeout: 40_000 });
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  // Back as it was: nothing accepted, the AI off.
+  for (let left = 3; left > 0; left--) {
+    await pending.getByRole("listitem").first().getByRole("button", { name: "Reject" }).click();
+    await expect(pending.getByRole("listitem")).toHaveCount(left - 1);
+  }
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+});
+
 test("a rep sees the AI's state but can't change it or open AI usage", async ({ page }) => {
   await signedIn(page, SEEDED.rep);
   await openEstateAi(page, "Cedar Court");

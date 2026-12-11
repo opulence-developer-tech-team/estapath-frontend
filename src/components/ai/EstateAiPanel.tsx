@@ -12,7 +12,7 @@ import Icon from "@/components/shared/Icon";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
 import { propertyInfoWrites, trackWrite } from "@/lib/pendingWrites";
-import { AI_API, aiSuggestionApi, estateAiApi, estateInfoEditPage, estateInfoPage } from "@/constants/estate";
+import { AI_API, AI_REQUEST_TIMEOUT_MS, aiSuggestionApi, estateAiApi, estateInfoEditPage, estateInfoPage } from "@/constants/estate";
 import { sharedContent } from "@/resources/shared";
 import { aiContent, READINESS_LABELS, READINESS_SECTIONS } from "@/resources/ai";
 import { RootState } from "@/store/redux";
@@ -71,7 +71,7 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
   const suggest = () => {
     setNotice(null);
     run.sendHttpRequest({
-      requestConfig: { url: `${estateAiApi(estate.id)}/suggest-questions`, method: HttpMethod.Post },
+      requestConfig: { url: `${estateAiApi(estate.id)}/suggest-questions`, method: HttpMethod.Post, timeout: AI_REQUEST_TIMEOUT_MS },
       successRes: (res) => {
         setNotice(res.data.description as string);
         refresh();
