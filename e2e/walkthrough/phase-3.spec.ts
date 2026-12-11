@@ -86,6 +86,8 @@ const moveStage = async (page: Page, to: string) => {
   await field(stage, "Move to").selectOption({ label: to });
   await button(stage, "Move").click();
   await expect(headerStage(page, to)).toBeVisible();
+  // The header moves at once (Part B); the snackbar comes when it's saved.
+  await expect(page.getByText(`Moved to ${to}.`).first()).toBeVisible({ timeout: 30_000 });
 };
 
 const bookInspection = async (page: Page, daysAhead: number, kind = "Site visit") => {
