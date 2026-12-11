@@ -898,7 +898,10 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await expect(field(demoOwner.page, "For how long")).toHaveValue("72");
     await button(demoOwner.page, "Grant access").click();
     await expect(notice(demoOwner.page)).toContainText("Access granted.");
-    await expect(row(demoOwner.page, `QA walkthrough ${ID}`)).toContainText(/active/i);
+    // In the grants list (the activity list below also names the reason),
+    // once its refresh lands on the remote test database.
+    const grants = demoOwner.page.getByRole("region", { name: "Access you've granted" });
+    await expect(grants.locator("li").filter({ hasText: `QA walkthrough ${ID}` }).first()).toContainText(/active/i, { timeout: 30_000 });
     return `Support people offered: ${names.join(", ")}.`;
   });
   let orgId = "";

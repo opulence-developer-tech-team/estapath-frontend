@@ -1406,9 +1406,13 @@ test("65. Import a messy sheet and a ledger photo", async ({ browser }, testInfo
     await signInAs(owner, OWNER);
     estate = await importEstate(owner, `${testInfo.project.name} messy ${ID}`);
     await page.goto("/buyers/new");
+    // As phase 3 does: the form is ready before anything is typed into it.
+    await expect(heading1(page, "Add a buyer")).toBeVisible();
     await field(page, "Full name").fill("QA Gbenga Ola");
     await field(page, "Phone number").fill(`0803 ${tag} 0007`);
     await field(page, "Where did they come from?").selectOption({ label: "Referral" });
+    await expect(field(page, "Full name")).toHaveValue("QA Gbenga Ola");
+    await expect(field(page, "Phone number")).toHaveValue(new RegExp(`${tag}`));
     await button(page, "Add buyer").click();
     // If the form refuses (e.g. the phone is taken), say what its alert said.
     const added = heading1(page, "QA Gbenga Ola");
