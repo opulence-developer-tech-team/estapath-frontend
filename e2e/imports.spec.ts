@@ -130,3 +130,29 @@ test("a sales rep isn't offered imports and can't open them", async ({ page }) =
   await expect(page.getByText("You do not have access to this.")).toBeVisible();
   expect((await page.request.get(api("/imports"))).status()).toBe(403);
 });
+
+// Walkthrough bug (11 December): "Check the totals" pressed while the
+// "Mark all verified" tick was still saving checked the rows as they were;
+// the answer was dropped and the screen went back to the review, saying
+// nothing. The check now waits for the tick to be saved.
+test("Check the totals waits for a tick that is still saving", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signedIn(page, SEEDED.owner);
+  const estate = await qaEstate(page);
+  await page.goto(`/imports/new?estateId=${estate.estateId}`);
+  await page.getByLabel("Spreadsheet", { exact: true }).setInputFiles(cleanSheet());
+  await page.getByRole("button", { name: "Upload and read" }).click();
+  await expect(page.getByRole("heading", { name: "Which column is which?" })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Save and read the rows" }).click();
+  await expect(page.getByRole("heading", { name: "Review the rows" })).toBeVisible({ timeout: 30_000 });
+  // A slow connection: the tick takes three seconds to be saved.
+  await page.route("**/api/v1/imports/*/rows/bulk", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await route.continue().catch(() => undefined);
+  });
+  await page.getByRole("checkbox", { name: /Mark all payments as verified/ }).check();
+  await page.getByRole("button", { name: "Check the totals" }).click();
+  await expect(page.getByRole("heading", { name: "Check the totals" })).toBeVisible({ timeout: 60_000 });
+  await expect(totalsRow(page, "Paid")).toContainText("₦59,900,000");
+  await expect(page.getByText(/\(18 marked verified\)/)).toBeVisible();
+});

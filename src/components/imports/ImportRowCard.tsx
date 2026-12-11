@@ -34,12 +34,14 @@ interface Props {
   locale?: string;
   // Both copies the API returns after a change.
   onSaved: (row: ImportRow, batch: PublicImport) => void;
+  // Told while a change is being saved (the totals wait for it).
+  onBusy?: (busy: boolean) => void;
 }
 
 // One row of the file: what it says, what Estapath read, what is wrong,
 // and whether it will be imported. AI-read values show the text they came
 // from; photo rows show the line of the page.
-export default function ImportRowCard({ batch, row, locale, onSaved }: Props) {
+export default function ImportRowCard({ batch, row, locale, onSaved, onBusy }: Props) {
   const save = useHttp();
   const [editing, setEditing] = useState(false);
   const values = row.values ?? {};
@@ -58,6 +60,7 @@ export default function ImportRowCard({ batch, row, locale, onSaved }: Props) {
 
   const send = (body: { values?: Record<string, string>; decision?: ImportRowDecision; verified?: boolean }) => {
     if (!body.values) setShown({ decision: body.decision, verified: body.verified });
+    onBusy?.(true);
     return save
       .sendHttpRequest({
         requestConfig: { url: importRowApi(batch.id, row.id), method: HttpMethod.Patch, body },
@@ -66,7 +69,10 @@ export default function ImportRowCard({ batch, row, locale, onSaved }: Props) {
           onSaved(res.data.data.row as ImportRow, res.data.data.batch as PublicImport);
         },
       })
-      .finally(() => setShown(null));
+      .finally(() => {
+        setShown(null);
+        onBusy?.(false);
+      });
   };
 
   const startText = (field: ImportField) => {

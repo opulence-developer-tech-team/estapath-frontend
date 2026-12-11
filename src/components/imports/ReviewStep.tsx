@@ -24,6 +24,10 @@ export default function ReviewStep({ batch, onChange }: ImportPartProps) {
 
   // The tick moves at once (a review choice, not money); a refusal puts it back.
   const [verifyShown, setVerifyShown] = useState<boolean | null>(null);
+  // Row choices still being saved: the totals wait for them, or they would
+  // check the rows as they were before the change.
+  const [saving, setSaving] = useState(0);
+  const onBusy = useCallback((busy: boolean) => setSaving((count) => Math.max(0, count + (busy ? 1 : -1))), []);
 
   const act = (action: BulkRowAction, issue?: ImportIssue) =>
     bulk
@@ -78,11 +82,11 @@ export default function ReviewStep({ batch, onChange }: ImportPartProps) {
         )}
       </div>
       {[ImportConfidence.Low, ImportConfidence.Check, ImportConfidence.High].map((confidence) => (
-        <RowSection key={confidence} batch={batch} confidence={confidence} count={counts[confidence]} onChange={onChange} onSkip={(issue) => act(BulkRowAction.SkipIssue, issue)} busy={bulk.isLoading} />
+        <RowSection key={confidence} batch={batch} confidence={confidence} count={counts[confidence]} onChange={onChange} onSkip={(issue) => act(BulkRowAction.SkipIssue, issue)} busy={bulk.isLoading} onBusy={onBusy} />
       ))}
       <FormError message={check.error} />
       {blocked && <p className="text-c14 text-cb42318">{importsContent.fixFirst(counts.blocking)}</p>}
-      <Button type="button" onClick={checkTotals} isLoading={check.isLoading} disabled={counts.toImport === 0} className="self-start">
+      <Button type="button" onClick={checkTotals} isLoading={check.isLoading || bulk.isLoading || saving > 0} disabled={counts.toImport === 0} className="self-start">
         {importsContent.checkTotals}
       </Button>
     </section>
@@ -96,9 +100,10 @@ interface SectionProps {
   busy: boolean;
   onChange: (batch: PublicImport) => void;
   onSkip: (issue: ImportIssue) => void;
+  onBusy: (busy: boolean) => void;
 }
 
-function RowSection({ batch, confidence, count, busy, onChange, onSkip }: SectionProps) {
+function RowSection({ batch, confidence, count, busy, onChange, onSkip, onBusy }: SectionProps) {
   const { market } = useMarket();
   const { sendHttpRequest, error } = useHttp();
   const [open, setOpen] = useState(confidence !== ImportConfidence.High);
@@ -153,7 +158,7 @@ function RowSection({ batch, confidence, count, busy, onChange, onSkip }: Sectio
           )}
           <div className="flex flex-col gap-2">
             {rows.map((row) => (
-              <ImportRowCard key={row.id} batch={batch} row={row} locale={market?.locale} onSaved={saved} />
+              <ImportRowCard key={row.id} batch={batch} row={row} locale={market?.locale} onSaved={saved} onBusy={onBusy} />
             ))}
           </div>
           {loaded && loaded.total > rows.length && (
