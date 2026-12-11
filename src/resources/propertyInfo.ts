@@ -26,6 +26,7 @@ export const propertyInfoContent = {
   cancel: "Cancel",
   remove: "Remove",
   badPrice: (row: number) => `Price ${row}: please enter the price as a number, for example 15000000.`,
+  badHouse: (row: number, problem: string) => `Price ${row}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`,
   badFee: (row: number) => `Extra fee ${row}: please enter the amount as a number, for example 250000.`,
   feesAndNone: 'Remove the extra fees, or untick "No extra fees".',
   // Review

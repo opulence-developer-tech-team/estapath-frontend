@@ -1,4 +1,5 @@
 import { EstateAiState, EstateStatus, FeeTiming, InfrastructureStatus, PageVisitSource, PhotoKind, TitleDocumentStatus, UnitType, VideoHost, Weekday } from "@/utils/enum";
+import { HouseDetails } from "@/types/unit";
 
 // Mirrors IEstateLocation in estapath-backend/src/estate/interface.ts.
 export interface EstateLocation {
@@ -87,7 +88,7 @@ export interface EstatePageView {
   photos: { id: string; caption?: string; kind: PhotoKind; width: number; height: number }[];
   videos: { url: string; title: string; host: VideoHost }[];
   availableUnits: { unitType: UnitType; size?: string; count: number }[];
-  prices: { unitType: UnitType; sizeLabel?: string; priceMinor: number; currency: string; note?: string }[];
+  prices: { unitType: UnitType; sizeLabel?: string; house?: HouseDetails; priceMinor: number; currency: string; note?: string }[];
   paymentPlans: string[];
   included: string[];
   extraFees: { name: string; amountMinor: number; currency: string; whenPaid: FeeTiming; note?: string }[];

@@ -14,6 +14,8 @@ import { formText } from "@/utils/auth";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { ButtonVariant, HttpMethod, UnitType } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import HouseFields from "@/components/units/HouseFields";
+import { houseFromDraft, HouseProblem, houseToDraft } from "@/utils/house";
 
 const TYPES = Object.values(UnitType).map((type) => ({ value: type, label: UNIT_TYPE_LABELS[type] }));
 
@@ -22,6 +24,8 @@ const TYPES = Object.values(UnitType).map((type) => ({ value: type, label: UNIT_
 export default function UnitForm({ estateId, market, unit, onSaved, onCancel }: UnitFormProps) {
   const { sendHttpRequest, isLoading, error } = useHttp();
   const [priceError, setPriceError] = useState<string | null>(null);
+  const [type, setType] = useState<UnitType>(unit?.type ?? UnitType.Plot);
+  const [house, setHouse] = useState(() => houseToDraft(unit?.house));
   const sizeUnits = market.sizeUnits.map((code) => ({ value: code, label: sizeUnitLabel(code) }));
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -32,12 +36,18 @@ export default function UnitForm({ estateId, market, unit, onSaved, onCancel }: 
       setPriceError(unitsContent.badPrice);
       return;
     }
+    const details = houseFromDraft(type, house);
+    if ("problem" in details) {
+      setPriceError(details.problem === HouseProblem.BadNumber ? unitsContent.house.badNumber : unitsContent.house.needsCompletion);
+      return;
+    }
     setPriceError(null);
     const fields = {
       label: formText(form, "label"),
-      type: formText(form, "type"),
+      type,
       size: { value: Number(formText(form, "sizeValue")), unit: formText(form, "sizeUnit") },
       priceMinor,
+      ...details,
     };
     sendHttpRequest({
       requestConfig: unit
@@ -60,7 +70,7 @@ export default function UnitForm({ estateId, market, unit, onSaved, onCancel }: 
       <FormError message={priceError ?? error} />
       <div className="grid gap-5 sm:grid-cols-2">
         <Input label={unitsContent.label} placeholder={placeholders.unitLabel} name="label" defaultValue={unit?.label} hint={unitsContent.labelHint} required maxLength={40} autoComplete="off" />
-        <Select label={unitsContent.type} name="type" defaultValue={unit?.type ?? UnitType.Plot} options={TYPES} />
+        <Select label={unitsContent.type} name="type" value={type} onChange={(event) => setType(event.target.value as UnitType)} options={TYPES} />
       </div>
       <div className="grid grid-cols-2 gap-3 sm:gap-5">
         <Input label={unitsContent.size} placeholder={placeholders.size} name="sizeValue" type="number" inputMode="decimal" min="0" step="any" defaultValue={unit?.size.value} required />
@@ -76,6 +86,7 @@ export default function UnitForm({ estateId, market, unit, onSaved, onCancel }: 
         hint={unitsContent.priceHint}
         required
       />
+      <HouseFields unitType={type} value={house} onChange={setHouse} />
       <div className="grid grid-cols-2 gap-2 sm:flex">
         <Button type="submit" isLoading={isLoading}>
           {unit ? sharedContent.save : unitsContent.save}

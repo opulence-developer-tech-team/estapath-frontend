@@ -88,6 +88,7 @@ export default function SaleDetail() {
         <p className="text-c16 text-c334155">
           {sale.estate.name} · {sale.buyer.name}
         </p>
+        {sale.unit.details && <p className="text-c14 text-c334155 wrap-break-word">{sale.unit.details}</p>}
         <p className="text-c14 tabular-nums text-c5b6b80">
           {salesContent.soldOn(date(sale.saleDate))} · {salesContent.planLine(sale.plan.name)}
         </p>

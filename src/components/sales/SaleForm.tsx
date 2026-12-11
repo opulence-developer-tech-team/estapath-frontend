@@ -24,6 +24,7 @@ import { unitSearchKey } from "@/resources/units";
 import { RootState } from "@/store/redux";
 import { PublicEstate } from "@/types/estate";
 import { PublicUnit } from "@/types/unit";
+import { houseSummary } from "@/utils/house";
 import { SalePreview, TermsBody } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { addMonthsToDate, todayInZone } from "@/utils/format";
@@ -186,7 +187,7 @@ export default function SaleForm() {
                   onChange={(event) => setUnitId(event.target.value)}
                   options={[
                     { value: "", label: salesContent.chooseUnit },
-                    ...shownUnits.map((row) => ({ value: row.id, label: salesContent.unitOption(row.label, formatMoney(row.priceMinor, row.currency, locale)) })),
+                    ...shownUnits.map((row) => ({ value: row.id, label: salesContent.unitOption(row.label, formatMoney(row.priceMinor, row.currency, locale), row.house?.bedrooms) })),
                   ]}
                 />
               )}
@@ -194,6 +195,7 @@ export default function SaleForm() {
           )}
           {unit && (
             <>
+              {unit.house && <p className="-mt-2 text-c14 text-c334155">{salesContent.unitDetails(houseSummary(unit.house, locale))}</p>}
               {/* Keyed: choosing another unit starts from its list price. */}
               <Input
                 key={unit.id}

@@ -1,6 +1,8 @@
 "use client";
 
 import { SubmitEvent, useEffect, useState } from "react";
+import HouseFields from "@/components/units/HouseFields";
+import { emptyHouse, HouseProblem } from "@/utils/house";
 import Button from "@/components/shared/Button";
 import EditorRows from "@/components/propertyInfo/EditorRows";
 import PhotoEditor from "@/components/propertyInfo/PhotoEditor";
@@ -10,7 +12,7 @@ import Select from "@/components/shared/Select";
 import TextArea from "@/components/shared/TextArea";
 import { useHttp } from "@/hooks/useHttp";
 import { propertyInfoApi } from "@/constants/estate";
-import { UNIT_TYPE_LABELS } from "@/resources/units";
+import { UNIT_TYPE_LABELS, unitsContent } from "@/resources/units";
 import { depositText, instalmentText } from "@/resources/paymentPlans";
 import {
   editorContent,
@@ -71,6 +73,10 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
       setFormError(propertyInfoContent.badPrice(result.badPriceRow));
       return;
     }
+    if ("badHouseRow" in result) {
+      setFormError(propertyInfoContent.badHouse(result.badHouseRow, result.problem === HouseProblem.BadNumber ? unitsContent.house.badNumber : unitsContent.house.needsCompletion));
+      return;
+    }
     if ("badFeeRow" in result) {
       setFormError(propertyInfoContent.badFee(result.badFeeRow));
       return;
@@ -113,7 +119,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
       {rows(
         "prices",
         editorContent.prices,
-        () => addRow("prices", { unitType: UnitType.Plot, sizeLabel: "", price: "", note: "" }),
+        () => addRow("prices", { unitType: UnitType.Plot, sizeLabel: "", house: emptyHouse(), price: "", note: "" }),
         (index) => (
           <>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -139,6 +145,7 @@ export default function PropertyInfoEditor({ draft, market, plans, onSaved, onCa
               />
             </div>
             <Input label={editorContent.note} placeholder={placeholders.note} value={state.prices[index].note} onChange={(event) => setRow("prices", index, { note: event.target.value })} maxLength={300} />
+            <HouseFields unitType={state.prices[index].unitType} value={state.prices[index].house} onChange={(house) => setRow("prices", index, { house })} />
           </>
         )
       )}

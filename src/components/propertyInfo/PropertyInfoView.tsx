@@ -1,4 +1,5 @@
 import StatusBadge from "@/components/shared/StatusBadge";
+import { houseSummary } from "@/utils/house";
 import EstatePhotoImage from "@/components/propertyInfo/EstatePhotoImage";
 import { UNIT_TYPE_LABELS } from "@/resources/units";
 import {
@@ -66,6 +67,7 @@ export default function PropertyInfoView({ content, market, plans, changed = [] 
                 {UNIT_TYPE_LABELS[line.unitType]}
                 {line.sizeLabel && ` · ${line.sizeLabel}`}
                 {line.note && <span className="text-c5b6b80"> ({line.note})</span>}
+                {line.house && <span className="block text-c5b6b80">{houseSummary(line.house, locale)}</span>}
               </span>
               <span className="font-inter-700 tabular-nums text-c0f172a">{formatMoney(line.priceMinor, line.currency, locale)}</span>
             </li>

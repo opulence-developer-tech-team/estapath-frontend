@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { emptyHouse, HouseProblem } from "@/utils/house";
 import { PropertyInfoContent } from "@/types/propertyInfo";
 import { changedSections, fromEditor, isEmptyContent, toEditor } from "@/utils/propertyInfo";
-import { FeeTiming, PhotoKind, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
+import { FeeTiming, HouseType, PhotoKind, InfrastructureStatus, TitleDocumentStatus, UnitType, Weekday } from "@/utils/enum";
 
 const BASE: PropertyInfoContent = {
   prices: [{ unitType: UnitType.Plot, sizeLabel: "500 sqm", priceMinor: 1_500_000_000, currency: "NGN", note: "" }],
@@ -103,8 +104,21 @@ describe("property information helpers", () => {
 
   it("names the first price that isn't an amount", () => {
     const state = toEditor(BASE);
-    state.prices.push({ unitType: UnitType.House, sizeLabel: "", price: "a lot", note: "" });
+    state.prices.push({ unitType: UnitType.House, sizeLabel: "", house: emptyHouse(), price: "a lot", note: "" });
     expect(fromEditor(state, MARKET)).toEqual({ badPriceRow: 2 });
+  });
+
+  it("sends a house price's details, keeps them through the editor, and names a row with bad ones", () => {
+    const house = { bedrooms: 4, bathrooms: 5, houseType: HouseType.Terrace, offPlan: true, expectedCompletion: "2027-06-30" };
+    const state = toEditor({ ...BASE, prices: [{ unitType: UnitType.House, sizeLabel: "4-bed", house, priceMinor: 100, currency: "NGN" }] });
+    const result = fromEditor(state, MARKET) as { content: { prices: unknown[] } };
+    expect(result.content.prices[0]).toMatchObject({ house });
+
+    state.prices[0].house.bedrooms = "four";
+    expect(fromEditor(state, MARKET)).toEqual({ badHouseRow: 1, problem: HouseProblem.BadNumber });
+    // A plot line sends none, whatever was typed before its type changed.
+    state.prices[0].unitType = UnitType.Plot;
+    expect((fromEditor(state, MARKET) as { content: { prices: object[] } }).content.prices[0]).not.toHaveProperty("house");
   });
 
   it("knows an empty draft", () => {

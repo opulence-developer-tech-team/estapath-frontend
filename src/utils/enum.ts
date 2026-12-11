@@ -256,6 +256,23 @@ export enum UnitType {
   Other = "other",
 }
 
+// Mirrors HouseType in estapath-backend/src/unit/enum.ts (11 December).
+export enum HouseType {
+  Terrace = "terrace",
+  SemiDetached = "semi_detached",
+  Detached = "detached",
+  Duplex = "duplex",
+  Bungalow = "bungalow",
+  Other = "other",
+}
+
+// Mirrors FinishingLevel in estapath-backend/src/unit/enum.ts.
+export enum FinishingLevel {
+  Carcass = "carcass",
+  SemiFinished = "semi_finished",
+  FullyFinished = "fully_finished",
+}
+
 // Mirrors UnitStatus in estapath-backend/src/unit/enum.ts.
 export enum UnitStatus {
   Available = "available",

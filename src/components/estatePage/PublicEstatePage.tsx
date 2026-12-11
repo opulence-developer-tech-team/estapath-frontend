@@ -1,4 +1,5 @@
 import StatusBadge from "@/components/shared/StatusBadge";
+import { houseSummary } from "@/utils/house";
 import VisitBeacon from "@/components/estatePage/VisitBeacon";
 import { pagePhotoUrl, pageWhatsAppUrl } from "@/lib/estatePage";
 import { publicPageContent } from "@/resources/estatePage";
@@ -116,6 +117,7 @@ export default function PublicEstatePage({ page, source }: PublicEstatePageProps
                   <span className="text-c334155">
                     {UNIT_TYPE_LABELS[line.unitType]}
                     {line.sizeLabel && ` · ${line.sizeLabel}`}
+                    {line.house && <span className="block text-c14 text-c334155">{houseSummary(line.house, locale)}</span>}
                     {line.note && <span className="block text-c14 text-c5b6b80">{line.note}</span>}
                   </span>
                   <span className="font-inter-700 whitespace-nowrap tabular-nums text-c0f172a">{money(line.priceMinor, line.currency)}</span>

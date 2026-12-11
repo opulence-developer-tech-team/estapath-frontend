@@ -1,10 +1,38 @@
-import { UnitStatus, UnitType } from "@/utils/enum";
+import { FinishingLevel, HouseType, UnitStatus, UnitType } from "@/utils/enum";
 import { OrganizationMarket, PublicEstate } from "@/types/estate";
 
 // Mirrors IUnitSize in estapath-backend/src/unit/interface.ts.
 export interface UnitSize {
   value: number;
   unit: string;
+}
+
+// Mirrors IHouseDetails in estapath-backend/src/unit/house.ts.
+export interface HouseDetails {
+  bedrooms?: number;
+  bathrooms?: number;
+  houseType?: HouseType;
+  floor?: number;
+  finishing?: FinishingLevel;
+  offPlan?: boolean;
+  expectedCompletion?: string;
+}
+
+// The house fields as typed ("" for not given).
+export interface HouseDraft {
+  bedrooms: string;
+  bathrooms: string;
+  houseType: HouseType | "";
+  floor: string;
+  finishing: FinishingLevel | "";
+  offPlan: boolean;
+  expectedCompletion: string;
+}
+
+export interface HouseFieldsProps {
+  unitType: UnitType;
+  value: HouseDraft;
+  onChange: (value: HouseDraft) => void;
 }
 
 // Mirrors IPublicUnit.
@@ -15,6 +43,7 @@ export interface PublicUnit {
   type: UnitType;
   size: UnitSize;
   priceMinor: number;
+  house?: HouseDetails;
   currency: string;
   status: UnitStatus;
   statusChangedAt?: string;

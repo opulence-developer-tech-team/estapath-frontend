@@ -1,4 +1,5 @@
 import { OrganizationMarket } from "@/types/estate";
+import { houseFromDraft, HouseProblem, houseToDraft } from "@/utils/house";
 import { EditorState, PropertyInfoContent, PropertyInfoSection } from "@/types/propertyInfo";
 import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 
@@ -58,6 +59,7 @@ export const toEditor = (content: PropertyInfoContent): EditorState => ({
   prices: content.prices.map((line) => ({
     unitType: line.unitType,
     sizeLabel: line.sizeLabel ?? "",
+    house: houseToDraft(line.house),
     price: fromMinorUnits(line.priceMinor, line.currency),
     note: line.note ?? "",
   })),
@@ -85,7 +87,7 @@ export const toEditor = (content: PropertyInfoContent): EditorState => ({
   videos: (content.videos ?? []).map((video) => ({ url: video.url, title: video.title })),
 });
 
-export type EditorProblem = { badPriceRow: number } | { badFeeRow: number } | { feesAndNone: true } | { badVideoRow: number };
+export type EditorProblem = { badPriceRow: number } | { badHouseRow: number; problem: HouseProblem } | { badFeeRow: number } | { feesAndNone: true } | { badVideoRow: number };
 
 // The video sites the API accepts, by exact host (it checks again).
 const VIDEO_HOSTS = new Set([
@@ -115,7 +117,9 @@ export const fromEditor = (state: EditorState, market: Pick<OrganizationMarket, 
   for (const [index, row] of state.prices.entries()) {
     const priceMinor = toMinorUnits(row.price, currency);
     if (priceMinor === null || priceMinor < 1) return { badPriceRow: index + 1 };
-    prices.push({ unitType: row.unitType, sizeLabel: row.sizeLabel.trim(), priceMinor, note: row.note.trim() });
+    const details = houseFromDraft(row.unitType, row.house);
+    if ("problem" in details) return { badHouseRow: index + 1, problem: details.problem };
+    prices.push({ unitType: row.unitType, sizeLabel: row.sizeLabel.trim(), ...details, priceMinor, note: row.note.trim() });
   }
   const extraFees = [];
   for (const [index, row] of state.extraFees.entries()) {

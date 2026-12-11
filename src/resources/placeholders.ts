@@ -32,6 +32,9 @@ export const placeholders = {
   budgetMax: eg("20,000,000"),
   adSpend: eg("150,000"),
   size: eg("500"),
+  bedrooms: eg("4"),
+  bathrooms: eg("5"),
+  floor: eg("3"),
   minutes: eg("10"),
   last4: eg("1234"),
 

@@ -2,6 +2,7 @@ import Button from "@/components/shared/Button";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { sizeUnitLabel, UNIT_STATUS_LABELS, UNIT_TYPE_LABELS, unitsContent } from "@/resources/units";
 import { UnitRowProps } from "@/types/unit";
+import { houseSummary } from "@/utils/house";
 import { formatMoney } from "@/utils/money";
 import { cn } from "@/lib/utils";
 import { BadgeTone, ButtonVariant, UnitStatus } from "@/utils/enum";
@@ -32,10 +33,14 @@ export default function UnitRow({ unit, locale, canChange, busy, isDesktop, open
   const showActions = canChange && open;
 
   const label = <span className="block truncate text-c16 font-inter-700 text-c0f172a">{unit.label}</span>;
+  const house = houseSummary(unit.house, locale);
   const details = (
-    <span className="block truncate text-c14 text-c5b6b80">
-      {UNIT_TYPE_LABELS[unit.type]} · <span className="tabular-nums">{unit.size.value.toLocaleString(locale)}</span> {sizeUnitLabel(unit.size.unit, unit.size.value)}
-    </span>
+    <>
+      <span className="block truncate text-c14 text-c5b6b80">
+        {UNIT_TYPE_LABELS[unit.type]} · <span className="tabular-nums">{unit.size.value.toLocaleString(locale)}</span> {sizeUnitLabel(unit.size.unit, unit.size.value)}
+      </span>
+      {house && <span className="block text-c14 text-c5b6b80 wrap-break-word">{house}</span>}
+    </>
   );
   const price = <span className="block text-c16 font-inter-700 tabular-nums whitespace-nowrap text-c0f172a">{formatMoney(unit.priceMinor, unit.currency, locale)}</span>;
   const badge = <StatusBadge label={UNIT_STATUS_LABELS[unit.status]} tone={UNIT_STATUS_TONES[unit.status]} />;

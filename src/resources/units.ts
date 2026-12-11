@@ -1,4 +1,4 @@
-import { UnitStatus, UnitType } from "@/utils/enum";
+import { FinishingLevel, HouseType, UnitStatus, UnitType } from "@/utils/enum";
 
 export const unitsContent = {
   title: "Plots and units",
@@ -37,6 +37,37 @@ export const unitsContent = {
   fromSale: "Set by a sale",
   rowActions: (label: string) => `Actions for ${label}`,
   closeActions: "Close",
+  // House details (11 December): houses and apartments only.
+  house: {
+    legend: "House details",
+    hint: "Optional. Shown to your team and in exports; add them to a price in the property information to show buyers.",
+    bedrooms: "Bedrooms",
+    bathrooms: "Bathrooms",
+    houseType: "House type",
+    floor: "Floor",
+    floorHint: "0 for the ground floor.",
+    finishing: "Finishing",
+    notSet: "Not set",
+    offPlan: "Off-plan (not built yet)",
+    expectedCompletion: "Expected completion",
+    badNumber: "Bedrooms, bathrooms and floor must be whole numbers.",
+    needsCompletion: "Please enter the expected completion date of the off-plan unit.",
+  },
+};
+
+export const HOUSE_TYPE_LABELS: Record<HouseType, string> = {
+  [HouseType.Terrace]: "Terrace",
+  [HouseType.SemiDetached]: "Semi-detached",
+  [HouseType.Detached]: "Detached",
+  [HouseType.Duplex]: "Duplex",
+  [HouseType.Bungalow]: "Bungalow",
+  [HouseType.Other]: "Other",
+};
+
+export const FINISHING_LABELS: Record<FinishingLevel, string> = {
+  [FinishingLevel.Carcass]: "Carcass",
+  [FinishingLevel.SemiFinished]: "Semi-finished",
+  [FinishingLevel.FullyFinished]: "Fully finished",
 };
 
 export const UNIT_TYPE_LABELS: Record<UnitType, string> = {

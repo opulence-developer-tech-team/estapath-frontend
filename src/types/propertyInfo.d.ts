@@ -1,11 +1,13 @@
 import { FeeTiming, InfrastructureStatus, PhotoKind, PropertyInfoStatus, TitleDocumentStatus, UnitType, VideoHost, Weekday } from "@/utils/enum";
 import { OrganizationMarket, PublicEstate } from "@/types/estate";
 import { PublicPaymentPlan } from "@/types/paymentPlan";
+import { HouseDetails, HouseDraft } from "@/types/unit";
 
 // Mirrors IPropertyInfoContent in estapath-backend/src/propertyInfo/interface.ts.
 export interface PriceLine {
   unitType: UnitType;
   sizeLabel?: string;
+  house?: HouseDetails;
   priceMinor: number;
   currency: string;
   note?: string;
@@ -111,6 +113,7 @@ export interface PublicVersion extends VersionSummary {
 export interface PriceRow {
   unitType: UnitType;
   sizeLabel: string;
+  house: HouseDraft;
   price: string;
   note: string;
 }

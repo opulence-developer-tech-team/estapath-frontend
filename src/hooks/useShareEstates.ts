@@ -5,10 +5,11 @@ import { useHttp } from "@/hooks/useHttp";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { ESTATE_API } from "@/constants/estate";
 import { estatePageContent } from "@/resources/estatePage";
+import { placeLine } from "@/utils/format";
 import { EstateShareLinks } from "@/types/estate";
 import { HttpMethod } from "@/utils/enum";
 
-const place = (link: EstateShareLinks["links"][number]) => [link.area, link.city].filter(Boolean).join(", ");
+const place = (link: EstateShareLinks["links"][number]) => placeLine({ area: link.area, city: link.city });
 
 // One WhatsApp message for the links: one estate, or a numbered list (with
 // the area when they share one: "what do you have in Lekki?").

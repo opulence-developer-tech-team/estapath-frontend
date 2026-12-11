@@ -12,9 +12,17 @@ export const fullName = (person: PersonName) => `${person.firstName} ${person.la
 export const initials = (person: PersonName) =>
   `${person.firstName.trim().charAt(0)}${person.lastName.trim().charAt(0)}`.toUpperCase();
 
-// "Eleko, Ibeju-Lekki, Lagos": an estate's place on one line.
-export const placeLine = (location: { area?: string; city?: string; region?: string }) =>
-  [location.area, location.city, location.region].filter(Boolean).join(", ");
+// "Eleko, Ibeju-Lekki, Lagos": a place on one line, each part once ("Lekki,
+// Lagos", not "Lekki, Lagos, Lagos" when the city and the state share a name).
+const placeKey = (part: string) => part.trim().replace(/[.\s]+$/, "").toLowerCase();
+export const placeLine = (location: { area?: string; city?: string; region?: string }) => {
+  const parts: string[] = [];
+  for (const part of [location.area, location.city, location.region]) {
+    const text = part?.trim();
+    if (text && !parts.some((kept) => placeKey(kept) === placeKey(text))) parts.push(text);
+  }
+  return parts.join(", ");
+};
 
 // "+234 803 123 4567": a stored E.164 number, readable.
 export const formatPhone = (e164?: string) => {
