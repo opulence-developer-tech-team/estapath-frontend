@@ -1414,9 +1414,16 @@ test("65. Import a messy sheet and a ledger photo", async ({ browser }, testInfo
     await expect(field(page, "Full name")).toHaveValue("QA Gbenga Ola");
     await expect(field(page, "Phone number")).toHaveValue(new RegExp(`${tag}`));
     await button(page, "Add buyer").click();
-    // If the form refuses (e.g. the phone is taken), say what its alert said.
+    // The other project's run added a QA Gbenga Ola to the same company with
+    // another phone, so the form asks first; a person checks and adds anyway.
     const added = heading1(page, "QA Gbenga Ola");
-    await expect(added.or(alert(page)).first()).toBeVisible({ timeout: 30_000 });
+    const sameName = page.getByText("A buyer with the same name already exists.");
+    await expect(added.or(alert(page)).or(sameName).first()).toBeVisible({ timeout: 30_000 });
+    if (await sameName.isVisible()) {
+      await button(page, "Add anyway").click();
+      await expect(added.or(alert(page)).first()).toBeVisible({ timeout: 30_000 });
+    }
+    // If the form refuses (e.g. the phone is taken), say what its alert said.
     if (!(await added.isVisible())) throw new Error(`Add buyer refused: ${await alert(page).first().innerText()}`);
   }, { critical: true });
 
