@@ -55,7 +55,12 @@ const signInAs = async (person: Person, who: { email: string; firstName: string 
   await button(page, "Continue").click();
   await field(page, "Password").fill(seedPassword());
   await button(page, "Sign in").click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  // A slow database can hold sign-in past 30 s; if it doesn't go through,
+  // say what the form said (as phase 4 does since 11 December).
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 }).catch(async (error: Error) => {
+    const said = await alert(page).innerText({ timeout: 1_000 }).catch(() => "no message");
+    throw new Error(`Still on sign-in (${said}): ${error.message.split("\n")[0]}`);
+  });
   await expect(heading1(page, greeting(who.firstName))).toBeVisible();
 };
 
