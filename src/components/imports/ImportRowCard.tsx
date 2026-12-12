@@ -7,7 +7,9 @@ import Input from "@/components/shared/Input";
 import StatusBadge from "@/components/shared/StatusBadge";
 import ImportCrop from "@/components/imports/ImportCrop";
 import { useHttp } from "@/hooks/useHttp";
+import { usePhoneExample } from "@/hooks/usePhoneExample";
 import { importRowApi } from "@/constants/import";
+import { placeholders } from "@/resources/placeholders";
 import { CONFIDENCE_LABELS, CONFIDENCE_TONES, IMPORT_FIELD_LABELS, ISSUE_LABELS, SKIP_REASON_LABELS, SOURCE_LABELS, importsContent } from "@/resources/imports";
 import { ImportRow, PublicImport } from "@/types/import";
 import { formatCalendarDate } from "@/utils/format";
@@ -41,8 +43,23 @@ interface Props {
 // One row of the file: what it says, what Estapath read, what is wrong,
 // and whether it will be imported. AI-read values show the text they came
 // from; photo rows show the line of the page.
+// What to type in each field when correcting a row.
+const examples = (phoneExample?: string): Partial<Record<ImportField, string | undefined>> => ({
+  [ImportField.BuyerName]: placeholders.fullName,
+  [ImportField.Phone]: placeholders.phone(phoneExample),
+  [ImportField.Unit]: placeholders.unitLabel,
+  [ImportField.Price]: placeholders.price,
+  [ImportField.Plan]: placeholders.planName,
+  [ImportField.SaleDate]: placeholders.importDate,
+  [ImportField.PaymentDate]: placeholders.importDate,
+  [ImportField.Amount]: placeholders.amount,
+  [ImportField.Reference]: placeholders.reference,
+  [ImportField.Notes]: placeholders.importNotes,
+});
+
 export default function ImportRowCard({ batch, row, locale, onSaved, onBusy }: Props) {
   const save = useHttp();
+  const example = examples(usePhoneExample());
   const [editing, setEditing] = useState(false);
   const values = row.values ?? {};
   const money = (minor?: number) => (minor === undefined ? undefined : formatMoney(minor, batch.currency, locale));
@@ -142,7 +159,7 @@ export default function ImportRowCard({ batch, row, locale, onSaved, onBusy }: P
         <form onSubmit={submitEdit} aria-label={importsContent.editTitle(row.ref)} className="flex flex-col gap-3" noValidate>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {EDITABLE.map((field) => (
-              <Input key={field} label={IMPORT_FIELD_LABELS[field]} name={field} defaultValue={startText(field)} autoComplete="off" />
+              <Input key={field} label={IMPORT_FIELD_LABELS[field]} name={field} defaultValue={startText(field)} placeholder={example[field]} autoComplete="off" />
             ))}
           </div>
           <div className="grid grid-cols-1 gap-2 sm:flex">

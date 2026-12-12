@@ -181,6 +181,9 @@ test("House details and import screens", async ({ page }, testInfo) => {
   await expect(needs.getByRole("img", { name: /^The line of the ledger page for / }).first()).toBeVisible({ timeout: 120_000 });
   await expect(needs.getByRole("img", { name: /^The line of the ledger page for / }).first()).toHaveJSProperty("complete", true);
   await shot(page, project, "10-import-photo-review");
+  // The same page is uploaded by the next screen size; an open import of it
+  // would refuse that ("already being imported"), so this one is abandoned.
+  await api(page.request).post(`/imports/${new URL(page.url()).pathname.split("/imports/")[1]}/abandon`, {});
 
   // 11. The list of imports.
   await page.goto("/imports");

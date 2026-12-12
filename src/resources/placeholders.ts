@@ -112,4 +112,8 @@ export const placeholders = {
   // Team and support
   supportReason: eg("A payment shows on the wrong sale"),
   estateDescription: eg("Dry land with a C of O, close to the new coastal road"),
+
+  // Correcting one imported row (the phone comes from the market file)
+  importDate: eg("2026-03-02"),
+  importNotes: eg("Paid at the site office"),
 } as const;
