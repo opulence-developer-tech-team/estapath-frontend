@@ -594,7 +594,9 @@ test("37. Two browsers at once", async ({ browser }, testInfo) => {
       await expect(won.or(lost).first()).toBeVisible();
       return (await won.count()) > 0 ? "won" : `lost: ${(await lost.first().innerText()).trim()}`;
     };
-    const results = [await outcome(first.page), await outcome(second.page)];
+    // Both at once: a snackbar goes after 4 s, and with a slow database the two
+    // answers can come further apart than that (12 Dec, 37.2).
+    const results = await Promise.all([outcome(first.page), outcome(second.page)]);
     expect(results.filter((result) => result === "won")).toHaveLength(1);
     // Both browsers agree after a reload; the history has one decision.
     await first.page.reload();
