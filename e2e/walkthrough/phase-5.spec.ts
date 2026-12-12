@@ -1520,12 +1520,18 @@ test("65. Import a messy sheet and a ledger photo", async ({ browser }, testInfo
     await expect(crossed.getByRole("radio", { name: "Import" })).toBeChecked();
     await verifyAll(page).check();
     await checkTotals(page);
-    await expect(totalsRow(page, "Buyers")).toContainText("3");
-    await expect(totalsRow(page, "Payments")).toContainText("6");
-    await expect(totalsRow(page, "Total price")).toContainText("₦32,000,000");
-    await expect(totalsRow(page, "Paid")).toContainText("₦24,400,000");
-    await expect(totalsRow(page, "Balance")).toContainText("₦7,600,000");
-    await expect(totalsRow(page, "Overdue today")).toContainText("₦7,600,000");
+    try {
+      await expect(totalsRow(page, "Buyers")).toContainText("3");
+      await expect(totalsRow(page, "Payments")).toContainText("6");
+      await expect(totalsRow(page, "Total price")).toContainText("₦32,000,000");
+      await expect(totalsRow(page, "Paid")).toContainText("₦24,400,000");
+      await expect(totalsRow(page, "Balance")).toContainText("₦7,600,000");
+      await expect(totalsRow(page, "Overdue today")).toContainText("₦7,600,000");
+    } catch (error) {
+      // Once seen wrong (12 Dec dev pass) and gone by the next reset: keep what the page said.
+      const shown = await page.getByRole("main").innerText().catch(() => "(page not readable)");
+      throw new Error(`${(error as Error).message.split("\n")[0]}\nThe page showed:\n${shown.slice(0, 3000)}`);
+    }
   }, { critical: true });
 
   await s.step("Confirm; then undo it (its phones are the sample page's own)", "Imported (3 buyers, 3 sales, 6 payments), then Undone", async () => {
