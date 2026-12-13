@@ -119,6 +119,21 @@ test("House details and import screens", async ({ page }, testInfo) => {
   await shot(page, project, "1-unit-form-house-details");
   await add.getByRole("button", { name: "Add unit" }).click();
   await expect(page.getByText("4 bed · 5 bath · Terrace · Fully finished · Off-plan, ready 30 Jun 2027").filter({ visible: true }).first()).toBeVisible();
+  // On the desktop table (from 1280 px) the house's row lines up with the
+  // others and its actions stay inside the table (13 December: its details
+  // pushed the columns out and cut the actions off).
+  const table = await page.evaluate(() => {
+    const groups = Array.from(document.querySelectorAll<HTMLElement>("[role=group][id^=unit-actions-]")).filter((group) => group.getBoundingClientRect().width > 0);
+    const rows = groups.map((group) => group.closest("li")).filter((row): row is HTMLLIElement => row !== null && getComputedStyle(row).display === "grid");
+    if (rows.length < 2) return [];
+    const list = rows[0].parentElement!.getBoundingClientRect();
+    const starts = rows.map((row) => Array.from(row.children).slice(0, 5).map((cell) => Math.round(cell.getBoundingClientRect().left)).join(","));
+    return [
+      ...(new Set(starts).size > 1 ? [`columns differ between rows: ${[...new Set(starts)].join(" | ")}`] : []),
+      ...groups.filter((group) => group.getBoundingClientRect().right > list.right - 8).map((group) => `actions reach the table edge: ${group.getAttribute("aria-label")}`),
+    ];
+  });
+  expect(table, table.join("\n")).toEqual([]);
   await shot(page, project, "2-units-house-summary");
 
   // 3. Upload, from the estate.
@@ -190,13 +205,15 @@ test("House details and import screens", async ({ page }, testInfo) => {
   await expect(page.getByRole("list", { name: "Imports" }).filter({ visible: true }).locator("li").first()).toBeVisible({ timeout: 30_000 });
   await shot(page, project, "11-imports-list");
 
-  // The clean sheet's mapping too (one table). It and the photo import stay unconfirmed; the walkthrough reset removes them.
+  // The clean sheet's mapping too (one table). It is abandoned after its shot,
+  // so the shots can be taken again without a walkthrough reset in between.
   const cleanEstate = await importEstate(page.request, `QA Import Gardens design clean ${run}`);
   await page.goto(`/imports/new?estateId=${cleanEstate}`);
   await page.getByLabel("Spreadsheet", { exact: true }).setInputFiles(cleanSheet(`0809 ${TAGS[project]}`));
   await see.button("Upload and read").click();
   await expect(see.heading("Which column is which?")).toBeVisible({ timeout: 120_000 });
   await shot(page, project, "12-import-mapping-clean");
+  await api(page.request).post(`/imports/${new URL(page.url()).pathname.split("/imports/")[1]}/abandon`, {});
 
   for (const [kind, found] of Object.entries(checks)) {
     if ((kind === "touchTargets" || kind === "underFab") && project !== "phone") continue;

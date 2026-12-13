@@ -34,12 +34,16 @@ export default function UnitRow({ unit, locale, canChange, busy, isDesktop, open
 
   const label = <span className="block truncate text-c16 font-inter-700 text-c0f172a">{unit.label}</span>;
   const house = houseSummary(unit.house, locale);
+  const typeAndSize = (
+    <span className="block truncate text-c14 text-c5b6b80">
+      {UNIT_TYPE_LABELS[unit.type]} · <span className="tabular-nums">{unit.size.value.toLocaleString(locale)}</span> {sizeUnitLabel(unit.size.unit, unit.size.value)}
+    </span>
+  );
+  const houseLine = (className?: string) => house && <span className={cn("block text-c14 text-c5b6b80 wrap-break-word", className)}>{house}</span>;
   const details = (
     <>
-      <span className="block truncate text-c14 text-c5b6b80">
-        {UNIT_TYPE_LABELS[unit.type]} · <span className="tabular-nums">{unit.size.value.toLocaleString(locale)}</span> {sizeUnitLabel(unit.size.unit, unit.size.value)}
-      </span>
-      {house && <span className="block text-c14 text-c5b6b80 wrap-break-word">{house}</span>}
+      {typeAndSize}
+      {houseLine()}
     </>
   );
   const price = <span className="block text-c16 font-inter-700 tabular-nums whitespace-nowrap text-c0f172a">{formatMoney(unit.priceMinor, unit.currency, locale)}</span>;
@@ -68,14 +72,20 @@ export default function UnitRow({ unit, locale, canChange, busy, isDesktop, open
     </div>
   );
 
+  // A house's details ("4 bed · 5 bath · …") take a second line under the
+  // size, price and status columns. Their unwrapped width set the columns'
+  // minimum and pushed the row's actions out of the table (5b design shots,
+  // 13 December); contain:inline-size gives them no width of their own, so
+  // they wrap within the columns the other rows share.
   if (isDesktop) {
     return (
-      <li className={cn(unitColumns(canChange), "px-4 py-3")}>
+      <li className={cn(unitColumns(canChange), "gap-y-1 px-4 py-3")}>
         <span className="min-w-0">{label}</span>
-        <span className="min-w-0">{details}</span>
+        <span className="min-w-0">{typeAndSize}</span>
         <span className="text-right">{price}</span>
         <span>{badge}</span>
         {canChange && <span>{actions}</span>}
+        {houseLine("col-start-2 col-end-5 min-w-0 [contain:inline-size]")}
       </li>
     );
   }
