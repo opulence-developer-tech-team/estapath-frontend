@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
-import { APIRequestContext, BrowserContext, expect, Page, test } from "@playwright/test";
+import { APIRequestContext, BrowserContext, expect, Locator, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { clearServerFaults, greeting, openMenu, SEEDED, setServerFaults, signIn, watchApiCalls, watchErrors } from "./helpers";
 import { RunningServer, serverDataLines, startWeb } from "./serverHarness";
@@ -235,6 +235,141 @@ test.describe("with the API down for the web server", () => {
     for (const personal of [SEEDED.owner, OWNER, "Okafor", "Bearer", "estapath_at="]) expect(all).not.toContain(personal);
   });
 });
+
+// ── The other five screens (slices 2–6), one entry each ───────────────────
+
+interface QaSale {
+  buyerId: string;
+  buyerName: string;
+  saleId: string;
+}
+
+// A QA buyer with a sale on Palm Grove Estate's first available plot
+// (₦2,500,000 deposit due today), through the API.
+const qaSale = async (request: APIRequestContext): Promise<QaSale> => {
+  const estates = (await (await request.get(api("/estates"))).json()).data.estates as { id: string; name: string }[];
+  const estate = estates.find((row) => row.name === "Palm Grove Estate")!;
+  const units = (await (await request.get(api(`/units?estateId=${estate.id}`))).json()).data.units as { id: string; status: string }[];
+  const unit = units.find((row) => row.status === "available")!;
+  const buyerName = `QA Server ${Date.now().toString(36)}`;
+  const buyer = await write(request, "post", "/buyers", { name: buyerName, phone: `0809${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`, source: "referral", confirmSimilar: true });
+  expect(buyer.status(), await buyer.text()).toBe(201);
+  const buyerId = (await buyer.json()).data.buyer.id as string;
+  const today = new Date().toISOString().slice(0, 10);
+  const next = new Date();
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  const sale = await write(request, "post", "/sales", {
+    buyerId,
+    unitId: unit.id,
+    saleDate: today,
+    firstDueDate: next.toISOString().slice(0, 10),
+    terms: { depositType: "fixed", depositMinor: 250_000_000, instalmentCount: 3, instalmentAmountRule: "equal_split" },
+  });
+  expect(sale.status(), await sale.text()).toBe(201);
+  return { buyerId, buyerName, saleId: (await sale.json()).data.sale.id as string };
+};
+
+const recordPayment = async (request: APIRequestContext, saleId: string, amountMinor: number) => {
+  const res = await write(request, "post", "/payments", { amountMinor, paidAt: new Date().toISOString().slice(0, 10), method: "bank_transfer", saleId });
+  expect(res.status(), await res.text()).toBe(201);
+};
+
+interface ServerScreen {
+  name: string;
+  // The screen's address (some need a QA sale).
+  path: (sale: QaSale) => string;
+  // The API reads the web server makes for it ("GET /collections").
+  reads: (sale: QaSale) => string[];
+  // Something only its data shows, and the part that changes in B.
+  content: (page: Page, sale: QaSale) => Locator;
+  // How a user opens it from inside the app (a menu page, or a link).
+  open: (page: Page, sale: QaSale) => Promise<void>;
+  // A change that shows on it (B).
+  change: (request: APIRequestContext, sale: QaSale) => Promise<void>;
+}
+
+const SCREENS: ServerScreen[] = [
+  {
+    name: "Collections",
+    path: () => "/collections",
+    reads: () => ["GET /collections"],
+    content: (page) => page.getByRole("region", { name: "Collections figures" }).filter({ visible: true }),
+    open: (page) => openMenu(page, "Collections"),
+    // A payment waiting to be verified shows in "Collected this month"
+    // (a new amount each time: the same one again is a possible duplicate).
+    change: (request, sale) => recordPayment(request, sale.saleId, 1_000_000 + Math.floor(Math.random() * 1_000) * 100),
+  },
+];
+
+for (const screen of SCREENS) {
+  test.describe(`${screen.name} (server first)`, () => {
+    let sale: QaSale;
+    test.beforeEach(async ({ page }) => {
+      await signedIn(page);
+      sale = await qaSale(page.request);
+    });
+    const reads = (calls: string[]) => calls.filter((call) => screen.reads(sale).includes(call));
+
+    test("its content is in the server's HTML, before the scripts run", async ({ page }) => {
+      await page.route(SCRIPTS, (route) => route.abort());
+      const calls = watchApiCalls(page);
+      await page.goto(screen.path(sale));
+      await expect(screen.content(page, sale)).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("button", { name: "More" })).toBeDisabled();
+      expect(calls).toEqual([]);
+    });
+
+    test("a first load reads on the web server only, with no console errors", async ({ page }) => {
+      const errors = watchErrors(page);
+      const calls = watchApiCalls(page);
+      await page.goto(screen.path(sale));
+      await expect(screen.content(page, sale)).toBeVisible();
+      await page.waitForTimeout(1_000);
+      expect(reads(calls)).toEqual([]);
+      expect(calls.filter((call) => call === "GET /auth/me")).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+
+    test("an in-app tap reads once, on the web server", async ({ page }) => {
+      await openMenu(page, "Estates");
+      await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
+      const calls = watchApiCalls(page);
+      await screen.open(page, sale);
+      await expect(screen.content(page, sale)).toBeVisible();
+      await page.waitForTimeout(1_000);
+      expect(reads(calls)).toEqual([]);
+    });
+
+    test("B: coming back by the menu and by Back reads again and shows the change", async ({ page }) => {
+      await page.goto(screen.path(sale));
+      const before = (await screen.content(page, sale).textContent())!;
+      await openMenu(page, "Estates");
+      await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
+      await screen.change(page.request, sale);
+      await screen.open(page, sale);
+      await expect(screen.content(page, sale)).not.toHaveText(before);
+      const afterMenu = (await screen.content(page, sale).textContent())!;
+
+      await openMenu(page, "Estates");
+      await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
+      await screen.change(page.request, sale);
+      await page.goBack();
+      await expect(screen.content(page, sale)).not.toHaveText(afterMenu);
+      const afterBack = (await screen.content(page, sale).textContent())!;
+      // What it shows is what a fresh load shows: never an old figure as current.
+      await page.reload();
+      await expect(screen.content(page, sale)).toHaveText(afterBack);
+    });
+
+    test("when the server's read fails, the browser reads it itself", async ({ page, request }) => {
+      await setServerFaults(request, [{ path: screen.reads(sale)[0].slice(4), status: 500 }]);
+      const calls = watchApiCalls(page);
+      await page.goto(screen.path(sale));
+      await expect(screen.content(page, sale)).toBeVisible();
+      expect(reads(calls).sort()).toEqual([...screen.reads(sale)].sort());
+    });
+  });
+}
 
 test("a built page holds no seeded names or amounts", async () => {
   // Every person, estate, email, payment reference and money amount the

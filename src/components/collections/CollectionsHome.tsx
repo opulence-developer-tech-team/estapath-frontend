@@ -10,12 +10,14 @@ import Icon from "@/components/shared/Icon";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import { useHttp } from "@/hooks/useHttp";
+import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useIsOwner, usePermission } from "@/hooks/usePermission";
 import { COLLECTIONS_API } from "@/constants/collections";
 import { collectionsContent } from "@/resources/collections";
 import { cardDescriptions } from "@/resources/cards";
 import { RootState } from "@/store/redux";
 import { CollectionsData } from "@/types/collections";
+import { ServerScreenProps } from "@/types/serverData";
 import { formatMoney } from "@/utils/money";
 import { addDaysToDate, formatCalendarDate, formatDateInZone } from "@/utils/format";
 import { HttpMethod, IconName, Permission, LoadingShape } from "@/utils/enum";
@@ -38,20 +40,27 @@ const Figure = ({ icon, label, value, tone }: { icon: IconName; label: string; v
 // /collections: money in this month (confirmed and waiting), what is
 // overdue (less what pending payments cover), what falls due soon, and the
 // overdue buyers, most overdue first. A rep sees their own buyers.
-export default function CollectionsHome() {
+// Doc 10 §8: the web server usually read the figures already (`initial`),
+// for the first paint only; `pending`: its answer is still on the way.
+export default function CollectionsHome({ initial, pending }: ServerScreenProps<[CollectionsData]>) {
   const isOwner = useIsOwner();
   const canExport = usePermission(Permission.ExportData);
   const organization = useSelector((state: RootState) => state.auth.organization);
   const locale = organization?.locale;
   const { sendHttpRequest, error } = useHttp();
-  const [data, setData] = useState<CollectionsData | null>(null);
+  const server = useServerData(initial);
+  const [data, setData] = useState<CollectionsData | null>(server.first?.[0] ?? null);
+  useClearOnHide(() => setData(null));
 
   useEffect(() => {
+    if (pending || server.takeServer()) return;
     sendHttpRequest({
       requestConfig: { url: COLLECTIONS_API.SUMMARY, method: HttpMethod.Get },
       successRes: (res) => setData(res.data.data as CollectionsData),
     });
-  }, [sendHttpRequest]);
+    // server is this mount's own; it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendHttpRequest, pending]);
 
   const header = <PageHeader title={collectionsContent.title} description={isOwner ? collectionsContent.description : collectionsContent.descriptionRep} />;
   if (!data) {
