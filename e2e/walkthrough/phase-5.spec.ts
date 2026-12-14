@@ -1635,3 +1635,182 @@ test("66. Who may import, and a large sheet", async ({ browser }, testInfo) => {
   await s.shot(page, "import-bulk-done");
   await owner.context.close();
 });
+
+// ── 5c. Reading a receipt (11-receipt-design.md) ────────────────────────────
+// Each project makes its own QA estate, buyer and sale; every payment made
+// here is a QA one. A read never confirms anything: each payment waits to
+// be verified, and the Owner/Admin confirms one against "the bank".
+
+const receiptScreenshot = () => {
+  const png = fs.readFileSync(path.join(WALKTHROUGH.backendPath, "tests/fixtures/receipts/transfer-ngn.png"));
+  const text = Buffer.from(`QA-${crypto.randomBytes(6).toString("hex")}`);
+  const chunk = Buffer.concat([Buffer.alloc(4), Buffer.from("tEXt"), Buffer.from("Comment\0"), text, Buffer.alloc(4)]);
+  chunk.writeUInt32BE(8 + text.length, 0);
+  const iend = png.length - 12;
+  return { name: "transfer.png", mimeType: "image/png", buffer: Buffer.concat([png.subarray(0, iend), chunk, png.subarray(iend)]) };
+};
+const nameLetters = () => Array.from(crypto.randomBytes(6), (byte) => String.fromCharCode(97 + (byte % 26))).join("").replace(/^./, (c) => c.toUpperCase());
+const receipts: { buyerName?: string; buyerId?: string; estateId?: string } = {};
+
+// A QA buyer with a sale on the QA estate's plot A1: ₦2,500,000 deposit due today.
+const receiptBuyer = async (person: Person, estateId: string, name: string, assignTo?: string) => {
+  const api = apiAs(person);
+  const units = await (await api.get(`/units?estateId=${estateId}`)).json();
+  const unit = (units.data.units as { id: string; label: string }[]).find((row) => row.label === "A1")!;
+  const phone = `0809${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`;
+  const buyer = await api.write("post", "/buyers", { name, phone, source: "referral", ...(assignTo && { assignedUserId: assignTo }) });
+  expect(buyer.status()).toBe(201);
+  const buyerId = (await buyer.json()).data.buyer.id as string;
+  const today = new Date().toISOString().slice(0, 10);
+  const next = new Date();
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  const sale = await api.write("post", "/sales", {
+    buyerId,
+    unitId: unit.id,
+    saleDate: today,
+    firstDueDate: next.toISOString().slice(0, 10),
+    terms: { depositType: "fixed", depositMinor: 250_000_000, instalmentCount: 3, instalmentAmountRule: "equal_split" },
+  });
+  expect(sale.status()).toBe(201);
+  return buyerId;
+};
+
+test("67. Read a receipt", async ({ browser }, testInfo) => {
+  test.setTimeout(20 * 60_000);
+  const s = new Scenario(testInfo, "67", "Read a receipt with Estapath AI: from the buyer page in two taps, a pasted alert with the buyer suggested, another currency, unmatched; each payment waits to be verified (Owner/Admin)", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  const recordForm = () => form(page, "Record a payment");
+  const reader = () => region(page, "Read a receipt with Estapath AI");
+
+  await s.step("Sign in; a QA estate, and a QA buyer with a sale (₦2,500,000 deposit due today)", "The buyer's page with a Payment receipt card", async () => {
+    await signInAs(owner, OWNER);
+    const estate = await importEstate(owner, `receipts ${testInfo.project.name} ${ID}`);
+    receipts.estateId = estate.estateId;
+    receipts.buyerName = `QA Receipt ${nameLetters()}`;
+    receipts.buyerId = await receiptBuyer(owner, estate.estateId, receipts.buyerName);
+    await page.goto(`/buyers/${receipts.buyerId}`);
+    await expect(heading1(page, receipts.buyerName)).toBeVisible();
+    await expect(region(page, "Payment receipt")).toBeVisible();
+    return receipts.buyerName;
+  }, { critical: true });
+  await s.shot(page, "receipt-buyer-card");
+
+  let paymentPath = "";
+  await s.step("1. Tap Read a receipt and choose a screenshot (tap 1)", "The record form opens for this buyer, filled in: ₦250,000, the reference, the sender, Bank transfer, each marked Read by AI", async () => {
+    const card = region(page, "Payment receipt");
+    const box = await card.getByText("Read a receipt", { exact: true }).boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+    await card.getByLabel("Read a receipt").setInputFiles(receiptScreenshot());
+    await expect(page).toHaveURL(/\/payments\/new\?buyerId=[a-f0-9]{24}&read=[a-f0-9]{24}$/, { timeout: 120_000 });
+    await expect(field(recordForm(), "Amount (NGN)")).toHaveValue("250000");
+    await expect(field(recordForm(), "How it was paid")).toHaveValue("bank_transfer");
+    await expect(field(recordForm(), "Sender's name (optional)")).toHaveValue("QA Receipt Sender");
+    await seeText(recordForm(), "Read by AI: check it");
+  }, { critical: true });
+  await s.shot(page, "receipt-filled-in");
+
+  await s.step("2. Save the payment (tap 2)", "Waiting to be verified, for this buyer; not confirmed by the read", async () => {
+    await button(recordForm(), "Save the payment").click();
+    await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/, { timeout: 60_000 });
+    paymentPath = new URL(page.url()).pathname;
+    await seeText(page.locator("header"), "Waiting to be verified");
+    await expect(region(page, "Details").getByRole("link", { name: receipts.buyerName })).toBeVisible();
+  }, { critical: true });
+
+  await s.step("3. Confirm it, as if checked against the bank", "Payment confirmed", async () => {
+    await page.goto(paymentPath);
+    await button(page, "Confirm").click();
+    await seeText(page, "Payment confirmed.");
+  });
+
+  await s.step("4. Record a payment with no buyer; paste a bank alert from the buyer for the rest of the deposit", "The buyer suggested as a Strong match: the amount is the next instalment, the sender's name is the buyer's; the account number removed", async () => {
+    await page.goto("/payments/new");
+    await button(reader(), "Paste a bank alert").click();
+    await field(reader(), "The bank alert").fill(
+      `Credit Alert!\nAcct: 0123456789\nAmt: NGN2,250,000.00 CR\nfrom ${receipts.buyerName!.toUpperCase()}\nRef: QA-WT-${ID}-${testInfo.project.name}\nDate: 01/12/2026 10:15`
+    );
+    await button(reader(), "Read the alert").click();
+    const choice = recordForm().locator("label").filter({ hasText: receipts.buyerName! });
+    await expect(choice.getByRole("radio")).toBeChecked({ timeout: 120_000 });
+    await seeText(choice, "Strong match");
+    await seeText(choice, "The amount is the next instalment (₦2,250,000");
+    await seeText(choice, "The sender's name is the buyer's name.");
+    await seeText(recordForm(), "Account, card or ID numbers on it were removed and not kept.");
+    await expect(recordForm()).not.toContainText("0123456789");
+  }, { critical: true });
+  await s.shot(page, "receipt-alert-matches");
+
+  await s.step("5. Save the payment", "Waiting to be verified, matched to the buyer", async () => {
+    await button(recordForm(), "Save the payment").click();
+    await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/, { timeout: 60_000 });
+    await seeText(page.locator("header"), "Waiting to be verified");
+    await expect(region(page, "Details").getByRole("link", { name: receipts.buyerName })).toBeVisible();
+  });
+
+  await s.step("6. Paste a USD alert", "A warning that it is in another currency; the amount left empty", async () => {
+    await page.goto("/payments/new");
+    await button(reader(), "Paste a bank alert").click();
+    await field(reader(), "The bank alert").fill("Wire transfer received\nAmount: USD 1,500.00\nfrom QA DIASPORA BUYER\nRef: QAWIRE77812");
+    await button(reader(), "Read the alert").click();
+    await seeText(recordForm(), "This receipt is in another currency.");
+    await expect(field(recordForm(), "Amount (NGN)")).toHaveValue("");
+  });
+  await s.shot(page, "receipt-currency-warning");
+
+  await s.step("7. Read another: an alert from a sender nobody knows; save it unmatched", "No buyer matched; saved, and listed under Unmatched", async () => {
+    await button(recordForm(), "Read another receipt").click();
+    await button(reader(), "Paste a bank alert").click();
+    await field(reader(), "The bank alert").fill(`Credit Alert\nAmt: NGN61,500.00\nfrom NOBODY QA-UNKNOWN\nRef: QA-UM-${ID}-${testInfo.project.name}`);
+    await button(reader(), "Read the alert").click();
+    await seeText(recordForm(), "No buyer matched. You can record it unmatched and match it later.");
+    await button(recordForm(), "Save the payment").click();
+    await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/, { timeout: 60_000 });
+    const unmatchedPath = new URL(page.url()).pathname;
+    await page.goto("/payments?list=unmatched");
+    await expect(page.getByRole("list", { name: "Unmatched" }).filter({ visible: true }).locator(`a[href="${unmatchedPath}"]`)).toBeVisible();
+  });
+  await owner.context.close();
+});
+
+test("68. Receipts: the rep's buyers only, and another company", async ({ browser }, testInfo) => {
+  test.setTimeout(10 * 60_000);
+  const s = new Scenario(testInfo, "68", "A sales rep reads a receipt: only their own buyers are suggested; another company can't read this company's receipt", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const rep = await newPerson(browser, testInfo);
+  const other = await newPerson(browser, testInfo);
+  let ownersOnly = "";
+
+  await s.step("Owner: a QA buyer not assigned to the rep, with a sale", "Created", async () => {
+    await signInAs(owner, OWNER);
+    ownersOnly = `QA Owners ${nameLetters()}`;
+    await receiptBuyer(owner, receipts.estateId!, ownersOnly);
+    return ownersOnly;
+  }, { critical: true });
+
+  let fileId = "";
+  await s.step("Rep: paste an alert from the Owner's buyer on Record a payment", "No buyer matched: the rep's suggestions come only from their own buyers", async () => {
+    await signInAs(rep, REP);
+    const { page } = rep;
+    await page.goto("/payments/new");
+    const reader = region(page, "Read a receipt with Estapath AI");
+    await button(reader, "Paste a bank alert").click();
+    await field(reader, "The bank alert").fill(`Credit Alert\nAmt: NGN2,500,000.00\nfrom ${ownersOnly.toUpperCase()}\nRef: QA-REP-${ID}`);
+    await button(reader, "Read the alert").click();
+    await seeText(form(page, "Record a payment"), "No buyer matched. You can record it unmatched and match it later.");
+    await expect(form(page, "Record a payment")).not.toContainText(ownersOnly);
+    const uploaded = await rep.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/files/receipts`, {
+      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/png", "Idempotency-Key": crypto.randomUUID() },
+      data: receiptScreenshot().buffer,
+    });
+    expect(uploaded.status()).toBe(201);
+    fileId = (await uploaded.json()).data.file.id;
+  });
+
+  await s.step("Another company asks the API to read this company's receipt", "Not found (404); nothing read", async () => {
+    await signInAs(other, OTHER);
+    const res = await apiAs(other).write("post", "/receipts/read", { receiptFileId: fileId });
+    expect(res.status()).toBe(404);
+  });
+  for (const person of [owner, rep, other]) await person.context.close();
+});

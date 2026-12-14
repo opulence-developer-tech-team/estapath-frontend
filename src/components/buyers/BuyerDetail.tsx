@@ -14,6 +14,7 @@ import DetailsCard from "@/components/buyers/DetailsCard";
 import NextActionCard from "@/components/buyers/NextActionCard";
 import StageBadge from "@/components/buyers/StageBadge";
 import StageCard from "@/components/buyers/StageCard";
+import BuyerReceiptCard from "@/components/payments/BuyerReceiptCard";
 import SwitchesCard from "@/components/buyers/SwitchesCard";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -140,6 +141,7 @@ export default function BuyerDetail() {
         <FormError message={remove.error} />
         <StageCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} />
+        <BuyerReceiptCard buyerId={buyer.id} />
         <NextActionCard buyer={buyer} onChange={changed} />
         <BuyerInspectionsCard buyer={buyer} onChange={logged} />
         {isOwner ? (

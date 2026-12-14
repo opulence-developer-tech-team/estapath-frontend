@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import ReceiptUpload from "@/components/payments/ReceiptUpload";
+import ReceiptReader from "@/components/payments/ReceiptReader";
+import ReceiptReadResult, { matchKey } from "@/components/payments/ReceiptReadResult";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
@@ -27,8 +29,11 @@ import { PaymentDetailData, PossibleDuplicate, PublicPayment, ReceiptUploadData 
 import { SaleDetailData } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { dateInZone, formatDateInZone, formatInZone, todayInZone } from "@/utils/format";
-import { formatMoney, toMinorUnits } from "@/utils/money";
-import { ButtonVariant, HttpMethod, MessageResponse, PaymentList, Permission, LoadingShape } from "@/utils/enum";
+import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
+import { ButtonVariant, HttpMethod, MessageResponse, PaymentList, Permission, LoadingShape, MatchConfidence, ReceiptWarning } from "@/utils/enum";
+import { RECEIPT_METHOD, receiptHandoverKey } from "@/constants/receipt";
+import { receiptsContent } from "@/resources/receipts";
+import { ReceiptHandover, ReceiptMatch, ReceiptRead } from "@/types/receipt";
 import { placeholders } from "@/resources/placeholders";
 
 // /payments/new?buyerId=&saleId=: record what a buyer sent, on a phone.
@@ -56,6 +61,34 @@ export default function RecordPaymentForm() {
   const [receipt, setReceipt] = useState<ReceiptUploadData | null>(null);
   const [receiptUploading, setReceiptUploading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // 5c: a receipt read by Estapath AI, the buyer chosen from its matches
+  // (null: unmatched), and the fields it filled in. The fields remount
+  // with the read's values (fieldsVersion), so typing over them still works.
+  const [reading, setReading] = useState<ReceiptRead | null>(null);
+  const [chosenMatch, setChosenMatch] = useState<ReceiptMatch | null>(null);
+  const [fieldsVersion, setFieldsVersion] = useState(0);
+  const readId = params.get("read");
+
+  const applyRead = (result: ReceiptRead, upload: ReceiptUploadData | null) => {
+    setReading(result);
+    if (upload) setReceipt(upload);
+    // A strong match is chosen for the person; anything else is theirs to choose.
+    const options = result.matches.filter((match) => (buyerId ? match.buyer.id === buyerId && match.sale : true));
+    setChosenMatch(options[0]?.confidence === MatchConfidence.High ? options[0] : null);
+    setFieldsVersion((version) => version + 1);
+  };
+
+  // From the buyer page: the read it handed over, for this tab only.
+  useEffect(() => {
+    if (!readId) return;
+    const stored = sessionStorage.getItem(receiptHandoverKey(readId));
+    if (!stored) return;
+    sessionStorage.removeItem(receiptHandoverKey(readId));
+    const handover = JSON.parse(stored) as ReceiptHandover;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this tab's storage after the page loads.
+    applyRead(handover.read, handover.upload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per read id.
+  }, [readId]);
 
   // The buyer and sale named in the address, to say who it is for.
   useEffect(() => {
@@ -80,6 +113,19 @@ export default function RecordPaymentForm() {
   }
   const currency = market.currency;
   const locale = market.locale;
+  // What the read may fill in: never an amount in another currency, and
+  // never a value it was unsure of (11 §5).
+  const usable = reading?.isReceipt && !reading.warnings.includes(ReceiptWarning.CurrencyMismatch) ? reading : null;
+  const prefill = {
+    amount:
+      usable?.read.amountMinor && usable.read.currency === currency && usable.confidence.amount !== MatchConfidence.Low ? fromMinorUnits(usable.read.amountMinor, currency) : undefined,
+    paidAt: usable?.read.paidOn && usable.confidence.date !== MatchConfidence.Low ? usable.read.paidOn : undefined,
+    reference: usable?.read.reference ?? undefined,
+    senderName: usable?.read.senderName ?? undefined,
+  };
+  const aiHint = (value: string | undefined, hint?: string) => (value ? receiptsContent.fieldHint : usable ? receiptsContent.notFilled : hint);
+  // With no sale in the address, the buyer (and sale) can come from the read.
+  const matchChoices = usable && !sale ? usable.matches.filter((match) => !buyer || (match.buyer.id === buyer.id && match.sale)) : [];
   const forName = sale?.buyer.name ?? buyer?.name;
   const backHref = sale ? salePage(sale.id) : buyer ? buyerPage(buyer.id) : ROUTES.PAYMENTS;
 
@@ -116,8 +162,16 @@ export default function RecordPaymentForm() {
       senderName: optional("senderName"),
       senderBank: optional("senderBank"),
       senderAccountLast4: last4 || undefined,
-      ...(sale ? { buyerId: sale.buyer.id, saleId: sale.id } : buyer ? { buyerId: buyer.id } : {}),
+      ...(sale
+        ? { buyerId: sale.buyer.id, saleId: sale.id }
+        : buyer
+          ? { buyerId: buyer.id, ...(chosenMatch?.sale && { saleId: chosenMatch.sale.id }) }
+          : chosenMatch
+            ? { buyerId: chosenMatch.buyer.id, ...(chosenMatch.sale && { saleId: chosenMatch.sale.id }) }
+            : {}),
       ...(receipt && { receiptFileId: receipt.file.id }),
+      // Recorded from the read: pending verification, never confirmed by it.
+      ...(usable && { receiptSuggestionId: usable.suggestionId }),
     };
     send(body);
   };
@@ -185,23 +239,79 @@ export default function RecordPaymentForm() {
             </div>
           </section>
         )}
+        {reading ? (
+          <ReceiptReadResult
+            result={reading}
+            currency={currency}
+            locale={locale}
+            timezone={timezone}
+            {...(matchChoices.length > 0 || (!sale && !buyer) ? { chosen: chosenMatch ? matchKey(chosenMatch) : null, onChoose: setChosenMatch } : {})}
+            onReset={() => {
+              setReading(null);
+              setChosenMatch(null);
+              setReceipt(null);
+              setFieldsVersion((version) => version + 1);
+            }}
+          />
+        ) : (
+          <ReceiptReader buyerId={buyer?.id ?? sale?.buyer.id} onRead={applyRead} />
+        )}
         <ReceiptUpload value={receipt} onChange={setReceipt} onUploading={setReceiptUploading} timezone={timezone} locale={locale} />
+        <div key={fieldsVersion} className="flex flex-col gap-5">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label={paymentsContent.amount(currency)} placeholder={placeholders.amount} name="amount" inputMode="decimal" autoComplete="off" className="tabular-nums" hint={paymentsContent.amountHint} required />
-          <Input label={paymentsContent.paidAt} name="paidAt" type="date" defaultValue={todayInZone(timezone)} max={todayInZone(timezone)} className="tabular-nums" required />
+          <Input
+            label={paymentsContent.amount(currency)}
+            placeholder={placeholders.amount}
+            name="amount"
+            inputMode="decimal"
+            autoComplete="off"
+            className="tabular-nums"
+            defaultValue={prefill.amount}
+            hint={aiHint(prefill.amount, paymentsContent.amountHint)}
+            required
+          />
+          <Input
+            label={paymentsContent.paidAt}
+            name="paidAt"
+            type="date"
+            defaultValue={prefill.paidAt ?? todayInZone(timezone)}
+            max={todayInZone(timezone)}
+            className="tabular-nums"
+            hint={usable ? aiHint(prefill.paidAt) : undefined}
+            required
+          />
         </div>
         <Select
           label={paymentsContent.method}
           name="method"
-          defaultValue={market.paymentMethods.length === 1 ? market.paymentMethods[0] : ""}
+          defaultValue={
+            market.paymentMethods.length === 1 ? market.paymentMethods[0] : usable && market.paymentMethods.includes(RECEIPT_METHOD) ? RECEIPT_METHOD : ""
+          }
           options={[{ value: "", label: paymentsContent.chooseMethod }, ...market.paymentMethods.map((value) => ({ value, label: methodLabel(value) }))]}
         />
-        <Input label={paymentsContent.reference} placeholder={placeholders.reference} name="reference" maxLength={100} autoComplete="off" hint={paymentsContent.referenceHint} />
+        <Input
+          label={paymentsContent.reference}
+          placeholder={placeholders.reference}
+          name="reference"
+          maxLength={100}
+          autoComplete="off"
+          defaultValue={prefill.reference}
+          hint={prefill.reference ? receiptsContent.fieldHint : paymentsContent.referenceHint}
+        />
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label={paymentsContent.senderName} placeholder={placeholders.senderName} name="senderName" maxLength={120} autoComplete="off" />
+          <Input
+            label={paymentsContent.senderName}
+            placeholder={placeholders.senderName}
+            name="senderName"
+            maxLength={120}
+            autoComplete="off"
+            defaultValue={prefill.senderName}
+            hint={prefill.senderName ? receiptsContent.fieldHint : undefined}
+          />
           <Input label={paymentsContent.senderBank} placeholder={placeholders.senderBank} name="senderBank" maxLength={80} autoComplete="off" />
         </div>
         <Input label={paymentsContent.senderLast4} placeholder={placeholders.last4} name="senderAccountLast4" inputMode="numeric" maxLength={4} autoComplete="off" className="tabular-nums" />
+        </div>
         <div className="grid grid-cols-1 gap-2 sm:flex">
           <Button type="submit" isLoading={save.isLoading}>
             {paymentsContent.save}

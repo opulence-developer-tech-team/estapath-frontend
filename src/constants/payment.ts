@@ -19,7 +19,8 @@ export const paymentPage = (id: string) => `${ROUTES.PAYMENTS}/${id}`;
 export const paymentReversePage = (id: string) => `${ROUTES.PAYMENTS}/${id}/reverse`;
 export const paymentRefundPage = (id: string) => `${ROUTES.PAYMENTS}/${id}/refund`;
 export const saleRefundPage = (saleId: string) => `${ROUTES.SALES}/${saleId}/refund`;
-export const recordPaymentPage = (link: { buyerId?: string; saleId?: string } = {}) => {
+// read: a receipt read handed over from the buyer page (5c).
+export const recordPaymentPage = (link: { buyerId?: string; saleId?: string; read?: string } = {}) => {
   const query = new URLSearchParams(Object.entries(link).filter((entry): entry is [string, string] => Boolean(entry[1])));
   return `${ROUTES.PAYMENT_NEW}${query.size ? `?${query}` : ""}`;
 };

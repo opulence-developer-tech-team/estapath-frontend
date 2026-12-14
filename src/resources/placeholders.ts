@@ -54,6 +54,8 @@ export const placeholders = {
   reference: eg("TRF-2291-0045"),
   payoutReference: eg("RFD-0012"),
   senderName: eg("Amaka Okafor"),
+  // 5c: a pasted bank alert.
+  bankAlert: eg("Credit Alert: NGN250,000.00 from AMAKA OKAFOR, Ref: TRF-2291-0045, 02/12/2026"),
   senderBank: eg("First Bank"),
 
   // Buyers and follow-ups
