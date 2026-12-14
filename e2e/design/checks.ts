@@ -39,8 +39,20 @@ export const smallTargets = (page: Page) =>
 export const textUnderFab = async (page: Page) => {
   if (!(await page.getByTestId("fab").filter({ visible: true }).count())) return [];
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  // The FAB collapses as the page scrolls (200 ms); let it settle.
-  await page.waitForTimeout(500);
+  // The FAB collapses as the page scrolls, or steps aside: wait until it says
+  // so (a fixed 500 ms was too short late in a full slow-3G run, and the
+  // still-wide FAB covered a row's badge), then let the 200 ms transition end.
+  await page
+    .waitForFunction(
+      () => {
+        const fab = Array.from(document.querySelectorAll<HTMLElement>("[data-testid=fab]")).find((element) => element.getBoundingClientRect().width > 0);
+        return !fab || fab.getAttribute("data-collapsed") === "true" || fab.getAttribute("aria-hidden") === "true";
+      },
+      undefined,
+      { timeout: 10_000 }
+    )
+    .catch(() => undefined);
+  await page.waitForTimeout(400);
   const found = await page.evaluate(() => {
     const fab = Array.from(document.querySelectorAll<HTMLElement>("[data-testid=fab]")).find((element) => element.getBoundingClientRect().width > 0);
     if (!fab) return [];

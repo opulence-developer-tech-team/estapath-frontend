@@ -72,9 +72,12 @@ export default function RecordPaymentForm() {
   const applyRead = (result: ReceiptRead, upload: ReceiptUploadData | null) => {
     setReading(result);
     if (upload) setReceipt(upload);
-    // A strong match is chosen for the person; anything else is theirs to choose.
+    // A strong match is chosen for the person; anything else is theirs to
+    // choose. From the buyer page the buyer is already chosen, so their only
+    // sale is too (whatever the read matched); with several, a strong one.
     const options = result.matches.filter((match) => (buyerId ? match.buyer.id === buyerId && match.sale : true));
-    setChosenMatch(options[0]?.confidence === MatchConfidence.High ? options[0] : null);
+    const onlySale = buyerId && options.length === 1 ? options[0] : null;
+    setChosenMatch(onlySale ?? (options[0]?.confidence === MatchConfidence.High ? options[0] : null));
     setFieldsVersion((version) => version + 1);
   };
 

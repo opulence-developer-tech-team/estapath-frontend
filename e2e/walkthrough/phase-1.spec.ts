@@ -583,7 +583,10 @@ test("3. Team", async ({ browser }, testInfo) => {
   await s.shot(stranger.page, "revoked-link");
 
   const twice = qaEmail("twice", testInfo.project.name, ID);
-  await s.step("Accept an invitation, then open the same link again in another browser", "Second time: no longer valid, not signed in", async () => {
+  // A1 (14 December 2026): for 10 minutes after joining, the same link and
+  // the password just set sign the person in again (the first answer may
+  // have been lost). Anyone else with the link is refused.
+  await s.step("Accept an invitation, then open the same link again in another browser", "Second time, within the 10-minute repeat window: a different password is refused as expired or already used; not signed in", async () => {
     await field(page, "Email").fill(twice);
     await button(page, "Send invitation").click();
     const once = (await nextEmail(twice, 0)).link!;
@@ -597,8 +600,13 @@ test("3. Team", async ({ browser }, testInfo) => {
     await expect(joiner.page).toHaveURL(/\/dashboard/);
     await joiner.context.close();
     await stranger.page.goto(once);
-    await expect(alert(stranger.page)).toBeVisible();
-    await expect(button(stranger.page, "Join team")).toHaveCount(0);
+    await field(stranger.page, "First name").fill("Stranger");
+    await field(stranger.page, "Last name").fill("Stranger");
+    await field(stranger.page, "Password").fill(`${NEW_PASSWORD}x`);
+    await field(stranger.page, "Confirm password").fill(`${NEW_PASSWORD}x`);
+    await button(stranger.page, "Join team").click();
+    await expect(alert(stranger.page)).toContainText(/expired or was already used/i);
+    await expect(stranger.page).toHaveURL(/\/accept-invite/);
   });
   await s.step("Owner comes back to the Team tab (no reload) after the invitation was accepted", "The invitation leaves Pending invitations by itself", async () => {
     await expect(page.locator("section").filter({ hasText: "Pending invitations" }).getByText(twice)).toBeVisible();
@@ -812,6 +820,9 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
   });
   await s.step("Open Health", "Database and Redis are up", async () => {
     await navTo(page, "Health");
+    // Wait for the page itself: until Next has swapped it in, the visible
+    // lists of terms are the Organisations page's phone cards.
+    await seeHeading(page, "System health");
     // Visible only: the Organisations page stays mounted (hidden) and its
     // phone cards are lists of terms too.
     const services = page.locator("dl").filter({ visible: true });
@@ -820,6 +831,7 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await expect(services.locator("div").filter({ hasText: "Redis" })).toContainText("up");
     await s.shot(page, "health");
     await navTo(page, "Organisations");
+    await seeHeading(page, "Organisations");
   });
 
   await s.step("Create an organisation with an owner invitation", "'Organisation created and owner invited.'; listed; the owner gets an invitation", async () => {

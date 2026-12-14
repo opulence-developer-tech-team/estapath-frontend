@@ -87,6 +87,9 @@ test("from the buyer page in two taps: read a screenshot, record it; it waits to
   await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Payment of ₦250,000" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Details" }).getByRole("link", { name })).toBeVisible();
+  // On the buyer's only sale, though the read matched nothing but the
+  // buyer: confirmed later, it pays that sale's schedule (walkthrough 67).
+  await expect(page.getByRole("region", { name: "Details" }).locator('a[href^="/sales/"]')).toBeVisible();
 });
 
 test("a pasted alert on the record form: the buyer is suggested with reasons, recorded pending", async ({ page }) => {
