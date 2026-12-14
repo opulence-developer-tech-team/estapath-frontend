@@ -55,28 +55,43 @@ export default function PropertyInfoPanel({ estate, onChange }: PropertyInfoPane
   const linkedSection = canChange ? searchParams.get("edit") : null;
   const startedFromLink = useRef(false);
 
+  // Each reload has a number; only the latest one's answers are used. On a
+  // slow network a reload started before a discard can answer after the one
+  // started by it, and would bring the discarded draft back.
+  const latestLoad = useRef(0);
+
   const fetchVersion = useCallback(
-    (summary: VersionSummary | undefined, set: (version: PublicVersion | null) => void) => {
+    (summary: VersionSummary | undefined, set: (version: PublicVersion | null) => void, loadNumber: number) => {
       if (!summary) return set(null);
-      load({ requestConfig: { url: propertyInfoApi(summary.id), method: HttpMethod.Get }, successRes: (res) => set(res.data.data.version as PublicVersion) });
+      load({
+        requestConfig: { url: propertyInfoApi(summary.id), method: HttpMethod.Get },
+        successRes: (res) => {
+          if (loadNumber === latestLoad.current) set(res.data.data.version as PublicVersion);
+        },
+      });
     },
     [load]
   );
 
   const refresh = useCallback(async () => {
+    const loadNumber = ++latestLoad.current;
     // Questions accepted on the AI tab a moment ago may still be on their way.
     await writesSettled(propertyInfoWrites(estate.id));
+    if (loadNumber !== latestLoad.current) return;
     load({
       requestConfig: { url: ESTATE_API.PROPERTY_INFO, method: HttpMethod.Get, params: { estateId: estate.id } },
       successRes: (res) => {
+        if (loadNumber !== latestLoad.current) return;
         const list = res.data.data.versions as VersionSummary[];
         fetchVersion(
           list.find((version) => version.status === PropertyInfoStatus.Approved),
-          setApproved
+          setApproved,
+          loadNumber
         );
         fetchVersion(
           list.find((version) => version.status === PropertyInfoStatus.Draft),
-          setDraft
+          setDraft,
+          loadNumber
         );
         setVersions(list);
       },

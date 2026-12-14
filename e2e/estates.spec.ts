@@ -316,12 +316,28 @@ test("an owner writes, approves, changes and re-approves property information; a
   approved = page.getByRole("region", { name: "Approved version 2" });
   await expect(approved).toContainText("₦16,000,000");
 
-  // Start version 3 and discard it.
+  // Start version 3, save it and discard it. On a slow network the reload
+  // after saving may still be fetching version 3 when it is discarded: its late
+  // answer must not bring the discarded draft back (walkthrough 13.11,
+  // 14 December 2026). Each version's details arrive 3 s late here.
   await page.getByRole("button", { name: "Edit information" }).click();
-  await page.getByRole("form", { name: "Edit draft version 3" }).getByRole("button", { name: "Cancel" }).click();
+  let late = 0;
+  await page.route(/\/api\/v1\/property-info\/[a-f0-9]{24}$/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    late++;
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await route.fulfill({ response });
+    late--;
+  });
+  await page.getByRole("form", { name: "Edit draft version 3" }).getByRole("button", { name: "Save draft" }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("region", { name: "Draft version 3" }).getByRole("button", { name: "Discard draft" }).click();
   await expect(page.getByRole("region", { name: "Draft version 3" })).toHaveCount(0);
+  await expect.poll(() => late, { timeout: 15_000 }).toBe(0);
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("region", { name: "Draft version 3" })).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   const history = page.getByRole("list", { name: "Versions" }).locator("li");
   await expect(history).toHaveCount(3);
   await expect(history.nth(0)).toContainText("v3");
