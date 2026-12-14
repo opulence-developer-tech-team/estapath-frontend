@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
+import Select from "@/components/shared/Select";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useHttp } from "@/hooks/useHttp";
 import { TEAM_API } from "@/constants/team";
@@ -64,22 +65,15 @@ export default function TeamMemberRow({ member, isSelf, onChanged }: TeamMemberR
       <FormError message={error} />
       <div className="flex flex-col gap-4 rounded-c12 bg-cf8fafc p-3 sm:flex-row sm:items-end sm:justify-between sm:p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
-          <label className="flex flex-col gap-2 text-c14">
-            <span className="font-inter-500 text-c0f172a">{teamContent.role}</span>
-            <select
-              aria-label={`${teamContent.role} for ${name}`}
-              value={member.role}
-              disabled={isLoading || isDeactivated}
-              onChange={(event) => update("role", { role: event.target.value })}
-              className="h-11 min-w-44 rounded-c12 border border-c7c8ba1 bg-cffffff px-3 text-c16 text-c0f172a disabled:bg-cf8fafc"
-            >
-              {Object.values(Role).map((role) => (
-                <option key={role} value={role}>
-                  {ROLE_LABELS[role]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label={teamContent.role}
+            aria-label={`${teamContent.role} for ${name}`}
+            value={member.role}
+            disabled={isLoading || isDeactivated}
+            onChange={(event) => update("role", { role: event.target.value })}
+            className="sm:min-w-52"
+            options={Object.values(Role).map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+          />
           {member.role === Role.SalesRep ? (
             <fieldset className="flex flex-col gap-1">
               <legend className="mb-1 text-c14 font-inter-500 text-c0f172a">{teamContent.permissions}</legend>

@@ -548,6 +548,7 @@ export enum IconName {
   Back = "back",
   Sparkle = "sparkle",
   Upload = "upload",
+  ChevronDown = "chevron_down",
 }
 
 // UI-M E: the shape a page shows while it loads (LoadingState).
