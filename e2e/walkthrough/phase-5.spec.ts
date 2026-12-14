@@ -1652,11 +1652,12 @@ const receiptScreenshot = () => {
 const nameLetters = () => Array.from(crypto.randomBytes(6), (byte) => String.fromCharCode(97 + (byte % 26))).join("").replace(/^./, (c) => c.toUpperCase());
 const receipts: { buyerName?: string; buyerId?: string; estateId?: string } = {};
 
-// A QA buyer with a sale on the QA estate's plot A1: ₦2,500,000 deposit due today.
+// A QA buyer with a sale on the QA estate's first available plot: ₦2,500,000 deposit due today.
 const receiptBuyer = async (person: Person, estateId: string, name: string, assignTo?: string) => {
   const api = apiAs(person);
   const units = await (await api.get(`/units?estateId=${estateId}`)).json();
-  const unit = (units.data.units as { id: string; label: string }[]).find((row) => row.label === "A1")!;
+  // The first plot still available: scenario 67 sells A1, scenario 68 A2.
+  const unit = (units.data.units as { id: string; label: string; status: string }[]).find((row) => row.status === "available")!;
   const phone = `0809${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`;
   const buyer = await api.write("post", "/buyers", { name, phone, source: "referral", ...(assignTo && { assignedUserId: assignTo }) });
   expect(buyer.status()).toBe(201);
