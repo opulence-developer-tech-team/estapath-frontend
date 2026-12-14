@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
 import { SEEDED, signIn, greeting, openMainAction } from "./helpers";
 
 // Phase 5c on a phone (11-receipt-design.md §10): reading a receipt with
@@ -33,8 +34,27 @@ const signedIn = async (page: Page) => {
   await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
 };
 
-// A QA buyer with a sale on Palm Grove, 12 months (₦4,500,000 deposit due today).
+const api = (route: string) => `${E2E.apiUrl}/api/v1${route}`;
+const write = (page: Page, route: string, data: Record<string, unknown>) =>
+  page.request.post(api(route), { headers: { "Idempotency-Key": crypto.randomUUID() }, data });
+
+// Its own QA estate, so it never takes a seeded estate's plots that other
+// tests count on: one ₦15,000,000 plot and a 12-month plan (30% down).
+const qaEstate = async (page: Page) => {
+  const name = `QA Receipt Gardens ${crypto.randomBytes(3).toString("hex")}`;
+  const estate = await write(page, "/estates", { name });
+  expect(estate.status()).toBe(201);
+  const estateId = (await estate.json()).data.estate.id as string;
+  const plan = await write(page, "/payment-plans", { estateId, name: "12 months", depositType: "percent", depositBasisPoints: 3_000, instalmentCount: 12, instalmentAmountRule: "equal_split" });
+  expect(plan.status()).toBe(201);
+  const unit = await write(page, "/units", { estateId, label: "R1", type: "plot", size: { value: 500, unit: "sqm" }, priceMinor: 15_000_000 * 100 });
+  expect(unit.status()).toBe(201);
+  return name;
+};
+
+// A QA buyer with a sale on its own QA estate, 12 months (₦4,500,000 deposit due today).
 const buyerWithSale = async (page: Page, name: string) => {
+  const estateName = await qaEstate(page);
   await page.goto("/buyers/new");
   await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Phone number").fill(localPhone());
@@ -44,7 +64,7 @@ const buyerWithSale = async (page: Page, name: string) => {
   const buyerPath = new URL(page.url()).pathname;
   await openMainAction(page, "Record a sale");
   const form = page.getByRole("form", { name: "Record a sale" });
-  await form.getByLabel("Estate").selectOption({ label: "Palm Grove Estate" });
+  await form.getByLabel("Estate").selectOption({ label: estateName });
   const unit = form.getByLabel("Unit", { exact: true });
   await expect(unit.locator("option")).not.toHaveCount(1);
   await unit.selectOption({ index: 1 });

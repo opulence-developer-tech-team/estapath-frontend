@@ -48,7 +48,10 @@ test("an Owner/Admin records a sale on a phone, changes its plan and cancels it"
   await form.getByLabel("Estate").selectOption({ label: "Palm Grove Estate" });
   const unitSelect = form.getByLabel("Unit", { exact: true });
   await expect(unitSelect.locator("option")).not.toHaveCount(1);
-  await unitSelect.selectOption({ index: 1 });
+  // A ₦15,000,000 plot: the schedule below is worked out from that price,
+  // and other tests (receipts) may already have sold the first plot listed.
+  const fifteen = unitSelect.locator("option").filter({ hasText: "₦15,000,000" }).first();
+  await unitSelect.selectOption({ value: (await fifteen.getAttribute("value"))! });
   const unitLabel = ((await unitSelect.locator("option:checked").textContent()) ?? "").split(" · ")[0];
   await expect(form.getByLabel("Agreed price (NGN)")).toHaveValue("15000000");
   await form.getByLabel("How they pay").selectOption({ label: "Plan: 12 months" });
