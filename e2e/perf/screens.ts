@@ -12,6 +12,12 @@ export interface PerfScreen {
   path: string;
 }
 
+// Doc 10 §8: the screens whose content the web server renders with the
+// HTML. Each must show its content within the budget on a first visit with a
+// fresh session (RUNBOOK §14); pageSpeed.spec fails the run otherwise.
+export const CONTENT_BUDGET_MS = 2_500;
+export const SERVER_FIRST_SCREENS: string[] = ["Dashboard"];
+
 const api = (request: APIRequestContext) => ({
   get: async (url: string) => {
     const res = await request.get(`${WALKTHROUGH.apiUrl}/api/v1${url}`);

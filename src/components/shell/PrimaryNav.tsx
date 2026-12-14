@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useHydrated } from "@/hooks/useHydrated";
 import Icon from "@/components/shared/Icon";
 import { cn } from "@/lib/utils";
 import { navigationContent } from "@/resources/dashboard";
@@ -34,6 +35,9 @@ const ITEM = "group flex flex-col items-center justify-center gap-1 focus-visibl
 // The desktop keeps the sidebar.
 export function NavigationBar({ items, moreActive, moreOpen, onMore }: PrimaryNavProps) {
   const pathname = usePathname();
+  // Doc 10 §8: the server's HTML shows the menu before the scripts run;
+  // More needs them, so it is disabled until then (links work as links).
+  const hydrated = useHydrated();
   return (
     <nav
       aria-label={navigationContent.mainLabel}
@@ -49,7 +53,7 @@ export function NavigationBar({ items, moreActive, moreOpen, onMore }: PrimaryNa
           </li>
         ))}
         <li className="min-w-0">
-          <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={onMore} className={cn(ITEM, "h-full w-full")}>
+          <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={onMore} disabled={!hydrated} className={cn(ITEM, "h-full w-full disabled:opacity-60")}>
             <Destination icon={IconName.More} label={navigationContent.more} active={moreActive} />
           </button>
         </li>
@@ -60,6 +64,7 @@ export function NavigationBar({ items, moreActive, moreOpen, onMore }: PrimaryNa
 
 export function NavigationRail({ items, moreActive, moreOpen, onMore }: PrimaryNavProps) {
   const pathname = usePathname();
+  const hydrated = useHydrated();
   return (
     <nav
       aria-label={navigationContent.mainLabel}
@@ -74,7 +79,7 @@ export function NavigationRail({ items, moreActive, moreOpen, onMore }: PrimaryN
           </li>
         ))}
         <li className="w-full">
-          <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={onMore} className={cn(ITEM, "min-h-14 w-full")}>
+          <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={onMore} disabled={!hydrated} className={cn(ITEM, "min-h-14 w-full disabled:opacity-60")}>
             <Destination icon={IconName.More} label={navigationContent.more} active={moreActive} />
           </button>
         </li>

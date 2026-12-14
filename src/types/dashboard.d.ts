@@ -1,10 +1,17 @@
+import { ServerData } from "@/types/serverData";
 import { BuyerSummary, StageCounts } from "@/types/buyer";
 import { PublicInspection } from "@/types/inspection";
 import { OverdueSale } from "@/types/collections";
-import { PublicInvitation, PublicUser } from "@/types/user";
+import { PublicInvitation, PublicUser, SignedInAccount } from "@/types/user";
 
 export interface ChildrenProps {
   children: React.ReactNode;
+}
+
+// Doc 10 §8: the server's /auth/me for this page load (null: it fell back,
+// and the browser reads it as before).
+export interface SessionGateProps extends ChildrenProps {
+  session?: Promise<ServerData<SignedInAccount> | null>;
 }
 
 export interface TeamMemberRowProps {

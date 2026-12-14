@@ -9,6 +9,7 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isFullRun, staleResults } from "./runKind.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const phases = fs
@@ -38,13 +39,26 @@ if (reset.status !== 0) {
   process.exit(1);
 }
 
+// A full run starts with no results of its projects from an earlier run;
+// anything narrower writes under walkthrough-results/partial (runKind.mjs).
+const args = process.argv.slice(2);
+const fullRun = isFullRun(args);
+if (fullRun) {
+  const resultsDir = path.resolve(dir, "../../walkthrough-results");
+  const projects = ["phone", "desktop"].map((name) => (process.env.WALKTHROUGH_MODE === "production" ? `${name}-production` : name));
+  const names = fs.existsSync(resultsDir) ? fs.readdirSync(resultsDir) : [];
+  for (const name of staleResults(names, projects, args)) fs.rmSync(path.join(resultsDir, name));
+} else {
+  console.log("A partial run: results go to walkthrough-results/partial and no report is written.");
+}
+
 let failed = false;
 for (const phase of phases) {
   console.log(`\n── Walkthrough phase ${phase} ──`);
   const run = spawnSync(
     "npx",
-    ["playwright", "test", "-c", path.join(dir, "walkthrough.config.ts"), `phase-${phase}.spec.ts`, ...process.argv.slice(2)],
-    { stdio: "inherit", env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=4096" } }
+    ["playwright", "test", "-c", path.join(dir, "walkthrough.config.ts"), `phase-${phase}.spec.ts`, ...args],
+    { stdio: "inherit", env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=4096", WALKTHROUGH_FULL_RUN: fullRun ? "1" : "" } }
   );
   if (run.status !== 0) failed = true;
 }

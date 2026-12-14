@@ -8,3 +8,5 @@ node_modules
 e2e
 playwright-report
 test-results
+# Unit tests run outside the image; one imports from e2e/, left out above.
+tests

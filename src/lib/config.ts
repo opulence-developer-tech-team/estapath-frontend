@@ -8,6 +8,9 @@ const appConfig = {
   // Server-only: the public estate page is rendered on the server.
   apiInternalUrl: process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
   isProduction: process.env.NODE_ENV === AppEnvironment.Production,
+  // Doc 10 §8.6: how long the web server waits for a screen's data before
+  // leaving it to the browser.
+  serverReadTimeoutMs: 3000,
 };
 
 export default appConfig;

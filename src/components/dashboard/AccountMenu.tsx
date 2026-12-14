@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { sharedContent } from "@/resources/shared";
 import { AccountMenuProps } from "@/types/dashboard";
 import { initials } from "@/utils/format";
+import { useHydrated } from "@/hooks/useHydrated";
 
 // Phones: the signed-in person's initials open a small menu with their name,
 // email and Sign out, so the header has room for the company and role.
@@ -13,6 +14,8 @@ export default function AccountMenu({ user, onSignOut, isSigningOut }: AccountMe
   const menuId = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  // Doc 10 §8: needs the scripts; disabled until they run.
+  const hydrated = useHydrated();
 
   useEffect(() => {
     if (!open) return;
@@ -42,8 +45,9 @@ export default function AccountMenu({ user, onSignOut, isSigningOut }: AccountMe
         aria-label={sharedContent.accountMenu(initials(user))}
         aria-expanded={open}
         aria-controls={menuId}
+        disabled={!hydrated}
         onClick={() => setOpen((value) => !value)}
-        className="grid size-12 place-items-center rounded-full border border-ce2e8f0 bg-ce6f0ec text-c14 font-inter-700 text-c1a5c48 hover:border-c1a5c48"
+        className="grid size-12 place-items-center rounded-full border border-ce2e8f0 bg-ce6f0ec text-c14 font-inter-700 text-c1a5c48 hover:border-c1a5c48 disabled:opacity-60"
       >
         {initials(user)}
       </button>

@@ -14,9 +14,16 @@ const BACKEND_PATH = path.resolve(__dirname, "../..", process.env.BACKEND_PATH |
 // (docker compose --profile production, RUNBOOK.md §3): emails are read from
 // the api-production service's JSON log, and results go to their own files.
 const production = process.env.WALKTHROUGH_MODE === "production";
+// Set by `npm run walkthrough` (run.mjs) for a full run only. Any other run
+// (one scenario, a grep, Playwright started by hand) is partial: its results
+// go under partial/ and no report is written, so it never overwrites a full
+// pass (doc 10 §8 testing rules).
+const fullRun = process.env.WALKTHROUGH_FULL_RUN === "1";
+const RESULTS = path.resolve(__dirname, "../../walkthrough-results");
 
 export const WALKTHROUGH = {
   production,
+  fullRun,
   apiService: production ? "api-production" : "api",
   // "phone" and "desktop", or "phone-production" and "desktop-production".
   projects: ["phone", "desktop"].map((name) => (production ? `${name}-production` : name)),
@@ -26,7 +33,7 @@ export const WALKTHROUGH = {
   qaDir: path.join(BACKEND_PATH, "docs/qa"),
   // Not under test-results/: Playwright empties that folder at the start of
   // every run, including a normal e2e run started while a walkthrough runs.
-  resultsDir: path.resolve(__dirname, "../../walkthrough-results"),
+  resultsDir: fullRun ? RESULTS : path.join(RESULTS, "partial"),
   // Slow 3G for the phone pass: about 400 kbps down and up, 400 ms latency.
   slow3g: { latency: 400, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (400 * 1024) / 8 },
 };

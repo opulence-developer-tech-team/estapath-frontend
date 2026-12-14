@@ -100,3 +100,17 @@ export function PaymentPageSkeleton({ label }: { label: string }) {
     </SkeletonFrame>
   );
 }
+
+// Doc 10 §8: the frame's own placeholder, while the web server reads the
+// session (milliseconds; seen only if the API is slow).
+export function PageSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonFrame label={label}>
+      <div aria-hidden className="flex flex-col gap-6">
+        <Skeleton className="h-8 w-56" />
+        <SkeletonCard lines={3} />
+        <SkeletonCard lines={4} />
+      </div>
+    </SkeletonFrame>
+  );
+}

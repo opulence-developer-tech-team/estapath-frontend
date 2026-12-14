@@ -70,3 +70,49 @@ export const openMainAction = async (page: Page, name: string) => {
   await expect(action).toHaveCount(1);
   await action.click();
 };
+
+// Doc 10 §8.11: makes the web server's next reads of an API path fail
+// (a status), wait (delayMs) or lose their connection (drop), through the
+// in-memory API's test-support switch. Browser calls are never touched, so a
+// test can still hold or fail those itself as before.
+export interface ServerFault {
+  path: string;
+  status?: number;
+  delayMs?: number;
+  drop?: boolean;
+  times?: number;
+}
+
+export const setServerFaults = async (request: APIRequestContext, faults: ServerFault[]) => {
+  const res = await request.put(`${E2E.apiUrl}/api/v1/test-support/server-faults`, {
+    headers: { Origin: E2E.appUrl },
+    data: { faults: faults.map((fault) => ({ times: 1, ...fault })) },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+};
+
+export const clearServerFaults = async (request: APIRequestContext) => {
+  const res = await request.delete(`${E2E.apiUrl}/api/v1/test-support/server-faults`, { headers: { Origin: E2E.appUrl } });
+  expect(res.ok()).toBeTruthy();
+};
+
+// API calls the browser makes, as "GET /dashboard" (no /api/v1, no query).
+export const watchApiCalls = (page: Page) => {
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith(E2E.apiUrl)) return;
+    calls.push(`${request.method()} ${new URL(request.url()).pathname.replace(/^\/api\/v1/, "")}`);
+  });
+  return calls;
+};
+
+// Console errors and uncaught errors on a page (hydration mismatches show
+// as one or the other).
+export const watchErrors = (page: Page) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+  return errors;
+};

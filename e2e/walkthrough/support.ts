@@ -50,8 +50,8 @@ export interface InboxEmail {
 
 // The API's log as text lines. In production mode the API writes JSON lines;
 // each one's message is unpacked into the lines it holds.
-const readApiLog = () =>
-  execFileSync("docker", ["compose", "logs", WALKTHROUGH.apiService, "--no-color", "--no-log-prefix", "--since", "3h"], {
+const readApiLog = (since = "3h") =>
+  execFileSync("docker", ["compose", "logs", WALKTHROUGH.apiService, "--no-color", "--no-log-prefix", "--since", since], {
     cwd: WALKTHROUGH.backendPath,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -100,6 +100,39 @@ export const nextEmail = async (address: string, already: number, timeoutMs = 30
 };
 
 export const inboxCount = (address: string) => emailsTo(address).length;
+
+// ── The API's request log (doc 10 §8, requirement C) ────────────────────────
+
+const STARTED = /\[(GET|POST|PATCH|PUT|DELETE)\] (\S+) - started/;
+
+// Every API request made while `run` ran, as "GET /api/v1/dashboard", read
+// from the API's own log. It is the only place a call made by the web server
+// shows: the browser never sees those. Two marker requests (404s, logged
+// like any request) bracket the window, so nothing else may use the API
+// meanwhile.
+export const apiCallsDuring = async (run: () => Promise<void>): Promise<string[]> => {
+  const id = crypto.randomUUID().slice(0, 8);
+  const marker = (end: string) => `/api/v1/log-marker/${id}-${end}`;
+  const since = new Date(Date.now() - 5_000).toISOString();
+  await fetch(`${WALKTHROUGH.apiUrl}${marker("start")}`).catch(() => undefined);
+  await run();
+  await fetch(`${WALKTHROUGH.apiUrl}${marker("end")}`).catch(() => undefined);
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const lines = readApiLog(since).split("\n");
+    const start = lines.findIndex((line) => line.includes(`${marker("start")} - started`));
+    const end = lines.findIndex((line) => line.includes(`${marker("end")} - started`));
+    if (start >= 0 && end > start) {
+      return lines
+        .slice(start + 1, end)
+        .map((line) => line.match(STARTED))
+        .filter((match): match is RegExpMatchArray => Boolean(match))
+        .map((match) => `${match[1]} ${match[2]}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error("The API log markers never appeared; is the stack's API service running?");
+};
 
 // ── Browsers ────────────────────────────────────────────────────────────────
 

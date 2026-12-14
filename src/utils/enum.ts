@@ -30,6 +30,39 @@ export enum SessionHintCookie {
   PlatformAdmin = "estapath_platform_session",
 }
 
+// Doc 10 §8: the one cookie the web server reads and passes on to the API
+// (the access token, 15 minutes). The refresh cookie never reaches it.
+export enum SessionCookie {
+  Access = "estapath_at",
+}
+
+// The User-Agent of every call the web server makes to the API, so the
+// API's log and its test-support faults can tell them from a browser's.
+export enum CallerAgent {
+  WebServer = "estapath-web",
+}
+
+// Doc 10 §8.6: why a screen's server read fell back to the browser.
+export enum FallbackReason {
+  // No access cookie: never signed in here, or more than 15 minutes idle.
+  NoCookie = "no-cookie",
+  // The API took longer than the wait (3 s).
+  Timeout = "timeout",
+  // No answer at all: the API is down or unreachable.
+  Network = "network",
+  // An answer other than 200 (401, 403, 404, 5xx...).
+  Status = "status",
+  // A redirect, which is never followed.
+  Redirect = "redirect",
+  // A 200 whose body isn't the API's JSON.
+  BadAnswer = "bad-answer",
+}
+
+export enum ServerReadResult {
+  Used = "server data used",
+  Fallback = "fallback",
+}
+
 // Mirrors Role in estapath-backend/src/user/enum.ts.
 export enum Role {
   OwnerAdmin = "owner_admin",

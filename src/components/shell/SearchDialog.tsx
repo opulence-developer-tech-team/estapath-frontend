@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/shared/Icon";
 import SearchPanel from "@/components/shell/SearchPanel";
+import { useHydrated } from "@/hooks/useHydrated";
 import { searchContent } from "@/resources/search";
 import { IconName } from "@/utils/enum";
 
@@ -16,6 +17,8 @@ export default function SearchDialog() {
   const pathname = usePathname();
   const titleId = useId();
   const close = useCallback(() => setOpen(false), []);
+  // Doc 10 §8: needs the scripts; disabled until they run.
+  const hydrated = useHydrated();
 
   useEffect(() => {
     const element = dialog.current;
@@ -41,9 +44,10 @@ export default function SearchDialog() {
       <button
         type="button"
         onClick={() => setOpen(true)}
+        disabled={!hydrated}
         aria-label={searchContent.open}
         aria-haspopup="dialog"
-        className="grid size-12 shrink-0 place-items-center rounded-full text-c334155 hover:bg-cf1f5f9"
+        className="grid size-12 shrink-0 place-items-center rounded-full text-c334155 hover:bg-cf1f5f9 disabled:opacity-60"
       >
         <Icon name={IconName.Search} className="size-6" />
       </button>

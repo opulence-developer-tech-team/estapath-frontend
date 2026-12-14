@@ -22,14 +22,17 @@ export default function Button({
   children,
   ...props
 }: ButtonProps) {
-  // A submit button works only once the page's JavaScript has loaded. Before
-  // that (slow 3G), the browser would submit the form itself, as a GET with
-  // the password in the address. A disabled default button also stops Enter.
+  // A button works only once the page's JavaScript has loaded. Before that
+  // (slow 3G), a submit button would let the browser submit the form itself,
+  // as a GET with the password in the address (a disabled default button
+  // also stops Enter), and any other button would do nothing. Doc 10 §8: the
+  // server's HTML now shows screens before the scripts run, so every button
+  // is disabled until then.
   const hydrated = useHydrated();
   return (
     <button
       type={type}
-      disabled={disabled || isLoading || (type === "submit" && !hydrated)}
+      disabled={disabled || isLoading || !hydrated}
       aria-busy={isLoading}
       className={cn(
         "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-c12 px-5 text-c16 font-inter-600 transition-colors disabled:cursor-not-allowed disabled:opacity-60",

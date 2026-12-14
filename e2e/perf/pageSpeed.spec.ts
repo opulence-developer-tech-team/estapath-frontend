@@ -1,15 +1,34 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { Browser, BrowserContext, expect, test, TestInfo } from "@playwright/test";
 import { greeting, isPhone, seedPassword, SEEDED, throttle } from "../walkthrough/support";
+import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { measureInApp, measureLoad, ScreenTiming, Visit } from "./measure";
-import { perfScreens } from "./screens";
+import { CONTENT_BUDGET_MS, perfScreens, SERVER_FIRST_SCREENS } from "./screens";
 import { PERF } from "./perf.config";
 
-// Each main screen three ways: a first visit (a new browser, nothing cached),
-// a return visit (scripts cached) and from inside the app. The phone runs on
-// slow 3G.
-test("time to main content and API calls per screen", async ({ page, browser }, testInfo) => {
+const ACCESS_COOKIE = "estapath_at";
+
+// A new browser with a session that has just started: signed in through the
+// API, so every first visit has a fresh 15-minute access cookie (a run takes
+// longer than 15 minutes, so one sign-in for the whole run would turn the
+// later first visits into expired-cookie visits).
+const signedInContext = async (browser: Browser, testInfo: TestInfo): Promise<BrowserContext> => {
+  const { viewport, hasTouch } = testInfo.project.use;
+  const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport, hasTouch });
+  const res = await context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/auth/login`, {
+    headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json" },
+    data: { email: SEEDED.owner, password: seedPassword() },
+  });
+  expect(res.status(), "sign in").toBe(200);
+  return context;
+};
+
+// Each main screen four ways: a first visit (a new browser, nothing cached,
+// a fresh session), a return visit (scripts cached), a first visit after the
+// access cookie has expired, and from inside the app. The phone runs on slow
+// 3G.
+test("time to content, time to usable and API calls per screen", async ({ page, browser }, testInfo) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email", { exact: true }).fill(SEEDED.owner);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -17,28 +36,51 @@ test("time to main content and API calls per screen", async ({ page, browser }, 
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: greeting("Adaeze") })).toBeVisible();
   const screens = await perfScreens(page);
-  const signedIn = await page.context().storageState();
 
   const results: ScreenTiming[] = [];
-  const { viewport, hasTouch } = testInfo.project.use;
   for (const { screen, path: url } of screens) {
-    const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport, hasTouch, storageState: signedIn });
+    const context = await signedInContext(browser, testInfo);
     const fresh = await context.newPage();
     await throttle(fresh, testInfo);
     results.push(await measureLoad(fresh, screen, url, Visit.First));
     results.push(await measureLoad(fresh, screen, url, Visit.Return));
     await context.close();
+
+    if (url.startsWith("/e/")) continue;
+    // After more than 15 minutes idle the browser has dropped the access
+    // cookie; the refresh cookie is still there.
+    const idle = await signedInContext(browser, testInfo);
+    await idle.clearCookies({ name: ACCESS_COOKIE });
+    const later = await idle.newPage();
+    await throttle(later, testInfo);
+    results.push(await measureLoad(later, screen, url, Visit.ExpiredCookie));
+    await idle.close();
   }
 
-  // From inside the app, starting on the dashboard.
-  await throttle(page, testInfo);
-  await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { level: 1, name: greeting("Adaeze") })).toBeVisible();
-  for (const { screen, path: url } of screens.filter((row) => !row.path.startsWith("/e/"))) results.push(await measureInApp(page, screen, url));
+  // From inside the app, with a fresh session, starting on a screen that
+  // isn't measured (Estates), so every tap is a real navigation.
+  const inApp = await signedInContext(browser, testInfo);
+  const tapper = await inApp.newPage();
+  await throttle(tapper, testInfo);
+  await tapper.goto("/estates");
+  await expect(tapper.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible({ timeout: 90_000 });
+  // Its own list read too: still in flight on slow 3G, it reached the API
+  // inside the first tap's window and was counted there (dc-slice1 run).
+  await expect(tapper.getByRole("list", { name: "Estates" }).filter({ visible: true })).toBeVisible({ timeout: 90_000 });
+  for (const { screen, path: url } of screens.filter((row) => !row.path.startsWith("/e/"))) results.push(await measureInApp(tapper, screen, url));
+  await inApp.close();
 
   fs.mkdirSync(PERF.outDir, { recursive: true });
   fs.writeFileSync(path.join(PERF.outDir, `${PERF.label}-${testInfo.project.name}.json`), JSON.stringify(results, null, 2));
   for (const row of results) {
-    console.log(`${(isPhone(testInfo) ? "phone" : "desktop").padEnd(8)}${row.visit.padEnd(7)} ${row.screen.padEnd(22)} ${String(row.mainContentMs).padStart(6)} ms  ${row.apiCalls.length} calls  ${Math.round(row.jsBytes / 1024)} KB JS  ${row.duplicates.join(", ")}`);
+    console.log(
+      `${(isPhone(testInfo) ? "phone" : "desktop").padEnd(8)}${row.visit.padEnd(15)} ${row.screen.padEnd(22)} content ${String(row.mainContentMs).padStart(6)} ms  usable ${String(row.usableMs ?? "-").padStart(6)} ms  browser ${row.apiCalls.length}  server ${row.serverCalls.length}  ${Math.round(row.jsBytes / 1024)} KB JS  ${row.duplicates.join(", ")}`
+    );
   }
+
+  // The budget (RUNBOOK §14): content visible within 2.5 s on a first visit
+  // with a fresh session, for every screen built server-first (doc 10 §8).
+  // A miss fails the run.
+  const misses = results.filter((row) => row.visit === Visit.First && SERVER_FIRST_SCREENS.includes(row.screen) && row.mainContentMs > CONTENT_BUDGET_MS);
+  expect(misses.map((row) => `${row.screen}: ${row.mainContentMs} ms`), `content visible within ${CONTENT_BUDGET_MS} ms`).toEqual([]);
 });

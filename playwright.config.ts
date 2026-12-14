@@ -36,7 +36,9 @@ export default defineConfig({
       env: {
         PORT: "4100",
         APP_URL: E2E.appUrl,
-        CORS_ORIGIN: E2E.appUrl,
+        // 3105: serverData.spec's second web server (its API down for the
+        // web server); the browser still reads from this API.
+        CORS_ORIGIN: `${E2E.appUrl},http://localhost:3105`,
         API_URL: E2E.apiUrl,
         SHORT_LINK_URL: `${E2E.apiUrl}/l`,
         SEED_PASSWORD: E2E.seedPassword,

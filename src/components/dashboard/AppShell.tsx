@@ -12,6 +12,7 @@ import SearchPanel from "@/components/shell/SearchPanel";
 import { NavigationBar, NavigationRail, isActive } from "@/components/shell/PrimaryNav";
 import { useBottomChrome } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
+import { useHydrated } from "@/hooks/useHydrated";
 import { AUTH_API, ROUTES } from "@/constants/auth";
 import { navigationContent } from "@/resources/dashboard";
 import { sharedContent } from "@/resources/shared";
@@ -39,6 +40,9 @@ export default function AppShell({ children }: ChildrenProps) {
   const nav = useMemo(() => (user ? navigationFor(user) : null), [user]);
   const moreActive = Boolean(nav?.more.some((section) => section.items.some((item) => isActive(pathname, item))));
   const closeMore = useCallback(() => setMoreOpen(false), []);
+  // Doc 10 §8: the server's HTML shows the frame before the scripts run;
+  // Sign out needs them, so it is disabled until then.
+  const hydrated = useHydrated();
   useBottomChrome("navBar", true);
 
   const signOut = () =>
@@ -83,8 +87,8 @@ export default function AppShell({ children }: ChildrenProps) {
             <button
               type="button"
               onClick={signOut}
-              disabled={isLoading}
-              className="hidden h-12 shrink-0 rounded-c12 border border-ce2e8f0 px-4 text-label-l font-inter-600 text-c0f172a hover:border-c7c8ba1 hover:bg-cf8fafc sm:block"
+              disabled={isLoading || !hydrated}
+              className="hidden h-12 shrink-0 rounded-c12 border border-ce2e8f0 px-4 text-label-l font-inter-600 text-c0f172a hover:border-c7c8ba1 hover:bg-cf8fafc disabled:opacity-60 sm:block"
             >
               {sharedContent.signOut}
             </button>

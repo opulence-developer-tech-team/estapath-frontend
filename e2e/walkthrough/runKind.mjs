@@ -1,0 +1,33 @@
+// Which walkthrough runs count (doc 10 §8 testing rules). Only a full run,
+// `npm run walkthrough` with at most a --project, writes the results that
+// the pass tables and docs/qa reports come from; anything narrower (a grep,
+// one file or line) writes under walkthrough-results/partial instead, so it
+// never overwrites a full pass. No Playwright import: unit-tested.
+
+// True when the run's extra arguments only pick projects.
+export const isFullRun = (args) => {
+  for (let i = 0; i < args.length; i++) {
+    if (args[i].startsWith("--project=")) continue;
+    if (args[i] === "--project" && i + 1 < args.length) {
+      i++;
+      continue;
+    }
+    return false;
+  }
+  return true;
+};
+
+const chosenProjects = (projects, args) => {
+  const chosen = args.flatMap((arg, i) => (arg.startsWith("--project=") ? [arg.slice(10)] : arg === "--project" ? [args[i + 1]] : []));
+  return chosen.length ? projects.filter((project) => chosen.includes(project)) : projects;
+};
+
+// The results files an earlier run left for the projects this run covers:
+// a full run removes them first, so no phase's old results stay behind.
+export const staleResults = (names, projects, args) => {
+  const covered = chosenProjects(projects, args);
+  return names.filter((name) => {
+    const match = name.match(/^(.+)-phase-\d+\.json$/);
+    return Boolean(match && covered.includes(match[1]));
+  });
+};
