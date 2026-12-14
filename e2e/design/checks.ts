@@ -38,39 +38,64 @@ export const smallTargets = (page: Page) =>
 // the page is where the last content must be readable.
 export const textUnderFab = async (page: Page) => {
   if (!(await page.getByTestId("fab").filter({ visible: true }).count())) return [];
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  // The FAB collapses as the page scrolls, or steps aside: wait until it says
-  // so (a fixed 500 ms was too short late in a full slow-3G run, and the
-  // still-wide FAB covered a row's badge), then let the 200 ms transition end.
-  await page
-    .waitForFunction(
-      () => {
-        const fab = Array.from(document.querySelectorAll<HTMLElement>("[data-testid=fab]")).find((element) => element.getBoundingClientRect().width > 0);
-        return !fab || fab.getAttribute("data-collapsed") === "true" || fab.getAttribute("aria-hidden") === "true";
-      },
-      undefined,
-      { timeout: 10_000 }
-    )
-    .catch(() => undefined);
-  await page.waitForTimeout(400);
-  const found = await page.evaluate(() => {
-    const fab = Array.from(document.querySelectorAll<HTMLElement>("[data-testid=fab]")).find((element) => element.getBoundingClientRect().width > 0);
-    if (!fab) return [];
-    if (fab.getAttribute("aria-hidden") === "true") return ["(the FAB is stepping aside at the end of the page)"];
-    const box = fab.getBoundingClientRect();
-    const hits: string[] = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode as Text;
-      const text = node.textContent?.trim();
-      if (!text || node.parentElement?.closest("[data-testid=fab], nav, [data-testid=snackbar], .sr-only, dialog:not([open])")) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const under = Array.from(range.getClientRects()).some((rect) => rect.width > 0 && rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top);
-      if (under) hits.push(text.slice(0, 40));
-    }
-    return hits;
-  });
+  // At the very end of the page, and staying there. A mouse wheel's smooth
+  // scroll still running can carry the page back up after a jump (seen at
+  // 378 of 5,720 px late in a slow-3G run), and then a row mid-list is under
+  // the FAB. So: hold the end for 600 ms, and measure again if it moved.
+  let found: string[] = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page
+      .waitForFunction(
+        () => {
+          const w = window as unknown as { __atEnd?: number };
+          const end = document.documentElement.scrollHeight - window.innerHeight;
+          if (Math.abs(window.scrollY - end) > 1) {
+            window.scrollTo({ top: end, behavior: "instant" });
+            w.__atEnd = 0;
+            return false;
+          }
+          w.__atEnd = (w.__atEnd ?? 0) + 1;
+          return w.__atEnd >= 4;
+        },
+        undefined,
+        { timeout: 15_000, polling: 200 }
+      )
+      .catch(() => undefined);
+    // The FAB collapses as the page scrolls, or steps aside: wait until it
+    // says so, then let the 200 ms transition end.
+    await page
+      .waitForFunction(
+        () => {
+          const fab = Array.from(document.querySelectorAll<HTMLElement>("[data-testid=fab]")).find((element) => element.getBoundingClientRect().width > 0);
+          return !fab || fab.getAttribute("data-collapsed") === "true" || fab.getAttribute("aria-hidden") === "true";
+        },
+        undefined,
+        { timeout: 10_000 }
+      )
+      .catch(() => undefined);
+    await page.waitForTimeout(400);
+    const measured = await page.evaluate(() => {
+      const atEnd = Math.abs(window.scrollY - (document.documentElement.scrollHeight - window.innerHeight)) <= 1;
+      const fab = Array.from(document.querySelectorAll<HTMLElement>("[data-testid=fab]")).find((element) => element.getBoundingClientRect().width > 0);
+      if (!fab) return { atEnd, hits: [] as string[] };
+      if (fab.getAttribute("aria-hidden") === "true") return { atEnd, hits: ["(the FAB is stepping aside at the end of the page)"] };
+      const box = fab.getBoundingClientRect();
+      const hits: string[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        const text = node.textContent?.trim();
+        if (!text || node.parentElement?.closest("[data-testid=fab], nav, [data-testid=snackbar], .sr-only, dialog:not([open])")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const under = Array.from(range.getClientRects()).some((rect) => rect.width > 0 && rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top);
+        if (under) hits.push(text.slice(0, 40));
+      }
+      return { atEnd, hits };
+    });
+    found = measured.atEnd ? measured.hits : [...measured.hits, "(the page did not stay at its end)"];
+    if (measured.atEnd) break;
+  }
   await page.evaluate(() => window.scrollTo(0, 0));
   // Back at the top the FAB extends again (200 ms); let it finish so the next
   // check (axe's contrast) doesn't see its label half faded in.
