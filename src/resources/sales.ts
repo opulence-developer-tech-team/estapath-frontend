@@ -1,6 +1,11 @@
 import { InstalmentState, SaleStatus } from "@/utils/enum";
 
 export const salesContent = {
+  // After a save timed out (A1, 14 December 2026): is the sale there?
+  recheckTitle: "This buyer's sales on this unit",
+  recheckFound: (unit: string) => `A sale of ${unit} to this buyer is recorded.`,
+  recheckNone: "No sale of this unit to this buyer is recorded yet. Try again sends the same sale once more; it won't be recorded twice.",
+  openSale: "Open the sale",
   // Buyer page
   cardTitle: "Sales",
   recordSale: "Record a sale",

@@ -58,6 +58,17 @@ export const REFRESH_PATHS = {
   PLATFORM_ADMIN: "/api/v1/platform-admin/auth/refresh",
 } as const;
 
+// Writes that save nothing (signing in or out, asking for a code): a timeout
+// on one is just "try again", never "this may have been saved" (A1).
+export const NOT_A_SAVE_PATHS = [
+  AUTH_API.LOGIN,
+  AUTH_API.LOGOUT,
+  AUTH_API.LOGOUT_EVERYWHERE,
+  AUTH_API.RESEND_OTP,
+  AUTH_API.REQUEST_PASSWORD_RESET,
+  "/platform-admin/auth/",
+];
+
 // A 401 from these means "wrong credentials", not "session expired", so no
 // refresh is tried.
 export const NO_REFRESH_PATHS = [

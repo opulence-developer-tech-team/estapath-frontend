@@ -2,10 +2,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 
-import axios, { isUnavailable } from "@/lib/axios";
+import axios, { isTimeout, isUnavailable, MONEY_WRITE_TIMEOUT_MS } from "@/lib/axios";
+import { IDEMPOTENCY_HEADER } from "@/constants/sale";
+import { newIdempotencyKey, requestSignature } from "@/utils/idempotency";
+import { HttpMethod } from "@/utils/enum";
 import { retryStore } from "@/lib/retryStore";
 import { ApiErrorBody, HttpRequestConfigProps } from "@/types/http";
-import { AUTH_QUERY_KEYS, NO_REFRESH_PATHS, PLATFORM_PREFIX, ROUTES } from "@/constants/auth";
+import { AUTH_QUERY_KEYS, NOT_A_SAVE_PATHS, NO_REFRESH_PATHS, PLATFORM_PREFIX, ROUTES } from "@/constants/auth";
 import { sharedContent } from "@/resources/shared";
 
 export const useHttp = () => {
@@ -16,6 +19,10 @@ export const useHttp = () => {
   const pathname = usePathname();
   // This hook's entry in the retry store (the Try again button).
   const retryKey = useRef(Symbol("request"));
+  // A1 (14 December 2026): every write carries an Idempotency-Key, the same
+  // one while the same request is sent again (Try again, a second tap), so
+  // the server does it once. Forgotten once it succeeds.
+  const writeKeys = useRef(new Map<string, string>());
 
   useEffect(() => {
     const key = retryKey.current;
@@ -24,24 +31,45 @@ export const useHttp = () => {
 
   const sendHttpRequest = useCallback(
     async function send(props: HttpRequestConfigProps) {
-      const { successRes, errorRes, requestConfig } = props;
+      const { successRes, errorRes, onTimeout, requestConfig } = props;
       retryStore.clear(retryKey.current);
       setError(null);
       setIsLoading(true);
+
+      const isWrite = requestConfig.method !== HttpMethod.Get;
+      // A money write brings its own key (useIdempotencyKey) and may take
+      // longer: it is saved even if the browser stops waiting, and sending
+      // it again only replays it. Every other write gets a key here.
+      const ownKey = requestConfig.headers?.[IDEMPOTENCY_HEADER];
+      const signature = isWrite && !ownKey ? requestSignature(requestConfig.method, requestConfig.url, requestConfig.body, requestConfig.params) : null;
+      if (signature && !writeKeys.current.has(signature)) writeKeys.current.set(signature, newIdempotencyKey());
+      const headers = { "Content-Type": "application/json", ...requestConfig.headers, ...(signature && { [IDEMPOTENCY_HEADER]: writeKeys.current.get(signature)! }) };
+      const timeout = requestConfig.timeout ?? (ownKey ? MONEY_WRITE_TIMEOUT_MS : undefined);
 
       try {
         const res = await axios.request({
           url: `/api/v1${requestConfig.url}`,
           method: requestConfig.method,
-          headers: { "Content-Type": "application/json", ...requestConfig.headers },
+          headers,
           ...(requestConfig.params && { params: requestConfig.params }),
           ...(requestConfig.body !== undefined && { data: requestConfig.body }),
-          ...(requestConfig.timeout && { timeout: requestConfig.timeout }),
+          ...(timeout && { timeout }),
         });
 
+        if (signature) writeKeys.current.delete(signature);
         successRes(res);
       } catch (caught: unknown) {
         const error = isAxiosError<ApiErrorBody>(caught) ? caught : null;
+
+        // No answer in time to a write: the server may have saved it after
+        // the browser stopped waiting. Read the page again and say so; Try
+        // again sends the same key, so it can't be done twice (A1).
+        if (isWrite && isTimeout(error) && !NOT_A_SAVE_PATHS.some((path) => requestConfig.url.startsWith(path))) {
+          retryStore.set(retryKey.current, () => void send(props));
+          setError(sharedContent.maybeSaved);
+          onTimeout?.();
+          return;
+        }
 
         if (errorRes && error?.response && errorRes(error.response) === false) {
           setError(null);

@@ -16,6 +16,7 @@ import { PublicMarket } from "@/types/user";
 import { formText, verifyEmailUrl } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { sharedContent } from "@/resources/shared";
 
 const TIME_ZONES = Intl.supportedValuesOf("timeZone");
 
@@ -68,6 +69,9 @@ export default function SignUpForm() {
         formElement.reset();
         router.push(verifyEmailUrl((res.data.data as PendingVerification).email));
       },
+      // Sent again with the same key, a sign-up that went through answers
+      // the same way and makes no second account (A1).
+      onTimeout: () => setError(sharedContent.maybeDone),
     });
   };
 

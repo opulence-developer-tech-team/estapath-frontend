@@ -162,7 +162,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
     setNoteBack(null);
     added.current.add(temporary.id);
     setEntries((current) => [temporary, ...(current ?? [])]);
-    const outcome: { saved?: TimelineEntry; refusal?: string } = {};
+    const outcome: { saved?: TimelineEntry; refusal?: string; timedOut?: boolean } = {};
     await note.sendHttpRequest({
       requestConfig: { url: `${buyerApi(buyerId)}/notes`, method: HttpMethod.Post, body: { body } },
       successRes: (res) => {
@@ -170,6 +170,9 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
       },
       errorRes: (res) => {
         outcome.refusal = res.data?.description;
+      },
+      onTimeout: () => {
+        outcome.timedOut = true;
       },
     });
     const { saved } = outcome;
@@ -185,6 +188,13 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
       return;
     }
     setEntries((current) => current?.filter((row) => row.id !== temporary.id) ?? null);
+    if (outcome.timedOut) {
+      // It may have been saved: read the timeline again. Saving the same
+      // note again reuses the same key, so it is never saved twice.
+      load();
+      setNoteBack({ body, error: sharedContent.maybeSaved, at: Date.now() });
+      return;
+    }
     // No answer at all is almost always the connection.
     setNoteBack({ body, error: outcome.refusal ?? sharedContent.networkError, at: Date.now() });
   };

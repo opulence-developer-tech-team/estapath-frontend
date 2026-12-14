@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { APIRequestContext, expect, Page } from "@playwright/test";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
@@ -18,7 +19,7 @@ const api = (request: APIRequestContext) => ({
     return (await res.json()).data;
   },
   write: async (method: "post" | "patch", url: string, data?: unknown) => {
-    const res = await request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json" }, data });
+    const res = await request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, data });
     expect(res.status(), `${method} ${url}: ${(await res.json().catch(() => ({}))).description ?? ""}`).toBeLessThan(300);
     return (await res.json()).data;
   },

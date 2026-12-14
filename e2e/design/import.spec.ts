@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { APIRequestContext, expect, Page, test } from "@playwright/test";
@@ -51,7 +52,7 @@ const shot = async (page: Page, project: string, name: string) => {
 
 const api = (request: APIRequestContext) => {
   const call = async (method: "get" | "post", url: string, data?: unknown) => {
-    const res = await request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl }, ...(data !== undefined && { data }) });
+    const res = await request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl, ...(method !== "get" && { "Idempotency-Key": crypto.randomUUID() }) }, ...(data !== undefined && { data }) });
     expect(res.ok(), `${method.toUpperCase()} ${url}: ${res.status()}`).toBe(true);
     return (await res.json()).data;
   };

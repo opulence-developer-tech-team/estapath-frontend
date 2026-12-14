@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import path from "path";
 import fs from "fs";
 import { APIRequestContext, expect, Page, test } from "@playwright/test";
@@ -18,10 +19,10 @@ const signedIn = async (page: Page, email: string) => {
 
 // An estate with information ready to approve (no photos yet), made through the API as the signed-in owner.
 const estateWithDraft = async (request: APIRequestContext, name: string) => {
-  const estate = await request.post(api("/estates"), { data: { name, location: { area: "Lekki", city: "Lagos" } } });
+  const estate = await request.post(api("/estates"), { headers: { "Idempotency-Key": crypto.randomUUID() }, data: { name, location: { area: "Lekki", city: "Lagos" } } });
   expect(estate.ok(), await estate.text()).toBeTruthy();
   const estateId = (await estate.json()).data.estate.id as string;
-  const draft = await request.post(api("/property-info"), { data: { estateId } });
+  const draft = await request.post(api("/property-info"), { headers: { "Idempotency-Key": crypto.randomUUID() }, data: { estateId } });
   const draftId = (await draft.json()).data.version.id as string;
   const content = {
     prices: [{ unitType: "plot", sizeLabel: "500 sqm", priceMinor: 1_500_000_000, note: "" }],
@@ -39,7 +40,7 @@ const publishedEstate = async (request: APIRequestContext, name: string) => {
   const { estateId, draftId, content } = await estateWithDraft(request, name);
   const photo = await request.post(api("/estate-photos"), {
     params: { estateId },
-    headers: { "Content-Type": "image/jpeg" },
+    headers: { "Content-Type": "image/jpeg", "Idempotency-Key": crypto.randomUUID() },
     data: fs.readFileSync(path.join(FIXTURES, "estate-site-gps.jpg")),
   });
   expect(photo.ok(), await photo.text()).toBeTruthy();

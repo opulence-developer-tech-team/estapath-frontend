@@ -149,6 +149,7 @@ export const buyersContent = {
   create: "Add buyer",
   duplicateTitle: "This phone number already belongs to a buyer.",
   duplicateOpen: (name: string) => `Open ${name}`,
+  savedAlready: "Found: this buyer was saved.",
   duplicateOther: (assignedTo?: string) =>
     assignedTo ? `They're assigned to ${assignedTo}. Ask an Owner/Admin if they should be yours.` : "Ask an Owner/Admin about this buyer.",
   similarTitle: "A buyer with the same name already exists.",

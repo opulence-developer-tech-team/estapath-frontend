@@ -58,6 +58,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
   const { sendHttpRequest, isLoading, error, setError } = useHttp();
   const { sendHttpRequest: sendEstatesRequest } = useHttp();
   const { sendHttpRequest: sendCampaignsRequest } = useHttp();
+  const recheck = useHttp();
   const [campaigns, setCampaigns] = useState<PublicCampaign[]>([]);
   // The buyer's first message, pasted: its reference code picks the campaign
   // until the rep chooses one themselves.
@@ -72,6 +73,8 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
   const [estates, setEstates] = useState<PublicEstate[]>([]);
   const [locationType, setLocationType] = useState(buyer?.locationType ?? BuyerLocationType.InCountry);
   const [duplicate, setDuplicate] = useState<ExistingBuyer | null>(null);
+  // No answer in time, and the buyer was found saved (A1).
+  const [savedAlready, setSavedAlready] = useState<PublicBuyer | null>(null);
   const [similar, setSimilar] = useState<SimilarBuyer[] | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -102,6 +105,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
     if (!formElement) return;
     const form = new FormData(formElement);
     setDuplicate(null);
+    setSavedAlready(null);
     setSimilar(null);
 
     const budgetMinMinor = amount(form, "budgetMin");
@@ -148,6 +152,18 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
     sendHttpRequest({
       requestConfig: { url: isNew ? BUYER_API.BUYERS : buyerApi(buyer.id), method: isNew ? HttpMethod.Post : HttpMethod.Patch, body },
       successRes: (res) => router.push(buyerPage((res.data.data.buyer as PublicBuyer).id)),
+      // No answer in time: the buyer may have been added. Look the phone up
+      // and show the buyer if they are there (A1, 14 December 2026).
+      onTimeout: () => {
+        if (!isNew) return;
+        recheck.sendHttpRequest({
+          requestConfig: { url: BUYER_API.BUYERS, method: HttpMethod.Get, params: { search: details.phone, limit: 1 } },
+          successRes: (res) => {
+            const found = (res.data.data.buyers as PublicBuyer[])[0];
+            if (found) setSavedAlready(found);
+          },
+        });
+      },
       errorRes: (response) => {
         const data = (response.data as ApiErrorBody).data;
         if (response.data.message === MessageResponse.DuplicatePhone && data?.existingBuyer) {
@@ -197,6 +213,14 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
         noValidate
       >
         <FormError message={error} />
+        {savedAlready && (
+          <div role="status" className="flex flex-col gap-2 rounded-c12 border border-ce2e8f0 bg-cf8fafc p-4 text-c14 text-c0f172a">
+            <p className="font-inter-600">{buyersContent.savedAlready}</p>
+            <Link href={buyerPage(savedAlready.id)} className="inline-flex min-h-11 items-center font-inter-600 text-c1a5c48 underline underline-offset-4">
+              {buyersContent.duplicateOpen(savedAlready.name)}
+            </Link>
+          </div>
+        )}
         {duplicate && (
           <div role="alert" className="flex flex-col gap-2 rounded-c12 border border-cfbe6e6 bg-cfdeceb p-4 text-c14 text-c0f172a">
             <p className="font-inter-600">{buyersContent.duplicateTitle}</p>

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { APIRequestContext, BrowserContextOptions, expect, Page, test } from "@playwright/test";
@@ -69,7 +70,7 @@ const signIn = async (page: Page, email: string) => {
 
 const api = (request: APIRequestContext) => {
   const call = async (method: "get" | "post" | "patch", url: string, data?: unknown) => {
-    const res = await request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl }, ...(data !== undefined && { data }) });
+    const res = await request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl, ...(method !== "get" && { "Idempotency-Key": crypto.randomUUID() }) }, ...(data !== undefined && { data }) });
     expect(res.ok(), `${method.toUpperCase()} ${url}: ${res.status()}`).toBe(true);
     return (await res.json()).data;
   };
@@ -78,7 +79,7 @@ const api = (request: APIRequestContext) => {
 
 const upload = async (request: APIRequestContext, estateId: string, file: string, type: string) => {
   const res = await request.post(`${WALKTHROUGH.apiUrl}/api/v1/estate-photos?estateId=${estateId}`, {
-    headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": type },
+    headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": type, "Idempotency-Key": crypto.randomUUID() },
     data: fs.readFileSync(path.join(FIXTURES, file)),
   });
   expect(res.ok(), `upload ${file}: ${res.status()}`).toBe(true);

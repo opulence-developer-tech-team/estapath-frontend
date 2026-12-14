@@ -25,6 +25,15 @@ export interface ReceiptUploadData {
 }
 
 // Mirrors IPublicPayment in estapath-backend/src/payment/interface.ts.
+// POST /payments answered possible_duplicate (A1): the earlier payment.
+export interface PossibleDuplicate {
+  id: string;
+  amountMinor: number;
+  paidAt: string;
+  reference: string | null;
+  recordedAt: string;
+}
+
 export interface PublicPayment {
   id: string;
   amountMinor: number;

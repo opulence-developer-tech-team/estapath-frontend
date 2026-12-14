@@ -27,6 +27,9 @@ export const MAX_PHOTOS = 20;
 export const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 // While a job runs the page asks for progress this often.
 export const IMPORT_POLL_MS = 1500;
+// After failed checks: 1.5 s, 3 s, 6 s, 12 s, then every 15 s (A2).
+export const IMPORT_POLL_MAX_MS = 15_000;
+export const importPollDelay = (failures: number) => Math.min(IMPORT_POLL_MS * 2 ** Math.max(failures - 1, 0), IMPORT_POLL_MAX_MS);
 // Rows per page of the review list.
 export const IMPORT_ROWS_PAGE = 50;
 // The model's own confidence under which a photo reading is Low (the API's rule).

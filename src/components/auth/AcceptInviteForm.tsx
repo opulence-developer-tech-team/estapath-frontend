@@ -79,6 +79,8 @@ export default function AcceptInviteForm() {
         dispatch(authActions.setAccount(res.data.data as SignedInAccount));
         router.replace(ROUTES.DASHBOARD);
       },
+      // The same password again within minutes signs the person in (A1).
+      onTimeout: () => accept.setError(sharedContent.maybeDone),
     });
   };
 

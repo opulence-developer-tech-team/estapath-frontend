@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { SEEDED, signIn, greeting, openMenu } from "./helpers";
@@ -188,6 +189,7 @@ test("300 buyers: the first page loads quickly, Show more pages on, and search f
   for (let start = 0; start < total; start += 25) {
     const batch = Array.from({ length: Math.min(25, total - start) }, (_, offset) =>
       page.request.post(api("/buyers"), {
+        headers: { "Idempotency-Key": crypto.randomUUID() },
         data: { name: `${batchTag} Buyer ${start + offset + 1}`, phone: localPhone(), source: "referral", confirmSimilar: true },
       })
     );

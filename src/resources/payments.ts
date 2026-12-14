@@ -94,6 +94,17 @@ export const paymentsContent = {
   receiptTooBig: "That file is over 5 MB. Choose a smaller photo or screenshot.",
   uploading: "Uploading the receipt… You can fill in the rest meanwhile.",
   receiptStillUploading: "The receipt is still uploading. Save again once it shows as added.",
+  // A1 (14 December 2026): a payment like this one was recorded a moment ago.
+  possibleDuplicateTitle: "This payment may already be recorded",
+  possibleDuplicateText: (amount: string, date: string, recordedAt: string) =>
+    `A payment of ${amount} paid on ${date}, with the same reference, was recorded for this buyer at ${recordedAt}. Record this one only if the buyer really paid twice.`,
+  openEarlier: "Open the earlier payment",
+  recordAnyway: "Record it anyway",
+  // After a timeout: payments that match what was just sent.
+  recentlyRecordedTitle: "Recorded with this amount and date",
+  recentlyRecordedNone: "Nothing matching is recorded yet. Try again sends the same payment once more; it won't be recorded twice.",
+  recentlyRecordedItem: (amount: string, date: string, by: string) => `${amount}, paid ${date}, recorded by ${by}`,
+  openPayment: "Open",
   receiptChosen: "The receipt you chose",
   uploaded: (name: string) => `Receipt added: ${name}`,
   removeReceipt: "Remove the receipt",

@@ -38,7 +38,7 @@ const stepOf = (batch: PublicImport): ImportStep => {
 // the page shows the progress line and reads the import again until done.
 export default function ImportDetail() {
   const router = useRouter();
-  const { batch, setBatch, error } = useImport();
+  const { batch, setBatch, refresh, error, reconnecting } = useImport();
   const abandon = useHttp();
   const read = useHttp();
   // From the totals back to the rows (changing a row makes the totals stale).
@@ -60,6 +60,8 @@ export default function ImportDetail() {
     abandon.sendHttpRequest({
       requestConfig: { url: importActionApi(batch.id, "abandon"), method: HttpMethod.Post },
       successRes: () => router.push(ROUTES.IMPORTS),
+      // It may have been abandoned: read it again (the status shows which).
+      onTimeout: () => void refresh(),
     });
 
   const idle = !batch.working;
@@ -75,6 +77,11 @@ export default function ImportDetail() {
         <StatusBadge label={IMPORT_STATUS_LABELS[batch.status]} tone={IMPORT_STATUS_TONES[batch.status]} />
       </div>
       <ImportProgress batch={batch} />
+      {reconnecting && (
+        <p role="status" className="mb-4 rounded-c12 border border-ce2e8f0 bg-cf8fafc p-4 text-c14 text-c334155">
+          {importsContent.reconnecting}
+        </p>
+      )}
       {batch.notice && idle && !FINISHED.includes(batch.status) && (
         <p role="status" className="mb-4 rounded-c12 border border-cf3d58a bg-cfff6df p-4 text-c14 text-c7a4a04">
           {batch.notice}

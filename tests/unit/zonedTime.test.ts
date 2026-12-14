@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromZonedInput, phoneDigits, toZonedInput } from "@/utils/format";
+import { dateInZone, fromZonedInput, phoneDigits, toZonedInput } from "@/utils/format";
 import { formatPhone } from "@/utils/phone";
 
 // Next-action times are typed in the organisation's time zone, whatever the
@@ -33,5 +33,14 @@ describe("phone display", () => {
     expect(formatPhone("+2348031234567")).toBe("+234 803 123 4567");
     expect(phoneDigits("+2348031234567")).toBe("2348031234567");
     expect(formatPhone(undefined)).toBe("");
+  });
+});
+
+// A payment's date is midnight in the organisation's zone: in Lagos that is
+// 23:00 UTC the day before, and it must still read as its own day (A1).
+describe("dateInZone", () => {
+  it("reads a Lagos midnight as that day, not the UTC day before", () => {
+    expect(dateInZone("2026-12-13T23:00:00.000Z", "Africa/Lagos")).toBe("2026-12-14");
+    expect(dateInZone("2026-12-14T23:30:00.000Z", "UTC")).toBe("2026-12-14");
   });
 });

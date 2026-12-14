@@ -22,18 +22,18 @@ const signedIn = async (page: Page, email: string) => {
 // "QA Import Gardens <run>", its plans and its first two plots, through the API.
 const qaEstate = async (page: Page) => {
   const run = crypto.randomBytes(3).toString("hex");
-  const estate = await page.request.post(api("/estates"), { data: { name: `QA Import Gardens ${run}` } });
+  const estate = await page.request.post(api("/estates"), { headers: { "Idempotency-Key": crypto.randomUUID() }, data: { name: `QA Import Gardens ${run}` } });
   expect(estate.status()).toBe(201);
   const estateId = (await estate.json()).data.estate.id as string;
   for (const plan of [
     { name: "Outright", depositBasisPoints: 10_000, instalmentCount: 0 },
     { name: "6 months", depositBasisPoints: 4_000, instalmentCount: 6 },
   ]) {
-    const res = await page.request.post(api("/payment-plans"), { data: { estateId, depositType: "percent", instalmentAmountRule: "equal_split", ...plan } });
+    const res = await page.request.post(api("/payment-plans"), { headers: { "Idempotency-Key": crypto.randomUUID() }, data: { estateId, depositType: "percent", instalmentAmountRule: "equal_split", ...plan } });
     expect(res.status()).toBe(201);
   }
   for (const [label, naira] of [["A1", 10_000_000], ["A2", 12_000_000]] as const) {
-    const res = await page.request.post(api("/units"), { data: { estateId, label, type: "plot", size: { value: 500, unit: "sqm" }, priceMinor: naira * 100 } });
+    const res = await page.request.post(api("/units"), { headers: { "Idempotency-Key": crypto.randomUUID() }, data: { estateId, label, type: "plot", size: { value: 500, unit: "sqm" }, priceMinor: naira * 100 } });
     expect(res.status()).toBe(201);
   }
   return { estateId, name: `QA Import Gardens ${run}` };
@@ -155,4 +155,43 @@ test("Check the totals waits for a tick that is still saving", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Check the totals" })).toBeVisible({ timeout: 60_000 });
   await expect(totalsRow(page, "Paid")).toContainText("₦59,900,000");
   await expect(page.getByText(/\(18 marked verified\)/)).toBeVisible();
+});
+
+// A2 (14 December 2026): checks that fail on a slow line don't stop the
+// import page. It says "Reconnecting…", waits longer each time, and catches
+// up on the next answer.
+test("the import page keeps checking through failed checks and says Reconnecting…", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signedIn(page, SEEDED.owner);
+  const estate = await qaEstate(page);
+  const uploaded = await page.request.post(api("/imports"), {
+    params: { estateId: estate.estateId, kind: "sheet", name: "ledger-clean.csv" },
+    headers: { "Content-Type": "application/octet-stream", "Idempotency-Key": crypto.randomUUID() },
+    data: cleanSheet().buffer,
+  });
+  expect(uploaded.status()).toBe(201);
+  const id = (await uploaded.json()).data.batch.id as string;
+
+  // The first read says Estapath is still working; the next two checks get
+  // no answer; then the real import comes through.
+  let reads = 0;
+  await page.route(api(`/imports/${id}`), async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    reads += 1;
+    if (reads === 1) {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.data.batch.working = { kind: "read", state: "running" };
+      const headers = Object.fromEntries(Object.entries(response.headers()).filter(([name]) => name !== "content-length"));
+      return route.fulfill({ status: 200, headers, body: JSON.stringify(body) });
+    }
+    if (reads <= 3) return route.abort("connectionreset");
+    return route.fallback();
+  });
+
+  await page.goto(`/imports/${id}`);
+  await expect(page.getByText(/^Reconnecting…/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/^Reconnecting…/)).toBeHidden({ timeout: 15_000 });
+  expect(reads).toBeGreaterThanOrEqual(4);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(estate.name);
 });

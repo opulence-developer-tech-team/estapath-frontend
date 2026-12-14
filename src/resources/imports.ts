@@ -164,6 +164,7 @@ export const importsContent = {
   newImport: "New import",
   empty: "No imports yet. Start with a spreadsheet or photos of your ledger.",
   loading: "Loading the import…",
+  reconnecting: "Reconnecting… The import carries on; this page catches up when the connection does.",
   loadingList: "Loading imports…",
   listLabel: "Imports",
   pages: (count: number) => plural(count, "page"),

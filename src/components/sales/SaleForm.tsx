@@ -14,7 +14,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import { useBuyer } from "@/hooks/useBuyer";
 import { useHttp } from "@/hooks/useHttp";
-import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
+import { forgetIdempotencyKey, useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useMarket } from "@/hooks/useMarket";
 import { buyerPage } from "@/constants/buyer";
 import { ESTATE_API } from "@/constants/estate";
@@ -25,7 +25,7 @@ import { RootState } from "@/store/redux";
 import { PublicEstate } from "@/types/estate";
 import { PublicUnit } from "@/types/unit";
 import { houseSummary } from "@/utils/house";
-import { SalePreview, TermsBody } from "@/types/sale";
+import { BuyerSalesData, PublicSale, SalePreview, TermsBody } from "@/types/sale";
 import { formText } from "@/utils/auth";
 import { addMonthsToDate, todayInZone } from "@/utils/format";
 import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
@@ -46,7 +46,12 @@ export default function SaleForm() {
   const { sendHttpRequest: sendUnitsRequest, error: unitsError, isLoading: unitsIsLoading } = useHttp();
   const previewRequest = useHttp();
   const saveRequest = useHttp();
-  const idempotencyHeaders = useIdempotencyKey();
+  // Kept across a reload (A1): the same sale sent again is answered from
+  // the first, never recorded twice.
+  const keyName = `sale:${buyer?.id ?? "new"}`;
+  const idempotencyHeaders = useIdempotencyKey(keyName);
+  const recheck = useHttp();
+  const [rechecked, setRechecked] = useState<{ unitLabel: string; sale?: PublicSale } | null>(null);
 
   const [estates, setEstates] = useState<PublicEstate[] | null>(null);
   const [estateId, setEstateId] = useState("");
@@ -126,10 +131,26 @@ export default function SaleForm() {
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!preview) return showSchedule(event.currentTarget);
-    const body = { ...preview.body, applyUnapplied: preview.result.unappliedMinor > 0 && applyUnapplied };
+    const body: Record<string, unknown> = { ...preview.body, applyUnapplied: preview.result.unappliedMinor > 0 && applyUnapplied };
+    const buyerId = String(body.buyerId);
+    setRechecked(null);
     saveRequest.sendHttpRequest({
       requestConfig: { url: SALE_API.SALES, method: HttpMethod.Post, body, headers: idempotencyHeaders(body) },
-      successRes: (res) => router.push(salePage(res.data.data.sale.id as string)),
+      successRes: (res) => {
+        forgetIdempotencyKey(keyName);
+        router.push(salePage(res.data.data.sale.id as string));
+      },
+      // No answer in time: it may have been saved. Read the buyer's sales
+      // again and show whether this unit's sale is there (A1).
+      onTimeout: () =>
+        recheck.sendHttpRequest({
+          requestConfig: { url: SALE_API.SALES, method: HttpMethod.Get, params: { buyerId } },
+          successRes: (res) => {
+            const sales = (res.data.data as BuyerSalesData).sales;
+            const sale = sales.find((item) => item.isActive && item.unit.id === body.unitId);
+            setRechecked({ unitLabel: sale?.unit.label ?? units.find((unit) => unit.id === body.unitId)?.label ?? "", sale });
+          },
+        }),
     });
   };
 
@@ -158,6 +179,21 @@ export default function SaleForm() {
           noValidate
         >
           <FormError message={formError ?? previewRequest.error ?? saveRequest.error ?? unitsError} />
+          {rechecked && (
+            <section aria-label={salesContent.recheckTitle} className="flex flex-col gap-2 rounded-c12 border border-ce2e8f0 bg-cf8fafc p-4">
+              <h2 className="text-c16 font-inter-700 text-c0f172a">{salesContent.recheckTitle}</h2>
+              {rechecked.sale ? (
+                <p className="flex flex-wrap items-center justify-between gap-3 text-c14 text-c0f172a">
+                  {salesContent.recheckFound(rechecked.unitLabel)}
+                  <Link href={salePage(rechecked.sale.id)} className="inline-flex min-h-12 items-center px-2 font-inter-600 text-c1a5c48 underline underline-offset-4">
+                    {salesContent.openSale}
+                  </Link>
+                </p>
+              ) : (
+                <p className="text-c14 text-c5b6b80">{salesContent.recheckNone}</p>
+              )}
+            </section>
+          )}
           <Select
             label={salesContent.estate}
             name="estateId"

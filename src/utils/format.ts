@@ -46,6 +46,13 @@ export const joinList = (parts: string[]) =>
 export const addDaysToDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 // Today's calendar date in a time zone: "2026-12-05".
+// The calendar day a moment falls on in a time zone (a payment's paidAt is
+// midnight there, which is the day before in UTC east of Greenwich).
+export const dateInZone = (value: string, timeZone: string) => {
+  const parts = zonedParts(new Date(value), timeZone);
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+
 export const todayInZone = (timeZone: string) => {
   const parts = zonedParts(new Date(), timeZone);
   return `${parts.year}-${parts.month}-${parts.day}`;

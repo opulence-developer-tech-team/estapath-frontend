@@ -18,6 +18,9 @@ export enum MessageResponse {
   DuplicatePhone = "duplicate_phone",
   // POST /buyers: buyers with the same name exist; send confirmSimilar.
   SimilarNames = "similar_names",
+  // POST /payments: the same buyer, amount, day and reference was recorded a
+  // short while ago; send confirmDuplicate to record it anyway (A1).
+  PossibleDuplicate = "possible_duplicate",
 }
 
 // Mirrors CookieName in estapath-backend/src/utils/enum.ts (the two

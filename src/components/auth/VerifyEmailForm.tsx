@@ -18,6 +18,7 @@ import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
+import { sharedContent } from "@/resources/shared";
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
@@ -59,6 +60,8 @@ export default function VerifyEmailForm() {
         dispatch(authActions.setAccount(res.data.data as SignedInAccount));
         router.replace(ROUTES.DASHBOARD);
       },
+      // The same code again within minutes signs the person in (A1).
+      onTimeout: () => verify.setError(sharedContent.maybeDone),
     });
   };
 

@@ -2,7 +2,6 @@ import Axios, { AxiosError, isAxiosError } from "axios";
 import appConfig from "@/lib/config";
 import { NO_REFRESH_PATHS, REFRESH_PATHS } from "@/constants/auth";
 import { PLATFORM_API_PREFIX } from "@/constants/platform";
-import { IDEMPOTENCY_HEADER } from "@/constants/sale";
 import { RetriableRequestConfig } from "@/types/http";
 
 // The API is on its own origin (api. in production, :4000 locally); its
@@ -14,15 +13,13 @@ const axios = Axios.create({
   headers: { Accept: "application/json" },
 });
 
-// A money write (it carries an Idempotency-Key) may take longer: it is
-// saved even if the browser stops waiting, and Try again only replays it.
-// Against the distant test database a confirm or reversal took over 15 s
-// at times (6 December 2026); same-region production takes well under 1 s.
-const MONEY_WRITE_TIMEOUT_MS = 30000;
-axios.interceptors.request.use((config) => {
-  if (config.headers.has(IDEMPOTENCY_HEADER)) config.timeout = MONEY_WRITE_TIMEOUT_MS;
-  return config;
-});
+// A money write may take longer: it is saved even if the browser stops
+// waiting, and Try again only replays it. Against the distant test database
+// a confirm or reversal took over 15 s at times (6 December 2026);
+// same-region production takes well under 1 s. useHttp gives this wait to
+// writes that bring their own key (useIdempotencyKey: the money forms);
+// every other write now has a key too (A1), with the usual 15 s.
+export const MONEY_WRITE_TIMEOUT_MS = 30000;
 
 const CONFLICT = 409;
 const UNAUTHORIZED = 401;
@@ -30,6 +27,9 @@ const SERVICE_UNAVAILABLE = 503;
 const UNAVAILABLE_RETRY_DELAY_MS = 1000;
 // Axios's codes for a request that timed out or never reached the server.
 const NO_ANSWER_CODES = ["ECONNABORTED", "ETIMEDOUT", "ERR_NETWORK"];
+
+// No answer within the wait: the request may still have been done.
+export const isTimeout = (error: unknown) => isAxiosError(error) && !error.response && ["ECONNABORTED", "ETIMEDOUT"].includes(error.code ?? "");
 
 // The service was unavailable: a 503, a timeout, or no connection.
 export const isUnavailable = (error: unknown) =>

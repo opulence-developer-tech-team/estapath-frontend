@@ -12,22 +12,23 @@ import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import { useHttp } from "@/hooks/useHttp";
-import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
+import { forgetIdempotencyKey, useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useMarket } from "@/hooks/useMarket";
 import { usePermission } from "@/hooks/usePermission";
 import { ROUTES } from "@/constants/auth";
 import { buyerApi, buyerPage } from "@/constants/buyer";
 import { saleApi, salePage } from "@/constants/sale";
-import { PAYMENT_API, paymentPage } from "@/constants/payment";
+import { PAYMENT_API, paymentPage, salePaymentsApi } from "@/constants/payment";
+import RecentlyRecorded from "@/components/payments/RecentlyRecorded";
 import { methodLabel, paymentsContent } from "@/resources/payments";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
-import { PaymentDetailData, ReceiptUploadData } from "@/types/payment";
+import { PaymentDetailData, PossibleDuplicate, PublicPayment, ReceiptUploadData } from "@/types/payment";
 import { SaleDetailData } from "@/types/sale";
 import { formText } from "@/utils/auth";
-import { todayInZone } from "@/utils/format";
-import { toMinorUnits } from "@/utils/money";
-import { ButtonVariant, HttpMethod, Permission, LoadingShape } from "@/utils/enum";
+import { dateInZone, formatDateInZone, formatInZone, todayInZone } from "@/utils/format";
+import { formatMoney, toMinorUnits } from "@/utils/money";
+import { ButtonVariant, HttpMethod, MessageResponse, PaymentList, Permission, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 // /payments/new?buyerId=&saleId=: record what a buyer sent, on a phone.
@@ -43,7 +44,13 @@ export default function RecordPaymentForm() {
   const { market, error: marketError } = useMarket();
   const { sendHttpRequest: loadContext, error: contextError } = useHttp();
   const save = useHttp();
-  const idempotencyHeaders = useIdempotencyKey();
+  // Kept across a reload (A1): the same payment sent again is answered
+  // from the first, never recorded twice.
+  const keyName = `payment:${saleId ?? buyerId ?? "unmatched"}`;
+  const idempotencyHeaders = useIdempotencyKey(keyName);
+  const recheck = useHttp();
+  const [duplicate, setDuplicate] = useState<{ existing: PossibleDuplicate; body: Record<string, unknown> } | null>(null);
+  const [rechecked, setRechecked] = useState<PublicPayment[] | null>(null);
   const [buyer, setBuyer] = useState<PublicBuyer | null>(null);
   const [sale, setSale] = useState<SaleDetailData["sale"] | null>(null);
   const [receipt, setReceipt] = useState<ReceiptUploadData | null>(null);
@@ -112,9 +119,39 @@ export default function RecordPaymentForm() {
       ...(sale ? { buyerId: sale.buyer.id, saleId: sale.id } : buyer ? { buyerId: buyer.id } : {}),
       ...(receipt && { receiptFileId: receipt.file.id }),
     };
+    send(body);
+  };
+
+  const send = (body: Record<string, unknown>) => {
+    setDuplicate(null);
+    setRechecked(null);
     save.sendHttpRequest({
       requestConfig: { url: PAYMENT_API.PAYMENTS, method: HttpMethod.Post, body, headers: idempotencyHeaders(body) },
-      successRes: (res) => router.push(paymentPage((res.data.data as PaymentDetailData).payment.id)),
+      successRes: (res) => {
+        forgetIdempotencyKey(keyName);
+        router.push(paymentPage((res.data.data as PaymentDetailData).payment.id));
+      },
+      // The same buyer, amount, day and reference a moment ago: shown, and
+      // recorded only if the person says so (A1).
+      errorRes: (res) => {
+        if (res.data?.message !== MessageResponse.PossibleDuplicate) return;
+        setDuplicate({ existing: (res.data.data as { existingPayment: PossibleDuplicate }).existingPayment, body });
+        return false;
+      },
+      // No answer in time: it may have been recorded. Read the payments with
+      // this amount and date again, so the person can see.
+      onTimeout: () =>
+        recheck.sendHttpRequest({
+          requestConfig: sale
+            ? { url: salePaymentsApi(sale.id), method: HttpMethod.Get }
+            : { url: PAYMENT_API.PAYMENTS, method: HttpMethod.Get, params: { list: buyer ? PaymentList.Verification : PaymentList.Unmatched } },
+          successRes: (res) =>
+            setRechecked(
+              (res.data.data.payments as PublicPayment[]).filter(
+                (payment) => payment.amountMinor === body.amountMinor && dateInZone(payment.paidAt, timezone) === String(body.paidAt) && (!buyer || payment.buyer?.id === buyer.id)
+              )
+            ),
+        }),
     });
   };
 
@@ -127,6 +164,27 @@ export default function RecordPaymentForm() {
       <form onSubmit={handleSubmit} aria-label={paymentsContent.newTitle} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <p className="text-c16 text-c0f172a">{forName ? paymentsContent.newFor(forName, sale?.unit.label) : paymentsContent.newUnmatched}</p>
         <FormError message={formError ?? save.error} />
+        {rechecked && <RecentlyRecorded payments={rechecked} timezone={timezone} locale={locale} />}
+        {duplicate && (
+          <section role="alert" aria-label={paymentsContent.possibleDuplicateTitle} className="flex flex-col gap-3 rounded-c12 border border-cf3d58a bg-cfff6df p-4">
+            <h2 className="text-c16 font-inter-700 text-c0f172a">{paymentsContent.possibleDuplicateTitle}</h2>
+            <p className="text-c14 text-c0f172a tabular-nums">
+              {paymentsContent.possibleDuplicateText(
+                formatMoney(duplicate.existing.amountMinor, currency, locale),
+                formatDateInZone(duplicate.existing.paidAt, timezone, locale),
+                formatInZone(duplicate.existing.recordedAt, timezone, locale)
+              )}
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:flex">
+              <Button type="button" onClick={() => send({ ...duplicate.body, confirmDuplicate: true })} isLoading={save.isLoading}>
+                {paymentsContent.recordAnyway}
+              </Button>
+              <Link href={paymentPage(duplicate.existing.id)} className="inline-flex min-h-12 items-center justify-center rounded-c8 border border-ce2e8f0 px-4 text-c14 font-inter-600 text-c0f172a">
+                {paymentsContent.openEarlier}
+              </Link>
+            </div>
+          </section>
+        )}
         <ReceiptUpload value={receipt} onChange={setReceipt} onUploading={setReceiptUploading} timezone={timezone} locale={locale} />
         <div className="grid gap-5 sm:grid-cols-2">
           <Input label={paymentsContent.amount(currency)} placeholder={placeholders.amount} name="amount" inputMode="decimal" autoComplete="off" className="tabular-nums" hint={paymentsContent.amountHint} required />

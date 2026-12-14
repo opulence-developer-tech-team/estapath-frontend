@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -170,7 +171,8 @@ export const apiAs = (person: Person) => ({
   get: (url: string) => person.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1${url}`),
   write: (method: "post" | "patch" | "delete", url: string, data?: unknown) =>
     person.context.request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, {
-      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json" },
+      // Like the web app: every write carries its own Idempotency-Key (A1).
+      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", ...(method !== "delete" && { "Idempotency-Key": crypto.randomUUID() }) },
       ...(data !== undefined && { data }),
     }),
 });

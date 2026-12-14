@@ -86,7 +86,7 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
     setDecisionError(null);
     setSuggestions((current) => current.filter((row) => row.id !== suggestion.id));
     setNotice(choice === SuggestionDecision.Accept ? aiContent.accepted : aiContent.rejected);
-    const outcome: { done?: boolean; refusal?: string } = {};
+    const outcome: { done?: boolean; refusal?: string; timedOut?: boolean } = {};
     // An accept changes the draft: the property information tab waits for it.
     const sent = decision.sendHttpRequest({
       requestConfig: { url: `${aiSuggestionApi(suggestion.id)}/${choice}`, method: HttpMethod.Patch, body },
@@ -95,6 +95,9 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
       },
       errorRes: (res) => {
         outcome.refusal = res.data?.description;
+      },
+      onTimeout: () => {
+        outcome.timedOut = true;
       },
     });
     await trackWrite(propertyInfoWrites(estate.id), sent);
@@ -105,6 +108,14 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
       return;
     }
     setNotice(null);
+    if (outcome.timedOut) {
+      // It may have been decided: read the list again, which shows it only
+      // if it is still waiting. The same choice again is safe.
+      setDecisionError(sharedContent.maybeSaved);
+      refresh();
+      onChange();
+      return;
+    }
     setSuggestions((current) => (current.some((row) => row.id === suggestion.id) ? current : [...current.slice(0, index), suggestion, ...current.slice(index)]));
     setDecisionError(aiContent.notDecided(outcome.refusal ?? sharedContent.networkError));
   };

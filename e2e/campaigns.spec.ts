@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { SEEDED, signIn, greeting } from "./helpers";
@@ -65,6 +66,7 @@ test("a rep adds a buyer from a campaign; the buyer shows it, and the campaign c
   test.setTimeout(90_000);
   await signedIn(page, SEEDED.owner);
   const created = await page.request.post(`${E2E.apiUrl}/api/v1/campaigns`, {
+    headers: { "Idempotency-Key": crypto.randomUUID() },
     data: { name: `Flyers ${Date.now()}`, platform: "whatsapp", destinationChannel: "whatsapp", destinationPhone: "08031002000", leadCaptureMethod: "qr_code" },
   });
   expect(created.status()).toBe(201);
@@ -96,6 +98,7 @@ test("a rep adds a buyer from a campaign; the buyer shows it, and the campaign c
 test("an owner pauses, resumes and ends a campaign", async ({ page }) => {
   await signedIn(page, SEEDED.owner);
   const created = await page.request.post(`${E2E.apiUrl}/api/v1/campaigns`, {
+    headers: { "Idempotency-Key": crypto.randomUUID() },
     data: { name: `Short run ${Date.now()}`, platform: "x", destinationChannel: "external_link", destinationUrl: "https://example.com/palm", leadCaptureMethod: "tracked_link" },
   });
   const campaign = (await created.json()).data.campaign as { id: string };
@@ -116,6 +119,7 @@ test("a rep pastes the buyer's message: the code fills in the campaign, and a la
   const stamp = Date.now().toString(36).toUpperCase().slice(-5);
   const make = async (name: string, refCode: string) => {
     const res = await page.request.post(`${E2E.apiUrl}/api/v1/campaigns`, {
+    headers: { "Idempotency-Key": crypto.randomUUID() },
       data: { name, refCode, platform: "tiktok", destinationChannel: "whatsapp", destinationPhone: "08031002000", leadCaptureMethod: "tracked_link" },
     });
     expect(res.status()).toBe(201);

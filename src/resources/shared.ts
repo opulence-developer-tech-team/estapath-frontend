@@ -6,6 +6,12 @@ export const sharedContent = {
   // The API answered 503 or didn't answer in time (P2-FIX); same words as the API.
   serviceUnavailable: "Service temporarily unavailable, please try again.",
   tryAgain: "Try again",
+  // A write that timed out may still have been saved by the server (A1):
+  // the page re-reads what it shows, so the person can see.
+  maybeSaved: "This may have been saved. Check below.",
+  // Signed-out pages: nothing to check below; sending it again is safe.
+  maybeDone: "No answer in time. It may have gone through: tap the same button again. It will not be done twice.",
+  maybeSavedPhoto: "No answer in time; it may have been saved. Choose the same photo again: it will not be added twice.",
   sessionExpired: "Your session has ended. Please sign in again.",
   loading: "Loading…",
   showPassword: "Show",

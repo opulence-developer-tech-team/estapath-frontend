@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { SEEDED, signIn, greeting } from "./helpers";
@@ -20,6 +21,7 @@ test("300 plots: the list loads quickly, search finds C-147, and tapping it open
 
   // Seed: one estate with C-1 … C-300 (the page's cookies sign these in).
   const created = await page.request.post(api("/estates"), {
+    headers: { "Idempotency-Key": crypto.randomUUID() },
     data: { name: `Cedar Heights ${Date.now()}`, location: { region: "Lagos", city: "Epe", area: "Itoikin" } },
   });
   expect(created.status()).toBe(201);
@@ -29,6 +31,7 @@ test("300 plots: the list loads quickly, search finds C-147, and tapping it open
   for (let start = 0; start < labels.length; start += 20) {
     const batch = labels.slice(start, start + 20).map((label, offset) =>
       page.request.post(api("/units"), {
+        headers: { "Idempotency-Key": crypto.randomUUID() },
         data: {
           estateId,
           label,

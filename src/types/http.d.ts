@@ -31,6 +31,9 @@ export interface HttpRequestConfigProps {
   successRes: (res: AxiosResponse) => void;
   // Return false to prevent default error handling.
   errorRes?: (error: AxiosResponse<ApiErrorBody>) => boolean | void;
+  // A write that got no answer in time: it may have been saved, so the page
+  // reads again what it shows (A1). The message says to check.
+  onTimeout?: () => void;
 }
 
 // A request the refresh interceptor has already retried once, and a GET

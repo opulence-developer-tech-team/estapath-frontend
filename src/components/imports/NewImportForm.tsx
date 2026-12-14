@@ -27,7 +27,7 @@ import {
 import { formatUsd } from "@/resources/ai";
 import { DATE_ORDER_LABELS, KIND_LABELS, importsContent } from "@/resources/imports";
 import { PublicEstate } from "@/types/estate";
-import { PublicImport } from "@/types/import";
+import { ImportSummary, PublicImport } from "@/types/import";
 import { ApiErrorBody } from "@/types/http";
 import { DateOrder, EstateStatus, HttpMethod, ImportSourceKind, ImportStep, LoadingShape } from "@/utils/enum";
 
@@ -43,6 +43,7 @@ export default function NewImportForm() {
   const { market } = useMarket();
   const estatesHttp = useHttp();
   const upload = useHttp();
+  const lookup = useHttp();
   const [estates, setEstates] = useState<PublicEstate[] | null>(null);
   const [kind, setKind] = useState(ImportSourceKind.Sheet);
   const [problem, setProblem] = useState<string | null>(null);
@@ -125,6 +126,20 @@ export default function NewImportForm() {
         batch = res.data.data.batch as PublicImport;
       },
       errorRes: remember409,
+      // It may have been saved: look for an import of this file in the last
+      // hour and offer to open it (A1).
+      onTimeout: () =>
+        void lookup.sendHttpRequest({
+          requestConfig: { url: IMPORT_API.IMPORTS, method: HttpMethod.Get },
+          successRes: (res) => {
+            const since = Date.now() - 60 * 60 * 1000;
+            const name = files[0].name.slice(0, 200);
+            const found = (res.data.data.imports as ImportSummary[]).find(
+              (row) => row.estate.id === estateId && row.name === name && new Date(row.createdAt).getTime() > since
+            );
+            if (found) setSameFile(found.id);
+          },
+        }),
     });
     const created = batch as PublicImport | null;
     if (!created) return setProgress(null);

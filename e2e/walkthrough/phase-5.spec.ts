@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Browser, expect, Locator, Page, test } from "@playwright/test";
@@ -855,7 +856,7 @@ test("59. Rep shares the page", async ({ browser }, testInfo) => {
 
   await s.step("Upload a photo, publish or unpublish, and read visits through the API", "Refused (403) each time", async () => {
     const upload = await rep.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/estate-photos?estateId=${page5.estateId}`, {
-      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg" },
+      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg", "Idempotency-Key": crypto.randomUUID() },
       data: fs.readFileSync(fixture("estate-site-gps.jpg")),
     });
     expect(upload.status()).toBe(403);
@@ -947,7 +948,7 @@ test("61. Another company and the page", async ({ browser }, testInfo) => {
       photo: (await apiAs(other).get(`/estate-photos/${page5.photoIds[0]}/phone`)).status(),
       upload: (
         await other.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/estate-photos?estateId=${page5.estateId}`, {
-          headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg" },
+          headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg", "Idempotency-Key": crypto.randomUUID() },
           data: fs.readFileSync(fixture("estate-site-gps.jpg")),
         })
       ).status(),

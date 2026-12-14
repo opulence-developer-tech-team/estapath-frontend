@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useId, useState } from "react";
+import { ChangeEvent, useId, useRef, useState } from "react";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
@@ -8,7 +8,9 @@ import Select from "@/components/shared/Select";
 import StatusBadge from "@/components/shared/StatusBadge";
 import EstatePhotoImage from "@/components/propertyInfo/EstatePhotoImage";
 import { isAxiosError } from "axios";
-import axios from "@/lib/axios";
+import axios, { isTimeout } from "@/lib/axios";
+import { IDEMPOTENCY_HEADER } from "@/constants/sale";
+import { newIdempotencyKey, requestSignature } from "@/utils/idempotency";
 import { placeholders } from "@/resources/placeholders";
 import { sharedContent } from "@/resources/shared";
 import { ESTATE_API, PHOTO_ACCEPT, PHOTO_LIMIT, PHOTO_MAX_BYTES } from "@/constants/estate";
@@ -37,6 +39,10 @@ export default function PhotoEditor({ estateId, photos, onChange }: PhotoEditorP
 
   // One at a time, so a slow connection shows steady progress; each photo
   // joins the list as soon as it is in.
+  // One key per photo: choosing the same photo again after no answer gets
+  // the photo saved the first time, never a second copy (A1).
+  const photoKeys = useRef(new Map<string, string>());
+
   const choose = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -52,17 +58,20 @@ export default function PhotoEditor({ estateId, photos, onChange }: PhotoEditorP
         continue;
       }
       let added: PublicEstatePhoto | null = null;
+      const signature = requestSignature("POST", `${ESTATE_API.PHOTOS}?estateId=${estateId}`, file);
+      if (!photoKeys.current.has(signature)) photoKeys.current.set(signature, newIdempotencyKey());
       try {
         const res = await axios.post(`/api/v1${ESTATE_API.PHOTOS}`, file, {
           params: { estateId },
-          headers: { "Content-Type": file.type || "application/octet-stream" },
+          headers: { "Content-Type": file.type || "application/octet-stream", [IDEMPOTENCY_HEADER]: photoKeys.current.get(signature)! },
           // A large photo on a slow connection takes a while.
           timeout: 120000,
         });
         added = res.data.data.photo as PublicEstatePhoto;
+        photoKeys.current.delete(signature);
       } catch (error) {
         const said = isAxiosError<{ description?: string }>(error) ? error.response?.data?.description : undefined;
-        setProblem(said ? `${file.name}: ${said}` : sharedContent.networkError);
+        setProblem(said ? `${file.name}: ${said}` : isTimeout(error) ? `${file.name}: ${sharedContent.maybeSavedPhoto}` : sharedContent.networkError);
       }
       if (added && !current.some((photo) => photo.photoId === added.id)) {
         current = [...current, { photoId: added.id, caption: "", kind: PhotoKind.Site }];
