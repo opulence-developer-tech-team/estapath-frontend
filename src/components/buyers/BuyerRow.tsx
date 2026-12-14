@@ -5,7 +5,7 @@ import { BUYER_ROW_COLUMNS, buyerPage } from "@/constants/buyer";
 import { buyersContent } from "@/resources/buyers";
 import { BuyerRowProps } from "@/types/buyer";
 import { formatInZone } from "@/utils/format";
-import { formatPhone } from "@/utils/phone";
+import PhoneText from "@/components/shared/PhoneText";
 import { cn } from "@/lib/utils";
 import { IconName } from "@/utils/enum";
 
@@ -27,7 +27,7 @@ export default function BuyerRow({ buyer, showAssignee, locale, timezone, now }:
         <span className="flex min-w-0 items-center justify-between gap-3 md:block">
           <span className="min-w-0">
             <span className="block truncate text-c16 font-inter-700 text-c0f172a">{buyer.name}</span>
-            <span className="block truncate text-c14 tabular-nums text-c5b6b80">{formatPhone(buyer.phoneE164)}</span>
+            <span className="block truncate text-c14 tabular-nums text-c5b6b80"><PhoneText e164={buyer.phoneE164} /></span>
           </span>
           <span className="shrink-0 md:hidden">
             <StageBadge stage={buyer.stage} />

@@ -35,7 +35,7 @@ import { PublicBuyer } from "@/types/buyer";
 import { PublicEstate } from "@/types/estate";
 import { PublicCampaign } from "@/types/campaign";
 import { phoneDigits } from "@/utils/format";
-import { formatPhone } from "@/utils/phone";
+import PhoneText from "@/components/shared/PhoneText";
 import { ButtonVariant, HttpMethod, IconName, Role } from "@/utils/enum";
 
 // /buyers/[id]: one buyer on a phone. Call and WhatsApp first, then the
@@ -115,7 +115,7 @@ export default function BuyerDetail() {
             <h1 className="text-c24 font-inter-700 tracking-tight wrap-break-word text-c0f172a">{buyer.name}</h1>
             <StageBadge stage={buyer.stage} />
           </div>
-          {buyer.phoneE164 && <p className="mt-1 text-c16 tabular-nums text-c334155">{formatPhone(buyer.phoneE164)}</p>}
+          {buyer.phoneE164 && <p className="mt-1 text-c16 tabular-nums text-c334155"><PhoneText e164={buyer.phoneE164} /></p>}
         </div>
         <div className="grid shrink-0 grid-cols-3 gap-2 sm:flex">
           {buyer.phoneE164 && (
