@@ -65,6 +65,18 @@ export default function HomePanel({ initial, pending, now }: ServerScreenProps<[
   const behind = summary?.attention.overdueInstalments.count ?? 0;
   const empty = summary !== null && summary.stageCounts.total === 0 && summary.inspectionsThisWeek === 0;
 
+  // The server's answer is on its way: the greeting and the skeleton only.
+  // React shows a streamed answer a moment after it arrives, so links here
+  // would briefly be on the page twice.
+  if (pending) {
+    return (
+      <div data-ui-m>
+        <PageHeader title={dashboardContent.greeting(part, user.firstName)} />
+        <DashboardSkeleton label={dashboardContent.loading} />
+      </div>
+    );
+  }
+
   // UI-M: the main action is Add buyer, a FAB on phones and a header button from 640 px.
   return (
     <div data-ui-m>

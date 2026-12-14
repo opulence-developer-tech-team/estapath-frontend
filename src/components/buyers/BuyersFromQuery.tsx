@@ -2,17 +2,16 @@
 
 import { useSearchParams } from "next/navigation";
 import BuyersPanel from "@/components/buyers/BuyersPanel";
-import { BUYER_QUERY_KEYS } from "@/constants/buyer";
-import { BuyerStage } from "@/utils/enum";
+import { BuyerPage } from "@/types/buyer";
+import { ServerScreenProps } from "@/types/serverData";
+import { buyerFilters } from "@/utils/buyerFilters";
 
 // The buyers list opened from a link (the dashboard): ?stage= and
 // ?enquiredFrom= set its first filters. A new address starts afresh.
-export default function BuyersFromQuery() {
+// Doc 10 §8: `initial` is the web server's first page for these filters.
+export default function BuyersFromQuery({ initial, pending }: ServerScreenProps<[BuyerPage]>) {
   const params = useSearchParams();
-  const stageParam = params.get(BUYER_QUERY_KEYS.STAGE);
-  const sinceParam = params.get(BUYER_QUERY_KEYS.ENQUIRED_FROM);
-  const stage = Object.values(BuyerStage).find((value) => value === stageParam);
-  const since = sinceParam && !Number.isNaN(Date.parse(sinceParam)) ? new Date(sinceParam).toISOString() : undefined;
+  const { stage, since } = buyerFilters((key) => params.get(key));
 
-  return <BuyersPanel key={`${stage ?? ""}|${since ?? ""}`} initialStage={stage} enquiredFrom={since} />;
+  return <BuyersPanel key={`${stage ?? ""}|${since ?? ""}`} initialStage={stage} enquiredFrom={since} initial={initial} pending={pending} />;
 }

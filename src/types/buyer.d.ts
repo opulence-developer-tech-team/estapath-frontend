@@ -1,3 +1,4 @@
+import { ServerScreenProps } from "@/types/serverData";
 import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, LostReason, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
 
 // Mirrors IPublicBuyerSummary in estapath-backend/src/buyer/interface.ts.
@@ -145,8 +146,14 @@ export interface ExportBuyersButtonProps {
   enquiredFrom?: string;
 }
 
-export interface BuyersPanelProps {
+export interface BuyersPanelProps extends ServerScreenProps<[BuyerPage]> {
   // From the address (the dashboard's links): ?stage=…&enquiredFrom=…
   initialStage?: BuyerStage;
   enquiredFrom?: string;
+}
+
+// The list's first filters, from its address.
+export interface BuyerFilters {
+  stage?: BuyerStage;
+  since?: string;
 }

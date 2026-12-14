@@ -244,13 +244,19 @@ interface QaSale {
   saleId: string;
 }
 
-// A QA buyer with a sale on Palm Grove Estate's first available plot
-// (₦2,500,000 deposit due today), through the API.
+// A QA buyer with a sale on the first available plot (₦2,500,000 deposit
+// due today), through the API.
 const qaSale = async (request: APIRequestContext): Promise<QaSale> => {
+  // The first available plot, from the last estate listed first: other
+  // specs sell Palm Grove's plots and need some left.
   const estates = (await (await request.get(api("/estates"))).json()).data.estates as { id: string; name: string }[];
-  const estate = estates.find((row) => row.name === "Palm Grove Estate")!;
-  const units = (await (await request.get(api(`/units?estateId=${estate.id}`))).json()).data.units as { id: string; status: string }[];
-  const unit = units.find((row) => row.status === "available")!;
+  let unit: { id: string; status: string } | undefined;
+  for (const estate of [...estates].reverse()) {
+    const units = (await (await request.get(api(`/units?estateId=${estate.id}`))).json()).data.units as { id: string; status: string }[];
+    unit = units.find((row) => row.status === "available");
+    if (unit) break;
+  }
+  expect(unit, "an available plot for the QA sale").toBeTruthy();
   const buyerName = `QA Server ${Date.now().toString(36)}`;
   const buyer = await write(request, "post", "/buyers", { name: buyerName, phone: `0809${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`, source: "referral", confirmSimilar: true });
   expect(buyer.status(), await buyer.text()).toBe(201);
@@ -260,7 +266,7 @@ const qaSale = async (request: APIRequestContext): Promise<QaSale> => {
   next.setUTCMonth(next.getUTCMonth() + 1);
   const sale = await write(request, "post", "/sales", {
     buyerId,
-    unitId: unit.id,
+    unitId: unit!.id,
     saleDate: today,
     firstDueDate: next.toISOString().slice(0, 10),
     terms: { depositType: "fixed", depositMinor: 250_000_000, instalmentCount: 3, instalmentAmountRule: "equal_split" },
@@ -276,6 +282,8 @@ const recordPayment = async (request: APIRequestContext, saleId: string, amountM
 
 interface ServerScreen {
   name: string;
+  // Whether its tests need a QA buyer with a sale.
+  needsSale: boolean;
   // The screen's address (some need a QA sale).
   path: (sale: QaSale) => string;
   // The API reads the web server makes for it ("GET /collections").
@@ -291,6 +299,7 @@ interface ServerScreen {
 const SCREENS: ServerScreen[] = [
   {
     name: "Collections",
+    needsSale: true,
     path: () => "/collections",
     reads: () => ["GET /collections"],
     content: (page) => page.getByRole("region", { name: "Collections figures" }).filter({ visible: true }),
@@ -299,14 +308,32 @@ const SCREENS: ServerScreen[] = [
     // (a new amount each time: the same one again is a possible duplicate).
     change: (request, sale) => recordPayment(request, sale.saleId, 1_000_000 + Math.floor(Math.random() * 1_000) * 100),
   },
+  {
+    name: "Buyers list",
+    needsSale: false,
+    path: () => "/buyers",
+    reads: () => ["GET /buyers"],
+    content: (page) => page.getByRole("list", { name: "Buyers" }).filter({ visible: true }),
+    open: (page) => openMenu(page, "Buyers"),
+    // A new buyer is first in the list (recently changed first).
+    change: (request) => addBuyer(request, `QA List ${Date.now().toString(36)}`),
+  },
 ];
 
 for (const screen of SCREENS) {
   test.describe(`${screen.name} (server first)`, () => {
-    let sale: QaSale;
+    let sale: QaSale = { buyerId: "", buyerName: "", saleId: "" };
+    // One QA sale for all of this screen's tests (plots are limited).
+    test.beforeAll(async ({ playwright }) => {
+      if (!screen.needsSale) return;
+      const request = await playwright.request.newContext();
+      const login = await request.post(api("/auth/login"), { headers: { Origin: E2E.appUrl }, data: { email: SEEDED.owner, password: SEEDED.password } });
+      expect(login.status(), "sign in").toBe(200);
+      sale = await qaSale(request);
+      await request.dispose();
+    });
     test.beforeEach(async ({ page }) => {
       await signedIn(page);
-      sale = await qaSale(page.request);
     });
     const reads = (calls: string[]) => calls.filter((call) => screen.reads(sale).includes(call));
 
@@ -370,6 +397,20 @@ for (const screen of SCREENS) {
     });
   });
 }
+
+test("the buyers list from the dashboard's link is read on the server with its filter", async ({ page }) => {
+  await signedIn(page);
+  const calls = watchApiCalls(page);
+  await page.getByRole("link").filter({ hasText: "New buyers this month" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/buyers\?enquiredFrom=/);
+  await expect(page.getByRole("button", { name: "Show buyers from any date" }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Buyers" }).filter({ visible: true })).toBeVisible();
+  await page.waitForTimeout(1_000);
+  expect(calls.filter((call) => call === "GET /buyers")).toEqual([]);
+  // Removing the filter is the browser's read, as before.
+  await page.getByRole("button", { name: "Show buyers from any date" }).filter({ visible: true }).click();
+  await expect.poll(() => calls.filter((call) => call === "GET /buyers").length).toBe(1);
+});
 
 test("a built page holds no seeded names or amounts", async () => {
   // Every person, estate, email, payment reference and money amount the

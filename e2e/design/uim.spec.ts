@@ -167,7 +167,11 @@ const afterOnly = async (page: Page, browser: import("@playwright/test").Browser
     await shot(tablet, "7-tablet-more-sheet", { fullPage: false });
   }
 
-  // Loading shapes: the buyers list while its answer is held back.
+  // Loading shapes: the buyers list while its answer is held back. Doc 10
+  // §8: the web server reads the list now; with the access cookie expired it
+  // can't, so the browser refreshes the session and reads the list itself,
+  // and that read is held (a real case: the cookie lasts 15 minutes).
+  await page.context().clearCookies({ name: "estapath_at" });
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route("**/api/v1/buyers?*", async (route) => {

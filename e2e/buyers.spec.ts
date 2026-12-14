@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn, greeting, openMenu } from "./helpers";
+import { SEEDED, signIn, greeting, openMenu, setServerFaults } from "./helpers";
 
 // Phase 3 "done when" (§13, with Q32 followed strictly): a sales rep adds a
 // buyer on a phone and moves them through every stage set by hand, Enquiry
@@ -77,7 +77,7 @@ test("a sales rep adds a buyer on a phone and moves them from Enquiry to Negotia
 
   // The list: the Lost chip finds them; search by number too.
   await openMenu(page, "Buyers");
-  await page.getByLabel("Search by name or phone number").fill(phone);
+  await page.getByLabel("Search by name or phone number").filter({ visible: true }).fill(phone);
   const rows = page.getByRole("list", { name: "Buyers" });
   await expect(rows.getByRole("listitem")).toHaveCount(1);
   await expect(rows).toContainText(name);
@@ -176,7 +176,8 @@ test("a rep only sees their own buyers; the Owner/Admin assigns and sees everyon
   await expect(rep.getByRole("alert").filter({ hasText: "Buyer not found." })).toBeVisible();
   await expect(rep.getByRole("heading", { level: 1, name })).toHaveCount(0);
   await rep.goto("/buyers");
-  await rep.getByLabel("Search by name or phone number").fill(name);
+  // The visible one: React holds the streamed list hidden for a moment (doc 10 §8).
+  await rep.getByLabel("Search by name or phone number").filter({ visible: true }).fill(name);
   await expect(rep.getByText(/No buyer matches/)).toBeVisible();
   await repContext.close();
 });
@@ -208,7 +209,7 @@ test("300 buyers: the first page loads quickly, Show more pages on, and search f
   await page.getByRole("button", { name: "Show more" }).click();
   await expect(rows.getByRole("listitem")).toHaveCount(100);
 
-  await page.getByLabel("Search by name or phone number").fill(`${batchTag} Buyer 147`);
+  await page.getByLabel("Search by name or phone number").filter({ visible: true }).fill(`${batchTag} Buyer 147`);
   await expect(rows.getByRole("listitem")).toHaveCount(1);
   await rows.getByRole("link").first().click();
   await expect(page.getByRole("heading", { level: 1, name: `${batchTag} Buyer 147` })).toBeVisible();
@@ -216,6 +217,10 @@ test("300 buyers: the first page loads quickly, Show more pages on, and search f
 
 test("a slow first page arriving after a search doesn't replace the search's answer", async ({ page }) => {
   await signedIn(page, SEEDED.rep);
+  // Doc 10 §8: the web server reads the first page now. Its read fails here
+  // (test-support switch), so the browser reads the first page as before,
+  // and that is the read held back below.
+  await setServerFaults(page.request, [{ path: "/buyers", status: 503 }]);
   // The unfiltered first page is held back until the search has answered.
   let releaseFirst: () => void = () => undefined;
   const firstHeld = new Promise<void>((resolve) => (releaseFirst = resolve));
@@ -228,7 +233,7 @@ test("a slow first page arriving after a search doesn't replace the search's ans
     { times: 1 }
   );
   await page.goto("/buyers");
-  await page.getByLabel("Search by name or phone number").fill("Nobody By This Name");
+  await page.getByLabel("Search by name or phone number").filter({ visible: true }).fill("Nobody By This Name");
   await expect(page.getByText("No buyer matches “Nobody By This Name”.")).toBeVisible();
   const lateFirst = page.waitForResponse((res) => res.url().includes("/api/v1/buyers") && !res.url().includes("search="));
   releaseFirst();
