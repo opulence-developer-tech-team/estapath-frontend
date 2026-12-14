@@ -114,6 +114,9 @@ test("a pasted alert on the record form: the buyer is suggested with reasons, re
   await expect(choice.getByText("Strong match")).toBeVisible();
   await expect(choice.getByText("The amount is the next instalment (₦4,500,000")).toBeVisible();
   await expect(choice.getByText("The sender's name is the buyer's name.")).toBeVisible();
+  // The line at the top follows the choice, never "No buyer chosen".
+  await expect(form).not.toContainText("No buyer chosen");
+  await expect(form.getByText(new RegExp(`^For ${name}`))).toBeVisible();
   await expect(form.getByLabel("Amount (NGN)")).toHaveValue("4500000");
   await expect(form.getByLabel("Date paid")).toHaveValue("2026-12-01");
   await expect(form).not.toContainText("0123456789");

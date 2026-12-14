@@ -50,11 +50,15 @@ export default function ReceiptReadResult({
         </ul>
       )}
       {warnings.length > 0 && (
-        <ul role="note" className="flex flex-col gap-1 rounded-c10 border border-cf3d58a bg-cfff6df px-3 py-2 text-c14 text-c7a4a04">
-          {warnings.map((warning) => (
-            <li key={warning}>{WARNING_TEXT[warning]}</li>
-          ))}
-        </ul>
+        // The note wraps the list: role="note" on the <ul> itself would take
+        // away its list role and leave the items without one (axe listitem).
+        <div role="note" className="rounded-c10 border border-cf3d58a bg-cfff6df px-3 py-2 text-c14 text-c7a4a04">
+          <ul className="flex flex-col gap-1">
+            {warnings.map((warning) => (
+              <li key={warning}>{WARNING_TEXT[warning]}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {result.duplicates.length > 0 && (
         <div role="alert" className="flex flex-col gap-1 rounded-c10 border border-cbe123c/30 bg-cfff1f2 p-3 text-c14 text-cbe123c">

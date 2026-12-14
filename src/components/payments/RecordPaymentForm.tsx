@@ -126,7 +126,9 @@ export default function RecordPaymentForm() {
   const aiHint = (value: string | undefined, hint?: string) => (value ? receiptsContent.fieldHint : usable ? receiptsContent.notFilled : hint);
   // With no sale in the address, the buyer (and sale) can come from the read.
   const matchChoices = usable && !sale ? usable.matches.filter((match) => !buyer || (match.buyer.id === buyer.id && match.sale)) : [];
-  const forName = sale?.buyer.name ?? buyer?.name;
+  // A buyer chosen from a receipt read counts as the one it is for.
+  const forName = sale?.buyer.name ?? buyer?.name ?? (usable ? chosenMatch?.buyer.name : undefined);
+  const forUnit = sale?.unit.label ?? (usable ? chosenMatch?.sale?.unitLabel : undefined);
   const backHref = sale ? salePage(sale.id) : buyer ? buyerPage(buyer.id) : ROUTES.PAYMENTS;
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -216,7 +218,7 @@ export default function RecordPaymentForm() {
       </Link>
       <PageHeader title={paymentsContent.newTitle} description={paymentsContent.newDescription} />
       <form onSubmit={handleSubmit} aria-label={paymentsContent.newTitle} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
-        <p className="text-c16 text-c0f172a">{forName ? paymentsContent.newFor(forName, sale?.unit.label) : paymentsContent.newUnmatched}</p>
+        <p className="text-c16 text-c0f172a">{forName ? paymentsContent.newFor(forName, forUnit) : paymentsContent.newUnmatched}</p>
         <FormError message={formError ?? save.error} />
         {rechecked && <RecentlyRecorded payments={rechecked} timezone={timezone} locale={locale} />}
         {duplicate && (
