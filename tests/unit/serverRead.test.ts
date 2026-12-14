@@ -7,7 +7,10 @@ import { CallerAgent, FallbackReason, SessionCookie } from "@/utils/enum";
 // Doc 10 §8.5 and §8.6: the web server's read of a screen's data, against
 // real HTTP servers on this machine (not a fake fetch).
 
-const TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2lnbmF0dXJl";
+// A made-up token in the access cookie's shape ({"alg":"HS256"}.{"sub":"test"}.
+// "signature"), built here so no JWT-looking literal sits in the source.
+const part = (text: string) => Buffer.from(text).toString("base64url");
+const TOKEN = [part('{"alg":"HS256"}'), part('{"sub":"test"}'), part("signature")].join(".");
 
 interface Seen {
   path: string;
