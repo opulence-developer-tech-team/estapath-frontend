@@ -275,9 +275,13 @@ const qaSale = async (request: APIRequestContext): Promise<QaSale> => {
   return { buyerId, buyerName, saleId: (await sale.json()).data.sale.id as string };
 };
 
-const recordPayment = async (request: APIRequestContext, saleId: string, amountMinor: number) => {
+// Records a QA payment (a new amount each time: the same one again is a
+// possible duplicate) and gives the amount as the app shows it.
+const recordPayment = async (request: APIRequestContext, saleId: string) => {
+  const amountMinor = 1_000_000 + Math.floor(Math.random() * 1_000) * 100;
   const res = await write(request, "post", "/payments", { amountMinor, paidAt: new Date().toISOString().slice(0, 10), method: "bank_transfer", saleId });
   expect(res.status(), await res.text()).toBe(201);
+  return `₦${(amountMinor / 100).toLocaleString("en-NG")}`;
 };
 
 interface ServerScreen {
@@ -290,10 +294,13 @@ interface ServerScreen {
   reads: (sale: QaSale) => string[];
   // Something only its data shows, and the part that changes in B.
   content: (page: Page, sale: QaSale) => Locator;
-  // How a user opens it from inside the app (a menu page, or a link).
+  // Where a user goes first to reach it, if not straight from the menu.
+  approach?: (page: Page, sale: QaSale) => Promise<void>;
+  // The tap that opens it (a menu page, or a link on the approach's screen).
   open: (page: Page, sale: QaSale) => Promise<void>;
-  // A change that shows on it (B).
-  change: (request: APIRequestContext, sale: QaSale) => Promise<void>;
+  // A change that shows on it (B), and the text that then must show, if any
+  // (else what it shows must differ).
+  change: (request: APIRequestContext, sale: QaSale) => Promise<string | void>;
 }
 
 const SCREENS: ServerScreen[] = [
@@ -304,9 +311,10 @@ const SCREENS: ServerScreen[] = [
     reads: () => ["GET /collections"],
     content: (page) => page.getByRole("region", { name: "Collections figures" }).filter({ visible: true }),
     open: (page) => openMenu(page, "Collections"),
-    // A payment waiting to be verified shows in "Collected this month"
-    // (a new amount each time: the same one again is a possible duplicate).
-    change: (request, sale) => recordPayment(request, sale.saleId, 1_000_000 + Math.floor(Math.random() * 1_000) * 100),
+    // A payment waiting to be verified shows in "Collected this month".
+    change: async (request, sale) => {
+      await recordPayment(request, sale.saleId);
+    },
   },
   {
     name: "Buyers list",
@@ -316,7 +324,21 @@ const SCREENS: ServerScreen[] = [
     content: (page) => page.getByRole("list", { name: "Buyers" }).filter({ visible: true }),
     open: (page) => openMenu(page, "Buyers"),
     // A new buyer is first in the list (recently changed first).
-    change: (request) => addBuyer(request, `QA List ${Date.now().toString(36)}`),
+    change: async (request) => {
+      const name = `QA List ${Date.now().toString(36)}`;
+      await addBuyer(request, name);
+      return name;
+    },
+  },
+  {
+    name: "Payments",
+    needsSale: true,
+    path: () => "/payments",
+    reads: () => ["GET /payments", "GET /organizations/current/market"],
+    content: (page) => page.getByRole("list", { name: "To verify" }).filter({ visible: true }),
+    open: (page) => openMenu(page, "Payments"),
+    // A new payment waits in the queue.
+    change: (request, sale) => recordPayment(request, sale.saleId),
   },
 ];
 
@@ -360,6 +382,8 @@ for (const screen of SCREENS) {
     test("an in-app tap reads once, on the web server", async ({ page }) => {
       await openMenu(page, "Estates");
       await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
+      await screen.approach?.(page, sale);
+      await page.waitForTimeout(1_000);
       const calls = watchApiCalls(page);
       await screen.open(page, sale);
       await expect(screen.content(page, sale)).toBeVisible();
@@ -372,29 +396,40 @@ for (const screen of SCREENS) {
       const before = (await screen.content(page, sale).textContent())!;
       await openMenu(page, "Estates");
       await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
-      await screen.change(page.request, sale);
+      const shows = async (marker: string | void, previous: string) => {
+        if (marker) await expect(screen.content(page, sale)).toContainText(marker);
+        else await expect(screen.content(page, sale)).not.toHaveText(previous);
+        return (await screen.content(page, sale).textContent())!;
+      };
+      const first = await screen.change(page.request, sale);
+      await screen.approach?.(page, sale);
       await screen.open(page, sale);
-      await expect(screen.content(page, sale)).not.toHaveText(before);
-      const afterMenu = (await screen.content(page, sale).textContent())!;
+      const afterMenu = await shows(first, before);
 
       await openMenu(page, "Estates");
       await expect(page.getByRole("heading", { level: 1, name: "Estates" })).toBeVisible();
-      await screen.change(page.request, sale);
+      const second = await screen.change(page.request, sale);
+      // Back to it (through the approach's screens, if any).
       await page.goBack();
-      await expect(screen.content(page, sale)).not.toHaveText(afterMenu);
-      const afterBack = (await screen.content(page, sale).textContent())!;
+      if (screen.approach) await expect(page).toHaveURL(new RegExp(`${screen.path(sale)}$`));
+      const afterBack = await shows(second, afterMenu);
       // What it shows is what a fresh load shows: never an old figure as current.
       await page.reload();
       await expect(screen.content(page, sale)).toHaveText(afterBack);
     });
 
-    test("when the server's read fails, the browser reads it itself", async ({ page, request }) => {
-      await setServerFaults(request, [{ path: screen.reads(sale)[0].slice(4), status: 500 }]);
-      const calls = watchApiCalls(page);
-      await page.goto(screen.path(sale));
-      await expect(screen.content(page, sale)).toBeVisible();
-      expect(reads(calls).sort()).toEqual([...screen.reads(sale)].sort());
-    });
+    // Each of its reads failing on its own: the whole screen falls back,
+    // and the browser reads all of it, as before (§8.6).
+    for (const [index] of screen.reads({ buyerId: ":id", buyerName: "", saleId: ":id" }).entries()) {
+      test(`when the server's read ${index + 1} fails, the browser reads the whole screen itself`, async ({ page, request }) => {
+        await setServerFaults(request, [{ path: screen.reads(sale)[index].slice(4), status: 500 }]);
+        const calls = watchApiCalls(page);
+        await page.goto(screen.path(sale));
+        await expect(screen.content(page, sale)).toBeVisible();
+        await page.waitForTimeout(500);
+        expect(reads(calls).sort()).toEqual([...screen.reads(sale)].sort());
+      });
+    }
   });
 }
 

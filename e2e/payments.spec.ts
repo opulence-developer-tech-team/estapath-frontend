@@ -296,7 +296,8 @@ test("who may do what: a rep who records payments, a rep who doesn't, and the Q2
   await signedIn(page, "rep2@example.com");
   await expect(page.getByRole("link", { name: "Payments", exact: true })).toHaveCount(0);
   await page.goto("/payments");
-  await expect(page.getByText("Your role doesn't include payments.")).toBeVisible();
+  // The visible one: React keeps a streamed copy hidden for a moment (doc 10 §8).
+  await expect(page.getByText("Your role doesn't include payments.").filter({ visible: true })).toBeVisible();
   await page.goto("/payments/new");
   await expect(page.getByText("Your role doesn't include payments.")).toBeVisible();
   await clickSignOut(page);

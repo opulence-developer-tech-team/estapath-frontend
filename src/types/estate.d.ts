@@ -146,3 +146,8 @@ export interface PagePhotoProps {
   priority?: boolean;
   className?: string;
 }
+
+// GET /organizations/current/market.
+export interface MarketAnswer {
+  market: OrganizationMarket;
+}

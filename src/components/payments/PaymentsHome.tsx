@@ -12,13 +12,16 @@ import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import { useHttp } from "@/hooks/useHttp";
+import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useMarket } from "@/hooks/useMarket";
 import { usePermission } from "@/hooks/usePermission";
 import { ROUTES } from "@/constants/auth";
 import { PAYMENT_API, recordPaymentPage } from "@/constants/payment";
 import { PAYMENT_LIST_LABELS, paymentsContent } from "@/resources/payments";
 import { RootState } from "@/store/redux";
-import { PublicPayment } from "@/types/payment";
+import { MarketAnswer } from "@/types/estate";
+import { PaymentListPage, PublicPayment } from "@/types/payment";
+import { ServerScreenProps } from "@/types/serverData";
 import { cn } from "@/lib/utils";
 import { HttpMethod, PaymentList, Permission, IconName } from "@/utils/enum";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
@@ -26,7 +29,9 @@ import Fab from "@/components/shell/Fab";
 
 // /payments: the verification queue (oldest first) and the unmatched list,
 // as two tabs. Whoever may record payments has Record a payment here.
-export default function PaymentsHome() {
+// Doc 10 §8: the web server usually read the list and the market already
+// (`initial`), for the first paint only; `pending`: still on the way.
+export default function PaymentsHome({ initial, pending }: ServerScreenProps<[PaymentListPage, MarketAnswer]>) {
   const params = useSearchParams();
   const canVerify = usePermission(Permission.VerifyPayments);
   const canRecord = usePermission(Permission.RecordPayments);
@@ -34,9 +39,14 @@ export default function PaymentsHome() {
   const asked = params.get("list") as PaymentList | null;
   const list = asked && lists.includes(asked) ? asked : lists[0];
   const timezone = useSelector((state: RootState) => state.auth.organization?.timezone) ?? "UTC";
-  const { market } = useMarket();
+  const server = useServerData(initial);
+  // The server's list is used only if it is the one this page shows (an
+  // address naming a list the user can't open shows their first one).
+  const serverList = server.first && server.first[0].list === list ? server.first[0] : null;
+  const { market } = useMarket(server.first?.[1].market, pending);
   const { sendHttpRequest, error } = useHttp();
-  const [data, setData] = useState<{ list: PaymentList; payments: PublicPayment[]; total: number } | null>(null);
+  const [data, setData] = useState<PaymentListPage | null>(serverList);
+  useClearOnHide(() => setData(null));
   // Messages belong to the tab they were given on. A stale one: someone
   // else decided first; their outcome stands and the queue reloads.
   const [message, setMessage] = useState<{ list: PaymentList; stale?: string } | null>(null);
@@ -47,14 +57,30 @@ export default function PaymentsHome() {
     if (!list) return;
     sendHttpRequest({
       requestConfig: { url: PAYMENT_API.PAYMENTS, method: HttpMethod.Get, params: { list } },
-      successRes: (res) => setData({ list, ...(res.data.data as { payments: PublicPayment[]; total: number }) }),
+      successRes: (res) => setData({ ...(res.data.data as PaymentListPage), list }),
     });
   }, [sendHttpRequest, list]);
 
+  // The server's list is used once; a tab change, a decision's reload or the
+  // screen shown again reads in the browser as before.
   useEffect(() => {
+    if (pending || (server.takeServer() && serverList)) return;
     load();
-  }, [load]);
+    // server and serverList are this mount's own; they never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, pending]);
 
+  // The server's answer is on its way: the heading and loading only (React
+  // shows a streamed answer a moment after it arrives; links here would
+  // briefly be on the page twice).
+  if (pending) {
+    return (
+      <>
+        <PageHeader title={paymentsContent.title} description={paymentsContent.description} />
+        <LoadingState message={paymentsContent.loading} />
+      </>
+    );
+  }
   if (!list) return <FormError message={paymentsContent.noAccess} />;
   const current = data?.list === list ? data : null;
   const shown = message?.list === list ? message : null;

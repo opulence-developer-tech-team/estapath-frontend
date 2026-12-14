@@ -16,7 +16,7 @@ export interface PerfScreen {
 // HTML. Each must show its content within the budget on a first visit with a
 // fresh session (RUNBOOK §14); pageSpeed.spec fails the run otherwise.
 export const CONTENT_BUDGET_MS = 2_500;
-export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list"];
+export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments"];
 
 const api = (request: APIRequestContext) => ({
   get: async (url: string) => {

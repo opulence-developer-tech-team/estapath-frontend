@@ -1,4 +1,4 @@
-import { HistoryView, PaymentEventType, PaymentStatus, VerificationStatus } from "@/utils/enum";
+import { HistoryView, PaymentEventType, PaymentList, PaymentStatus, VerificationStatus } from "@/utils/enum";
 import { SaleInstalment } from "@/types/sale";
 
 // Mirrors IPublicStoredFile in estapath-backend/src/storedFile/interface.ts.
@@ -101,4 +101,11 @@ export interface SalePosition {
   reversedMinor: number;
   refundedMinor: number;
   isFullyPaid: boolean;
+}
+
+// GET /payments: one list (the page's default when none is asked).
+export interface PaymentListPage {
+  list: PaymentList;
+  payments: PublicPayment[];
+  total: number;
 }
