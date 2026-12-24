@@ -74,7 +74,7 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   fs.writeFileSync(path.join(PERF.outDir, `${PERF.label}-${testInfo.project.name}.json`), JSON.stringify(results, null, 2));
   for (const row of results) {
     console.log(
-      `${(isPhone(testInfo) ? "phone" : "desktop").padEnd(8)}${row.visit.padEnd(15)} ${row.screen.padEnd(22)} content ${String(row.mainContentMs).padStart(6)} ms  usable ${String(row.usableMs ?? "-").padStart(6)} ms  browser ${row.apiCalls.length}  server ${row.serverCalls.length}  ${Math.round(row.jsBytes / 1024)} KB JS  ${row.duplicates.join(", ")}`
+      `${(isPhone(testInfo) ? "phone" : "desktop").padEnd(8)}${row.visit.padEnd(15)} ${row.screen.padEnd(22)} content ${String(row.mainContentMs).padStart(6)} ms  usable ${String(row.usableMs ?? "-").padStart(6)} ms  browser ${row.apiCalls.length}  server ${row.serverCalls.length}  ${Math.round(row.jsBytes / 1024)} KB JS  fonts ${row.fonts.join("+") || "-"} ${Math.round(row.fontBytes / 1024)} KB  latin-ext chars ${row.latinExtChars.join(" ") || "-"}  ${row.duplicates.join(", ")}`
     );
   }
 

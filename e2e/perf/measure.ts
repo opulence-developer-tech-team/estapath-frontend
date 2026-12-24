@@ -45,7 +45,42 @@ export interface ScreenTiming {
   duplicates: string[];
   // JavaScript downloaded, in bytes as sent over the network (compressed).
   jsBytes: number;
+  // Font files requested while the screen loaded (file names), and the bytes
+  // downloaded for them (0 when they came from the cache).
+  fonts: string[];
+  fontBytes: number;
+  // Characters on the screen that fall in a latin-ext face's unicode-range
+  // (read from the page's own style sheet), i.e. why latin-ext was needed.
+  latinExtChars: string[];
 }
+
+// The characters in the page's text that a latin-ext face covers, read from
+// the page's own @font-face rules so the list follows globals.css.
+const latinExtCharsOnPage = (page: Page) =>
+  page.evaluate(() => {
+    const ranges: [number, number][] = [];
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of Array.from(rules)) {
+        if (!(rule instanceof CSSFontFaceRule) || !rule.style.getPropertyValue("src").includes("latin-ext")) continue;
+        for (const part of rule.style.getPropertyValue("unicode-range").split(",")) {
+          const [from, to] = part.trim().replace(/^U\+/i, "").split("-");
+          ranges.push([parseInt(from, 16), parseInt(to ?? from, 16)]);
+        }
+      }
+    }
+    const found = new Set<string>();
+    for (const char of document.body.innerText) {
+      const code = char.codePointAt(0)!;
+      if (ranges.some(([from, to]) => code >= from && code <= to)) found.add(`${char} U+${code.toString(16).toUpperCase().padStart(4, "0")}`);
+    }
+    return [...found];
+  });
 
 const shape = (path: string) => path.replace(/^\/api\/v1/, "").replace(/\/[a-f0-9]{24}(?=\/|$)/g, "/:id");
 const exact = (url: string) => {
@@ -106,6 +141,8 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
   const calls: { shape: string; exact: string }[] = [];
   const sizes: Promise<void>[] = [];
   let jsBytes = 0;
+  let fontBytes = 0;
+  const fonts: string[] = [];
   const onRequest = (request: Request) => {
     // Every request to the API the browser makes (a preload is one too).
     if (request.url().startsWith(WALKTHROUGH.apiUrl) && ["fetch", "xhr", "other"].includes(request.resourceType())) {
@@ -113,18 +150,24 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
     }
   };
   const onResponse = (response: Response) => {
-    if (response.request().resourceType() !== "script") return;
+    const type = response.request().resourceType();
+    if (type === "font") fonts.push(new URL(response.url()).pathname.split("/").pop() ?? response.url());
+    if (type !== "script" && type !== "font") return;
     sizes.push(
       response
         .finished()
         .then(() => response.request().sizes())
-        // A cached script reports no size: nothing was downloaded.
-        .then((size) => void (jsBytes += Math.max(0, size.responseBodySize)))
+        // A cached file reports no size: nothing was downloaded.
+        .then((size) => {
+          if (type === "script") jsBytes += Math.max(0, size.responseBodySize);
+          else fontBytes += Math.max(0, size.responseBodySize);
+        })
         .catch(() => undefined)
     );
   };
   let mainContentMs = 0;
   let usableMs: number | null = null;
+  let latinExtChars: string[] = [];
   const logged = await apiCallsDuring(async () => {
     page.on("request", onRequest);
     page.on("response", onResponse);
@@ -136,6 +179,7 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
     ]);
     // A second fetch of the same data just after the content counts too.
     await page.waitForTimeout(settleMs);
+    latinExtChars = await latinExtCharsOnPage(page).catch(() => []);
     page.off("request", onRequest);
     page.off("response", onResponse);
   });
@@ -167,6 +211,9 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
     serverCalls,
     duplicates: [...seen].filter(([, count]) => count > 1).map(([call, count]) => `${call} ×${count}`),
     jsBytes,
+    fonts,
+    fontBytes,
+    latinExtChars,
   };
 };
 
