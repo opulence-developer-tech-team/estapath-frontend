@@ -137,3 +137,22 @@ test("a payment claim is a flag with a Record a payment link; 'Got it' changes n
   await expect(page.getByRole("heading", { level: 1, name: "QA Review Yusuf Garba" })).toBeVisible();
   await expect(page.getByText(/^No sale yet\./)).toBeVisible();
 });
+
+test("removing an import lists what was accepted from it, in words", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signedIn(page);
+  const buyerPath = await qaBuyer(page, "QA Review Remove Chidinma Eze");
+  await reviewOf(page, buyerPath, "01-iphone-clean.txt", { "Chidinma Eze": "The buyer", "Ada Okafor": "Our team" });
+  await card(page, "Move to Contacted").getByRole("button", { name: "Accept" }).click();
+  await expect(card(page, "Move to Contacted")).toContainText("Accepted by you");
+
+  await page.goto(`${buyerPath}/messages`);
+  await page.getByRole("button", { name: "Remove this import" }).click();
+  const form = page.getByRole("form", { name: "Remove this import?" });
+  await form.getByLabel("Why are you removing it?").fill("Wrong buyer");
+  await form.getByRole("button", { name: "Remove" }).click();
+  const done = page.getByRole("status").filter({ hasText: "Import removed. Its messages no longer show." });
+  await expect(done.getByText("Accepted from this import (not undone; check each one)")).toBeVisible();
+  await expect(done.getByRole("listitem")).toHaveText(["A stage change (accepted)"]);
+  await expect(done.getByText("stage_change")).toHaveCount(0);
+});

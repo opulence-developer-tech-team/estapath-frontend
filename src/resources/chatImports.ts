@@ -1,4 +1,4 @@
-import { AiSuggestionStatus, ChatDetailField, ChatFlagType, ChatMarker, ChatSenderRole } from "@/utils/enum";
+import { AiSuggestionStatus, ChatDetailField, ChatFlagType, ChatMarker, ChatSenderRole, ChatSuggestionKind } from "@/utils/enum";
 
 // 5d: importing a WhatsApp chat onto a buyer (13-chat-notes-design.md §10).
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
@@ -10,6 +10,17 @@ export const ROLE_LABELS: Record<ChatSenderRole, string> = {
 };
 
 // Grey words in place of what WhatsApp left out.
+// An accepted suggestion, listed after its import is removed (13 §4.9).
+const KIND_WORDS: Record<ChatSuggestionKind, string> = {
+  [ChatSuggestionKind.ChatSummary]: "The summary",
+  [ChatSuggestionKind.StageChange]: "A stage change",
+  [ChatSuggestionKind.NextAction]: "A next action",
+  [ChatSuggestionKind.BuyerFieldUpdate]: "A buyer detail",
+  [ChatSuggestionKind.ChatFlag]: "A warning",
+};
+export const acceptedLine = (kind: string, status: string) =>
+  `${KIND_WORDS[kind as ChatSuggestionKind] ?? "A suggestion"} (${status === AiSuggestionStatus.Edited ? "changed and accepted" : "accepted"})`;
+
 export const MARKER_LABELS: Record<ChatMarker, string> = {
   [ChatMarker.Media]: "Photo or file (not imported)",
   [ChatMarker.Deleted]: "Message deleted",

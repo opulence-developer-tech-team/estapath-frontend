@@ -14,7 +14,7 @@ import { useBuyer } from "@/hooks/useBuyer";
 import { useHttp } from "@/hooks/useHttp";
 import { buyerPage } from "@/constants/buyer";
 import { CHAT_REMOVE_REASON_MAX, buyerChatImportsApi, buyerImportedMessagesApi, chatImportActionApi } from "@/constants/chatImport";
-import { chatImportsContent, MARKER_LABELS, ROLE_LABELS } from "@/resources/chatImports";
+import { acceptedLine, chatImportsContent, MARKER_LABELS, ROLE_LABELS } from "@/resources/chatImports";
 import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
 import { AcceptedFromImport, ChatImportAnswer, ImportedMessage, ImportedMessagesPage, PublicChatImport } from "@/types/chatImport";
@@ -89,7 +89,7 @@ export default function ImportedMessages() {
                 <p className="text-c14 text-c334155">{chatImportsContent.acceptedTitle}</p>
                 <ul className="list-disc pl-5 text-c14 text-c334155">
                   {done.accepted.map((row) => (
-                    <li key={row.id}>{row.kind}</li>
+                    <li key={row.id}>{acceptedLine(row.kind, row.status)}</li>
                   ))}
                 </ul>
                 <Link href={buyerPage(id)} className="inline-flex min-h-12 items-center self-start text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
