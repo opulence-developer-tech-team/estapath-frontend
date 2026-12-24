@@ -128,6 +128,59 @@ test("suggestions that take 20 seconds to come back are still shown", async ({ p
   await expect(toggle).toHaveAttribute("aria-checked", "false");
 });
 
+// 24 December (seen twice in full e2e runs): rejecting quickly, a list read
+// made after the first reject answered after the second, and put the
+// second suggestion back on screen; the next tap rejected it again and the
+// last suggestion was never rejected.
+test("a suggestion rejected while the list is being read again does not come back", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signedIn(page, SEEDED.owner);
+  await openEstateAi(page, "Cedar Court");
+  const toggle = page.getByRole("switch", { name: "Estapath AI for this estate" });
+  if ((await toggle.getAttribute("aria-checked")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  const pending = page.getByRole("list", { name: "Suggestions to decide" });
+  while ((await pending.getByRole("listitem").count()) > 0) {
+    const before = await pending.getByRole("listitem").count();
+    await pending.getByRole("listitem").first().getByRole("button", { name: "Reject" }).click();
+    await expect(pending.getByRole("listitem")).toHaveCount(before - 1);
+  }
+  await page.getByRole("button", { name: "Suggest buyer questions" }).click();
+  await expect(pending.getByRole("listitem")).toHaveCount(3, { timeout: 40_000 });
+
+  // The next read of the waiting list answers two seconds late.
+  let held = false;
+  await page.route(
+    (url) => url.pathname.endsWith("/ai/suggestions") && url.searchParams.get("status") === "pending",
+    async (route) => {
+      if (held) return route.continue();
+      held = true;
+      const response = await route.fetch();
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route.fulfill({ response }).catch(() => undefined);
+    }
+  );
+  const rejected: string[] = [];
+  for (const left of [2, 1]) {
+    const first = pending.getByRole("listitem").first();
+    rejected.push((await first.textContent())!);
+    const answered = page.waitForResponse((res) => res.url().includes("/reject"));
+    await first.getByRole("button", { name: "Reject" }).click();
+    await answered;
+    await expect(pending.getByRole("listitem")).toHaveCount(left);
+  }
+  // The late answer has come and gone: the rejected ones stay off the list.
+  await page.waitForTimeout(3_000);
+  await expect(pending.getByRole("listitem")).toHaveCount(1);
+  for (const text of rejected) await expect(pending.getByRole("listitem").filter({ hasText: text })).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  await pending.getByRole("listitem").first().getByRole("button", { name: "Reject" }).click();
+  await expect(pending.getByRole("listitem")).toHaveCount(0);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+});
+
 test("a rep sees the AI's state but can't change it or open AI usage", async ({ page }) => {
   await signedIn(page, SEEDED.rep);
   await openEstateAi(page, "Cedar Court");

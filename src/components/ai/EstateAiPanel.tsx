@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import AiBadge from "@/components/ai/AiBadge";
 import SuggestionCard from "@/components/ai/SuggestionCard";
@@ -37,13 +37,22 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
   const decision = useHttp();
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const { sendHttpRequest: fetchAi } = load;
+  // Suggestions decided on this screen (sent or done): a list read that
+  // answers late, from before a decision landed, never puts one back.
+  const decided = useRef(new Set<string>());
+  // Only the newest list read is shown; an older one answering after it is dropped.
+  const listRead = useRef(0);
 
   const refresh = useCallback(() => {
     fetchAi({ requestConfig: { url: estateAiApi(estate.id), method: HttpMethod.Get }, successRes: (res) => setStatus(res.data.data.ai as EstateAiStatus) });
     if (isOwner) {
+      const read = ++listRead.current;
       fetchAi({
         requestConfig: { url: AI_API.SUGGESTIONS, method: HttpMethod.Get, params: { estateId: estate.id, status: AiSuggestionStatus.Pending } },
-        successRes: (res) => setSuggestions(res.data.data.suggestions as PublicAiSuggestion[]),
+        successRes: (res) => {
+          if (read !== listRead.current) return;
+          setSuggestions((res.data.data.suggestions as PublicAiSuggestion[]).filter((row) => !decided.current.has(row.id)));
+        },
       });
     }
   }, [fetchAi, estate.id, isOwner]);
@@ -84,6 +93,7 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
   const decide = async (suggestion: PublicAiSuggestion, choice: SuggestionDecision, body?: object) => {
     const index = suggestions.findIndex((row) => row.id === suggestion.id);
     setDecisionError(null);
+    decided.current.add(suggestion.id);
     setSuggestions((current) => current.filter((row) => row.id !== suggestion.id));
     setNotice(choice === SuggestionDecision.Accept ? aiContent.accepted : aiContent.rejected);
     const outcome: { done?: boolean; refusal?: string; timedOut?: boolean } = {};
@@ -112,10 +122,12 @@ export default function EstateAiPanel({ estate, onChange }: EstateAiPanelProps) 
       // It may have been decided: read the list again, which shows it only
       // if it is still waiting. The same choice again is safe.
       setDecisionError(sharedContent.maybeSaved);
+      decided.current.delete(suggestion.id);
       refresh();
       onChange();
       return;
     }
+    decided.current.delete(suggestion.id);
     setSuggestions((current) => (current.some((row) => row.id === suggestion.id) ? current : [...current.slice(0, index), suggestion, ...current.slice(index)]));
     setDecisionError(aiContent.notDecided(outcome.refusal ?? sharedContent.networkError));
   };
