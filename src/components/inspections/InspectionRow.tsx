@@ -4,11 +4,10 @@ import { SubmitEvent, useState } from "react";
 import { useSelector } from "react-redux";
 import InspectionForm from "@/components/inspections/InspectionForm";
 import InspectionStatusBadge from "@/components/inspections/InspectionStatusBadge";
+import OutcomeForm from "@/components/inspections/OutcomeForm";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
-import Select from "@/components/shared/Select";
-import TextArea from "@/components/shared/TextArea";
 import { useHttp } from "@/hooks/useHttp";
 import { inspectionApi } from "@/constants/inspection";
 import { INSPECTION_TYPE_LABELS, INTEREST_LABELS, inspectionsContent } from "@/resources/inspections";
@@ -16,8 +15,8 @@ import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { InspectionRowProps, PublicInspection } from "@/types/inspection";
 import { formText } from "@/utils/auth";
-import { formatInZone, fromZonedInput } from "@/utils/format";
-import { ButtonVariant, HttpMethod, InspectionStatus, InterestLevel } from "@/utils/enum";
+import { formatInZone } from "@/utils/format";
+import { ButtonVariant, HttpMethod, InspectionStatus } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 enum Panel {
@@ -48,25 +47,6 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
       },
     });
 
-  const saveOutcome = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const followUpAt = formText(form, "nextActionAt");
-    const nextAction = formText(form, "nextAction");
-    saveStatus({
-      status: InspectionStatus.Completed,
-      outcome: {
-        ...(formText(form, "interestLevel") && { interestLevel: formText(form, "interestLevel") }),
-        objections: formText(form, "objections")
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean),
-        notes: formText(form, "notes"),
-        ...(nextAction && followUpAt && { nextAction, nextActionAt: fromZonedInput(followUpAt, timezone) }),
-      },
-    });
-  };
-
   const saveCancel = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     saveStatus({ status: InspectionStatus.Cancelled, cancelReason: formText(new FormData(event.currentTarget), "cancelReason") });
@@ -95,6 +75,13 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
           {outcome.interestLevel && <span>{inspectionsContent.interestLine(INTEREST_LABELS[outcome.interestLevel])}</span>}
           {outcome.objections.length > 0 && <span className="wrap-break-word">{inspectionsContent.concernsLine(outcome.objections.join(", "))}</span>}
           {outcome.notes && <span className="whitespace-pre-line wrap-break-word">{outcome.notes}</span>}
+          {outcome.repNote && (
+            <span className="flex flex-col gap-0.5">
+              <span className="font-inter-600 text-c0f172a">{inspectionsContent.yourNoteLine}</span>
+              <span className="whitespace-pre-line wrap-break-word">{outcome.repNote}</span>
+            </span>
+          )}
+          {outcome.aiSuggestionId && <span className="text-c12 text-c5b21b6">{inspectionsContent.filledWithAiLine}</span>}
         </span>
       )}
       {inspection.cancelReason && <span className="wrap-break-word text-c14 text-c334155">{inspectionsContent.cancelledBecause(inspection.cancelReason)}</span>}
@@ -116,29 +103,14 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
         </span>
       )}
       {panel === Panel.Outcome && (
-        <form onSubmit={saveOutcome} aria-label={inspectionsContent.outcomeTitle} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
-          <p className="text-c16 font-inter-700 text-c0f172a">{inspectionsContent.outcomeTitle}</p>
-          <Select
-            label={inspectionsContent.interest}
-            name="interestLevel"
-            defaultValue=""
-            options={[{ value: "", label: inspectionsContent.chooseInterest }, ...Object.values(InterestLevel).map((value) => ({ value, label: INTEREST_LABELS[value] }))]}
-          />
-          <TextArea label={inspectionsContent.objections} placeholder={placeholders.objections} hint={inspectionsContent.objectionsHint} name="objections" rows={2} />
-          <TextArea label={inspectionsContent.notes} placeholder={placeholders.inspectionNotes} name="notes" rows={3} maxLength={2000} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input label={inspectionsContent.followUp} placeholder={placeholders.followUp} hint={inspectionsContent.followUpHint} name="nextAction" maxLength={280} autoComplete="off" />
-            <Input label={inspectionsContent.followUpAt} name="nextActionAt" type="datetime-local" />
-          </div>
-          <div className="flex gap-3">
-            <Button type="submit" isLoading={isLoading}>
-              {inspectionsContent.saveOutcome}
-            </Button>
-            <Button type="button" variant={ButtonVariant.Secondary} onClick={() => setPanel(null)}>
-              {inspectionsContent.cancel}
-            </Button>
-          </div>
-        </form>
+        <OutcomeForm
+          inspection={inspection}
+          onSaved={(next, nextBuyer) => {
+            setPanel(null);
+            onChange(next, nextBuyer);
+          }}
+          onClose={() => setPanel(null)}
+        />
       )}
       {panel === Panel.Cancel && (
         <form onSubmit={saveCancel} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>

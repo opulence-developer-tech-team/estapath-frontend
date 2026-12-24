@@ -68,6 +68,7 @@ export const placeholders = {
   callNotes: eg("Asked about the 12-month plan"),
   objections: eg("Worried about the road in the rainy season"),
   inspectionNotes: eg("Liked plot A-12; wants to bring her husband"),
+  repNote: eg("Came with his wife, liked plot 12 and 14, worried about the road, call next week"),
   buyerNotes: eg("Works in London; calls after 6pm UK time"),
 
   // Reasons on money records (each kept with the record)

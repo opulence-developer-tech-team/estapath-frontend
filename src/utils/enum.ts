@@ -570,6 +570,16 @@ export enum InterestLevel {
   None = "none",
 }
 
+// 5d (13 §8): the outcome fields a Fill in with AI draft left empty.
+// Mirrors OutcomeField in estapath-backend/src/inspection/enum.ts.
+export enum OutcomeField {
+  InterestLevel = "interest_level",
+  Objections = "objections",
+  Notes = "notes",
+  NextAction = "next_action",
+  NextActionAt = "next_action_at",
+}
+
 // The interface's line icons (components/shared/Icon.tsx).
 export enum IconName {
   Home = "home",

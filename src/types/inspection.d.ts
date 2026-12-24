@@ -1,4 +1,4 @@
-import { InspectionStatus, InspectionType, InterestLevel } from "@/utils/enum";
+import { InspectionStatus, InspectionType, InterestLevel, OutcomeField } from "@/utils/enum";
 import { PublicBuyer } from "@/types/buyer";
 
 // Mirrors IPublicInspection in estapath-backend/src/inspection/interface.ts.
@@ -20,6 +20,9 @@ export interface PublicInspection {
     unitIdsOfInterest: string[];
     nextAction?: string;
     nextActionAt?: string;
+    // 5d: the rep's own note, as typed; the draft it was filled from.
+    repNote?: string;
+    aiSuggestionId?: string;
   };
   handledBy?: { id: string; name: string };
   createdAt: string;
@@ -43,4 +46,27 @@ export interface InspectionRowProps {
   inspection: PublicInspection;
   buyer: PublicBuyer;
   onChange: (inspection: PublicInspection, buyer?: PublicBuyer) => void;
+}
+
+// 5d (13 §8): what Fill in with AI proposes, after the server checked it.
+// Mirrors IPublicOutcomeDraft in estapath-backend/src/inspection/interface.ts.
+export interface OutcomeDraft {
+  suggestionId: string;
+  proposal: {
+    interestLevel: InterestLevel | null;
+    objections: string[];
+    notes: string | null;
+    units: { id: string; label: string }[];
+    nextAction: string | null;
+    nextActionAt: string | null;
+  };
+  unitsNotFound: string[];
+  dropped: OutcomeField[];
+  expiresAt: string;
+}
+
+export interface OutcomeFormProps {
+  inspection: PublicInspection;
+  onSaved: (inspection: PublicInspection, buyer?: PublicBuyer) => void;
+  onClose: () => void;
 }

@@ -110,3 +110,71 @@ test("a no-show leaves the stage; a cancellation needs a reason; a booking can b
   await expect(card(page, "Inspections").getByText("No-show", { exact: true })).toBeVisible();
   await expect(page.locator("header").getByText("Inspection scheduled", { exact: true })).toBeVisible();
 });
+
+// 5d slice 4: a follow-up typed without a date was dropped without a word
+// when the outcome was saved. Now the form asks for the date first.
+test("a follow-up without its date is not dropped: the form asks for the date", async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, SEEDED.rep);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+  await addBuyer(page, `Follow-up Buyer ${Date.now()}`);
+  const inspections = await bookInspection(page, 1);
+  const visit = inspections.getByRole("listitem").first();
+  await visit.getByRole("button", { name: "Completed" }).click();
+  const outcome = visit.getByRole("form", { name: "How did it go?" });
+  await outcome.getByLabel("Follow-up (optional)").fill("Send payment plan");
+  await outcome.getByRole("button", { name: "Save outcome" }).click();
+  await expect(outcome.getByRole("alert")).toContainText("Choose the follow-up date, or clear the follow-up.");
+  await expect(visit).toContainText("Booked");
+  await outcome.getByLabel("Follow-up date").fill(lagosLocal(3, 11));
+  await outcome.getByRole("button", { name: "Save outcome" }).click();
+  await expect(visit).toContainText("Completed");
+  await expect(card(page, "Next action").getByLabel("Next action")).toHaveValue("Send payment plan");
+});
+
+// 5d slice 4 (13 §8): Fill in with AI on a phone. The rep types a note; the
+// form is filled in and marked; units are matched in this estate; the rep
+// checks it, adds the date and saves. The note is kept as typed.
+test("a rep fills in the outcome with AI from a note, checks it and saves", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, SEEDED.rep);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+  await addBuyer(page, `Note Buyer ${Date.now()}`);
+  const inspections = await bookInspection(page, 1);
+  const visit = inspections.getByRole("listitem").first();
+  await visit.getByRole("button", { name: "Completed" }).click();
+  const outcome = visit.getByRole("form", { name: "How did it go?" });
+
+  // Nothing typed yet: it says what to do.
+  await outcome.getByRole("button", { name: "Fill in with AI" }).click();
+  await expect(outcome.getByRole("alert")).toContainText("Type a short note first.");
+
+  const note = "came with his wife, liked plot A-4 and plot 999, worried about the road, call him next week. Account 0123456789";
+  await outcome.getByLabel("Your note (optional)").fill(note);
+  await outcome.getByRole("button", { name: "Fill in with AI" }).click();
+  await expect(outcome.getByRole("status")).toContainText("Estapath AI filled in the form from your note. Check each field before you save.");
+  await expect(outcome.getByRole("status")).toContainText("Not found in this estate: plot 999");
+  await expect(outcome.getByLabel("Interest")).toHaveValue("medium");
+  await expect(outcome.getByLabel("Concerns raised (optional)")).toHaveValue("road");
+  await expect(outcome.getByRole("checkbox", { name: "A-4" })).toBeChecked();
+  await expect(outcome.getByLabel("Follow-up (optional)")).toHaveValue("Call the buyer to follow up on the inspection");
+  await expect(outcome.getByText("Filled in by AI — check it").first()).toBeVisible();
+  // The model only ever saw the note with the account number removed.
+  await expect(outcome.getByLabel("Notes (optional)")).not.toHaveValue(/0123456789/);
+  await expect(outcome.getByLabel("Notes (optional)")).toHaveValue(/Not found in this estate: plot 999\.$/);
+
+  // The AI gave no date: the rep adds it, and saves.
+  await outcome.getByRole("button", { name: "Save outcome" }).click();
+  await expect(outcome.getByRole("alert")).toContainText("Choose the follow-up date, or clear the follow-up.");
+  await outcome.getByLabel("Follow-up date").fill(lagosLocal(4, 9));
+  await outcome.getByRole("button", { name: "Save outcome" }).click();
+
+  await expect(visit).toContainText("Completed");
+  await expect(visit).toContainText("Interest: Interested");
+  await expect(visit).toContainText("Concerns: road");
+  await expect(visit).toContainText("Your note");
+  await expect(visit).toContainText(note);
+  await expect(visit).toContainText("Filled in with Estapath AI from the rep's note");
+  await expect(page.locator("header").getByText("Inspection completed", { exact: true })).toBeVisible();
+  await expect(card(page, "Next action").getByLabel("Next action")).toHaveValue("Call the buyer to follow up on the inspection");
+});
