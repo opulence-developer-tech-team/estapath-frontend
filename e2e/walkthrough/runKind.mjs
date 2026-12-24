@@ -31,3 +31,9 @@ export const staleResults = (names, projects, args) => {
     return Boolean(match && covered.includes(match[1]));
   });
 };
+
+// Where screenshots go: a full run's beside its report in docs/qa, a partial
+// run's under the results' partial/ folder, so a check run after the passes
+// (the Atlas check, a rerun of one scenario) never replaces a pass's shots.
+export const screenshotsDir = (fullRun, qaDir, resultsRoot) =>
+  fullRun ? `${qaDir}/screenshots` : `${resultsRoot}/partial/screenshots`;

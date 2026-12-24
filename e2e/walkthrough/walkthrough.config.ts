@@ -1,5 +1,6 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { screenshotsDir } from "./runKind.mjs";
 
 // The phase walkthroughs: a real user's run through everything built so far,
 // against the Docker stack (`docker compose up` in estapath-backend) and its
@@ -36,6 +37,7 @@ export const WALKTHROUGH = {
   // Not under test-results/: Playwright empties that folder at the start of
   // every run, including a normal e2e run started while a walkthrough runs.
   resultsDir: fullRun ? RESULTS : path.join(RESULTS, "partial"),
+  screenshotsDir: screenshotsDir(fullRun, path.join(BACKEND_PATH, "docs/qa"), RESULTS),
   // Slow 3G for the phone pass: about 400 kbps down and up, 400 ms latency.
   slow3g: { latency: 400, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (400 * 1024) / 8 },
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFullRun, staleResults } from "../../e2e/walkthrough/runKind.mjs";
+import { isFullRun, screenshotsDir, staleResults } from "../../e2e/walkthrough/runKind.mjs";
 
 // Doc 10 §8 testing rules: a partial walkthrough run (one scenario, a grep)
 // must not overwrite a full pass's results, and a full run leaves no stale
@@ -23,5 +23,12 @@ describe("walkthrough run kind", () => {
     expect(staleResults(names, ["phone", "desktop"], ["--project=phone"])).toEqual(["phone-phase-1.json", "phone-phase-5.json"]);
     expect(staleResults(names, ["phone", "desktop"], [])).toEqual(["phone-phase-1.json", "phone-phase-5.json", "desktop-phase-5.json"]);
     expect(staleResults(names, ["phone-production", "desktop-production"], [])).toEqual(["phone-production-phase-5.json"]);
+  });
+
+  // 24 December: the Atlas check, a partial run, replaced the production
+  // phone pass's screenshots in docs/qa.
+  it("keeps a partial run's screenshots out of docs/qa", () => {
+    expect(screenshotsDir(true, "/b/docs/qa", "/f/walkthrough-results")).toBe("/b/docs/qa/screenshots");
+    expect(screenshotsDir(false, "/b/docs/qa", "/f/walkthrough-results")).toBe("/f/walkthrough-results/partial/screenshots");
   });
 });

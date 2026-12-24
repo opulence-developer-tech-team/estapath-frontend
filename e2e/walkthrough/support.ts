@@ -375,7 +375,7 @@ export class Scenario {
 
   // Screenshot of the end state. Codes and passwords are masked.
   async shot(page: Page, name: string, extraMask: Locator[] = []) {
-    const file = path.join(WALKTHROUGH.qaDir, "screenshots", `phase-${this.phase}`, this.project, `${this.id}-${name}.png`);
+    const file = path.join(WALKTHROUGH.screenshotsDir, `phase-${this.phase}`, this.project, `${this.id}-${name}.png`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     await page.screenshot({
       path: file,
