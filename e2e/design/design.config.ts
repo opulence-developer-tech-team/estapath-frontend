@@ -16,6 +16,7 @@ import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 //   DESIGN_SET=5c DESIGN_SHOTS=after npm run design:shots (reading a receipt; 14 December)
 //   DESIGN_SET=design-c DESIGN_SHOTS=after npm run design:shots (doc 10 §8: skeleton, before-scripts and streamed states; 24 December)
 //   DESIGN_SET=naira DESIGN_SHOTS=after npm run design:shots ("₦" in the system font: close-up and checks; 24 December)
+//   DESIGN_SET=5d DESIGN_SHOTS=after npm run design:shots (WhatsApp chats and inspection notes, Phase 5d; 24 December)
 export const DESIGN = {
   outDir: path.join(WALKTHROUGH.backendPath, "docs/design", process.env.DESIGN_SET || "p3-ui", process.env.DESIGN_SHOTS || "after"),
 };
@@ -24,7 +25,7 @@ export default defineConfig({
   testDir: ".",
   // UI-M has its own five screens (uim.spec.ts), the logo its own sheet
   // (logo.spec.ts); every other set uses screens.spec.ts.
-  testMatch: process.env.DESIGN_SET === "ui-m" ? /uim\.spec\.ts/ : process.env.DESIGN_SET === "logo" ? /logo\.spec\.ts/ : process.env.DESIGN_SET === "ui-m/auth" ? /auth\.spec\.ts/ : process.env.DESIGN_SET === "5a" ? /ai\.spec\.ts/ : process.env.DESIGN_SET === "estate-page" ? /estatePage\.spec\.ts/ : process.env.DESIGN_SET === "5b" ? /import\.spec\.ts/ : process.env.DESIGN_SET === "5c" ? /receipt\.spec\.ts/ : process.env.DESIGN_SET === "design-c" ? /designC\.spec\.ts/ : process.env.DESIGN_SET === "naira" ? /naira\.spec\.ts/ : /screens\.spec\.ts/,
+  testMatch: process.env.DESIGN_SET === "ui-m" ? /uim\.spec\.ts/ : process.env.DESIGN_SET === "logo" ? /logo\.spec\.ts/ : process.env.DESIGN_SET === "ui-m/auth" ? /auth\.spec\.ts/ : process.env.DESIGN_SET === "5a" ? /ai\.spec\.ts/ : process.env.DESIGN_SET === "estate-page" ? /estatePage\.spec\.ts/ : process.env.DESIGN_SET === "5b" ? /import\.spec\.ts/ : process.env.DESIGN_SET === "5c" ? /receipt\.spec\.ts/ : process.env.DESIGN_SET === "design-c" ? /designC\.spec\.ts/ : process.env.DESIGN_SET === "naira" ? /naira\.spec\.ts/ : process.env.DESIGN_SET === "5d" ? /chat\.spec\.ts/ : /screens\.spec\.ts/,
   workers: 1,
   retries: 0,
   // The hosted test database answers in seconds, not milliseconds.

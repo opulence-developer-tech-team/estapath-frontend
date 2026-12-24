@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { APIRequestContext, expect, Page } from "@playwright/test";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
@@ -61,6 +63,23 @@ const publishedPage = async (request: APIRequestContext) => {
   return new URL(estate.page.url).pathname;
 };
 
+// Phase 5d: a QA buyer with sample 1 imported and read (the fake AI), for
+// the chat review and the imported messages. QA data, removed by the reset.
+const chatBuyer = async (request: APIRequestContext) => {
+  const call = api(request);
+  const { buyer } = await call.write("post", "/buyers", { name: `QA Perf Chat ${crypto.randomBytes(3).toString("hex")}`, phone: `0809${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`, source: "referral", confirmSimilar: true });
+  const res = await request.post(`${WALKTHROUGH.apiUrl}/api/v1/chat-imports?buyerId=${buyer.id}&name=${encodeURIComponent("WhatsApp Chat.txt")}`, {
+    headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "text/plain", "Idempotency-Key": crypto.randomUUID() },
+    data: fs.readFileSync(path.join(WALKTHROUGH.backendPath, "tests/fixtures/chats/01-iphone-clean.txt")),
+  });
+  expect(res.status(), "chat upload").toBe(201);
+  const { chatImport } = (await res.json()).data;
+  const roles = (chatImport.senders as { index: number; label: string }[]).map((sender) => ({ index: sender.index, role: sender.label === "Chidinma Eze" ? "buyer" : "staff" }));
+  await call.write("post", `/chat-imports/${chatImport.id}/confirm`, { roles });
+  await expect.poll(async () => (await call.get(`/chat-imports/${chatImport.id}`)).chatImport.status, { timeout: 120_000 }).toBe("ready_for_review");
+  return { buyerId: buyer.id as string, importId: chatImport.id as string };
+};
+
 // The signed-in screens and the public estate page, in the order checked.
 export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
   const call = api(page.context().request);
@@ -83,6 +102,11 @@ export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
     { screen: "A sale", path: `/sales/${saleId}` },
     { screen: "Payments", path: "/payments" },
     { screen: "Collections", path: "/collections" },
+    // 5d: measured, not under the 2.5 s budget (they are not built server-first).
+    ...(await chatBuyer(page.context().request).then(({ buyerId, importId }) => [
+      { screen: "Chat review", path: `/buyers/${buyerId}/chat-import/${importId}` },
+      { screen: "Imported messages", path: `/buyers/${buyerId}/messages` },
+    ])),
     { screen: "Estate page (public)", path: await publishedPage(page.context().request) },
   ];
 };

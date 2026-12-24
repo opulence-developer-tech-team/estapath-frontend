@@ -9,7 +9,7 @@ export const PERF = { outDir: path.resolve(__dirname, "../../perf-results"), lab
 
 export default defineConfig({
   testDir: ".",
-  testMatch: /pageSpeed\.spec\.ts/,
+  testMatch: /(pageSpeed|chatRead)\.spec\.ts/,
   workers: 1,
   retries: 0,
   timeout: 30 * 60_000,
