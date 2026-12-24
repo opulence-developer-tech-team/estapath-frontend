@@ -22,11 +22,13 @@ import { cardDescriptions } from "@/resources/cards";
 // "View as of a date": where the sale stood at the end of a past day, as
 // corrected since (the true position) or as recorded then (what the books
 // said). Only the latest request's answer is shown.
-export default function SaleAsOf({ sale, timezone, locale }: { sale: PublicSale; timezone: string; locale: string }) {
+// `now`: when the sale was read, so "today" (the date field's limit) is the
+// same in the web server's HTML and on the phone (doc 10 §8.11).
+export default function SaleAsOf({ sale, timezone, locale, now }: { sale: PublicSale; timezone: string; locale: string; now?: number | null }) {
   const { sendHttpRequest, isLoading, error } = useHttp();
   const [position, setPosition] = useState<SalePosition | null>(null);
   const [view, setView] = useState(HistoryView.AsCorrected);
-  const today = todayInZone(timezone);
+  const today = todayInZone(timezone, now ? new Date(now) : undefined);
   const money = (minor: number) => formatMoney(minor, sale.currency, locale);
 
   const show = (event: SubmitEvent<HTMLFormElement>) => {

@@ -284,6 +284,14 @@ const recordPayment = async (request: APIRequestContext, saleId: string) => {
   return `₦${(amountMinor / 100).toLocaleString("en-NG")}`;
 };
 
+// A buyer's page, opened as a user would: Buyers, search, the row.
+const openBuyer = async (page: Page, sale: QaSale) => {
+  await openMenu(page, "Buyers");
+  await page.getByLabel("Search by name or phone number").filter({ visible: true }).fill(sale.buyerName);
+  await page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).getByRole("link", { name: new RegExp(sale.buyerName) }).click();
+  await expect(page.getByRole("heading", { level: 1, name: sale.buyerName }).filter({ visible: true })).toBeVisible();
+};
+
 interface ServerScreen {
   name: string;
   // Whether its tests need a QA buyer with a sale.
@@ -338,6 +346,17 @@ const SCREENS: ServerScreen[] = [
     content: (page) => page.getByRole("list", { name: "To verify" }).filter({ visible: true }),
     open: (page) => openMenu(page, "Payments"),
     // A new payment waits in the queue.
+    change: (request, sale) => recordPayment(request, sale.saleId),
+  },
+  {
+    name: "A sale",
+    needsSale: true,
+    path: (sale) => `/sales/${sale.saleId}`,
+    reads: (sale) => [`GET /sales/${sale.saleId}`, `GET /sales/${sale.saleId}/payments`, "GET /organizations/current/market"],
+    content: (page) => page.getByRole("region", { name: "Payments" }).filter({ visible: true }),
+    approach: openBuyer,
+    open: (page, sale) => page.locator(`a[href="/sales/${sale.saleId}"]`).filter({ visible: true }).first().click(),
+    // A new payment is listed on the sale.
     change: (request, sale) => recordPayment(request, sale.saleId),
   },
 ];
@@ -445,6 +464,28 @@ test("the buyers list from the dashboard's link is read on the server with its f
   // Removing the filter is the browser's read, as before.
   await page.getByRole("button", { name: "Show buyers from any date" }).filter({ visible: true }).click();
   await expect.poll(() => calls.filter((call) => call === "GET /buyers").length).toBe(1);
+});
+
+test("another company's sale or buyer, and a rep's view of someone else's, get the same not-found as before", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signedIn(page);
+  const sale = await qaSale(page.request);
+  for (const [email, label] of [["owner2@example.com", "another company"], [SEEDED.rep, "a rep it isn't assigned to"]]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const other = await context.newPage();
+    await signIn(other, email);
+    await expect(other.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+    const errors: string[] = [];
+    other.on("pageerror", (error) => errors.push(error.message));
+    await other.goto(`/sales/${sale.saleId}`);
+    await expect(other.getByRole("alert").filter({ hasText: "Sale not found." }), label).toBeVisible();
+    await expect(other.getByText(sale.buyerName)).toHaveCount(0);
+    await other.goto(`/buyers/${sale.buyerId}`);
+    await expect(other.getByRole("alert").filter({ hasText: "Buyer not found." }), label).toBeVisible();
+    await expect(other.getByText(sale.buyerName)).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await context.close();
+  }
 });
 
 test("a built page holds no seeded names or amounts", async () => {

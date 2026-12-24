@@ -9,10 +9,13 @@ import { HttpMethod } from "@/utils/enum";
 
 // The sale named in the address (/sales/[id]/…) with the buyer's unapplied
 // money; set() takes the copy a save returns.
-export const useSale = () => {
+// Doc 10 §8 (the sale page): `initial` is the sale the web server read, for
+// the first paint only (`take()`: true once, when it is used); `waiting`:
+// the server's read is still on its way.
+export const useSale = (initial?: SaleDetailData | null, take?: () => boolean, waiting = false) => {
   const { id } = useParams<{ id: string }>();
   const { sendHttpRequest, error } = useHttp();
-  const [data, setData] = useState<SaleDetailData | null>(null);
+  const [data, setData] = useState<SaleDetailData | null>(initial ?? null);
 
   const refresh = useCallback(
     () =>
@@ -24,8 +27,11 @@ export const useSale = () => {
   );
 
   useEffect(() => {
+    if (waiting || take?.()) return;
     refresh();
-  }, [refresh]);
+    // take is the screen's own; it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refresh, waiting]);
 
   return { id, data, setData, error };
 };

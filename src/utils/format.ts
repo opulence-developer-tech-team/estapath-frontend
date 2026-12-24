@@ -53,8 +53,11 @@ export const dateInZone = (value: string, timeZone: string) => {
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 
-export const todayInZone = (timeZone: string) => {
-  const parts = zonedParts(new Date(), timeZone);
+// `at`: the moment to read the date of (default now). Doc 10 §8.11: a
+// screen rendered on the web server passes when its data was read, so the
+// server and the phone agree on "today".
+export const todayInZone = (timeZone: string, at: Date = new Date()) => {
+  const parts = zonedParts(at, timeZone);
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 

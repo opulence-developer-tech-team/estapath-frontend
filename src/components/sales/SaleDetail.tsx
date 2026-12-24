@@ -13,6 +13,7 @@ import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
+import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useMarket } from "@/hooks/useMarket";
 import { useSale } from "@/hooks/useSale";
@@ -22,7 +23,9 @@ import { saleRefundPage } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
 import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
-import { SaleDetailData } from "@/types/sale";
+import { MarketAnswer } from "@/types/estate";
+import { SaleDetailData, SalePaymentsAnswer } from "@/types/sale";
+import { ServerScreenProps } from "@/types/serverData";
 import { cn } from "@/lib/utils";
 import { formatCalendarDate, formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
@@ -43,9 +46,19 @@ const Figure = ({ label, value, note, tone }: { label: string; value: string; no
 // overdue, next due, credit), then the schedule with each instalment's
 // state. An Owner/Admin may apply the buyer's unapplied money, change the
 // plan or cancel the sale.
-export default function SaleDetail() {
-  const { data, setData, error } = useSale();
-  const { market } = useMarket();
+// Doc 10 §8: the web server usually read the sale, its payments and the
+// market already (`initial`), for the first paint only; `pending`: still on
+// the way.
+export default function SaleDetail({ initial, pending }: ServerScreenProps<[SaleDetailData, SalePaymentsAnswer, MarketAnswer]>) {
+  const server = useServerData(initial);
+  const { data, setData, error } = useSale(server.first?.[0], server.takeServer, pending);
+  const { market } = useMarket(server.first?.[2].market, pending);
+  // The server's payments, for SalePayments' first render; gone once hidden.
+  const [serverPayments, setServerPayments] = useState(server.first?.[1].payments ?? null);
+  useClearOnHide(() => {
+    setData(null);
+    setServerPayments(null);
+  });
   const timezone = useSelector((state: RootState) => state.auth.organization?.timezone) ?? "UTC";
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const apply = useHttp();
@@ -155,9 +168,9 @@ export default function SaleDetail() {
           <ScheduleList instalments={sale.instalments} currency={sale.currency} locale={locale} />
         </BuyerCard>
 
-        <SalePayments sale={sale} timezone={timezone} locale={locale} version={version} />
+        <SalePayments sale={sale} timezone={timezone} locale={locale} version={version} initial={serverPayments} />
 
-        <SaleAsOf sale={sale} timezone={timezone} locale={locale} />
+        <SaleAsOf sale={sale} timezone={timezone} locale={locale} now={server.readAt} />
 
         {sale.isActive &&
           (isOwner ? (

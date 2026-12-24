@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import PaymentSummary from "@/components/payments/PaymentSummary";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -10,17 +10,25 @@ import { usePermission } from "@/hooks/usePermission";
 import { recordPaymentPage, salePaymentsApi } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
 import { PublicPayment } from "@/types/payment";
-import { PublicSale } from "@/types/sale";
+import { SalePaymentsProps } from "@/types/sale";
 import { ButtonVariant, HttpMethod, Permission } from "@/utils/enum";
 
 // The sale's payments, newest first, each with its status badge. A payment
 // that has since moved to another sale says so.
-export default function SalePayments({ sale, timezone, locale, version }: { sale: PublicSale; timezone: string; locale: string; version: number }) {
+// Doc 10 §8: `initial` is the list the web server read with the sale, used
+// on this mount's first render only; after a change here (`version`) it
+// reads in the browser as before.
+export default function SalePayments({ sale, timezone, locale, version, initial }: SalePaymentsProps) {
   const canRecord = usePermission(Permission.RecordPayments);
   const { sendHttpRequest, error } = useHttp();
-  const [payments, setPayments] = useState<PublicPayment[] | null>(null);
+  const [payments, setPayments] = useState<PublicPayment[] | null>(initial ?? null);
+  const fromServer = useRef(Boolean(initial));
 
   useEffect(() => {
+    if (fromServer.current) {
+      fromServer.current = false;
+      return;
+    }
     sendHttpRequest({
       requestConfig: { url: salePaymentsApi(sale.id), method: HttpMethod.Get },
       successRes: (res) => setPayments(res.data.data.payments as PublicPayment[]),

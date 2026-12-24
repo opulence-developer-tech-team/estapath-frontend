@@ -1,5 +1,6 @@
 import { DepositType, InstalmentAmountRule, InstalmentState, PlanFrequency, SaleStatus } from "@/utils/enum";
 import { OrganizationMarket } from "@/types/estate";
+import { PublicPayment } from "@/types/payment";
 
 // Mirrors IPlanSnapshot in estapath-backend/src/sale/interface.ts.
 export interface SalePlan {
@@ -150,4 +151,18 @@ export interface SaleCardProps {
 
 export interface SaleIdProps {
   saleId: string;
+}
+
+// GET /sales/:id/payments.
+export interface SalePaymentsAnswer {
+  payments: PublicPayment[];
+}
+
+export interface SalePaymentsProps {
+  sale: PublicSale;
+  timezone: string;
+  locale: string;
+  version: number;
+  // The web server's list, for the first render only (doc 10 §8).
+  initial?: PublicPayment[] | null;
 }
