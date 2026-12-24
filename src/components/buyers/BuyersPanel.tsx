@@ -147,7 +147,8 @@ export default function BuyersPanel({ initialStage, enquiredFrom, initial, pendi
         />
         {counts && (
           // A sideways-scrolling row on phones; wrapped from md up so no stage is hidden.
-          <div role="group" aria-label={buyersContent.filterLabel} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
+          // Before the scripts its chips are disabled, so the row itself takes focus to scroll.
+          <div role="group" aria-label={buyersContent.filterLabel} tabIndex={hydrated ? undefined : 0} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
             {(["", ...chips] as (BuyerStage | "")[]).map((value) => (
               <button
                 key={value || "all"}

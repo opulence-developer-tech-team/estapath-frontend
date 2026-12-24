@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSelector } from "react-redux";
 import Icon from "@/components/shared/Icon";
 import { useHttp } from "@/hooks/useHttp";
+import { useHydrated } from "@/hooks/useHydrated";
 import { cn } from "@/lib/utils";
 import { SEARCH_API, SEARCH_DEBOUNCE_MS, SEARCH_MAX_LENGTH, SEARCH_MIN_LENGTH } from "@/constants/search";
 import { buyerPage } from "@/constants/buyer";
@@ -28,6 +29,8 @@ export default function SearchPanel({ onChoose, inDialog }: SearchPanelProps) {
   const { sendHttpRequest, error } = useHttp();
   const locale = useSelector((state: RootState) => state.auth.organization?.locale);
   const [q, setQ] = useState("");
+  // Doc 10 §8: the frame arrives before the scripts; typing then would be lost.
+  const hydrated = useHydrated();
   // The answer and the text it was for: results show only while that is
   // still the text in the field.
   const [answer, setAnswer] = useState<{ q: string; results: SearchResults | null } | null>(null);
@@ -133,6 +136,7 @@ export default function SearchPanel({ onChoose, inDialog }: SearchPanelProps) {
           aria-controls={listId}
           autoComplete="off"
           enterKeyHint="search"
+          disabled={!hydrated}
           className="h-12 w-full rounded-full border border-ce2e8f0 bg-cf8fafc pr-4 pl-12 text-body-l text-c0f172a outline-none transition-colors placeholder:text-c5b6b80 focus:border-c1a5c48 focus:bg-cffffff focus:ring-4 focus:ring-ce6f0ec"
         />
       </label>

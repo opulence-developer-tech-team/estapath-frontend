@@ -88,7 +88,7 @@ export default function ReceiptReader({
           <label
             htmlFor={inputId}
             aria-disabled={busy}
-            className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-c12 bg-c5b21b6 px-5 text-c16 font-inter-600 text-cffffff focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-c5b21b6 aria-disabled:cursor-wait aria-disabled:opacity-70"
+            className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-c12 bg-c5b21b6 px-5 text-c16 font-inter-600 text-cffffff focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-c5b21b6 aria-disabled:cursor-wait aria-disabled:opacity-70 has-disabled:cursor-not-allowed has-disabled:bg-c5b6b80"
           >
             <Icon name={IconName.Upload} className="size-5" />
             {receiptsContent.readPhoto}
