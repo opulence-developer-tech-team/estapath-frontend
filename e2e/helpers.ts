@@ -41,6 +41,10 @@ const moreSheet = (page: Page) => page.getByRole("dialog", { name: "More" });
 export const openMenu = async (page: Page, label: string) => {
   const anyNav = page.getByRole("navigation").filter({ visible: true });
   await expect(anyNav.first()).toBeVisible();
+  // Design C: until the session arrives the menu is a placeholder frame
+  // (inside a disabled fieldset) without the role's pages, so a desktop menu
+  // could look as if the page were only under More. Wait for the real one.
+  await expect(page.locator("fieldset:disabled").filter({ has: page.getByRole("navigation") })).toHaveCount(0);
   const link = anyNav.getByRole("link", { name: label, exact: true });
   if (await link.count()) return link.first().click();
   await moreButton(page).click();

@@ -441,6 +441,9 @@ for (const screen of SCREENS) {
       const shows = async (marker: string | void, previous: string) => {
         if (marker) await expect(screen.content(page, sale)).toContainText(marker);
         else await expect(screen.content(page, sale)).not.toHaveText(previous);
+        // A receipt still loading ("Loading the receipt…") is not a figure;
+        // compare once it has (24 December: the reload's copy had loaded).
+        await expect(screen.content(page, sale)).not.toContainText(/Loading/);
         return (await screen.content(page, sale).textContent())!;
       };
       const first = await screen.change(page.request, sale);
@@ -527,6 +530,22 @@ test("a menu opened while the signed-in frame is still arriving stays open", asy
   await expect(sheet).toBeVisible();
   await sheet.getByRole("link", { name: "Support access", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Support access" })).toBeVisible();
+});
+
+// Walkthrough step 55.5 (24 December, desktop): right after a page load the
+// menu can still be the placeholder frame, without the role's pages; the
+// menu helper took a missing sidebar link to mean "under More", which a
+// desktop doesn't have. The helper waits for the real frame.
+test("the menu helper waits for the real frame after a page load", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, SEEDED.owner);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+  await setServerFaults(request, [{ path: "/auth/me", delayMs: 2_000 }]);
+  // The walkthrough's page had loaded, but React still held the real frame
+  // hidden; not waiting for the load reaches the same moment every time.
+  await page.goto("/estates", { waitUntil: "commit" });
+  await openMenu(page, "AI usage");
+  await expect(page.getByRole("heading", { level: 1, name: "AI usage" })).toBeVisible();
 });
 
 // 24 December: when one of a screen's reads failed (a rep without payments
