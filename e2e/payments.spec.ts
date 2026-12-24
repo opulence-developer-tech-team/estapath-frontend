@@ -288,7 +288,8 @@ test("who may do what: a rep who records payments, a rep who doesn't, and the Q2
   expect(await menuLabels(page)).toContain("Payments");
   await page.goto("/payments");
   await expect(page.getByRole("heading", { level: 1, name: "Payments" })).toBeVisible();
-  await expect(page.getByText("Money that came in without a buyer")).toBeVisible();
+  // The visible one: React keeps a streamed copy hidden for a moment (doc 10 §8).
+  await expect(page.getByText("Money that came in without a buyer").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "To verify" })).toHaveCount(0);
   await clickSignOut(page);
 

@@ -39,12 +39,14 @@ const failure = (reason: FallbackReason, path: string, status: number | null): S
 // all of their data or the first failure (doc 10 §8.6: a screen gets all of
 // its server data or none of it). Only the access cookie is sent, only to
 // the API's internal address, and a redirect is never followed. One wait
-// covers all the calls; the first failure stops the rest.
+// covers all the calls. A failure does not stop the others: stopping a read
+// still in flight left about 1 in 50 of the web server's responses open
+// after their last byte (24 December, serverData.spec); they end anyway
+// within the same wait, and the first failure is what is reported.
 export const readAll = async (paths: string[], options: ServerReadOptions): Promise<ServerReadOutcome> => {
   if (!TOKEN.test(options.accessToken)) return failure(FallbackReason.NoCookie, paths[0] ?? "", null);
   const fetchImpl = options.fetchImpl ?? fetch;
-  const stop = new AbortController();
-  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(options.timeoutMs)]);
+  const signal = AbortSignal.timeout(options.timeoutMs);
   const headers: Record<string, string> = {
     Accept: "application/json",
     Cookie: `${SessionCookie.Access}=${options.accessToken}`,
@@ -54,7 +56,6 @@ export const readAll = async (paths: string[], options: ServerReadOptions): Prom
   let first: ServerReadOutcome | null = null;
   const fail = (outcome: ServerReadOutcome) => {
     first ??= outcome;
-    stop.abort();
     return null;
   };
 
@@ -68,7 +69,6 @@ export const readAll = async (paths: string[], options: ServerReadOptions): Prom
         if (!body || typeof body !== "object" || body.data === undefined || body.data === null) return fail(failure(FallbackReason.BadAnswer, path, res.status));
         return { data: body.data };
       } catch (caught) {
-        if (first) return null;
         const timedOut = caught instanceof Error && (caught.name === "TimeoutError" || (caught.name === "AbortError" && signal.reason?.name === "TimeoutError"));
         return fail(failure(timedOut ? FallbackReason.Timeout : FallbackReason.Network, path, null));
       }

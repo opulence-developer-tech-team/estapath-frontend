@@ -511,6 +511,32 @@ test("another company's sale or buyer, and a rep's view of someone else's, get t
   }
 });
 
+// 24 December: when one of a screen's reads failed (a rep without payments
+// opening Payments: 403) while the other was still out, stopping the other
+// read left about 1 in 50 responses open after the last byte: the page was
+// drawn but never finished loading. 150 loads catch it about 95% of the time.
+test("a screen whose read fails part-way still finishes every response", async ({ page, context }) => {
+  test.setTimeout(240_000);
+  await signIn(page, "rep2@example.com");
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+  let sent: Record<string, string> = {};
+  page.on("request", async (request) => {
+    if (request.resourceType() === "document") sent = await request.allHeaders();
+  });
+  await page.goto("/payments");
+  await expect(page.getByText("Your role doesn't include payments.").filter({ visible: true })).toBeVisible();
+  // The browser's own request, replayed: same headers and cookies.
+  const headers = Object.fromEntries(Object.entries(sent).filter(([name]) => !name.startsWith(":")));
+  headers.cookie = (await context.cookies()).map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
+  const unfinished: number[] = [];
+  for (let i = 0; i < 150; i++) {
+    const res = await fetch(`${E2E.appUrl}/payments`, { headers });
+    const ended = await Promise.race([res.arrayBuffer().then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 5_000))]);
+    if (!ended) unfinished.push(i);
+  }
+  expect(unfinished).toEqual([]);
+});
+
 test("a built page holds no seeded names or amounts", async () => {
   // Every person, estate, email, payment reference and money amount the
   // seeds write, read from the backend's seed files.

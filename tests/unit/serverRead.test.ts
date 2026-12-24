@@ -84,6 +84,18 @@ describe("readAll", () => {
     expect(await readAll(["/expired"], options())).toMatchObject({ ok: false, reason: FallbackReason.Status, status: 401 });
   });
 
+  it("lets the other reads finish when one fails: stopping one in flight left the page's response open", async () => {
+    const signals: AbortSignal[] = [];
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      signals.push(init!.signal!);
+      if (String(input).endsWith("/refused")) return new Response("{}", { status: 403 });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return new Response(JSON.stringify({ data: { ok: true } }), { status: 200 });
+    }) as typeof fetch;
+    expect(await readAll(["/refused", "/market"], options({ fetchImpl }))).toMatchObject({ ok: false, reason: FallbackReason.Status, status: 403 });
+    expect(signals.map((signal) => signal.aborted)).toEqual([false, false]);
+  });
+
   it("stops waiting after the timeout", async () => {
     const started = Date.now();
     expect(await readAll(["/one", "/slow"], options({ timeoutMs: 300 }))).toMatchObject({ ok: false, reason: FallbackReason.Timeout, path: "/api/v1/slow", status: null });
