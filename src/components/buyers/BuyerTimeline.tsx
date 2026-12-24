@@ -110,6 +110,12 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     }
     case SystemEventType.ChatImportRemoved:
       return [chatImportsContent.timelineRemoved(String(data.reason ?? ""))];
+    case SystemEventType.SuggestionAccepted:
+      return [chatImportsContent.timelineAccepted];
+    case SystemEventType.OptedOut:
+      return [chatImportsContent.timelineOptedOut];
+    case SystemEventType.OptOutUndone:
+      return [chatImportsContent.timelineOptOutUndone(String(data.reason ?? ""))];
     case SystemEventType.UnappliedApplied:
       return [timelineContent.unappliedUsed(formatMoney(Number(data.appliedMinor), String(data.currency), zone?.locale))];
     default:

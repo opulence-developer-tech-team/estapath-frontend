@@ -19,6 +19,8 @@ export interface BuyerSummary {
   lastContactAt?: string;
   enquiredAt: string;
   updatedAt: string;
+  // 5d: "Do not contact" in the list (correction 2.3).
+  optedOut: boolean;
 }
 
 // Mirrors IPublicBuyer in estapath-backend/src/buyer/interface.ts.
@@ -35,7 +37,11 @@ export interface PublicBuyer extends BuyerSummary {
   lostReason?: LostReason;
   lostNote?: string;
   preferredChannel: PreferredChannel;
-  optedOut: boolean;
+  // 5d (13 §6.6): who marked "asked not to be contacted", and when.
+  optedOutAt?: string;
+  optedOutBy?: { id: string; name?: string };
+  // 5d (13 §4.5, correction 2.9): the chat summary a person kept, with the dates read.
+  aiSummary?: { text: string; keptAt: string; keptBy: { id: string; name?: string }; chatImportId: string; readFrom?: string; readTo?: string; readMessages?: number; ofMessages?: number };
   salesAutomation: boolean;
   paymentReminders: boolean;
   hasSale: boolean;

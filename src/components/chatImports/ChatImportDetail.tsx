@@ -11,6 +11,7 @@ import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import Spinner from "@/components/shared/Spinner";
+import ChatReview, { reviewable } from "@/components/chatImports/ChatReview";
 import { useChatImport } from "@/hooks/useChatImport";
 import { useHttp } from "@/hooks/useHttp";
 import { buyerPage } from "@/constants/buyer";
@@ -25,7 +26,7 @@ import { ButtonVariant, ChatImportStatus, ChatSenderRole, DateOrder, DateOrderFr
 // /buyers/[id]/chat-import/[importId]: who is who (step 2), then the
 // progress while the messages are saved (step 3), then what was saved.
 export default function ChatImportDetail() {
-  const { buyerId, answer, setAnswer, error, reconnecting } = useChatImport();
+  const { buyerId, answer, setAnswer, refresh, error, reconnecting } = useChatImport();
   if (!answer) return error ? <FormError message={error} /> : <LoadingState message={chatImportsContent.loading} shape={LoadingShape.Form} />;
   const { chatImport } = answer;
   return (
@@ -42,6 +43,8 @@ export default function ChatImportDetail() {
         <WhoIsWho chatImport={chatImport} onAnswer={setAnswer} buyerId={buyerId} />
       ) : chatImport.working ? (
         <ChatProgress chatImport={chatImport} />
+      ) : reviewable(chatImport) ? (
+        <ChatReview chatImport={chatImport} buyerId={buyerId} onAnswer={setAnswer} onRefresh={() => void refresh()} />
       ) : (
         <ChatImportOutcome chatImport={chatImport} buyerId={buyerId} />
       )}

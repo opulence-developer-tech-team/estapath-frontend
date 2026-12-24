@@ -16,6 +16,7 @@ import StageBadge from "@/components/buyers/StageBadge";
 import StageCard from "@/components/buyers/StageCard";
 import BuyerReceiptCard from "@/components/payments/BuyerReceiptCard";
 import BuyerChatCard from "@/components/chatImports/BuyerChatCard";
+import OptedOutBanner from "@/components/chatImports/OptedOutBanner";
 import SwitchesCard from "@/components/buyers/SwitchesCard";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -169,10 +170,11 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
       <fieldset disabled={!hydrated} className="contents">
       <div className="flex flex-col gap-4">
         <FormError message={remove.error} />
+        <OptedOutBanner buyer={buyer} onChange={changed} />
         <StageCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} initial={first?.sales} initialMarket={first?.market} />
         <BuyerReceiptCard buyerId={buyer.id} />
-        <BuyerChatCard buyerId={buyer.id} />
+        <BuyerChatCard buyerId={buyer.id} summary={buyer.aiSummary} />
         <NextActionCard buyer={buyer} onChange={changed} />
         <BuyerInspectionsCard buyer={buyer} onChange={logged} initial={first?.inspections} />
         {isOwner ? (

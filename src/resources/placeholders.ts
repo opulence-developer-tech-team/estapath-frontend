@@ -122,4 +122,10 @@ export const placeholders = {
   // 5d: a pasted WhatsApp chat, and why an import is removed
   chatPaste: eg("[03/12/2026, 09:14:05] Chidinma Eze: Good morning, is Palm Grove still selling plots?"),
   chatRemoveReason: eg("Wrong buyer"),
+  chatSummary: eg("Wants a 500 sqm plot in Palm Grove; waiting for the price list."),
+  chatNextAction: eg("Send the price list and the payment plan"),
+  chatLostNote: eg("Bought elsewhere"),
+  chatCity: eg("Ibadan"),
+  chatInterest: eg("Wants to pay in instalments over 12 months"),
+  optOutUndoReason: eg("The buyer asked us to call again"),
 } as const;

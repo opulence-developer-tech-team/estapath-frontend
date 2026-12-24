@@ -1,4 +1,4 @@
-import { ChatImportSource, ChatImportStatus, ChatMarker, ChatSenderRole, DateOrder, DateOrderFrom } from "@/utils/enum";
+import { AiSuggestionStatus, BuyerStage, ChatDetailField, ChatFlagSource, ChatFlagType, ChatImportSource, ChatImportStatus, ChatMarker, ChatReadProblem, ChatSenderRole, ChatSuggestionKind, DateOrder, DateOrderFrom, LostReason } from "@/utils/enum";
 
 // 5d: a WhatsApp chat imported onto a buyer (GET /chat-imports/:id).
 export interface ChatSender {
@@ -53,6 +53,7 @@ export interface PublicChatImport {
   progress?: { done: number; total: number };
   working: boolean;
   read?: { fromAt?: string; toAt?: string; messages: number; of: number };
+  readProblem?: ChatReadProblem;
   notice?: string;
   createdAt: string;
   createdBy: { id: string; name?: string };
@@ -63,6 +64,57 @@ export interface PublicChatImport {
   removeReason?: string;
   fileKept: boolean;
   canRemove: boolean;
+  suggestionsLeftOut: number;
+  summaryLeftOut: boolean;
+  suggestions?: ChatSuggestion[];
+}
+
+// 5d slice 3: one card on the review screen (IPublicChatSuggestion).
+export interface ChatQuote {
+  eventId: string;
+  senderRole: ChatSenderRole;
+  senderLabel: string;
+  at: string;
+  text: string;
+  source: ChatFlagSource;
+}
+
+export interface ChatProposal {
+  text?: string;
+  stage?: BuyerStage;
+  lostReason?: LostReason;
+  nextAction?: string;
+  nextDay?: string;
+  field?: ChatDetailField;
+  value?: unknown;
+  display?: string;
+  flagType?: ChatFlagType;
+  claimMinor?: number;
+}
+
+export interface ChatSuggestionEdit {
+  text?: string;
+  stage?: BuyerStage;
+  lostReason?: LostReason;
+  lostNote?: string;
+  nextAction?: string;
+  nextActionAt?: string | null;
+  value?: unknown;
+}
+
+export interface ChatSuggestion {
+  id: string;
+  kind: ChatSuggestionKind;
+  status: AiSuggestionStatus;
+  proposal: ChatProposal;
+  before?: unknown;
+  quotes: ChatQuote[];
+  confidence?: number;
+  why?: string;
+  edited?: ChatSuggestionEdit;
+  decidedAt?: string;
+  decidedBy?: { id: string; name?: string };
+  expiresAt: string;
 }
 
 export interface ChatImportAnswer {

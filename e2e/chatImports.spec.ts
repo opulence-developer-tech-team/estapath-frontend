@@ -10,7 +10,8 @@ import { SEEDED, greeting, signIn } from "./helpers";
 // WhatsApp chat onto a QA buyer by file, by paste and as a .zip; who is
 // who; the messages apart from the timeline; the same chat again; removing
 // an import and importing it again; a group chat whose other people are
-// never shown; and the same file after a discard. No AI read yet (slice 3).
+// never shown; and the same file after a discard. The AI's review is in
+// chatReview.spec.ts.
 
 const BACKEND = process.env.BACKEND_PATH || "../estapath-backend";
 const chatFile = (name: string) => fs.readFileSync(path.resolve(BACKEND, "tests/fixtures/chats", name));
@@ -87,7 +88,9 @@ const chooseAndSave = async (page: Page, roles: Record<string, "The buyer" | "Ou
     await page.getByRole("group", { name: new RegExp(`^${label} ·`) }).getByLabel(role).check();
   }
   await page.getByRole("button", { name: "Save the messages" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Messages saved" })).toBeVisible({ timeout: 60_000 });
+  // Slice 3: after saving, Estapath AI reads the chat and the review shows;
+  // a chat with nothing new is not read ("Messages saved").
+  await expect(page.getByRole("heading", { level: 1, name: /^(Check what Estapath AI found|Messages saved)$/ })).toBeVisible({ timeout: 60_000 });
 };
 
 const txt = (name: string) => ({ name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: chatFile(name) });

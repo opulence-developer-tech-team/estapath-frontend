@@ -136,6 +136,8 @@ export enum AuditEntity {
   AiSuggestion = "ai_suggestion",
   AiUsage = "ai_usage",
   ImportBatch = "import_batch",
+  // 5d: a WhatsApp chat imported onto a buyer.
+  ChatImport = "chat_import",
 }
 
 // Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
@@ -220,6 +222,19 @@ export enum AuditAction {
   ImportFailed = "import.failed",
   ImportUndone = "import.undone",
   ImportAbandoned = "import.abandoned",
+  // Phase 5d: WhatsApp chats and their AI suggestions (13-chat-notes-design.md)
+  ChatImportUploaded = "chat_import.uploaded",
+  ChatImportConfirmed = "chat_import.confirmed",
+  ChatImportSaved = "chat_import.saved",
+  ChatImportDiscarded = "chat_import.discarded",
+  ChatImportAbandoned = "chat_import.abandoned",
+  ChatImportRemoved = "chat_import.removed",
+  ChatImportReviewed = "chat_import.reviewed",
+  ChatSuggestionAccepted = "chat_import.suggestion_accepted",
+  ChatSuggestionRejected = "chat_import.suggestion_rejected",
+  BuyerOptedOut = "buyer.opted_out",
+  BuyerOptOutUndone = "buyer.opt_out_undone",
+  BuyerSummaryKept = "buyer.summary_kept",
 }
 
 // Mirrors ActorType in estapath-backend/src/utils/enum.ts.
@@ -465,6 +480,9 @@ export enum SystemEventType {
   // 5d (13-chat-notes-design.md)
   ChatImported = "chat_imported",
   ChatImportRemoved = "chat_import_removed",
+  SuggestionAccepted = "suggestion_accepted",
+  OptedOut = "opted_out",
+  OptOutUndone = "opt_out_undone",
 }
 
 // Mirrors CallDirection in estapath-backend/src/timeline/enum.ts.
@@ -996,4 +1014,49 @@ export enum DateOrderFrom {
 export enum ChatImportWay {
   File = "file",
   Paste = "paste",
+}
+
+// 5d: what a chat read suggests (mirrors estapath-backend/src/aiSuggestion/enum.ts).
+export enum ChatSuggestionKind {
+  ChatSummary = "chat_summary",
+  StageChange = "stage_change",
+  NextAction = "next_action",
+  BuyerFieldUpdate = "buyer_field_update",
+  ChatFlag = "chat_flag",
+}
+
+// Mirrors ChatFlagType in estapath-backend/src/chatImport/enum.ts.
+export enum ChatFlagType {
+  StopContact = "stop_contact",
+  PaymentClaim = "payment_claim",
+  DiscountRequest = "discount_request",
+  PriceTalk = "price_talk",
+  TeamPromise = "team_promise",
+  FraudWorry = "fraud_worry",
+  WantsPerson = "wants_person",
+}
+
+// Where a flag's quote came from: the AI, or the word check over every message.
+export enum ChatFlagSource {
+  Ai = "ai",
+  WordCheck = "word_check",
+}
+
+// Mirrors ChatDetailField in estapath-backend/src/chatImport/enum.ts.
+export enum ChatDetailField {
+  Country = "country",
+  City = "city",
+  Language = "language",
+  UnitType = "unit_type",
+  Estate = "estate",
+  InterestNotes = "interest_notes",
+  Channel = "channel",
+  Budget = "budget",
+}
+
+// Why the AI didn't read a chat (mirrors ChatReadProblem).
+export enum ChatReadProblem {
+  OverLimit = "over_limit",
+  Unusable = "unusable",
+  Unavailable = "unavailable",
 }

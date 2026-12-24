@@ -1,4 +1,4 @@
-import { ChatMarker, ChatSenderRole } from "@/utils/enum";
+import { AiSuggestionStatus, ChatDetailField, ChatFlagType, ChatMarker, ChatSenderRole } from "@/utils/enum";
 
 // 5d: importing a WhatsApp chat onto a buyer (13-chat-notes-design.md §10).
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
@@ -15,6 +15,31 @@ export const MARKER_LABELS: Record<ChatMarker, string> = {
   [ChatMarker.Deleted]: "Message deleted",
   [ChatMarker.MissedCall]: "Missed call",
   [ChatMarker.Continued]: "(continued)",
+};
+
+// What each buyer detail is called on a card.
+export const DETAIL_LABELS: Record<ChatDetailField, string> = {
+  [ChatDetailField.Country]: "Country",
+  [ChatDetailField.City]: "City",
+  [ChatDetailField.Language]: "Language",
+  [ChatDetailField.UnitType]: "Unit types",
+  [ChatDetailField.Estate]: "Estates of interest",
+  [ChatDetailField.InterestNotes]: "What they want",
+  [ChatDetailField.Channel]: "Preferred channel",
+  [ChatDetailField.Budget]: "Budget",
+};
+
+export const LANGUAGE_LABELS: Record<string, string> = { en: "English", pcm: "Pidgin", yo: "Yoruba", ha: "Hausa", ig: "Igbo" };
+
+// A flag's title, in plain words (13 §6.5).
+export const FLAG_TITLES: Record<ChatFlagType, string> = {
+  [ChatFlagType.StopContact]: "The buyer asked not to be contacted",
+  [ChatFlagType.PaymentClaim]: "The buyer says they paid",
+  [ChatFlagType.DiscountRequest]: "The buyer asked for a discount",
+  [ChatFlagType.PriceTalk]: "Money talk in the chat",
+  [ChatFlagType.TeamPromise]: "Said in the chat by your team",
+  [ChatFlagType.FraudWorry]: "The buyer is worried the land or title isn't genuine",
+  [ChatFlagType.WantsPerson]: "The buyer asked to speak to someone",
 };
 
 export const chatImportsContent = {
@@ -108,8 +133,83 @@ export const chatImportsContent = {
   acceptedTitle: "Accepted from this import (not undone; check each one)",
   reasonShort: "Say why you are removing it.",
 
+  // 4. Review (13 §10)
+  reviewTitle: "Check what Estapath AI found",
+  reviewDescription: "Nothing changes until you accept it. Each suggestion shows the message it came from.",
+  aiLabel: "Estapath AI",
+  readAll: (count: number, from: string, to: string) => `Estapath AI read all ${plural(count, "message")}, ${from} – ${to}.`,
+  readPart: (read: number, of: number, from: string, to: string) =>
+    `Estapath AI read the messages from ${from} to ${to} (${read.toLocaleString("en")} of ${of.toLocaleString("en")}). All ${of.toLocaleString("en")} are saved; older ones weren't read.`,
+  readAgain: "Read again",
+  leftOut: (count: number) => `${plural(count, "more suggestion")} weren't shown, to keep this short. Nothing was changed because of ${count === 1 ? "it" : "them"}.`,
+  summaryLeftOut: "The summary was left out because it had a figure that isn't in the chat.",
+  noSuggestions: "Estapath AI has nothing to suggest from this chat.",
+  wordCheck: "Found by a word check",
+  confidence: (score?: number) => (score === undefined ? "" : score >= 0.85 ? "High confidence" : score >= 0.6 ? "Medium confidence" : "Low confidence"),
+  quoteBy: (who: string, when: string) => `${who}, ${when}`,
+  buyerWord: "Buyer",
+  moreQuotes: (count: number) => `and ${plural(count, "more")}`,
+  showAllQuotes: "Show them all",
+  current: "Current",
+  newValue: "New",
+  empty: "Not set",
+  accept: "Accept",
+  edit: "Edit",
+  reject: "Reject",
+  saveAndAccept: "Save and accept",
+  cancel2: "Cancel",
+  gotIt: "Got it",
+  summaryTitle: "Summary",
+  stageTitle: (stage: string) => `Move to ${stage}`,
+  stageFrom: (stage: string) => `Now: ${stage}`,
+  lostReason: "Why the buyer was lost",
+  lostNote: "Note (optional)",
+  stageLabel: "Stage",
+  nextTitle: "Next action",
+  nextWhen: (when: string) => `When: ${when}`,
+  pickDate: "Pick a date",
+  nextText: "What to do",
+  nextAt: "When",
+  detailTitle: (field: string) => `${field}`,
+  detailValue: "Value",
+  claim: (amount: string) => `The buyer says they paid ${amount}. Check the bank before recording anything.`,
+  claimNoFigure: "Check the bank before recording anything.",
+  recordPayment: "Record a payment",
+  teamPromise: "This is not an approved offer.",
+  saidInChat: "Said in the chat. Never shown as a price or an offer.",
+  stopWarning: "Respect this before contacting them again.",
+  markOptedOut: "Mark as not to be contacted",
+  didntMeanIt: "The buyer didn't mean it",
+  decided: (status: AiSuggestionStatus, who: string) =>
+    status === AiSuggestionStatus.Rejected ? `Rejected by ${who}` : status === AiSuggestionStatus.Expired ? "Expired" : status === AiSuggestionStatus.Edited ? `Changed and accepted by ${who}` : `Accepted by ${who}`,
+  you: "you",
+  someone: "a team member",
+  done: "Done",
+  doneTitle: "Review finished",
+  doneLine: (saved: number, rejected: number, flags: number) => `${plural(saved, "change")} saved, ${rejected.toLocaleString("en")} rejected, ${plural(flags, "flag")} noted`,
+  doneLater: (count: number) => `${plural(count, "suggestion")} not decided yet; they stay here for 14 days.`,
+
+  // The buyer page: the kept summary (correction 2.9) and "asked not to be contacted" (2.3)
+  summaryCardTitle: "Summary by Estapath AI",
+  summaryRead: (from: string, to: string) => `Of the messages from ${from} to ${to}.`,
+  summaryPart: (read: number, of: number) => `Read the most recent ${read.toLocaleString("en")} of ${of.toLocaleString("en")} messages.`,
+  summaryKept: (name: string, when: string) => `Kept by ${name} on ${when}.`,
+  optedOutBanner: (name: string, when: string) => `Asked not to be contacted · marked by ${name} on ${when}`,
+  optedOutHint: "Don't contact this buyer. Undo only if they asked to hear from you again.",
+  undo: "Undo",
+  undoTitle: "Undo “not to be contacted”?",
+  undoReason: "Why may the buyer be contacted again?",
+  undoReasonHint: "At least 3 characters. It is kept on the buyer's timeline.",
+  undoReasonShort: "Say why the buyer may be contacted again.",
+  undoConfirm: "Undo",
+  undone: "The buyer may be contacted again.",
+  doNotContact: "Do not contact",
+
   // The timeline
   timelineImported: (count: number) => `WhatsApp chat imported: ${plural(count, "message")}`,
   timelineDates: (from: string, to: string) => `${from} – ${to}`,
   timelineRemoved: (reason: string) => `WhatsApp chat import removed: ${reason}`,
+  timelineAccepted: "An Estapath AI suggestion from a WhatsApp chat was accepted",
+  timelineOptedOut: "Marked as asked not to be contacted",
+  timelineOptOutUndone: (reason: string) => `“Not to be contacted” undone: ${reason}`,
 };

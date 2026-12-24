@@ -38,6 +38,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Buyer, label: "Buyers" },
   { value: AuditEntity.Campaign, label: "Campaigns" },
   { value: AuditEntity.ImportBatch, label: "Imports" },
+  { value: AuditEntity.ChatImport, label: "WhatsApp chats" },
   { value: AuditEntity.TrackedLink, label: "Campaign links" },
   { value: AuditEntity.Inspection, label: "Inspections" },
   { value: AuditEntity.Export, label: "Exports" },
@@ -53,6 +54,14 @@ export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 const stageLabel = (value: unknown) => STAGE_LABELS[value as BuyerStage] ?? text(value);
 const roleLabel = (value: unknown) => ROLE_LABELS[value as Role] ?? text(value);
+const CHAT_KIND_LABELS: Record<string, string> = {
+  chat_summary: "summary",
+  stage_change: "stage",
+  next_action: "next action",
+  buyer_field_update: "buyer detail",
+  chat_flag: "flag",
+};
+const chatKindLabel = (value: unknown) => CHAT_KIND_LABELS[text(value)] ?? text(value);
 const withReason = (sentence: string, reason: unknown) => (text(reason) ? `${sentence}: “${text(reason)}”` : sentence);
 
 // Who did it, in words.
@@ -235,6 +244,31 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Undid the import ${text(details.code)}: ${text(details.reason)}`;
     case AuditAction.ImportAbandoned:
       return `Abandoned the import ${text(details.code)}`;
+    // 5d: WhatsApp chats and their AI suggestions (13-chat-notes-design.md).
+    case AuditAction.ChatImportUploaded:
+      return "Uploaded a WhatsApp chat for a buyer (nothing saved yet)";
+    case AuditAction.ChatImportConfirmed:
+      return "Said who is who in a WhatsApp chat";
+    case AuditAction.ChatImportSaved:
+      return `Saved ${Number(details.added ?? 0)} WhatsApp messages to a buyer`;
+    case AuditAction.ChatImportDiscarded:
+      return "Discarded a WhatsApp chat import";
+    case AuditAction.ChatImportAbandoned:
+      return "A WhatsApp chat import was left unfinished and closed";
+    case AuditAction.ChatImportRemoved:
+      return withReason("Removed a WhatsApp chat import", details.reason);
+    case AuditAction.ChatImportReviewed:
+      return `Finished reviewing a WhatsApp chat: ${Number(details.accepted ?? 0)} accepted, ${Number(details.rejected ?? 0)} rejected`;
+    case AuditAction.ChatSuggestionAccepted:
+      return `Accepted an Estapath AI suggestion from a WhatsApp chat (${chatKindLabel(details.kind)})`;
+    case AuditAction.ChatSuggestionRejected:
+      return `Rejected an Estapath AI suggestion from a WhatsApp chat (${chatKindLabel(details.kind)})`;
+    case AuditAction.BuyerOptedOut:
+      return "Marked a buyer as asking not to be contacted";
+    case AuditAction.BuyerOptOutUndone:
+      return withReason("Undid “not to be contacted” for a buyer", details.reason);
+    case AuditAction.BuyerSummaryKept:
+      return "Kept an Estapath AI summary of a WhatsApp chat on a buyer";
     case AuditAction.AiUsageLimitReached:
       return `Estapath AI stopped: ${kind === AuditLogKind.Platform ? "the platform cap" : "this month's allowance"} is used up`;
     default:

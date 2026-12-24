@@ -1,0 +1,139 @@
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { expect, Page, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
+import { SEEDED, greeting, signIn } from "./helpers";
+
+// Phase 5d slice 3 on a phone (13-chat-notes-design.md §6, §10): Estapath
+// AI reads the saved chat (the fake provider in tests) and suggests; a
+// person accepts, edits or rejects each card, and only then does the buyer
+// change; the buyer's page, timeline and Activity log show what happened.
+// A stop request is first, in the warning style; marking it shows on the
+// buyer's page and in the list, and can be undone with a reason.
+
+const BACKEND = process.env.BACKEND_PATH || "../estapath-backend";
+const chatFile = (name: string) => fs.readFileSync(path.resolve(BACKEND, "tests/fixtures/chats", name));
+const api = (route: string) => `${E2E.apiUrl}/api/v1${route}`;
+const localPhone = () => `0809${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`;
+const txt = (name: string) => ({ name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: chatFile(name) });
+
+const signedIn = async (page: Page) => {
+  await signIn(page, SEEDED.owner);
+  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+};
+
+const qaBuyer = async (page: Page, name: string) => {
+  const res = await page.request.post(api("/buyers"), { headers: { "Idempotency-Key": crypto.randomUUID() }, data: { name, phone: localPhone(), source: "referral", confirmSimilar: true } });
+  expect(res.status()).toBe(201);
+  return `/buyers/${(await res.json()).data.buyer.id}`;
+};
+
+// Import a sample, say who is who, and wait for the review.
+const reviewOf = async (page: Page, buyerPath: string, file: string, roles: Record<string, "The buyer" | "Our team" | "Someone else">) => {
+  await page.goto(buyerPath);
+  await page.getByRole("link", { name: "Import a WhatsApp chat" }).click();
+  await page.getByLabel("The exported chat (.txt or .zip)").setInputFiles(txt(file));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Who is who?" })).toBeVisible({ timeout: 30_000 });
+  for (const [label, role] of Object.entries(roles)) await page.getByRole("group", { name: new RegExp(`^${label.replace(/[()]/g, "\\$&")} ·`) }).getByLabel(role).check();
+  await page.getByRole("button", { name: "Save the messages" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Check what Estapath AI found" })).toBeVisible({ timeout: 60_000 });
+  return page.url();
+};
+const cards = (page: Page) => page.getByRole("list", { name: "Check what Estapath AI found" }).locator(":scope > li");
+const card = (page: Page, title: string | RegExp) => cards(page).filter({ hasText: title });
+
+test("review a chat: accept the stage, edit and keep the summary, reject the next action, then Done", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signedIn(page);
+  const buyerPath = await qaBuyer(page, "QA Review Chidinma Eze");
+  const reviewUrl = await reviewOf(page, buyerPath, "01-iphone-clean.txt", { "Chidinma Eze": "The buyer", "Ada Okafor": "Our team" });
+  await expect(page.getByText(/^Estapath AI read all \d+ messages, .+ – .+\.$/)).toBeVisible();
+  // Each card shows the message it came from.
+  const stage = card(page, "Move to Contacted");
+  await expect(stage.getByText("Now: Enquiry")).toBeVisible();
+  await expect(stage.getByText(/^“.+”$/).first()).toBeVisible();
+  await stage.getByRole("button", { name: "Accept" }).click();
+  await expect(cards(page).filter({ hasText: "Move to Contacted" })).toContainText("Accepted by you");
+
+  const summary = card(page, "Summary");
+  await summary.getByRole("button", { name: "Edit" }).click();
+  await summary.getByLabel("Summary").fill("Wants a plot in Palm Grove; waiting for the price list.");
+  await summary.getByRole("button", { name: "Save and accept" }).click();
+  await expect(cards(page).filter({ hasText: /^Summary/ })).toContainText("Changed and accepted by you");
+
+  await card(page, "Next action").getByRole("button", { name: "Reject" }).click();
+  await expect(cards(page).filter({ hasText: "Next action" })).toContainText("Rejected by you");
+
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Review finished" })).toBeVisible();
+  await expect(page.getByText("2 changes saved, 1 rejected, 0 flags noted")).toBeVisible();
+
+  // The buyer's page: the stage, the kept summary with the dates read, the timeline.
+  await page.goto(buyerPath);
+  await expect(page.getByRole("heading", { level: 1, name: "QA Review Chidinma Eze" })).toBeVisible();
+  const kept = page.getByRole("group", { name: "Summary by Estapath AI" });
+  await expect(kept.getByText("Wants a plot in Palm Grove; waiting for the price list.")).toBeVisible();
+  await expect(kept.getByText(/^Of the messages from .+ to .+\.$/)).toBeVisible();
+  await expect(kept.getByText(/^Kept by .+ on .+\.$/)).toBeVisible();
+  const timeline = page.getByRole("list", { name: "Timeline" });
+  await expect(timeline.getByText("An Estapath AI suggestion from a WhatsApp chat was accepted").first()).toBeVisible();
+
+  // The Activity log names each decision.
+  await page.goto("/settings/activity");
+  await expect(page.getByText("Accepted an Estapath AI suggestion from a WhatsApp chat (stage)").first()).toBeVisible();
+  await expect(page.getByText("Rejected an Estapath AI suggestion from a WhatsApp chat (next action)").first()).toBeVisible();
+
+  // A second decision on a decided card is refused in words, and the page shows it as it is.
+  const reviewPath = new URL(reviewUrl).pathname;
+  await page.goto(reviewPath);
+  await expect(cards(page).filter({ hasText: "Move to Contacted" })).toContainText("Accepted by you");
+});
+
+test("'Stop messaging me': the warning comes first; marking it shows on the buyer and in the list; undo needs a reason", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signedIn(page);
+  const buyerPath = await qaBuyer(page, "QA Review Kunle Bello");
+  await reviewOf(page, buyerPath, "11-stop.txt", { "Kunle Bello": "The buyer", "Tola (Sales)": "Our team" });
+  const first = cards(page).first();
+  await expect(first).toContainText("The buyer asked not to be contacted");
+  await expect(first).toContainText("“Please stop messaging me, I'm not interested”");
+  await expect(first).toContainText("Respect this before contacting them again.");
+  await first.getByRole("button", { name: "Mark as not to be contacted" }).click();
+  await expect(cards(page).first()).toContainText("Accepted by you");
+
+  await page.goto(buyerPath);
+  const banner = page.getByRole("note", { name: "Do not contact" });
+  await expect(banner.getByText(/^Asked not to be contacted · marked by .+ on .+$/)).toBeVisible();
+  await page.goto("/buyers?search=QA%20Review%20Kunle");
+  await expect(page.getByRole("link", { name: /QA Review Kunle Bello/ }).first().getByText("Do not contact")).toBeVisible();
+
+  await page.goto(buyerPath);
+  await banner.getByRole("button", { name: "Undo" }).click();
+  const form = page.getByRole("form", { name: "Undo “not to be contacted”?" });
+  await form.getByRole("button", { name: "Undo" }).click();
+  await expect(form.getByText("Say why the buyer may be contacted again.")).toBeVisible();
+  await form.getByLabel("Why may the buyer be contacted again?").fill("The buyer asked us to call again");
+  await form.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("note", { name: "Do not contact" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Timeline" }).getByText("“Not to be contacted” undone: The buyer asked us to call again")).toBeVisible();
+});
+
+test("a payment claim is a flag with a Record a payment link; 'Got it' changes no money", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signedIn(page);
+  const buyerPath = await qaBuyer(page, "QA Review Yusuf Garba");
+  await reviewOf(page, buyerPath, "08-payment-claim.txt", { "Yusuf Garba": "The buyer", "Zainab (Accounts)": "Our team" });
+  const claim = card(page, "The buyer says they paid");
+  await expect(claim.getByText("The buyer says they paid ₦5,000,000. Check the bank before recording anything.")).toBeVisible();
+  await expect(claim.getByRole("link", { name: "Record a payment" })).toHaveAttribute("href", new RegExp(`/payments/new\\?buyerId=${buyerPath.split("/").pop()}$`));
+  await expect(claim).not.toContainText("0123456789");
+  await claim.getByRole("button", { name: "Got it" }).click();
+  await expect(cards(page).filter({ hasText: "The buyer says they paid" })).toContainText("Accepted by you");
+  // No payment was recorded for the buyer.
+  await page.goto(buyerPath);
+  await expect(page.getByRole("heading", { level: 1, name: "QA Review Yusuf Garba" })).toBeVisible();
+  await expect(page.getByText(/^No sale yet\./)).toBeVisible();
+});
