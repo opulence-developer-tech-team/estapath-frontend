@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
-import { alert, apiAs, auditScreen, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
+import { alert, apiAs, auditScreen, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting, timedScreen } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 
 // Phase 3 walkthrough: buyers and the pipeline, notes and calls, campaigns
@@ -755,27 +755,6 @@ test("27. Accessibility", async ({ browser }, testInfo) => {
 });
 
 // ── 28. Request times of the new screens ───────────────────────────────────
-
-// The API calls a screen makes while it opens, with the time each took as
-// the browser saw it (on the phone pass, through slow 3G).
-const timedScreen = async (page: Page, open: () => Promise<void>, waitFor = /./) => {
-  const seen: string[] = [];
-  const onDone = (request: Request) => {
-    if (!request.url().startsWith(WALKTHROUGH.apiUrl) || request.method() === "OPTIONS") return;
-    const url = new URL(request.url());
-    const timing = request.timing();
-    const path = url.pathname.replace("/api/v1", "").replace(/[a-f0-9]{24}/g, ":id");
-    seen.push(`${request.method()} ${path} ${Math.round(timing.responseEnd)} ms`);
-  };
-  page.on("requestfinished", onDone);
-  await open();
-  // A search waits out its pause in typing, and on slow 3G the answer can
-  // land after the screen already shows a match: wait for it.
-  await expect.poll(() => seen.some((line) => waitFor.test(line)), { timeout: 20_000 }).toBe(true);
-  await page.waitForTimeout(1500);
-  page.off("requestfinished", onDone);
-  return seen.join("; ");
-};
 
 test("28. Request times", async ({ browser }, testInfo) => {
   const s = new Scenario(testInfo, "28", "Request times of the Phase 3 screens", PHASE);

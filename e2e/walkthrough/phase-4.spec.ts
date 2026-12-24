@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
-import { alert, apiAs, auditScreen, isPhone, navTo, newPerson, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting } from "./support";
+import { alert, apiAs, auditScreen, isPhone, navTo, newPerson, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting, timedScreen } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { fieldPlaceholders, textUnderFab } from "../design/checks";
 
@@ -1005,22 +1005,6 @@ test("42. Accessibility", async ({ browser }, testInfo) => {
 
 // ── 43. Request times of the Phase 4 screens ────────────────────────────────
 
-const timedScreen = async (page: Page, open: () => Promise<void>, waitFor = /./) => {
-  const seen: string[] = [];
-  const onDone = (request: Request) => {
-    if (!request.url().startsWith(WALKTHROUGH.apiUrl) || request.method() === "OPTIONS") return;
-    const url = new URL(request.url());
-    const path = url.pathname.replace("/api/v1", "").replace(/[a-f0-9]{24}/g, ":id");
-    seen.push(`${request.method()} ${path} ${Math.round(request.timing().responseEnd)} ms`);
-  };
-  page.on("requestfinished", onDone);
-  await open();
-  await expect.poll(() => seen.some((line) => waitFor.test(line)), { timeout: 20_000 }).toBe(true);
-  await page.waitForTimeout(1500);
-  page.off("requestfinished", onDone);
-  return seen.join("; ");
-};
-
 test("43. Request times", async ({ browser }, testInfo) => {
   const s = new Scenario(testInfo, "43", "Request times of the Phase 4 screens", PHASE);
   const owner = await newPerson(browser, testInfo);
@@ -1536,7 +1520,10 @@ test("49. UI-M Part 2", async ({ browser }, testInfo) => {
 
   await s.step("One Record a sale on a buyer page", "Rita Ugo (no sale): exactly one Record a sale, and none in the Stage card", async () => {
     await openBuyer(page, "Rita Ugo");
-    await expect(page.getByRole("link", { name: "Record a sale" }).filter({ visible: true })).toHaveCount(1);
+    // Exactly "Record a sale": her seeded held money (SEED-HELD-1) also offers
+    // "Record a sale with this money" in the Sales card, a different action.
+    // (Since doc 10 §8 the card arrives with the page, so it is there to count.)
+    await expect(page.getByRole("link", { name: "Record a sale", exact: true }).filter({ visible: true })).toHaveCount(1);
     await expect(region(page, "Stage").getByRole("link", { name: "Record a sale" })).toHaveCount(0);
   });
 

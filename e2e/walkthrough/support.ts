@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { Browser, BrowserContext, CDPSession, expect, Locator, Page, TestInfo } from "@playwright/test";
+import { Browser, BrowserContext, CDPSession, expect, Locator, Page, Request, TestInfo } from "@playwright/test";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { A11yReport, StepRecord, StepStatus } from "./types";
 
@@ -132,6 +132,83 @@ export const apiCallsDuring = async (run: () => Promise<void>): Promise<string[]
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   throw new Error("The API log markers never appeared; is the stack's API service running?");
+};
+
+// The web server's "[server data]" lines since `since` (an ISO time): one per
+// screen read, "server data used" or "fallback" with the reason, screen,
+// path and status (doc 10 §8.5). Docker's own prefix is left out.
+export const webServerLines = (since: string): string[] =>
+  execFileSync("docker", ["compose", "logs", WALKTHROUGH.webService, "--no-color", "--no-log-prefix", "--since", since], {
+    cwd: WALKTHROUGH.backendPath,
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "ignore"],
+  })
+    .split("\n")
+    .filter((line) => line.includes("[server data]"));
+
+// Every line the web server logged since `since`, for the checks that it
+// logs no cookie, token or personal data.
+export const webServerLog = (since: string): string =>
+  execFileSync("docker", ["compose", "logs", WALKTHROUGH.webService, "--no-color", "--no-log-prefix", "--since", since], {
+    cwd: WALKTHROUGH.backendPath,
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+
+// The API calls a browser page makes, as "GET /dashboard" (no /api/v1, no query).
+export const browserApiCalls = (page: Page) => {
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith(WALKTHROUGH.apiUrl)) return;
+    calls.push(`${request.method()} ${new URL(request.url()).pathname.replace(/^\/api\/v1/, "")}`);
+  });
+  return calls;
+};
+
+// apiCallsDuring's lines in the same shape ("GET /dashboard", no query).
+export const callShape = (line: string) => line.replace(/ \/api\/v1/, " ").replace(/\?.*$/, "");
+
+// The API calls a screen makes while it opens, with the time each took as
+// the browser saw it (on the phone pass, through slow 3G). Since doc 10 §8
+// (24 December) the six main screens are read by the web server instead,
+// which the browser never sees: those calls are counted from the API's own
+// log and listed as "(web server)", with the time until the screen showed.
+export const timedScreen = async (page: Page, open: () => Promise<void>, waitFor = /./) => {
+  const seen: string[] = [];
+  const onDone = (request: Request) => {
+    if (!request.url().startsWith(WALKTHROUGH.apiUrl) || request.method() === "OPTIONS") return;
+    const url = new URL(request.url());
+    const timing = request.timing();
+    const path = url.pathname.replace("/api/v1", "").replace(/[a-f0-9]{24}/g, ":id");
+    seen.push(`${request.method()} ${path} ${Math.round(timing.responseEnd)} ms`);
+  };
+  page.on("requestfinished", onDone);
+  const browserSaw = () => seen.some((line) => waitFor.test(line));
+  const started = Date.now();
+  let shown = 0;
+  const logged = await apiCallsDuring(async () => {
+    await open();
+    shown = Date.now() - started;
+    // A search waits out its pause in typing, and on slow 3G the answer can
+    // land after the screen already shows a match: give the browser's call
+    // time to finish (a web-server read is already in the log).
+    await expect.poll(browserSaw, { timeout: 5_000 }).toBe(true).catch(() => undefined);
+    await page.waitForTimeout(1500);
+  });
+  page.off("requestfinished", onDone);
+  // The browser's calls are in the API log too: what is left over is the web server's.
+  const fromBrowser = seen.map((line) => line.replace(/ \d+ ms$/, ""));
+  const fromServer: string[] = [];
+  for (const call of logged.map(callShape).map((line) => line.replace(/[a-f0-9]{24}/g, ":id"))) {
+    const index = fromBrowser.indexOf(call);
+    if (index >= 0) fromBrowser.splice(index, 1);
+    // Docker's health checks and the markers are not the screen's.
+    else if (!call.includes("/log-marker/") && call !== "GET /health") fromServer.push(`${call} (web server)`);
+  }
+  expect(browserSaw() || fromServer.some((line) => waitFor.test(line))).toBe(true);
+  return [...seen, ...fromServer, `on screen after ${(shown / 1000).toFixed(1)} s`].join("; ");
 };
 
 // ── Browsers ────────────────────────────────────────────────────────────────

@@ -39,10 +39,15 @@ const qaEstate = async (page: Page) => {
   return { estateId, name: `QA Import Gardens ${run}` };
 };
 
-// The clean sample with this run's own phone numbers.
+// The clean sample with this run's own phone numbers and receipt
+// references. The phone prefix alone has 900 values, and the API refuses a
+// sheet whose content matches an earlier upload (409), so two uploads in one
+// run could draw the same prefix and the second would open the first's
+// import (seen 24 December). The references make each upload's content its own.
 const cleanSheet = () => {
   const prefix = `0809 ${String(Math.floor(Math.random() * 900) + 100)}`;
-  const text = fs.readFileSync(path.join(FIXTURES, "ledger-clean.csv"), "utf8").replaceAll("0803 111", prefix);
+  const tag = `${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}`.toUpperCase();
+  const text = fs.readFileSync(path.join(FIXTURES, "ledger-clean.csv"), "utf8").replaceAll("0803 111", prefix).replaceAll("RCT-", `RCT-${tag}-`);
   return { name: "ledger-clean.csv", mimeType: "text/csv", buffer: Buffer.from(text) };
 };
 

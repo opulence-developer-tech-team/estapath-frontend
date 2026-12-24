@@ -2,9 +2,10 @@ import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Browser, expect, Locator, Page, test } from "@playwright/test";
-import { alert, apiAs, greeting, isPhone, menuLabels, navTo, newPerson, notice, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, setOnline } from "./support";
+import { alert, apiAs, apiCallsDuring, browserApiCalls, callShape, greeting, isPhone, menuLabels, navTo, newPerson, notice, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, setOnline, webServerLines, webServerLog } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { cleanSheet, ledgerPhoto, messySheet } from "../importFiles";
+import { clickSignOut } from "../signOut";
 
 // Phase 5a walkthrough: Estapath AI's foundation, as the Owner/Admin, a
 // sales rep and another company. Runs after phase-4.spec.ts on the same
@@ -1814,4 +1815,377 @@ test("68. Receipts: the rep's buyers only, and another company", async ({ browse
     expect(res.status()).toBe(404);
   });
   for (const person of [owner, rep, other]) await person.context.close();
+});
+
+// ── Doc 10 §8 design C: screens that arrive with the page ───────────────────
+// The six signed-in screens are read on the web server and streamed in with
+// the HTML. Every check of who made a call reads the API's own log (calls
+// made by the web server never show in the browser) beside the browser's
+// requests. Each project makes its own QA estate, buyer and sale; every
+// payment here is a QA one, on that sale.
+
+const dc: { estateId?: string; buyerId?: string; buyerName?: string; saleId?: string } = {};
+
+interface DcScreen {
+  name: string;
+  path: () => string;
+  // The API reads the screen needs, as "GET /collections".
+  reads: (owner: boolean) => string[];
+  content: (page: Page) => Locator;
+}
+
+const DC_SCREENS: DcScreen[] = [
+  { name: "Home", path: () => "/dashboard", reads: () => ["GET /dashboard"], content: (page) => page.getByRole("link").filter({ hasText: "New buyers this month" }).filter({ visible: true }).first() },
+  { name: "Collections", path: () => "/collections", reads: () => ["GET /collections"], content: (page) => region(page, "Collections figures") },
+  { name: "Buyers", path: () => "/buyers", reads: () => ["GET /buyers"], content: (page) => page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).first() },
+  { name: "Payments", path: () => "/payments", reads: () => ["GET /payments", "GET /organizations/current/market"], content: (page) => page.getByRole("list", { name: "To verify" }).filter({ visible: true }).first() },
+  {
+    name: "A sale",
+    path: () => `/sales/${dc.saleId}`,
+    reads: () => [`GET /sales/${dc.saleId}`, `GET /sales/${dc.saleId}/payments`, "GET /organizations/current/market"],
+    content: (page) => region(page, "Payments"),
+  },
+  {
+    name: "A buyer",
+    path: () => `/buyers/${dc.buyerId}`,
+    reads: (owner) => [`GET /buyers/${dc.buyerId}`, "GET /sales", "GET /inspections", `GET /buyers/${dc.buyerId}/timeline`, "GET /organizations/current/market", ...(owner ? ["GET /users"] : [])],
+    content: (page) => region(page, "Timeline"),
+  },
+];
+
+// How many times each read was made, by anyone (the API's log) and by the browser.
+const count = (calls: string[], read: string) => calls.filter((call) => call === read).length;
+const readsLine = (screen: DcScreen, logged: string[], browser: string[], owner = true) =>
+  screen.reads(owner).map((read) => `${read.replace(/[a-f0-9]{24}/g, ":id")} ×${count(logged, read)} (browser ×${count(browser, read)})`).join(", ");
+const expectServerOnly = (screen: DcScreen, logged: string[], browser: string[], owner = true) => {
+  for (const read of screen.reads(owner)) {
+    expect(count(logged, read), `${read} in the API log`).toBe(1);
+    expect(count(browser, read), `${read} from the browser`).toBe(0);
+  }
+};
+const qaPayment = async (person: Person) => {
+  const amountMinor = 1_000_000 + Math.floor(Math.random() * 1_000) * 100;
+  const res = await apiAs(person).write("post", "/payments", { amountMinor, paidAt: new Date().toISOString().slice(0, 10), method: "bank_transfer", saleId: dc.saleId });
+  expect(res.status(), await res.text()).toBe(201);
+  return `₦${(amountMinor / 100).toLocaleString("en-NG")}`;
+};
+const qaNewBuyer = async (person: Person, label: string) => {
+  const name = `QA DC ${label} ${nameLetters()}`;
+  const phone = `0809${String(Math.floor(Math.random() * 10_000_000)).padStart(7, "0")}`;
+  expect((await apiAs(person).write("post", "/buyers", { name, phone, source: "referral", confirmSimilar: true })).status()).toBe(201);
+  return name;
+};
+const qaNote = async (person: Person) => {
+  const body = `QA DC note ${nameLetters()}`;
+  expect((await apiAs(person).write("post", `/buyers/${dc.buyerId}/notes`, { body })).status()).toBe(201);
+  return body;
+};
+const openDcBuyer = async (page: Page) => {
+  await navTo(page, "Buyers");
+  await field(page, "Search by name or phone number").fill(dc.buyerName!);
+  await page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).getByRole("link", { name: new RegExp(dc.buyerName!) }).first().click();
+  await expect(heading1(page, dc.buyerName!)).toBeVisible();
+};
+const watchPageErrors = (page: Page) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text().slice(0, 200));
+  });
+  page.on("pageerror", (error) => errors.push(error.message.slice(0, 200)));
+  return errors;
+};
+
+test("69. Signed-in screens arrive with the page", async ({ browser }, testInfo) => {
+  test.setTimeout(20 * 60_000);
+  const s = new Scenario(testInfo, "69", "Each of the six screens comes from the web server with the page: one read each, none from the browser, no console errors; before the scripts run it shows with its buttons disabled", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+
+  await s.step("Owner signs in; a QA estate, and a QA buyer with a sale and a payment waiting", "Created", async () => {
+    await signInAs(owner, OWNER);
+    const estate = await importEstate(owner, `design C ${testInfo.project.name} ${ID}`);
+    dc.estateId = estate.estateId;
+    dc.buyerName = `QA DC ${nameLetters()}`;
+    dc.buyerId = await receiptBuyer(owner, estate.estateId, dc.buyerName);
+    dc.saleId = (await (await apiAs(owner).get(`/sales?buyerId=${dc.buyerId}`)).json()).data.sales[0].id as string;
+    await qaPayment(owner);
+    return dc.buyerName;
+  }, { critical: true });
+
+  for (const screen of DC_SCREENS) {
+    await s.step(`${screen.name}: a first load (a full page load)`, "Its content shows; the API log has each of its reads once, all from the web server; no console errors", async () => {
+      const errors = watchPageErrors(page);
+      const browserCalls = browserApiCalls(page);
+      const logged = (await apiCallsDuring(async () => {
+        await page.goto(screen.path());
+        await expect(screen.content(page)).toBeVisible({ timeout: 60_000 });
+        await page.waitForTimeout(1_500);
+      })).map(callShape);
+      expectServerOnly(screen, logged, browserCalls);
+      expect(errors).toEqual([]);
+      return readsLine(screen, logged, browserCalls);
+    });
+  }
+  await s.shot(page, "buyer-server-first");
+
+  await s.step("Before the scripts run (scripts blocked): Payments", "The list is on screen from the HTML; More, Sign out and the decision buttons are disabled", async () => {
+    const bare = await newPerson(browser, testInfo, await owner.context.storageState());
+    await bare.page.route("**/_next/static/**/*.js", (route) => route.abort());
+    await bare.page.goto("/payments");
+    await expect(DC_SCREENS[3].content(bare.page)).toBeVisible({ timeout: 60_000 });
+    const nav = bare.page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).first();
+    if (isPhone(testInfo)) await expect(nav.getByRole("button", { name: "More" })).toBeDisabled();
+    else await expect(button(bare.page, "Sign out")).toBeDisabled();
+    await expect(DC_SCREENS[3].content(bare.page).getByRole("button").first()).toBeDisabled();
+    await s.shot(bare.page, "before-scripts");
+    await bare.context.close();
+  });
+  await owner.context.close();
+});
+
+test("70. One read per view: in-app taps and link prefetches", async ({ browser }, testInfo) => {
+  test.setTimeout(20 * 60_000);
+  const s = new Scenario(testInfo, "70", "A tap inside the app reads once, on the web server; a link prefetch reads nothing", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  await signInAs(owner, OWNER);
+  const allReads = DC_SCREENS.flatMap((screen) => screen.reads(true));
+
+  await s.step("Open Estates and wait while the menu's links are prefetched", "The API log has none of the six screens' reads", async () => {
+    await navTo(page, "Estates");
+    await expect(page.getByRole("list", { name: "Estates" }).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(2_000);
+    const logged = (await apiCallsDuring(async () => {
+      await page.mouse.move(10, 10);
+      await page.waitForTimeout(5_000);
+    })).map(callShape);
+    expect(logged.filter((call) => allReads.includes(call))).toEqual([]);
+    return `API calls while prefetching: ${logged.length ? [...new Set(logged)].join(", ") : "none"}`;
+  });
+
+  for (const screen of DC_SCREENS.slice(0, 4)) {
+    await s.step(`Tap ${screen.name} in the menu`, "Each of its reads once, from the web server; none from the browser", async () => {
+      const browserCalls = browserApiCalls(page);
+      const started = Date.now();
+      const logged = (await apiCallsDuring(async () => {
+        await navTo(page, screen.name);
+        await expect(screen.content(page)).toBeVisible({ timeout: 60_000 });
+        await page.waitForTimeout(1_000);
+      })).map(callShape);
+      expectServerOnly(screen, logged, browserCalls);
+      return `${readsLine(screen, logged, browserCalls)}; on screen after about ${Math.round((Date.now() - started - 1_000) / 100) / 10} s`;
+    });
+  }
+
+  await s.step("Open the QA buyer from the buyers list (search, then the row)", "The buyer's reads once each, from the web server", async () => {
+    await navTo(page, "Buyers");
+    await field(page, "Search by name or phone number").fill(dc.buyerName!);
+    const row = page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).getByRole("link", { name: new RegExp(dc.buyerName!) }).first();
+    await expect(row).toBeVisible();
+    const browserCalls = browserApiCalls(page);
+    const logged = (await apiCallsDuring(async () => {
+      await row.click();
+      await expect(DC_SCREENS[5].content(page)).toBeVisible({ timeout: 60_000 });
+      await page.waitForTimeout(1_000);
+    })).map(callShape);
+    expectServerOnly(DC_SCREENS[5], logged, browserCalls);
+    return readsLine(DC_SCREENS[5], logged, browserCalls);
+  });
+
+  await s.step("Open the sale from the buyer's page", "The sale's reads once each, from the web server", async () => {
+    const browserCalls = browserApiCalls(page);
+    const logged = (await apiCallsDuring(async () => {
+      await page.locator(`a[href="/sales/${dc.saleId}"]`).filter({ visible: true }).first().click();
+      await expect(DC_SCREENS[4].content(page)).toBeVisible({ timeout: 60_000 });
+      await page.waitForTimeout(1_000);
+    })).map(callShape);
+    expectServerOnly(DC_SCREENS[4], logged, browserCalls);
+    return readsLine(DC_SCREENS[4], logged, browserCalls);
+  });
+  await owner.context.close();
+});
+
+test("71. Coming back shows what changed", async ({ browser }, testInfo) => {
+  test.setTimeout(25 * 60_000);
+  const s = new Scenario(testInfo, "71", "Change something, leave, come back by the menu, a link and Back: each of the six screens shows the change, never the old figure", PHASE);
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  await signInAs(owner, OWNER);
+  const leave = async () => {
+    await navTo(page, "Estates");
+    await expect(heading1(page, "Estates")).toBeVisible();
+  };
+  const back = async (path: string) => {
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${path.replace(/[?]/g, "\\?")}$`));
+  };
+
+  // Buyers shows a new buyer's name, Home its count; Payments and the sale a new payment; the buyer a new note.
+  const changes: { screen: DcScreen; change: () => Promise<string | null>; open: () => Promise<void> }[] = [
+    // Home's figure is a count: a new buyer this month changes it.
+    { screen: DC_SCREENS[0], change: async () => (await qaNewBuyer(owner, "home"), null), open: () => navTo(page, "Home") },
+    { screen: DC_SCREENS[2], change: () => qaNewBuyer(owner, "list"), open: () => navTo(page, "Buyers") },
+    { screen: DC_SCREENS[3], change: () => qaPayment(owner), open: () => navTo(page, "Payments") },
+    { screen: DC_SCREENS[1], change: async () => (await qaPayment(owner), null), open: () => navTo(page, "Collections") },
+  ];
+  for (const { screen, change, open } of changes) {
+    await s.step(`${screen.name}: change, leave by the menu, come back by the menu, then by Back`, "The change shows each time", async () => {
+      await open();
+      await expect(screen.content(page)).toBeVisible({ timeout: 60_000 });
+      let before = (await screen.content(page).textContent())!;
+      await leave();
+      let marker = await change();
+      await open();
+      if (marker) await expect(screen.content(page)).toContainText(marker, { timeout: 60_000 });
+      else await expect(screen.content(page)).not.toHaveText(before, { timeout: 60_000 });
+      before = (await screen.content(page).textContent())!;
+      await leave();
+      marker = await change();
+      await back(screen.path());
+      if (marker) await expect(screen.content(page)).toContainText(marker, { timeout: 60_000 });
+      else await expect(screen.content(page)).not.toHaveText(before, { timeout: 60_000 });
+      return marker ? `Showed ${marker} both times` : "The figures changed both times";
+    });
+  }
+
+  await s.step("The QA buyer: a note added elsewhere; back by a link (the sale's “Back to …”) and by Back", "The note shows each time", async () => {
+    await openDcBuyer(page);
+    await page.locator(`a[href="/sales/${dc.saleId}"]`).filter({ visible: true }).first().click();
+    await expect(DC_SCREENS[4].content(page)).toBeVisible({ timeout: 60_000 });
+    const first = await qaNote(owner);
+    await link(page, `Back to ${dc.buyerName}`).click();
+    await expect(DC_SCREENS[5].content(page)).toContainText(first, { timeout: 60_000 });
+    await leave();
+    const second = await qaNote(owner);
+    await back(DC_SCREENS[5].path());
+    await expect(DC_SCREENS[5].content(page)).toContainText(second, { timeout: 60_000 });
+    return `${first}, then ${second}`;
+  });
+
+  await s.step("The sale: a payment recorded elsewhere; back by the buyer's link to it and by Back", "The payment shows each time", async () => {
+    const first = await qaPayment(owner);
+    await page.locator(`a[href="/sales/${dc.saleId}"]`).filter({ visible: true }).first().click();
+    await expect(DC_SCREENS[4].content(page)).toContainText(first, { timeout: 60_000 });
+    await leave();
+    const second = await qaPayment(owner);
+    await back(DC_SCREENS[4].path());
+    await expect(DC_SCREENS[4].content(page)).toContainText(second, { timeout: 60_000 });
+    return `${first}, then ${second}`;
+  });
+  await s.shot(page, "sale-after-back");
+  await owner.context.close();
+});
+
+test("72. Sign-out and a shared phone", async ({ browser }, testInfo) => {
+  test.setTimeout(15 * 60_000);
+  const s = new Scenario(testInfo, "72", "After sign-out, Back shows nothing of the old user; another company, then a rep, in the same browser see only their own", PHASE);
+  const person = await newPerson(browser, testInfo);
+  const { page } = person;
+  const signOut = async () => {
+    await clickSignOut(page);
+    await expect(page).toHaveURL(/\/sign-in/, { timeout: 60_000 });
+  };
+
+  await s.step("Owner opens the QA buyer, then signs out and taps Back", "Nothing of the owner or the buyer shows", async () => {
+    await signInAs(person, OWNER);
+    await page.goto(DC_SCREENS[5].path());
+    await expect(DC_SCREENS[5].content(page)).toBeVisible({ timeout: 60_000 });
+    await signOut();
+    await page.goBack();
+    await page.waitForTimeout(3_000);
+    await expect(page.getByText(dc.buyerName!)).toHaveCount(0);
+    await expect(page.getByText("Adaeze")).toHaveCount(0);
+    await expect(page.getByText(SEEDED.demoOrg)).toHaveCount(0);
+    return `At ${new URL(page.url()).pathname}`;
+  });
+
+  await s.step("Another company's owner signs in on the same browser", "Only Second Homes Ltd's data; the QA buyer's address says not found", async () => {
+    await signInAs(person, OTHER);
+    await expect(page.getByTestId("account-summary")).toContainText(SEEDED.secondOrg);
+    await expect(page.getByText(SEEDED.demoOrg)).toHaveCount(0);
+    await page.goto(DC_SCREENS[5].path());
+    await expect(alert(page)).toHaveText("Buyer not found.", { timeout: 60_000 });
+    await expect(page.getByText(dc.buyerName!)).toHaveCount(0);
+    await page.goto(DC_SCREENS[4].path());
+    await expect(alert(page)).toHaveText("Sale not found.", { timeout: 60_000 });
+    await signOut();
+  });
+
+  await s.step("A rep signs in on the same browser", "Their own home and buyers; the owner's QA buyer says not found", async () => {
+    await signInAs(person, REP);
+    await expect(page.getByTestId("account-summary")).toContainText("Sales rep");
+    await expect(page.getByText(SEEDED.secondOrg)).toHaveCount(0);
+    await page.goto(DC_SCREENS[5].path());
+    await expect(alert(page)).toHaveText("Buyer not found.", { timeout: 60_000 });
+    await navTo(page, "Buyers");
+    await expect(DC_SCREENS[2].content(page)).toBeVisible({ timeout: 60_000 });
+    await expect(DC_SCREENS[2].content(page)).not.toContainText(dc.buyerName!);
+  });
+  await s.shot(page, "rep-after-shared-phone");
+  await person.context.close();
+});
+
+test("73. When the web server can't read a screen", async ({ browser }, testInfo) => {
+  test.setTimeout(15 * 60_000);
+  const s = new Scenario(testInfo, "73", "An expired cookie, a revoked session, a 403 and a 404 fall back to the browser as before; the web server logs one line per screen, with no cookie, token or personal data", PHASE);
+  const since = new Date(Date.now() - 2_000).toISOString();
+  const owner = await newPerson(browser, testInfo);
+  const { page } = owner;
+  await signInAs(owner, OWNER);
+
+  await s.step("The access cookie expires (15 minutes); the owner opens the QA sale", "The sale shows; the browser refreshes the session once and the next load is server-read again", async () => {
+    await owner.context.clearCookies({ name: "estapath_at" });
+    const browserCalls = browserApiCalls(page);
+    await page.goto(DC_SCREENS[4].path());
+    await expect(DC_SCREENS[4].content(page)).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(1_000);
+    expect(count(browserCalls, "POST /auth/refresh")).toBe(1);
+    const again = browserApiCalls(page);
+    const logged = (await apiCallsDuring(async () => {
+      await page.reload();
+      await expect(DC_SCREENS[4].content(page)).toBeVisible({ timeout: 60_000 });
+      await page.waitForTimeout(1_000);
+    })).map(callShape);
+    expectServerOnly(DC_SCREENS[4], logged, again);
+    expect(count(again, "POST /auth/refresh")).toBe(0);
+    return "One refresh; then read on the web server again";
+  });
+
+  await s.step("A rep with no payments permission opens Payments", "“Your role doesn't include payments.”, as before; the web server logged a fallback (403)", async () => {
+    const rep2 = await newPerson(browser, testInfo);
+    await signInAs(rep2, { email: SEEDED.rep2, firstName: "Ngozi" });
+    await rep2.page.goto("/payments");
+    await expect(rep2.page.getByText("Your role doesn't include payments.").filter({ visible: true })).toBeVisible({ timeout: 60_000 });
+    await rep2.context.close();
+    await expect.poll(() => webServerLines(since).some((line) => line.includes("fallback - reason: [status] - screen: [payments]") && line.includes("status: [403]")), { timeout: 20_000 }).toBe(true);
+  });
+
+  await s.step("Another company opens the QA sale's address", "“Sale not found.”, as before; the web server logged a fallback (404)", async () => {
+    const other = await newPerson(browser, testInfo);
+    await signInAs(other, OTHER);
+    await other.page.goto(DC_SCREENS[4].path());
+    await expect(alert(other.page)).toHaveText("Sale not found.", { timeout: 60_000 });
+    await other.context.close();
+    await expect.poll(() => webServerLines(since).some((line) => line.includes("screen: [sale]") && line.includes("status: [404]")), { timeout: 20_000 }).toBe(true);
+  });
+
+  await s.step("The owner signs out of all devices from a second browser; the first opens Home", "Back to sign-in, as before; nothing of the owner's data", async () => {
+    const second = await newPerson(browser, testInfo);
+    await signInAs(second, OWNER);
+    expect((await apiAs(second).write("post", "/auth/logout-everywhere")).ok()).toBe(true);
+    await second.context.close();
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/sign-in/, { timeout: 60_000 });
+    await expect(page.getByText(dc.buyerName!)).toHaveCount(0);
+  });
+
+  await s.step("The web server's log for this scenario", "One line per screen read (“server data used” or “fallback” with reason, path and status); no cookie, token, email or name", async () => {
+    const lines = webServerLines(since);
+    expect(lines.length).toBeGreaterThan(3);
+    for (const line of lines) expect(line).toMatch(/^\[server data\] (server data used - screen: \[[a-z-]+\] - status: \[200\]|fallback - reason: \[[a-z-]+\] - screen: \[[a-z-]+\] - path: \[[^\]]*\] - status: \[(\d+|none)\])$/);
+    const all = webServerLog(since);
+    for (const secret of ["estapath_at=", "estapath_rt", "Bearer", "@example.com", "Adaeze", "Ibrahim", dc.buyerName!]) expect(all).not.toContain(secret);
+    return `${lines.length} lines: ${[...new Set(lines.map((line) => line.replace(/[a-f0-9]{24}/g, ":id")))].slice(0, 6).join(" | ")}`;
+  });
+  await owner.context.close();
 });

@@ -25,6 +25,8 @@ export const WALKTHROUGH = {
   production,
   fullRun,
   apiService: production ? "api-production" : "api",
+  // The web server's service, for its "[server data]" lines (doc 10 §8).
+  webService: production ? "web-production" : "web",
   // "phone" and "desktop", or "phone-production" and "desktop-production".
   projects: ["phone", "desktop"].map((name) => (production ? `${name}-production` : name)),
   appUrl: process.env.WALKTHROUGH_APP_URL || "http://localhost:3000",
