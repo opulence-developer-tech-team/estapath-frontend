@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import InspectionForm from "@/components/inspections/InspectionForm";
 import InspectionRow from "@/components/inspections/InspectionRow";
@@ -16,9 +16,11 @@ import { ButtonVariant, HttpMethod } from "@/utils/enum";
 
 // The buyer's inspections, newest first, and Book inspection. Booking or
 // completing one can move the buyer's stage, so the page gets the buyer back.
-export default function BuyerInspectionsCard({ buyer, onChange }: BuyerInspectionsProps) {
+// Doc 10 §8: `initial` is the web server's list, for the first render only.
+export default function BuyerInspectionsCard({ buyer, onChange, initial }: BuyerInspectionsProps) {
   const { sendHttpRequest, error } = useHttp();
-  const [inspections, setInspections] = useState<PublicInspection[] | null>(null);
+  const [inspections, setInspections] = useState<PublicInspection[] | null>(initial ?? null);
+  const fromServer = useRef(Boolean(initial));
   const [booking, setBooking] = useState(false);
 
   const load = useCallback(
@@ -31,6 +33,10 @@ export default function BuyerInspectionsCard({ buyer, onChange }: BuyerInspectio
   );
 
   useEffect(() => {
+    if (fromServer.current) {
+      fromServer.current = false;
+      return;
+    }
     load();
   }, [load]);
 

@@ -4,7 +4,7 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import appConfig from "@/lib/config";
-import { readAll, serverReadLine, visitorAddress } from "@/lib/serverRead";
+import { readAll, readInTwo, serverReadLine, visitorAddress } from "@/lib/serverRead";
 import { AUTH_API } from "@/constants/auth";
 import { ServerData, ServerReadOutcome } from "@/types/serverData";
 import { SignedInAccount } from "@/types/user";
@@ -23,11 +23,15 @@ import { FallbackReason, SessionCookie } from "@/utils/enum";
 // The visitor's address as the trusted proxy in front of us saw it (§8.11 A).
 export const forwardedVisitor = async () => visitorAddress((await headers()).get("x-forwarded-for"));
 
-export const readOnServer = async <T extends unknown[]>(screen: string, paths: string[]): Promise<ServerData<T> | null> => {
+// `more`: a second step named from the first step's answers (readInTwo).
+export const readOnServer = async <T extends unknown[]>(screen: string, paths: string[], more?: (data: unknown[]) => string[]): Promise<ServerData<T> | null> => {
   await connection();
   const accessToken = (await cookies()).get(SessionCookie.Access)?.value;
-  const outcome: ServerReadOutcome = accessToken
-    ? await readAll(paths, { apiBase: appConfig.apiInternalUrl, accessToken, visitor: await forwardedVisitor(), timeoutMs: appConfig.serverReadTimeoutMs })
+  const options = accessToken && { apiBase: appConfig.apiInternalUrl, accessToken, visitor: await forwardedVisitor(), timeoutMs: appConfig.serverReadTimeoutMs };
+  const outcome: ServerReadOutcome = options
+    ? more
+      ? await readInTwo(paths, more, options)
+      : await readAll(paths, options)
     : { ok: false, reason: FallbackReason.NoCookie, path: "-", status: null };
   console.info(serverReadLine(screen, outcome));
   if (!outcome.ok) return null;

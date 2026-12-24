@@ -166,3 +166,12 @@ export interface SalePaymentsProps {
   // The web server's list, for the first render only (doc 10 §8).
   initial?: PublicPayment[] | null;
 }
+
+export interface BuyerSalesCardProps {
+  buyerId: string;
+  version: number;
+  offerRecordSale?: boolean;
+  // The web server's answers, for the first render only (doc 10 §8).
+  initial?: BuyerSalesData | null;
+  initialMarket?: OrganizationMarket | null;
+}

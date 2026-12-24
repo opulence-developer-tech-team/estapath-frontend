@@ -359,6 +359,29 @@ const SCREENS: ServerScreen[] = [
     // A new payment is listed on the sale.
     change: (request, sale) => recordPayment(request, sale.saleId),
   },
+  {
+    name: "A buyer",
+    needsSale: true,
+    path: (sale) => `/buyers/${sale.buyerId}`,
+    // The owner's view: the team list is read too (Owner/Admins only). The
+    // QA buyer has no estates of interest and no campaign, so no second step.
+    reads: (sale) => [`GET /buyers/${sale.buyerId}`, "GET /sales", "GET /inspections", `GET /buyers/${sale.buyerId}/timeline`, "GET /organizations/current/market", "GET /users"],
+    content: (page) => page.getByRole("region", { name: "Timeline" }).filter({ visible: true }),
+    // Buyers, searched, as a user would; the row is the tap.
+    approach: async (page, sale) => {
+      await openMenu(page, "Buyers");
+      await page.getByLabel("Search by name or phone number").filter({ visible: true }).fill(sale.buyerName);
+      await expect(page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).getByRole("link", { name: new RegExp(sale.buyerName) })).toBeVisible();
+    },
+    open: (page, sale) => page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).getByRole("link", { name: new RegExp(sale.buyerName) }).click(),
+    // A new note is first on the timeline.
+    change: async (request, sale) => {
+      const body = `QA note ${Date.now().toString(36)}`;
+      const res = await write(request, "post", `/buyers/${sale.buyerId}/notes`, { body });
+      expect(res.status(), await res.text()).toBe(201);
+      return body;
+    },
+  },
 ];
 
 for (const screen of SCREENS) {

@@ -9,13 +9,14 @@ import { useHttp } from "@/hooks/useHttp";
 import { useTeamOptions } from "@/hooks/useTeamOptions";
 import { buyerApi } from "@/constants/buyer";
 import { buyersContent } from "@/resources/buyers";
-import { BuyerCardProps, PublicBuyer } from "@/types/buyer";
+import { AssignmentCardProps, PublicBuyer } from "@/types/buyer";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
 
 // Owner/Admin: who works this buyer.
-export default function AssignmentCard({ buyer, onChange }: BuyerCardProps) {
-  const { options } = useTeamOptions(true);
+// initialTeam: the web server's team list, for the first render (doc 10 §8).
+export default function AssignmentCard({ buyer, onChange, initialTeam }: AssignmentCardProps) {
+  const { options } = useTeamOptions(true, initialTeam);
   const { sendHttpRequest, isLoading, error } = useHttp();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {

@@ -109,7 +109,9 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
 };
 
 // The buyer's timeline, newest first, a page at a time.
-export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimelineProps) {
+// Doc 10 §8: `initial` is the web server's first page, for the first render
+// only; a note, a call or "Show more" reads in the browser as before.
+export default function BuyerTimeline({ buyerId, version, onLogged, initial }: BuyerTimelineProps) {
   const organization = useSelector((state: RootState) => state.auth.organization);
   const userId = useSelector((state: RootState) => state.auth.user?.id);
   const { sendHttpRequest, isLoading, error } = useHttp();
@@ -117,8 +119,9 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
   const note = useHttp();
   const user = useSelector((state: RootState) => state.auth.user);
   const [noteBack, setNoteBack] = useState<{ body: string; error: string; at: number } | null>(null);
-  const [entries, setEntries] = useState<TimelineEntry[] | null>(null);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [entries, setEntries] = useState<TimelineEntry[] | null>(initial?.events ?? null);
+  const [nextCursor, setNextCursor] = useState<string | null>(initial?.nextCursor ?? null);
+  const fromServer = useRef(Boolean(initial));
   // Notes added on this page (still saving, or saved): a timeline read before
   // they were saved can arrive after them, and must not take them away.
   const added = useRef(new Set<string>());
@@ -142,6 +145,10 @@ export default function BuyerTimeline({ buyerId, version, onLogged }: BuyerTimel
   );
 
   useEffect(() => {
+    if (fromServer.current) {
+      fromServer.current = false;
+      return;
+    }
     load();
   }, [load, version]);
 

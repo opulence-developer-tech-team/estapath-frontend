@@ -13,6 +13,7 @@ import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useMarket } from "@/hooks/useMarket";
@@ -67,6 +68,9 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
   const snackbar = useSnackbar();
   // Bumped when money moves here, so the payments list reloads.
   const [version, setVersion] = useState(0);
+  // Streamed in before the scripts run (doc 10 §8): every control on it
+  // waits for them (a fieldset disables them all).
+  const hydrated = useHydrated();
 
   if (!data || !market) return error ? <FormError message={error} /> : <LoadingState message={salesContent.loadingSale} shape={LoadingShape.Detail} />;
   const { sale, unappliedMinor } = data;
@@ -107,6 +111,7 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
         </p>
       </header>
 
+      <fieldset disabled={!hydrated} className="contents">
       <div className="flex flex-col gap-4">
         <FormError message={apply.error} />
 
@@ -191,6 +196,7 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
             <p className="text-c14 text-c5b6b80">{salesContent.ownerOnly}</p>
           ))}
       </div>
+      </fieldset>
     </>
   );
 }

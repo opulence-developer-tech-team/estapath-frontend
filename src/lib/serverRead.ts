@@ -77,3 +77,19 @@ export const readAll = async (paths: string[], options: ServerReadOptions): Prom
   if (first) return first;
   return { ok: true, data: results.map((result) => result!.data) };
 };
+
+// Two steps, for a screen whose other reads depend on its first answers (the
+// buyer's page: its estates' names, its campaign). `more` names the second
+// step's paths from the first step's data; none, no second call. One time
+// budget covers both steps, and the screen gets all of it or none (§8.6).
+export const readInTwo = async (paths: string[], more: (data: unknown[]) => string[], options: ServerReadOptions): Promise<ServerReadOutcome> => {
+  const started = Date.now();
+  const first = await readAll(paths, options);
+  if (!first.ok) return first;
+  const next = more(first.data);
+  if (!next.length) return first;
+  const left = options.timeoutMs - (Date.now() - started);
+  if (left <= 0) return failure(FallbackReason.Timeout, next[0], null);
+  const second = await readAll(next, { ...options, timeoutMs: left });
+  return second.ok ? { ok: true, data: [...first.data, ...second.data] } : second;
+};

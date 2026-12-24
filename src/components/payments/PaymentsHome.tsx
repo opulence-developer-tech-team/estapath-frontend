@@ -12,6 +12,7 @@ import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import { useHttp } from "@/hooks/useHttp";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useMarket } from "@/hooks/useMarket";
 import { usePermission } from "@/hooks/usePermission";
@@ -39,6 +40,7 @@ export default function PaymentsHome({ initial, pending }: ServerScreenProps<[Pa
   const asked = params.get("list") as PaymentList | null;
   const list = asked && lists.includes(asked) ? asked : lists[0];
   const timezone = useSelector((state: RootState) => state.auth.organization?.timezone) ?? "UTC";
+  const hydrated = useHydrated();
   const server = useServerData(initial);
   // The server's list is used only if it is the one this page shows (an
   // address naming a list the user can't open shows their first one).
@@ -118,6 +120,8 @@ export default function PaymentsHome({ initial, pending }: ServerScreenProps<[Pa
           ))}
         </nav>
       )}
+      {/* Doc 10 §8: on screen before the scripts run; every control here waits for them. */}
+      <fieldset disabled={!hydrated} className="contents">
       <div className="flex flex-col gap-3">
         <p className="text-c14 text-c5b6b80">{list === PaymentList.Verification ? paymentsContent.queueHint : paymentsContent.unmatchedHint}</p>
         <FormError message={shown?.stale ?? null} />
@@ -146,6 +150,7 @@ export default function PaymentsHome({ initial, pending }: ServerScreenProps<[Pa
           </>
         )}
       </div>
+      </fieldset>
       {/* UI-M: Record a payment is the FAB on phones, the header button from 640 px. */}
       {canRecord && <Fab href={recordPaymentPage()} label={paymentsContent.record} icon={IconName.Money} />}
     </>

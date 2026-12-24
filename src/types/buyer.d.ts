@@ -1,4 +1,9 @@
 import { ServerScreenProps } from "@/types/serverData";
+import { OrganizationMarket, PublicEstate } from "@/types/estate";
+import { PublicCampaign } from "@/types/campaign";
+import { PublicInspection } from "@/types/inspection";
+import { BuyerSalesData } from "@/types/sale";
+import { PublicUser } from "@/types/user";
 import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, LostReason, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
 
 // Mirrors IPublicBuyerSummary in estapath-backend/src/buyer/interface.ts.
@@ -113,6 +118,8 @@ export interface BuyerTimelineProps {
   // After a note or call is added: the buyer as it now is (a call can move
   // "last contact"), or nothing.
   onLogged: (buyer?: PublicBuyer) => void;
+  // The web server's first page, for the first render only (doc 10 §8).
+  initial?: TimelinePage | null;
 }
 
 export interface TeamOption {
@@ -156,4 +163,22 @@ export interface BuyersPanelProps extends ServerScreenProps<[BuyerPage]> {
 export interface BuyerFilters {
   stage?: BuyerStage;
   since?: string;
+}
+
+// Doc 10 §8: what the web server reads for a buyer's page, each card's part
+// for its first render only. team: Owner/Admins only; estates and campaign
+// only when the buyer has them.
+export interface BuyerPageData {
+  buyer: PublicBuyer;
+  sales: BuyerSalesData;
+  inspections: PublicInspection[];
+  timeline: TimelinePage;
+  market: OrganizationMarket;
+  team: PublicUser[] | null;
+  estates: PublicEstate[] | null;
+  campaign: PublicCampaign | null;
+}
+
+export interface AssignmentCardProps extends BuyerCardProps {
+  initialTeam?: PublicUser[] | null;
 }

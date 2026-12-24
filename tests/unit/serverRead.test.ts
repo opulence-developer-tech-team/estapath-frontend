@@ -1,7 +1,7 @@
 import http from "node:http";
 import { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { pathShape, readAll, serverReadLine, visitorAddress } from "@/lib/serverRead";
+import { pathShape, readAll, readInTwo, serverReadLine, visitorAddress } from "@/lib/serverRead";
 import { CallerAgent, FallbackReason, SessionCookie } from "@/utils/enum";
 
 // Doc 10 §8.5 and §8.6: the web server's read of a screen's data, against
@@ -109,6 +109,38 @@ describe("readAll", () => {
     apiSeen.length = 0;
     await readAll(["/one"], options({ visitor: null }));
     expect(apiSeen[0].headers["x-forwarded-for"]).toBeUndefined();
+  });
+});
+
+// The buyer's page: what else to read depends on the first answers (its
+// estates, its campaign). One budget for both steps, all or none.
+describe("readInTwo", () => {
+  it("reads the second step from the first's answers, and gives both in order", async () => {
+    apiSeen.length = 0;
+    const outcome = await readInTwo(["/one"], (data) => ((data[0] as { n: number }).n === 1 ? ["/two"] : []), options());
+    expect(outcome).toEqual({ ok: true, data: [{ n: 1 }, { n: 2 }] });
+    expect(apiSeen.map((seen) => seen.path)).toEqual(["/api/v1/one", "/api/v1/two"]);
+  });
+
+  it("makes no second call when nothing more is needed", async () => {
+    apiSeen.length = 0;
+    expect(await readInTwo(["/one", "/two"], () => [], options())).toEqual({ ok: true, data: [{ n: 1 }, { n: 2 }] });
+    expect(apiSeen).toHaveLength(2);
+  });
+
+  it("falls back when either step fails", async () => {
+    apiSeen.length = 0;
+    expect(await readInTwo(["/missing"], () => ["/two"], options())).toMatchObject({ ok: false, reason: FallbackReason.Status, status: 404 });
+    expect(apiSeen.map((seen) => seen.path)).toEqual(["/api/v1/missing"]);
+    expect(await readInTwo(["/one"], () => ["/broken"], options())).toMatchObject({ ok: false, reason: FallbackReason.Status, status: 500 });
+  });
+
+  it("shares one time budget between the two steps", async () => {
+    // Each step alone fits 1.2 s; together they don't (1.5 s + 1.5 s).
+    const started = Date.now();
+    const outcome = await readInTwo(["/slow"], () => ["/slow"], options({ timeoutMs: 2_000 }));
+    expect(outcome).toMatchObject({ ok: false, reason: FallbackReason.Timeout });
+    expect(Date.now() - started).toBeLessThan(2_600);
   });
 });
 

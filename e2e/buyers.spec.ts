@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn, greeting, openMenu, setServerFaults } from "./helpers";
+import { SEEDED, signIn, greeting, openMenu, clearServerFaults, setServerFaults } from "./helpers";
 
 // Phase 3 "done when" (§13, with Q32 followed strictly): a sales rep adds a
 // buyer on a phone and moves them through every stage set by hand, Enquiry
@@ -354,7 +354,9 @@ test("a note added just before another can be hidden at once", async ({ page }) 
 test("notes added while the timeline is still loading stay on it", async ({ page }) => {
   await signedIn(page, SEEDED.rep);
   // A slow connection: the timeline is read at once but takes four seconds
-  // to arrive.
+  // to arrive. The web server's read of the new buyer's page fails first
+  // (doc 10 §8), so the browser reads the timeline, slowly, as before.
+  await setServerFaults(page.request, [{ path: "/buyers/*", status: 503 }]);
   await page.route("**/api/v1/buyers/*/timeline**", async (route) => {
     const response = await route.fetch();
     await new Promise((resolve) => setTimeout(resolve, 4_000));
@@ -374,4 +376,5 @@ test("notes added while the timeline is still loading stay on it", async ({ page
     await expect(timeline.getByRole("listitem").filter({ hasText: text })).toHaveCount(1);
   }
   await expect(timeline.getByText("Saving…")).toHaveCount(0);
+  await clearServerFaults(page.request);
 });

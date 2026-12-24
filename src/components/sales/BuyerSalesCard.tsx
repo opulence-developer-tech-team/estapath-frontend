@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import BuyerCard from "@/components/buyers/BuyerCard";
@@ -15,7 +15,7 @@ import { SALE_API, newSalePage, salePage } from "@/constants/sale";
 import { salesContent } from "@/resources/sales";
 import { sharedContent } from "@/resources/shared";
 import { RootState } from "@/store/redux";
-import { BuyerSalesData } from "@/types/sale";
+import { BuyerSalesCardProps, BuyerSalesData } from "@/types/sale";
 import { formatCalendarDate, formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { HttpMethod, Role } from "@/utils/enum";
@@ -27,14 +27,21 @@ import { cardDescriptions } from "@/resources/cards";
 // payments holding it; only an Owner/Admin is offered a sale to apply it to.
 // offerRecordSale: false when the page already offers Record a sale as its
 // main action (UI-M: the header button or the FAB), so it isn't shown twice.
-export default function BuyerSalesCard({ buyerId, version, offerRecordSale = true }: { buyerId: string; version: number; offerRecordSale?: boolean }) {
+// Doc 10 §8: `initial` and `initialMarket` are what the web server read with
+// the page, used on this mount's first render only.
+export default function BuyerSalesCard({ buyerId, version, offerRecordSale = true, initial, initialMarket }: BuyerSalesCardProps) {
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const organization = useSelector((state: RootState) => state.auth.organization);
-  const { market } = useMarket();
+  const { market } = useMarket(initialMarket);
   const { sendHttpRequest, error } = useHttp();
-  const [data, setData] = useState<BuyerSalesData | null>(null);
+  const [data, setData] = useState<BuyerSalesData | null>(initial ?? null);
+  const fromServer = useRef(Boolean(initial));
 
   useEffect(() => {
+    if (fromServer.current) {
+      fromServer.current = false;
+      return;
+    }
     sendHttpRequest({
       requestConfig: { url: SALE_API.SALES, method: HttpMethod.Get, params: { buyerId } },
       successRes: (res) => setData(res.data.data as BuyerSalesData),

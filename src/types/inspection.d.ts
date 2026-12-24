@@ -28,6 +28,8 @@ export interface PublicInspection {
 export interface BuyerInspectionsProps {
   buyer: PublicBuyer;
   onChange: (buyer?: PublicBuyer) => void;
+  // The web server's list, for the first render only (doc 10 §8).
+  initial?: PublicInspection[] | null;
 }
 
 export interface InspectionFormProps {

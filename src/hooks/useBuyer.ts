@@ -9,10 +9,13 @@ import { HttpMethod } from "@/utils/enum";
 
 // The buyer named in the address (/buyers/[id]/…), with a setter for the
 // copy each card's save returns.
-export const useBuyer = () => {
+// Doc 10 §8 (the buyer's page): `initial` is the buyer the web server read,
+// for the first paint only (`take()`: true once, when it is used);
+// `waiting`: the server's read is still on its way.
+export const useBuyer = (initial?: PublicBuyer | null, take?: () => boolean, waiting = false) => {
   const { id } = useParams<{ id: string }>();
   const { sendHttpRequest, error } = useHttp();
-  const [buyer, setBuyer] = useState<PublicBuyer | null>(null);
+  const [buyer, setBuyer] = useState<PublicBuyer | null>(initial ?? null);
 
   const refresh = useCallback(
     () =>
@@ -24,8 +27,11 @@ export const useBuyer = () => {
   );
 
   useEffect(() => {
+    if (waiting || take?.()) return;
     refresh();
-  }, [refresh]);
+    // take is the screen's own; it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refresh, waiting]);
 
   return { id, buyer, setBuyer, error };
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
@@ -22,6 +22,8 @@ import FormError from "@/components/shared/FormError";
 import Fab from "@/components/shell/Fab";
 import { BuyerPageSkeleton } from "@/components/shell/PageSkeletons";
 import { useBuyer } from "@/hooks/useBuyer";
+import { useHydrated } from "@/hooks/useHydrated";
+import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
 import { ESTATE_API } from "@/constants/estate";
@@ -31,7 +33,8 @@ import { campaignApi } from "@/constants/campaign";
 import { SALE_STAGES, buyersContent } from "@/resources/buyers";
 import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
-import { PublicBuyer } from "@/types/buyer";
+import { BuyerPageData, PublicBuyer } from "@/types/buyer";
+import { ServerScreenProps } from "@/types/serverData";
 import { PublicEstate } from "@/types/estate";
 import { PublicCampaign } from "@/types/campaign";
 import { phoneDigits } from "@/utils/format";
@@ -41,20 +44,42 @@ import { ButtonVariant, HttpMethod, IconName, Role } from "@/utils/enum";
 // /buyers/[id]: one buyer on a phone. Call and WhatsApp first, then the
 // stage, the next action, who has them, the two switches, the details and
 // the timeline. Every save returns the buyer and refreshes the timeline.
-export default function BuyerDetail() {
+// Doc 10 §8: the web server usually read the whole page already (`initial`),
+// for the first paint only; each card gets its part for its first render.
+// `pending`: the server's answer is still on its way.
+const campaignLabel = (campaign: PublicCampaign) => `${campaign.name} (${campaign.refCode})`;
+
+export default function BuyerDetail({ initial, pending }: ServerScreenProps<[BuyerPageData]>) {
   const router = useRouter();
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
-  const { buyer, setBuyer, error } = useBuyer();
+  const server = useServerData(initial);
+  // The server's answers for the cards' first render; gone once hidden, so
+  // coming back reads everything in the browser as before.
+  const [first, setFirst] = useState(server.first?.[0] ?? null);
+  const { buyer, setBuyer, error } = useBuyer(first?.buyer, server.takeServer, pending);
+  useClearOnHide(() => {
+    setBuyer(null);
+    setFirst(null);
+  });
+  // Doc 10 §8: the page can be on screen before the scripts run; every
+  // control on it waits for them (a fieldset disables them all).
+  const hydrated = useHydrated();
   const remove = useHttp();
   const { sendHttpRequest: sendEstatesRequest } = useHttp();
   const [version, setVersion] = useState(0);
-  const [estateNames, setEstateNames] = useState<Map<string, string>>(new Map());
+  const [estateNames, setEstateNames] = useState<Map<string, string>>(() => new Map((first?.estates ?? []).map((estate) => [estate.id, estate.name])));
   const { sendHttpRequest: sendCampaignRequest } = useHttp();
-  const [campaignName, setCampaignName] = useState<string | undefined>();
+  const [campaignName, setCampaignName] = useState<string | undefined>(first?.campaign ? campaignLabel(first.campaign) : undefined);
+  const estatesFromServer = useRef(Boolean(first?.estates));
+  const campaignFromServer = useRef(Boolean(first?.campaign));
 
   const hasEstates = Boolean(buyer?.interests.estateIds.length);
   useEffect(() => {
     if (!hasEstates) return;
+    if (estatesFromServer.current) {
+      estatesFromServer.current = false;
+      return;
+    }
     sendEstatesRequest({
       requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
       successRes: (res) => setEstateNames(new Map((res.data.data.estates as PublicEstate[]).map((estate) => [estate.id, estate.name]))),
@@ -64,11 +89,14 @@ export default function BuyerDetail() {
   const campaignId = buyer?.campaignId;
   useEffect(() => {
     if (!campaignId) return;
+    if (campaignFromServer.current) {
+      campaignFromServer.current = false;
+      return;
+    }
     sendCampaignRequest({
       requestConfig: { url: campaignApi(campaignId), method: HttpMethod.Get },
       successRes: (res) => {
-        const campaign = res.data.data.campaign as PublicCampaign;
-        setCampaignName(`${campaign.name} (${campaign.refCode})`);
+        setCampaignName(campaignLabel(res.data.data.campaign as PublicCampaign));
       },
       // A removed campaign: the buyer's page shows without it.
       errorRes: () => false,
@@ -137,15 +165,16 @@ export default function BuyerDetail() {
           )}
         </div>
       </header>
+      <fieldset disabled={!hydrated} className="contents">
       <div className="flex flex-col gap-4">
         <FormError message={remove.error} />
         <StageCard buyer={buyer} onChange={changed} onPreview={preview} />
-        <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} />
+        <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} initial={first?.sales} initialMarket={first?.market} />
         <BuyerReceiptCard buyerId={buyer.id} />
         <NextActionCard buyer={buyer} onChange={changed} />
-        <BuyerInspectionsCard buyer={buyer} onChange={logged} />
+        <BuyerInspectionsCard buyer={buyer} onChange={logged} initial={first?.inspections} />
         {isOwner ? (
-          <AssignmentCard buyer={buyer} onChange={changed} />
+          <AssignmentCard buyer={buyer} onChange={changed} initialTeam={first?.team} />
         ) : (
           <BuyerCard id="buyer-assignment" title={buyersContent.assignmentTitle}>
             <p className="text-c16 text-c334155">{buyersContent.assignedToYou}</p>
@@ -154,13 +183,14 @@ export default function BuyerDetail() {
         <SwitchesCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerCampaignCard buyer={buyer} campaignName={campaignName} onChange={changed} />
         <DetailsCard buyer={buyer} estateNames={estateNames} />
-        <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} />
+        <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} initial={first?.timeline} />
         {isOwner && (
           <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>
             {buyersContent.remove}
           </Button>
         )}
       </div>
+      </fieldset>
       {canRecordSale && <Fab href={newSalePage(buyer.id)} label={salesContent.recordSale} icon={IconName.Money} />}
     </div>
   );
