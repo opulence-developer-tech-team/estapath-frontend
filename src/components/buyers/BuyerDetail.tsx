@@ -15,6 +15,7 @@ import NextActionCard from "@/components/buyers/NextActionCard";
 import StageBadge from "@/components/buyers/StageBadge";
 import StageCard from "@/components/buyers/StageCard";
 import BuyerReceiptCard from "@/components/payments/BuyerReceiptCard";
+import BuyerChatCard from "@/components/chatImports/BuyerChatCard";
 import SwitchesCard from "@/components/buyers/SwitchesCard";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -171,6 +172,7 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
         <StageCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} initial={first?.sales} initialMarket={first?.market} />
         <BuyerReceiptCard buyerId={buyer.id} />
+        <BuyerChatCard buyerId={buyer.id} />
         <NextActionCard buyer={buyer} onChange={changed} />
         <BuyerInspectionsCard buyer={buyer} onChange={logged} initial={first?.inspections} />
         {isOwner ? (

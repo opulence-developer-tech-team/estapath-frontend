@@ -118,4 +118,8 @@ export const placeholders = {
   // Correcting one imported row (the phone comes from the market file)
   importDate: eg("2026-03-02"),
   importNotes: eg("Paid at the site office"),
+
+  // 5d: a pasted WhatsApp chat, and why an import is removed
+  chatPaste: eg("[03/12/2026, 09:14:05] Chidinma Eze: Good morning, is Palm Grove still selling plots?"),
+  chatRemoveReason: eg("Wrong buyer"),
 } as const;

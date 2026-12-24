@@ -462,6 +462,9 @@ export enum SystemEventType {
   SaleReallocated = "sale_reallocated",
   SaleCancelled = "sale_cancelled",
   UnappliedApplied = "unapplied_applied",
+  // 5d (13-chat-notes-design.md)
+  ChatImported = "chat_imported",
+  ChatImportRemoved = "chat_import_removed",
 }
 
 // Mirrors CallDirection in estapath-backend/src/timeline/enum.ts.
@@ -949,4 +952,48 @@ export enum MatchReasonKind {
   NarrationName = "narration_name",
   NarrationUnit = "narration_unit",
   ChosenBuyer = "chosen_buyer",
+}
+
+// 5d: importing a WhatsApp chat (mirrors estapath-backend/src/chatImport/enum.ts).
+export enum ChatImportStatus {
+  Parsed = "parsed",
+  Saving = "saving",
+  Reading = "reading",
+  ReadyForReview = "ready_for_review",
+  Reviewed = "reviewed",
+  Failed = "failed",
+  Abandoned = "abandoned",
+  Discarded = "discarded",
+  Removed = "removed",
+}
+
+export enum ChatImportSource {
+  File = "file",
+  Zip = "zip",
+  Paste = "paste",
+}
+
+export enum ChatSenderRole {
+  Buyer = "buyer",
+  Staff = "staff",
+  Other = "other",
+}
+
+export enum ChatMarker {
+  Media = "media",
+  Deleted = "deleted",
+  MissedCall = "missed_call",
+  Continued = "continued",
+}
+
+export enum DateOrderFrom {
+  File = "file",
+  Market = "market",
+  Person = "person",
+}
+
+// How a chat is added on the first screen.
+export enum ChatImportWay {
+  File = "file",
+  Paste = "paste",
 }

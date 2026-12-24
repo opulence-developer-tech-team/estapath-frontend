@@ -43,7 +43,7 @@ test("a sales rep adds a buyer on a phone and moves them from Enquiry to Negotia
   await expect(page.getByText("+234 803", { exact: false }).first()).toBeVisible();
   await expect(card(page, "Assigned to")).toContainText("Assigned to you.");
   await expect(page.getByRole("link", { name: "Call" })).toHaveAttribute("href", `tel:${e164(phone)}`);
-  await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", `https://wa.me/${e164(phone).slice(1)}`);
+  await expect(page.getByRole("link", { name: "WhatsApp", exact: true })).toHaveAttribute("href", `https://wa.me/${e164(phone).slice(1)}`);
 
   const stage = card(page, "Stage");
   const moveTo = stage.getByLabel("Move to");

@@ -16,7 +16,10 @@ import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_L
 import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
-import { formatInZone, fullName } from "@/utils/format";
+import { formatDateInZone, formatInZone, fullName } from "@/utils/format";
+import { chatImportsContent } from "@/resources/chatImports";
+import { importedMessagesPage } from "@/constants/chatImport";
+import Link from "next/link";
 import { sharedContent } from "@/resources/shared";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/utils/money";
@@ -101,6 +104,12 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
         ...(Number(data.paidMinor) > 0 ? [timelineContent.paidOnSale(money(data.paidMinor))] : []),
       ];
     }
+    case SystemEventType.ChatImported: {
+      const day = (value: unknown) => (value ? formatDateInZone(String(value), zone?.timezone, zone?.locale) : "");
+      return [chatImportsContent.timelineImported(Number(data.added ?? 0)), ...(data.from && data.to ? [chatImportsContent.timelineDates(day(data.from), day(data.to))] : [])];
+    }
+    case SystemEventType.ChatImportRemoved:
+      return [chatImportsContent.timelineRemoved(String(data.reason ?? ""))];
     case SystemEventType.UnappliedApplied:
       return [timelineContent.unappliedUsed(formatMoney(Number(data.appliedMinor), String(data.currency), zone?.locale))];
     default:
@@ -254,6 +263,11 @@ export default function BuyerTimeline({ buyerId, version, onLogged, initial }: B
                     {line}
                   </span>
                 ))}
+                {entry.eventType === SystemEventType.ChatImported && (
+                  <Link href={importedMessagesPage(buyerId)} className="inline-flex min-h-12 items-center self-start text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+                    {chatImportsContent.viewMessages}
+                  </Link>
+                )}
                 <span className="text-c14 tabular-nums text-c5b6b80">
                   {entry.actorName ?? timelineContent.system} · {entry.pending ? <span role="status">{buyersContent.noteSaving}</span> : formatInZone(entry.occurredAt, organization?.timezone, organization?.locale)}
                 </span>
