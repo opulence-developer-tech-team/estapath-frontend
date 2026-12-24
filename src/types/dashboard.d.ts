@@ -8,6 +8,12 @@ export interface ChildrenProps {
   children: React.ReactNode;
 }
 
+// Doc 10 §8: `pending` is the placeholder frame shown while the session is
+// read on the web server; its buttons wait for the real frame.
+export interface AppShellProps extends ChildrenProps {
+  pending?: boolean;
+}
+
 // Doc 10 §8: the server's /auth/me for this page load (null: it fell back,
 // and the browser reads it as before).
 export interface SessionGateProps extends ChildrenProps {

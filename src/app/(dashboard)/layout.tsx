@@ -24,7 +24,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
     <ClientProvider>
       <Suspense
         fallback={
-          <AppShell>
+          <AppShell pending>
             <PageSkeleton label={dashboardContent.loadingAccount} />
           </AppShell>
         }

@@ -19,7 +19,7 @@ import { sharedContent } from "@/resources/shared";
 import { ROLE_LABELS } from "@/resources/team";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
-import { ChildrenProps } from "@/types/dashboard";
+import { AppShellProps } from "@/types/dashboard";
 import { navigationFor } from "@/utils/navigation";
 import { HttpMethod, NavLayout } from "@/utils/enum";
 
@@ -30,7 +30,7 @@ import { HttpMethod, NavLayout } from "@/utils/enum";
 // - tablets (640–1023 px): the same destinations in a rail on the left;
 // - desktop (1024 px and up): the full sidebar, as before.
 // More opens a sheet with every other page and Sign out.
-export default function AppShell({ children }: ChildrenProps) {
+export default function AppShell({ children, pending = false }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const dispatch = useDispatch<AppDispatch>();
@@ -59,6 +59,11 @@ export default function AppShell({ children }: ChildrenProps) {
     // UI-M is on every signed-in screen (data-ui-m: 48 px touch targets on
     // phones and the UI-M styles of shared components).
     <div data-ui-m className="flex min-h-dvh flex-col">
+      {/* Doc 10 §8: the placeholder frame (`pending`) is replaced by the real
+          one when the session arrives, and anything opened in it (More, the
+          search, the account menu) would vanish with it: its buttons and
+          fields wait. Its links work as links. */}
+      <fieldset disabled={pending} className="contents">
       <header className="sticky top-0 z-30 border-b border-ce2e8f0 bg-cffffff pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-c6xl items-center justify-between gap-4 px-4 sm:h-c18 md:px-8">
           {/* The home link is a 48 px target like every other control. */}
@@ -111,6 +116,7 @@ export default function AppShell({ children }: ChildrenProps) {
           <main className="min-w-0 flex-1">{children}</main>
         </div>
       </div>
+      </fieldset>
     </div>
   );
 }

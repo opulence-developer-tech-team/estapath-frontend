@@ -511,6 +511,24 @@ test("another company's sale or buyer, and a rep's view of someone else's, get t
   }
 });
 
+// 24 December (walkthrough step 6.13): right after sign-in, while the
+// web server was still reading the session, the frame on screen was the
+// placeholder; More opened its sheet there, and the real frame replaced it
+// a moment later, sheet and all. The placeholder's buttons now wait.
+test("a menu opened while the signed-in frame is still arriving stays open", async ({ page, request }) => {
+  await setServerFaults(request, [{ path: "/auth/me", delayMs: 2_000 }]);
+  await signIn(page, SEEDED.owner);
+  const more = page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("button", { name: "More", exact: true });
+  await more.click();
+  const sheet = page.getByRole("dialog", { name: "More" });
+  await expect(sheet).toBeVisible();
+  // Long enough for the session read to land and the real frame to arrive.
+  await page.waitForTimeout(2_500);
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("link", { name: "Support access", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Support access" })).toBeVisible();
+});
+
 // 24 December: when one of a screen's reads failed (a rep without payments
 // opening Payments: 403) while the other was still out, stopping the other
 // read left about 1 in 50 responses open after the last byte: the page was
