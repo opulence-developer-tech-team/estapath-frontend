@@ -339,7 +339,7 @@ function Quotes({ quotes }: { quotes: ChatQuote[] }) {
       <ul className="flex flex-col gap-2">
         {shown.map((quote) => (
           <li key={`${quote.eventId}-${quote.source}`} className="border-l-4 border-ce2e8f0 pl-3">
-            <p className="text-c14 italic wrap-break-word text-c0f172a">“{quote.text}”</p>
+            {quote.removed ? <p className="text-c14 text-c5b6b80">{quote.text}</p> : <p className="text-c14 italic wrap-break-word text-c0f172a">“{quote.text}”</p>}
             <p className="text-c12 text-c5b6b80">
               {chatImportsContent.quoteBy(quote.senderRole === ChatSenderRole.Buyer ? chatImportsContent.buyerWord : quote.senderLabel, formatInZone(quote.at, organization?.timezone, organization?.locale))}
               {quote.source === ChatFlagSource.WordCheck && ` · ${chatImportsContent.wordCheck}`}

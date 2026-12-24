@@ -77,6 +77,8 @@ export interface ChatQuote {
   at: string;
   text: string;
   source: ChatFlagSource;
+  // The message's import was removed: text is "Message removed".
+  removed?: boolean;
 }
 
 export interface ChatProposal {
@@ -115,6 +117,8 @@ export interface ChatSuggestion {
   decidedAt?: string;
   decidedBy?: { id: string; name?: string };
   expiresAt: string;
+  // The card cites a removed message: its words were left out by the server.
+  fromRemoved?: boolean;
 }
 
 export interface ChatImportAnswer {
