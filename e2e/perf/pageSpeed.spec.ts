@@ -6,6 +6,7 @@ import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { measureInApp, measureLoad, ScreenTiming, Visit } from "./measure";
 import { CONTENT_BUDGET_MS, perfScreens, SERVER_FIRST_SCREENS } from "./screens";
 import { PERF } from "./perf.config";
+import { usableOverLimit } from "./limits";
 
 const ACCESS_COOKIE = "estapath_at";
 
@@ -83,4 +84,11 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   // A miss fails the run.
   const misses = results.filter((row) => row.visit === Visit.First && SERVER_FIRST_SCREENS.includes(row.screen) && row.mainContentMs > CONTENT_BUDGET_MS);
   expect(misses.map((row) => `${row.screen}: ${row.mainContentMs} ms`), `content visible within ${CONTENT_BUDGET_MS} ms`).toEqual([]);
+
+  // "Usable" on a phone's first visit must not slip past its limit (doc 10
+  // §8.13, 24 December 2026). A limit against getting worse, not the goal:
+  // see limits.ts.
+  if (isPhone(testInfo)) {
+    expect(usableOverLimit(results), "first-visit usable within its limit on the phone (a limit against getting worse, not the goal)").toEqual([]);
+  }
 });
