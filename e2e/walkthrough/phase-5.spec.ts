@@ -2582,11 +2582,23 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     expect(JSON.stringify(payments)).not.toContain(claimBuyer);
   });
 
-  // Closing fix 1.2: a removed import's messages are never read back, on any card.
+  // Closing fix 1.2: a removed import's messages are never read back, on any
+  // card; final fix 1.2: nor its kept words as a later card's Current value.
   const claimWords = "Good morning. I have paid 5 million to your account yesterday, check am";
+  const keptWords = "Says he paid 5 million; wants the plot by the gate.";
   let firstImport = "";
   let longerImport = "";
-  await s.step("3a. Import a longer export of the same chat (one more message); Got it", "The longer import's card quotes the claim; accepted by you", async () => {
+  await s.step(`3a. Back on the review: edit and keep the summary, “${keptWords}”`, "Changed and accepted by you", async () => {
+    firstImport = (await apiAs(owner).get(`/buyers/${claimBuyer}/chat-imports`).then((res) => res.json())).data.imports[0].id;
+    await page.goto(`/buyers/${claimBuyer}/chat-import/${firstImport}`);
+    const summary = reviewCards(page).filter({ hasText: /^Summary/ });
+    await button(summary, "Edit").click();
+    await field(summary, "Summary").fill(keptWords);
+    await button(summary, "Save and accept").click();
+    await expect(summary).toContainText("Changed and accepted by you");
+  });
+
+  await s.step("3b. Import a longer export of the same chat (one more message); Got it; Accept its summary", "The longer import's card quotes the claim; its summary shows the kept words as Current; both accepted by you", async () => {
     firstImport = (await apiAs(owner).get(`/buyers/${claimBuyer}/chat-imports`).then((res) => res.json())).data.imports[0].id;
     const longer = Buffer.concat([chatSample("08-payment-claim.txt"), Buffer.from("[12/12/2026, 09:00:00] Yusuf Garba: Have you seen it? I have paid 5 million\n")]);
     await importFile(page, claimBuyer, { name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: longer });
@@ -2596,9 +2608,13 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     await expect(claim).toContainText(claimWords);
     await button(claim, "Got it").click();
     await expect(reviewCard(page, "The buyer says they paid")).toContainText("Accepted by you");
+    const summary = reviewCards(page).filter({ hasText: /^Summary/ });
+    await expect(summary).toContainText(keptWords);
+    await button(summary, "Accept").click();
+    await expect(summary).toContainText("Accepted by you");
   });
 
-  await s.step("3b. View messages → remove the first import (“Wrong buyer”)", "Import removed; its messages no longer show", async () => {
+  await s.step("3c. View messages → remove the first import (“Wrong buyer”)", "Import removed; its messages no longer show", async () => {
     await page.goto(`/buyers/${claimBuyer}/messages`);
     const first = page.getByRole("listitem").filter({ hasText: /^4 messages, / }).filter({ visible: true }).first();
     await button(first, "Remove this import").click();
@@ -2609,7 +2625,7 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     await expect(page.getByText(claimWords)).toHaveCount(0);
   });
 
-  await s.step("3c. Open both reviews, and what the server sends for them", "The claim's words show nowhere; the longer import's card says “Message removed” in their place; the accepted list stays", async () => {
+  await s.step("3d. Open both reviews, and what the server sends for them", "The claim's words show nowhere; the longer import's card says “Message removed” in their place; the accepted list stays", async () => {
     for (const id of [firstImport, longerImport]) {
       await page.goto(`/buyers/${claimBuyer}/chat-import/${id}`);
       await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first()).toBeVisible();
@@ -2622,6 +2638,16 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     expect(quotes.some((quote: { text: string; removed?: boolean }) => quote.removed && quote.text === "Message removed")).toBe(true);
     expect(longer.suggestions.some((card: { status: string; kind: string }) => card.kind === "chat_flag" && card.status === "accepted")).toBe(true);
   });
+
+  await s.step("3e. The longer import's summary card after the removal", "Current: “Left out: made from messages that were removed.”; the kept words show nowhere, on the screen or in what the server sends", async () => {
+    await page.goto(`/buyers/${claimBuyer}/chat-import/${longerImport}`);
+    const summary = reviewCards(page).filter({ hasText: /^Summary/ });
+    await expect(summary).toContainText("Current");
+    await expect(summary.getByText("Left out: made from messages that were removed.").first()).toBeVisible();
+    await expect(page.getByText(keptWords)).toHaveCount(0);
+    for (const id of [firstImport, longerImport]) expect(JSON.stringify(await (await apiAs(owner).get(`/chat-imports/${id}`)).json()), `import ${id}`).not.toContain(keptWords);
+  });
+  await s.shot(page, "chat-current-left-out");
 
   await s.step("4. Import a chat ending “Please stop messaging me” (sample 11)", "The warning first: “The buyer asked not to be contacted”, with the quote and “Respect this before contacting them again.”", async () => {
     stopBuyer = await chatBuyer(owner, `QA Chat Stop ${testInfo.project.name} ${ID}`);
@@ -2680,12 +2706,26 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     await expect(claim).toContainText("Check the bank before recording anything.");
   });
   await s.shot(page, "chat-stop-without-apostrophe");
+
+  // Final fix 1.3: "don't", then call, message or text, then "me" is a stop request unless a time or a condition follows.
+  await s.step("8. Import a chat ending “Don't message me, I'm not interested”", "The stop warning first, quoting it", async () => {
+    const buyerId = await chatBuyer(owner, `QA Chat Words2 ${testInfo.project.name} ${ID}`);
+    const chat = [
+      "[15/12/2026, 09:00:00] Ada Okafor: Good morning, are you still interested in Palm Grove?",
+      "[15/12/2026, 09:20:00] Bisi Ola: Don't message me, I'm not interested",
+    ].join("\n");
+    await importFile(page, buyerId, { name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: Buffer.from(chat + "\n") });
+    await whoIsWho(page, { "Bisi Ola": "The buyer", "Ada Okafor": "Our team" });
+    const first = reviewCards(page).first();
+    await expect(first).toContainText("The buyer asked not to be contacted");
+    await expect(first).toContainText("“Don't message me, I'm not interested”");
+  });
   await owner.context.close();
 });
 
 test("79. An inspection note into the outcome", async ({ browser }, testInfo) => {
   test.setTimeout(15 * 60_000);
-  const s = new Scenario(testInfo, "79", "Mark an inspection completed: the rep's note, Fill in with AI, the form checked and saved; units matched in the estate; the note kept as typed (sales rep)", PHASE);
+  const s = new Scenario(testInfo, "79", "Mark an inspection completed: the rep's note, Fill in with AI, the form checked and saved; units matched in the estate; the note kept as typed, without its account number (sales rep)", PHASE);
   const rep = await newPerson(browser, testInfo);
   const { page } = rep;
   const note = "came with his wife, liked plot A-4 and plot 999, worried about the road, call him next week. Account 0123456789";
@@ -2710,7 +2750,8 @@ test("79. An inspection note into the outcome", async ({ browser }, testInfo) =>
     await expect(alert(page).filter({ hasText: "Type a short note first." })).toBeVisible();
   }, { critical: true });
 
-  await s.step("2. Type the note (with an account number) and Fill in with AI", "The form filled in, each field marked “Filled in by AI — check it”; plot A-4 ticked; “Not found in this estate: plot 999”; the account number not in what came back", async () => {
+  await s.step("2. Type the note (with an account number) and Fill in with AI", "Under the note: “Account, card, BVN and NIN numbers are removed when you save.”; the form filled in, each field marked “Filled in by AI — check it”; plot A-4 ticked; “Not found in this estate: plot 999”; the account number not in what came back", async () => {
+    await seeText(outcome(), "What happened, in your own words. Account, card, BVN and NIN numbers are removed when you save.");
     await field(outcome(), "Your note (optional)").fill(note);
     await button(outcome(), "Fill in with AI").click();
     await expect(outcome().getByRole("status")).toContainText("Estapath AI filled in the form from your note. Check each field before you save.", { timeout: 60_000 });
@@ -2727,14 +2768,16 @@ test("79. An inspection note into the outcome", async ({ browser }, testInfo) =>
     await expect(alert(page).filter({ hasText: "Choose the follow-up date, or clear the follow-up." })).toBeVisible();
   });
 
-  await s.step("4. Add the date and Save outcome", "Completed: interest, concerns, “Your note” as typed, “Filled in with Estapath AI”; the buyer at Inspection completed with the follow-up as next action", async () => {
+  await s.step("4. Add the date and Save outcome", "Completed: interest, concerns, “Your note” as typed with “Account [number removed]”, “Filled in with Estapath AI”; the buyer at Inspection completed with the follow-up as next action", async () => {
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() + 4 * 86_400_000));
     await field(outcome(), "Follow-up date").fill(`${day}T09:00`);
     await button(outcome(), "Save outcome").click();
     const visit = region(page, "Inspections").getByRole("listitem").first();
     await expect(visit).toContainText("Completed");
     await expect(visit).toContainText("Your note");
-    await expect(visit).toContainText(note);
+    // Decision 2.1 (final fixes): the account number is removed when saved; every other word stays.
+    await expect(visit).toContainText(note.replace("0123456789", "[number removed]"));
+    await expect(visit).not.toContainText("0123456789");
     await expect(visit).toContainText("Filled in with Estapath AI from the rep's note");
     await seeText(page.locator("header"), "Inspection completed");
     await expect(region(page, "Next action").getByLabel("Next action")).toHaveValue("Call the buyer to follow up on the inspection");
