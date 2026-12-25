@@ -9,6 +9,7 @@ import { PERF } from "./perf.config";
 import { usableOverLimit } from "./limits";
 
 const ACCESS_COOKIE = "estapath_at";
+const CHAT_SCREENS = ["Chat review", "Imported messages"];
 
 // A new browser with a session that has just started: signed in through the
 // API, so every first visit has a fresh 15-minute access cookie (a run takes
@@ -69,6 +70,14 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   // inside the first tap's window and was counted there (dc-slice1 run).
   await expect(tapper.getByRole("list", { name: "Estates" }).filter({ visible: true })).toBeVisible({ timeout: 90_000 });
   for (const { screen, path: url } of screens.filter((row) => !row.path.startsWith("/e/"))) results.push(await measureInApp(tapper, screen, url));
+  // Closing section 3 (25 December 2026): the two chat screens opened by a
+  // tap from their buyer's page, the way a rep reaches them.
+  for (const { screen, path: url } of screens.filter((row) => CHAT_SCREENS.includes(row.screen))) {
+    const buyerPath = url.split("/").slice(0, 3).join("/");
+    await tapper.goto(buyerPath);
+    await expect(tapper.getByRole("link", { name: "Import a WhatsApp chat" }).filter({ visible: true }).first()).toBeVisible({ timeout: 90_000 });
+    results.push(await measureInApp(tapper, `${screen} (tap from the buyer)`, url));
+  }
   await inApp.close();
 
   fs.mkdirSync(PERF.outDir, { recursive: true });
