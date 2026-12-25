@@ -1,11 +1,10 @@
 import fs from "node:fs";
-import path from "node:path";
 import { Browser, BrowserContext, expect, test, TestInfo } from "@playwright/test";
 import { greeting, isPhone, seedPassword, SEEDED, throttle } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { measureInApp, measureLoad, ScreenTiming, Visit } from "./measure";
 import { CONTENT_BUDGET_MS, perfScreens, SERVER_FIRST_SCREENS } from "./screens";
-import { PERF } from "./perf.config";
+import { PERF, runFile } from "./perf.config";
 import { usableOverLimit } from "./limits";
 
 const ACCESS_COOKIE = "estapath_at";
@@ -81,7 +80,7 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   await inApp.close();
 
   fs.mkdirSync(PERF.outDir, { recursive: true });
-  fs.writeFileSync(path.join(PERF.outDir, `${PERF.label}-${testInfo.project.name}.json`), JSON.stringify(results, null, 2));
+  fs.writeFileSync(runFile(PERF.label, testInfo.project.name, testInfo.repeatEachIndex), JSON.stringify(results, null, 2));
   for (const row of results) {
     console.log(
       `${(isPhone(testInfo) ? "phone" : "desktop").padEnd(8)}${row.visit.padEnd(15)} ${row.screen.padEnd(22)} content ${String(row.mainContentMs).padStart(6)} ms  usable ${String(row.usableMs ?? "-").padStart(6)} ms  browser ${row.apiCalls.length}  server ${row.serverCalls.length}  ${Math.round(row.jsBytes / 1024)} KB JS  fonts ${row.fonts.join("+") || "-"} ${Math.round(row.fontBytes / 1024)} KB  latin-ext chars ${row.latinExtChars.join(" ") || "-"}  ${row.duplicates.join(", ")}`
@@ -95,9 +94,11 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   expect(misses.map((row) => `${row.screen}: ${row.mainContentMs} ms`), `content visible within ${CONTENT_BUDGET_MS} ms`).toEqual([]);
 
   // "Usable" on a phone's first visit must not slip past its limit (doc 10
-  // §8.13, 24 December 2026). A limit against getting worse, not the goal:
-  // see limits.ts.
+  // §8.13, 24 December 2026): a limit against getting worse, not the goal
+  // (limits.ts). Decision 2.2 (25 December 2026): the median of the three
+  // phone runs is held to it, in medians.spec.ts; one run over is reported
+  // here, not failed.
   if (isPhone(testInfo)) {
-    expect(usableOverLimit(results), "first-visit usable within its limit on the phone (a limit against getting worse, not the goal)").toEqual([]);
+    for (const over of usableOverLimit(results)) console.log(`run ${testInfo.repeatEachIndex + 1} over a limit (the median decides): ${over}`);
   }
 });

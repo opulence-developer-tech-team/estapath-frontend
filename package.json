@@ -13,7 +13,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "scan:secrets": "gitleaks git . --redact --no-banner",
     "design:shots": "playwright test -c e2e/design/design.config.ts",
-    "perf:pages": "playwright test -c e2e/perf/perf.config.ts"
+    "perf:pages": "playwright test -c e2e/perf/perf.config.ts",
+    "perf:phone": "playwright test -c e2e/perf/perf.config.ts --project=phone-median"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",

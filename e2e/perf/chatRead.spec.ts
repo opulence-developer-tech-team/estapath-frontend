@@ -4,7 +4,7 @@ import path from "node:path";
 import { APIRequestContext, expect, test } from "@playwright/test";
 import { seedPassword, SEEDED } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
-import { PERF } from "./perf.config";
+import { PERF, runFile } from "./perf.config";
 
 // Phase 5d: how long saving and reading a chat takes, a short one (sample 1,
 // 14 messages) and a long one (sample 7, 2,400 messages, read in part), from
@@ -79,5 +79,5 @@ test("time to save and read a short and a long chat (fake AI provider)", async (
     }
   }
   fs.mkdirSync(PERF.outDir, { recursive: true });
-  fs.writeFileSync(path.join(PERF.outDir, `${PERF.label}-chat-read-${testInfo.project.name}.json`), JSON.stringify(rows, null, 2));
+  fs.writeFileSync(runFile(PERF.label, testInfo.project.name, testInfo.repeatEachIndex, "-chat-read"), JSON.stringify(rows, null, 2));
 });
