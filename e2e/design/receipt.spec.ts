@@ -6,6 +6,7 @@ import { axeViolations, clippedFigures, fieldPlaceholders, smallTargets, textUnd
 import { DESIGN } from "./design.config";
 import { SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
+import { saveShot } from "../shotFile";
 
 // Phase 5c: reading a receipt on a phone, a tablet and a desktop, with
 // every design check (axe WCAG 2.1 A/AA, "e.g." placeholders, clipped
@@ -27,15 +28,15 @@ const settle = async (page: Page) => {
 const shot = async (page: Page, project: string, name: string) => {
   await settle(page);
   await page.evaluate(() => window.scrollTo(0, 0));
-  const file = (suffix = "") => path.join(DESIGN.outDir, project, `${name}${suffix}.png`);
+  const file = (suffix = "") => path.join(DESIGN.outDir, project, `${name}${suffix}.webp`);
   if (project === "phone") {
-    await page.screenshot({ path: file() });
+    await saveShot(await page.screenshot(), file());
     const fixed = '[data-nav-bar], [data-testid="fab"]';
     await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "hidden")), fixed);
-    await page.screenshot({ path: file("-full"), fullPage: true });
+    await saveShot(await page.screenshot({ fullPage: true }), file("-full"));
     await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "")), fixed);
   } else {
-    await page.screenshot({ path: file(), fullPage: true });
+    await saveShot(await page.screenshot({ fullPage: true }), file());
   }
   checks.axe[name] = await axeViolations(page);
   checks.placeholders[name] = await fieldPlaceholders(page);

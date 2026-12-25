@@ -5,6 +5,7 @@ import path from "node:path";
 import { Browser, BrowserContext, CDPSession, expect, Locator, Page, Request, TestInfo } from "@playwright/test";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { A11yReport, StepRecord, StepStatus } from "./types";
+import { saveShot } from "../shotFile";
 
 // ── Accounts ────────────────────────────────────────────────────────────────
 
@@ -375,13 +376,13 @@ export class Scenario {
 
   // Screenshot of the end state. Codes and passwords are masked.
   async shot(page: Page, name: string, extraMask: Locator[] = []) {
-    const file = path.join(WALKTHROUGH.screenshotsDir, `phase-${this.phase}`, this.project, `${this.id}-${name}.png`);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    await page.screenshot({
-      path: file,
+    // WebP (closing correction 2.4): these are committed with the report.
+    const file = path.join(WALKTHROUGH.screenshotsDir, `phase-${this.phase}`, this.project, `${this.id}-${name}.webp`);
+    const png = await page.screenshot({
       fullPage: true,
       mask: [page.locator('input[type="password"], input[name="otp"], input[autocomplete="one-time-code"]'), ...extraMask],
     });
+    await saveShot(png, file);
     const all = readResults(this.project, this.phase);
     const last = [...all].reverse().find((record) => record.scenario === this.id);
     if (last) {

@@ -4,6 +4,7 @@ import { BrowserContextOptions, expect, Locator, Page, test } from "@playwright/
 import { DESIGN } from "./design.config";
 import { SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
+import { saveShot } from "../shotFile";
 
 // UI-M: the five screens of the Material-inspired pass (sign-in, dashboard,
 // buyers, a buyer's page, a payment's page), before and after, with every
@@ -50,13 +51,13 @@ test("UI-M screens", async ({ page, browser }, testInfo) => {
     await target.evaluate(() => window.scrollTo(0, 0));
     await target.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished)));
     const phoneScreen = project === "phone" && fullPage;
-    await target.screenshot({ path: path.join(outDir, `${name}.png`), fullPage: fullPage && !phoneScreen });
+    await saveShot(await target.screenshot({ fullPage: fullPage && !phoneScreen }), path.join(outDir, `${name}.webp`));
     if (phoneScreen) {
       // The whole page's content, without the fixed bar and FAB drawn part-way down.
       // (Set through the DOM: the app's CSP refuses injected style tags.)
       const fixed = '[aria-label="Main"], [data-testid="fab"]';
       await target.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "hidden")), fixed);
-      await target.screenshot({ path: path.join(outDir, `${name}-full.png`), fullPage: true });
+      await saveShot(await target.screenshot({ fullPage: true }), path.join(outDir, `${name}-full.webp`));
       await target.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "")), fixed);
     }
     if (!axe) return;

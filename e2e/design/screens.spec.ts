@@ -5,6 +5,7 @@ import { axeViolations, clippedFigures, fieldPlaceholders, smallTargets, textUnd
 import { DESIGN } from "./design.config";
 import { navTo, nextEmail, openMainAction, SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
+import { saveShot } from "../shotFile";
 
 // Every Phase 1–4 screen, full page, at the project's size. Part 1 judged the
 // first five; part 2 adds the rest. The run leaves no data behind: the
@@ -63,7 +64,7 @@ const shot = async (page: Page, project: string, name: string) => {
   // From the top: a full-page shot taken while scrolled down draws the
   // sticky header in the middle of the page.
   await page.evaluate(() => window.scrollTo(0, 0));
-  const file = (suffix = "") => path.join(DESIGN.outDir, project, `${name}${suffix}.png`);
+  const file = (suffix = "") => path.join(DESIGN.outDir, project, `${name}${suffix}.webp`);
   if (AFTER) {
     // Every part of the page has arrived (no loading placeholders left).
     await expect(page.getByTestId("skeleton").filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
@@ -72,13 +73,13 @@ const shot = async (page: Page, project: string, name: string) => {
     // The screen as seen, then the whole page without the fixed navigation
     // bar and FAB drawn part-way down it (set through the DOM: the CSP
     // refuses injected style tags).
-    await page.screenshot({ path: file() });
+    await saveShot(await page.screenshot(), file());
     const fixed = '[data-nav-bar], [data-testid="fab"]';
     await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "hidden")), fixed);
-    await page.screenshot({ path: file("-full"), fullPage: true });
+    await saveShot(await page.screenshot({ fullPage: true }), file("-full"));
     await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "")), fixed);
   } else {
-    await page.screenshot({ path: file(), fullPage: true });
+    await saveShot(await page.screenshot({ fullPage: true }), file());
   }
   await expectContrast(page, name);
   if (AFTER) {
@@ -156,7 +157,7 @@ test("design screens", async ({ page, browser }, testInfo) => {
   if (isPhone) {
     await page.getByRole("button", { name: "Account menu" }).click();
     await expect(page.getByRole("button", { name: "Sign out", exact: true }).filter({ visible: true })).toBeVisible();
-    await page.screenshot({ path: path.join(DESIGN.outDir, project, "3b-account-menu.png") });
+    await saveShot(await page.screenshot(), path.join(DESIGN.outDir, project, "3b-account-menu.webp"));
     await expectContrast(page, "3b-account-menu");
     await page.keyboard.press("Escape");
   }

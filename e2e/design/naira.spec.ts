@@ -4,6 +4,7 @@ import { expect, Page, test } from "@playwright/test";
 import { DESIGN } from "./design.config";
 import { SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
+import { saveShot } from "../shotFile";
 
 // "₦" drawn by the device's own font (doc 10 §8.12, 24 December 2026): a
 // close-up of "₦79,000,000" at every weight and every text size money uses,
@@ -80,7 +81,7 @@ test("₦ close-up and checks", async ({ page }, testInfo) => {
   );
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
-  await page.locator("#naira-sheet").screenshot({ path: path.join(dir, "naira-closeup.png") });
+  await saveShot(await page.locator("#naira-sheet").screenshot(), path.join(dir, "naira-closeup.webp"));
 
   // Which font Chromium used for "₦" and for the digit, per weight.
   const cdp = await page.context().newCDPSession(page);

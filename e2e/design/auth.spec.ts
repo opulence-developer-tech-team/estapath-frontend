@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { DESIGN } from "./design.config";
 import { axeViolations } from "./checks";
+import { saveShot } from "../shotFile";
 
 // UI-M C: the split-screen auth pages on each size, including the tablet's
 // two layouts (the band used, and the narrower side panel for comparison),
@@ -17,7 +18,7 @@ test("auth pages", async ({ page }, testInfo) => {
   const found: Record<string, string[]> = {};
   const shot = async (name: string) => {
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
+    await saveShot(await page.screenshot({ fullPage: true }), path.join(dir, `${name}.webp`));
     found[name] = await axeViolations(page);
   };
 

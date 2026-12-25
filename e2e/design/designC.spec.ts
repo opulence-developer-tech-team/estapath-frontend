@@ -6,6 +6,7 @@ import { axeViolations, clippedFigures, fieldPlaceholders, smallTargets, textUnd
 import { DESIGN } from "./design.config";
 import { SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
+import { saveShot } from "../shotFile";
 
 // Doc 10 §8 design C: the six screens whose content comes with the page,
 // each in three states, with every design check (axe WCAG 2.1 A/AA, "e.g."
@@ -31,15 +32,15 @@ const shot = async (page: Page, project: string, name: string, { loaded = true }
   await page.evaluate(() => document.fonts.ready);
   if (loaded) await expect(page.getByTestId("skeleton").filter({ visible: true })).toHaveCount(0, { timeout: 30_000 });
   await page.evaluate(() => window.scrollTo(0, 0));
-  const file = (suffix = "") => path.join(DESIGN.outDir, project, `${name}${suffix}.png`);
+  const file = (suffix = "") => path.join(DESIGN.outDir, project, `${name}${suffix}.webp`);
   if (project === "phone") {
-    await page.screenshot({ path: file() });
+    await saveShot(await page.screenshot(), file());
     const fixed = '[data-nav-bar], [data-testid="fab"]';
     await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "hidden")), fixed);
-    await page.screenshot({ path: file("-full"), fullPage: true });
+    await saveShot(await page.screenshot({ fullPage: true }), file("-full"));
     await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "")), fixed);
   } else {
-    await page.screenshot({ path: file(), fullPage: true });
+    await saveShot(await page.screenshot({ fullPage: true }), file());
   }
   checks.axe[name] = await axeViolations(page);
   checks.placeholders[name] = await fieldPlaceholders(page);
