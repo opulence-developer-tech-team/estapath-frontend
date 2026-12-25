@@ -66,6 +66,8 @@ export interface PublicChatImport {
   canRemove: boolean;
   suggestionsLeftOut: number;
   summaryLeftOut: boolean;
+  // Cards or a stage's reason left out for a figure not in the chat, or a next action with a price.
+  figuresLeftOut: number;
   suggestions?: ChatSuggestion[];
 }
 

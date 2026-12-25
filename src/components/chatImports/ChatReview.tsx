@@ -153,6 +153,7 @@ export default function ChatReview({ chatImport, buyerId, onAnswer, onRefresh }:
           <FormError message={again.error} />
           {chatImport.suggestionsLeftOut > 0 && <p className="text-c14 text-c334155">{chatImportsContent.leftOut(chatImport.suggestionsLeftOut)}</p>}
           {chatImport.summaryLeftOut && <p className="text-c14 text-c334155">{chatImportsContent.summaryLeftOut}</p>}
+          {chatImport.figuresLeftOut > 0 && <p className="text-c14 text-c334155">{chatImportsContent.figuresLeftOut(chatImport.figuresLeftOut)}</p>}
           {!cards.length && !chatImport.readProblem && <p className="text-c14 text-c334155">{chatImportsContent.noSuggestions}</p>}
         </section>
 

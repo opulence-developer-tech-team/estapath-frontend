@@ -154,6 +154,8 @@ export const chatImportsContent = {
   readAgain: "Read again",
   leftOut: (count: number) => `${plural(count, "more suggestion")} weren't shown, to keep this short. Nothing was changed because of ${count === 1 ? "it" : "them"}.`,
   summaryLeftOut: "The summary was left out because it had a figure that isn't in the chat.",
+  figuresLeftOut: (count: number) =>
+    `Left out: ${count === 1 ? "1 suggestion or reason" : `${count.toLocaleString("en")} suggestions or reasons`} with a figure that isn't in the chat, or a price in a next action.`,
   noSuggestions: "Estapath AI has nothing to suggest from this chat.",
   wordCheck: "Found by a word check",
   confidence: (score?: number) => (score === undefined ? "" : score >= 0.85 ? "High confidence" : score >= 0.6 ? "Medium confidence" : "Low confidence"),
