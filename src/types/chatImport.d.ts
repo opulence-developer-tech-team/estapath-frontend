@@ -121,6 +121,8 @@ export interface ChatSuggestion {
   expiresAt: string;
   // The card cites a removed message: its words were left out by the server.
   fromRemoved?: boolean;
+  // The Current value held a removed import's words: `before` is the server's "Left out: …" line (final fix 1.2).
+  beforeRemoved?: boolean;
 }
 
 export interface ChatImportAnswer {

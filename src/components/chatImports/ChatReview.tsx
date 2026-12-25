@@ -282,7 +282,8 @@ function CardBody({ card, buyerId }: { card: ChatSuggestion; buyerId: string }) 
       );
     }
     case ChatSuggestionKind.BuyerFieldUpdate:
-      return pair(fieldText(proposal.field!, card.before, currency, locale), fieldText(proposal.field!, proposal.value, currency, locale, proposal.display));
+      // A Current value that held a removed import's words comes as "Left out: …" (final fix 1.2).
+      return pair(card.beforeRemoved ? String(card.before) : fieldText(proposal.field!, card.before, currency, locale), fieldText(proposal.field!, proposal.value, currency, locale, proposal.display));
     default: {
       const flag = proposal.flagType!;
       if (flag === ChatFlagType.PaymentClaim) {

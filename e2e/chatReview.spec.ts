@@ -158,6 +158,52 @@ test("removing an import lists what was accepted from it, in words", async ({ pa
   await expect(done.getByText("stage_change")).toHaveCount(0);
 });
 
+// Final fix 1.2: after an import is removed, a later import's card never
+// shows its words, not even as the "Current" value.
+test("after removing an import, a later import's summary card shows neither its words nor its kept summary as Current", async ({ page }) => {
+  test.setTimeout(300_000);
+  await signedIn(page);
+  const buyerPath = await qaBuyer(page, "QA Review Current Chidinma Eze");
+  const roles = { "Chidinma Eze": "The buyer", "Ada Okafor": "Our team" } as const;
+  const firstUrl = await reviewOf(page, buyerPath, "01-iphone-clean.txt", roles);
+  const kept = "Wants the corner plot by the lake.";
+  const summary = card(page, /^Summary/);
+  await summary.getByRole("button", { name: "Edit" }).click();
+  await summary.getByLabel("Summary").fill(kept);
+  await summary.getByRole("button", { name: "Save and accept" }).click();
+  await expect(summary).toContainText("Changed and accepted by you");
+
+  // A longer export: the same chat and one new message.
+  const longer = Buffer.concat([chatFile("01-iphone-clean.txt"), Buffer.from("[14/12/2026, 09:00:00] Chidinma Eze: Any news on the price list?\n")]);
+  await page.goto(buyerPath);
+  await page.getByRole("link", { name: "Import a WhatsApp chat" }).click();
+  await page.getByLabel("The exported chat (.txt or .zip)").setInputFiles({ name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: longer });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Who is who?" })).toBeVisible({ timeout: 30_000 });
+  for (const [label, role] of Object.entries(roles)) await page.getByRole("group", { name: new RegExp(`^${label} ·`) }).getByLabel(role).check();
+  await page.getByRole("button", { name: "Save the messages" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Check what Estapath AI found" })).toBeVisible({ timeout: 60_000 });
+  const secondUrl = page.url();
+  const second = card(page, /^Summary/);
+  await expect(second).toContainText(kept);
+  await second.getByRole("button", { name: "Accept" }).click();
+  await expect(second).toContainText("Accepted by you");
+
+  // Remove the first import.
+  const firstId = firstUrl.split("/").pop()!.split("?")[0];
+  const removed = await page.request.post(api(`/chat-imports/${firstId}/remove`), { headers: { "Idempotency-Key": crypto.randomUUID() }, data: { reason: "Wrong buyer" } });
+  expect(removed.status()).toBe(200);
+
+  await page.goto(secondUrl);
+  const after = card(page, /^Summary/);
+  await expect(after).toContainText("Current");
+  await expect(after.getByText("Left out: made from messages that were removed.").first()).toBeVisible();
+  await expect(page.getByRole("main")).not.toContainText(kept);
+  await page.goto(firstUrl);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("main")).not.toContainText(kept);
+});
+
 // Closing correction 2.3: on a tablet or a desktop the summary uses the
 // card's full width when there is no "Current" column, and the "Who is
 // who?" divider never runs beside a person's name.
