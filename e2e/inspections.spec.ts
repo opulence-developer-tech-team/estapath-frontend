@@ -134,7 +134,8 @@ test("a follow-up without its date is not dropped: the form asks for the date", 
 
 // 5d slice 4 (13 §8): Fill in with AI on a phone. The rep types a note; the
 // form is filled in and marked; units are matched in this estate; the rep
-// checks it, adds the date and saves. The note is kept as typed.
+// checks it, adds the date and saves. The note is kept as typed, without its
+// account number (decision 2.1, final fixes: the form says so under the note).
 test("a rep fills in the outcome with AI from a note, checks it and saves", async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, SEEDED.rep);
@@ -150,6 +151,7 @@ test("a rep fills in the outcome with AI from a note, checks it and saves", asyn
   await expect(outcome.getByRole("alert")).toContainText("Type a short note first.");
 
   const note = "came with his wife, liked plot A-4 and plot 999, worried about the road, call him next week. Account 0123456789";
+  await expect(outcome.getByText("What happened, in your own words. Account, card, BVN and NIN numbers are removed when you save.")).toBeVisible();
   await outcome.getByLabel("Your note (optional)").fill(note);
   await outcome.getByRole("button", { name: "Fill in with AI" }).click();
   await expect(outcome.getByRole("status")).toContainText("Estapath AI filled in the form from your note. Check each field before you save.");
@@ -173,7 +175,8 @@ test("a rep fills in the outcome with AI from a note, checks it and saves", asyn
   await expect(visit).toContainText("Interest: Interested");
   await expect(visit).toContainText("Concerns: road");
   await expect(visit).toContainText("Your note");
-  await expect(visit).toContainText(note);
+  await expect(visit).toContainText(note.replace("0123456789", "[number removed]"));
+  await expect(visit).not.toContainText("0123456789");
   await expect(visit).toContainText("Filled in with Estapath AI from the rep's note");
   await expect(page.locator("header").getByText("Inspection completed", { exact: true })).toBeVisible();
   await expect(card(page, "Next action").getByLabel("Next action")).toHaveValue("Call the buyer to follow up on the inspection");

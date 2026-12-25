@@ -70,7 +70,8 @@ export const inspectionsContent = {
   followUpNeedsDate: "Choose the follow-up date, or clear the follow-up.",
   // 5d (13 §8): Fill in with AI from the rep's note.
   yourNote: "Your note (optional)",
-  yourNoteHint: "What happened, in your own words. It is saved as you typed it.",
+  // Decision 2.1 (final fixes): the note is saved without these numbers.
+  yourNoteHint: "What happened, in your own words. Account, card, BVN and NIN numbers are removed when you save.",
   fillWithAi: "Fill in with AI",
   fillHint: "Estapath AI fills in the form below from your note. You check it, then save.",
   noteFirst: "Type a short note first.",
