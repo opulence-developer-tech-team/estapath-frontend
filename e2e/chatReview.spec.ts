@@ -135,7 +135,8 @@ test("a payment claim is a flag with a Record a payment link; 'Got it' changes n
   // No payment was recorded for the buyer.
   await page.goto(buyerPath);
   await expect(page.getByRole("heading", { level: 1, name: "QA Review Yusuf Garba" })).toBeVisible();
-  await expect(page.getByText(/^No sale yet\./)).toBeVisible();
+  // The shown copy: while Next streams the page, a hidden copy can still sit in its holder.
+  await expect(page.getByText(/^No sale yet\./).filter({ visible: true })).toBeVisible();
 });
 
 test("removing an import lists what was accepted from it, in words", async ({ page }) => {
