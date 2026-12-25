@@ -103,32 +103,35 @@ function WhoIsWho({ chatImport, onAnswer, buyerId }: { chatImport: PublicChatImp
       >
         <FormError message={problem ?? save.error ?? discard.error} />
         {chatImport.group && <p className="rounded-c12 bg-cf8fafc p-3 text-c14 text-c334155">{chatImportsContent.groupNotice}</p>}
-        {chatImport.senders.map((sender) => (
-          <fieldset key={sender.index} className="flex flex-col gap-1 border-t border-cf1f5f9 pt-4 first-of-type:border-t-0 first-of-type:pt-0">
-            <legend className="text-c16 font-inter-600 text-c0f172a wrap-break-word">
-              {sender.label} <span className="font-inter-400 text-c5b6b80">· {chatImportsContent.messagesFrom(sender.messageCount)}</span>
-            </legend>
-            {sender.suggestedRole && sender.why && (
-              <p className="text-c14 text-c5b21b6">
-                {chatImportsContent.suggested}: {ROLE_LABELS[sender.suggestedRole]} ({sender.why})
-              </p>
-            )}
-            <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
-              {Object.values(ChatSenderRole).map((role) => (
-                <label key={role} className="flex min-h-12 items-center gap-3 text-c16 text-c0f172a">
-                  <input
-                    type="radio"
-                    name={`sender-${sender.index}`}
-                    value={role}
-                    checked={roles[sender.index] === role}
-                    onChange={() => setRoles((current) => ({ ...current, [sender.index]: role }))}
-                    className="size-5 accent-c5b21b6"
-                  />
-                  {ROLE_LABELS[role]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+        {chatImport.senders.map((sender, position) => (
+          // The divider is on a wrapper: a fieldset draws its border through its legend (closing correction 2.3).
+          <div key={sender.index} className={position > 0 ? "border-t border-cf1f5f9 pt-4" : undefined}>
+            <fieldset className="flex min-w-0 flex-col gap-1">
+              <legend className="text-c16 font-inter-600 text-c0f172a wrap-break-word">
+                {sender.label} <span className="font-inter-400 text-c5b6b80">· {chatImportsContent.messagesFrom(sender.messageCount)}</span>
+              </legend>
+              {sender.suggestedRole && sender.why && (
+                <p className="text-c14 text-c5b21b6">
+                  {chatImportsContent.suggested}: {ROLE_LABELS[sender.suggestedRole]} ({sender.why})
+                </p>
+              )}
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
+                {Object.values(ChatSenderRole).map((role) => (
+                  <label key={role} className="flex min-h-12 items-center gap-3 text-c16 text-c0f172a">
+                    <input
+                      type="radio"
+                      name={`sender-${sender.index}`}
+                      value={role}
+                      checked={roles[sender.index] === role}
+                      onChange={() => setRoles((current) => ({ ...current, [sender.index]: role }))}
+                      className="size-5 accent-c5b21b6"
+                    />
+                    {ROLE_LABELS[role]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
         ))}
         <p className="text-c14 text-c334155">{chatImportsContent.othersNotice}</p>
         {askDate && (

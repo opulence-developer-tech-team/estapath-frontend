@@ -245,7 +245,8 @@ function CardBody({ card, buyerId }: { card: ChatSuggestion; buyerId: string }) 
   const currency = organization?.currency ?? "NGN";
   const proposal = card.proposal;
   const pair = (current: string | null, next: string) => (
-    <dl className="grid grid-cols-1 gap-1 text-c14 sm:grid-cols-2">
+    // Two columns only when there is a "Current" one (closing correction 2.3).
+    <dl className={`grid grid-cols-1 gap-1 text-c14 ${current !== null ? "sm:grid-cols-2" : ""}`}>
       {current !== null && (
         <div className="flex flex-col">
           <dt className="font-inter-600 text-c5b6b80">{chatImportsContent.current}</dt>

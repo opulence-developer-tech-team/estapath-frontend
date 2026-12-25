@@ -156,3 +156,48 @@ test("removing an import lists what was accepted from it, in words", async ({ pa
   await expect(done.getByRole("listitem")).toHaveText(["A stage change (accepted)"]);
   await expect(done.getByText("stage_change")).toHaveCount(0);
 });
+
+// Closing correction 2.3: on a tablet or a desktop the summary uses the
+// card's full width when there is no "Current" column, and the "Who is
+// who?" divider never runs beside a person's name.
+test("layout: the who-is-who divider sits above each person's name, never beside it", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signedIn(page);
+  const buyerPath = await qaBuyer(page, "QA Layout Chidinma Eze");
+  await page.goto(buyerPath);
+  await page.getByRole("link", { name: "Import a WhatsApp chat" }).click();
+  await page.getByLabel("The exported chat (.txt or .zip)").setInputFiles(txt("01-iphone-clean.txt"));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Who is who?" })).toBeVisible({ timeout: 30_000 });
+
+  // Where each sender's divider is drawn, against the top of the name.
+  const lines = await page.getByRole("group", { name: / · / }).evaluateAll((groups) =>
+    groups.map((group) => {
+      const legend = group.querySelector("legend")!.getBoundingClientRect();
+      for (const element of [group, group.parentElement!]) {
+        if (getComputedStyle(element).borderTopWidth === "0px") continue;
+        // A fieldset draws its top border through the middle of its legend.
+        const line = element.tagName === "FIELDSET" ? legend.top + legend.height / 2 : element.getBoundingClientRect().top;
+        return { line, nameTop: legend.top };
+      }
+      return null;
+    })
+  );
+  const drawn = lines.filter((line): line is { line: number; nameTop: number } => line !== null);
+  expect(drawn.length).toBeGreaterThan(0);
+  for (const { line, nameTop } of drawn) expect(line, "the divider runs beside the name").toBeLessThanOrEqual(nameTop);
+});
+
+test("layout: on a desktop the summary uses the card's full width when there is no Current column", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signedIn(page);
+  const buyerPath = await qaBuyer(page, "QA Layout Summary Chidinma Eze");
+  await reviewOf(page, buyerPath, "01-iphone-clean.txt", { "Chidinma Eze": "The buyer", "Ada Okafor": "Our team" });
+  const summary = card(page, "Summary");
+  await expect(summary.getByText("Current")).toHaveCount(0);
+  const list = await summary.locator("dl").boundingBox();
+  const value = await summary.locator("dl > div").first().boundingBox();
+  expect(value!.width, "the summary is squeezed into one of two columns").toBeGreaterThan(list!.width * 0.95);
+});
