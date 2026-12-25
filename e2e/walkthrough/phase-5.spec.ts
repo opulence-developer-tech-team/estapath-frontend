@@ -2409,7 +2409,32 @@ test("75. Paste a chat, the same chat again, a longer export and a .zip", async 
     await seeText(page, new RegExp(`^${lines.length - 6} new messages saved, 6 messages already saved before$`));
   });
 
-  await s.step("4. A .zip export (the chat and a photo) on another QA buyer", "Only the chat is read; the photo is counted, not imported; the messages saved", async () => {
+  // Closing fix 1.3: after the short import is removed, the whole export is let in again.
+  await s.step("4. View messages → remove the 6-message import (“Wrong buyer”)", "Import removed; only the whole export's new messages show", async () => {
+    await page.goto(`/buyers/${buyerId}/messages`);
+    const short = page.getByRole("listitem").filter({ hasText: /^6 messages, / }).filter({ visible: true }).first();
+    await button(short, "Remove this import").click();
+    const remove = form(page, "Remove this import?");
+    await field(remove, "Why are you removing it?").fill("Wrong buyer");
+    await button(remove, "Remove").click();
+    await seeText(page, "Import removed. Its messages no longer show.");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Imported WhatsApp messages" }).filter({ visible: true }).first().locator("ol > li")).toHaveCount(lines.length - 6);
+  });
+
+  await s.step("5. Import the whole export again", "Let in, not “already imported”: the 6 missing messages saved again; every message shows once", async () => {
+    await importFile(page, buyerId, chatTxt("01-iphone-clean.txt"));
+    await whoIsWho(page, SAMPLE_1_ROLES);
+    await seeText(page, new RegExp(`^6 new messages saved, ${lines.length - 6} messages already saved before$`));
+    await page.goto(`/buyers/${buyerId}/messages`);
+    const shown = page.getByRole("region", { name: "Imported WhatsApp messages" }).filter({ visible: true }).first().locator("ol > li");
+    await expect(shown).toHaveCount(lines.length);
+    await expect(shown.filter({ hasText: "Good morning, is Palm Grove still selling plots?" })).toHaveCount(1);
+    await expect(shown.filter({ hasText: "I'll check with the office and come back to you" })).toHaveCount(1);
+  });
+  await s.shot(page, "chat-longer-back-after-remove");
+
+  await s.step("6. A .zip export (the chat and a photo) on another QA buyer", "Only the chat is read; the photo is counted, not imported; the messages saved", async () => {
     const zipBuyer = await chatBuyer(owner, `QA Chat Zip ${testInfo.project.name} ${ID}`);
     await importFile(page, zipBuyer, chatZip([{ name: "_chat.txt", data: chatSample("01-iphone-clean.txt") }, { name: "IMG-20261203-WA0001.jpg", data: crypto.randomBytes(500) }]));
     await seeText(page, "1 photo or file in the zip, not imported");
@@ -2557,6 +2582,47 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     expect(JSON.stringify(payments)).not.toContain(claimBuyer);
   });
 
+  // Closing fix 1.2: a removed import's messages are never read back, on any card.
+  const claimWords = "Good morning. I have paid 5 million to your account yesterday, check am";
+  let firstImport = "";
+  let longerImport = "";
+  await s.step("3a. Import a longer export of the same chat (one more message); Got it", "The longer import's card quotes the claim; accepted by you", async () => {
+    firstImport = (await apiAs(owner).get(`/buyers/${claimBuyer}/chat-imports`).then((res) => res.json())).data.imports[0].id;
+    const longer = Buffer.concat([chatSample("08-payment-claim.txt"), Buffer.from("[12/12/2026, 09:00:00] Yusuf Garba: Have you seen it? I have paid 5 million\n")]);
+    await importFile(page, claimBuyer, { name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: longer });
+    await whoIsWho(page, { "Yusuf Garba": "The buyer", "Zainab (Accounts)": "Our team" });
+    longerImport = page.url().split("/").pop()!.split("?")[0];
+    const claim = reviewCard(page, "The buyer says they paid");
+    await expect(claim).toContainText(claimWords);
+    await button(claim, "Got it").click();
+    await expect(reviewCard(page, "The buyer says they paid")).toContainText("Accepted by you");
+  });
+
+  await s.step("3b. View messages → remove the first import (“Wrong buyer”)", "Import removed; its messages no longer show", async () => {
+    await page.goto(`/buyers/${claimBuyer}/messages`);
+    const first = page.getByRole("listitem").filter({ hasText: /^4 messages, / }).filter({ visible: true }).first();
+    await button(first, "Remove this import").click();
+    const remove = form(page, "Remove this import?");
+    await field(remove, "Why are you removing it?").fill("Wrong buyer");
+    await button(remove, "Remove").click();
+    await seeText(page, "Import removed. Its messages no longer show.");
+    await expect(page.getByText(claimWords)).toHaveCount(0);
+  });
+
+  await s.step("3c. Open both reviews, and what the server sends for them", "The claim's words show nowhere; the longer import's card says “Message removed” in their place; the accepted list stays", async () => {
+    for (const id of [firstImport, longerImport]) {
+      await page.goto(`/buyers/${claimBuyer}/chat-import/${id}`);
+      await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first()).toBeVisible();
+      await expect(page.getByText(claimWords)).toHaveCount(0);
+      const sent = JSON.stringify(await (await apiAs(owner).get(`/chat-imports/${id}`)).json());
+      expect(sent, `import ${id}`).not.toContain(claimWords);
+    }
+    const longer = (await (await apiAs(owner).get(`/chat-imports/${longerImport}`)).json()).data.chatImport;
+    const quotes = longer.suggestions.flatMap((card: { quotes: { text: string; removed?: boolean }[] }) => card.quotes);
+    expect(quotes.some((quote: { text: string; removed?: boolean }) => quote.removed && quote.text === "Message removed")).toBe(true);
+    expect(longer.suggestions.some((card: { status: string; kind: string }) => card.kind === "chat_flag" && card.status === "accepted")).toBe(true);
+  });
+
   await s.step("4. Import a chat ending “Please stop messaging me” (sample 11)", "The warning first: “The buyer asked not to be contacted”, with the quote and “Respect this before contacting them again.”", async () => {
     stopBuyer = await chatBuyer(owner, `QA Chat Stop ${testInfo.project.name} ${ID}`);
     await importFile(page, stopBuyer, chatTxt("11-stop.txt"));
@@ -2593,6 +2659,27 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     await expect(timelineOf(page).getByText("“Not to be contacted” undone: The buyer asked us to call again")).toBeVisible();
     await activitySays(page, "Undid “not to be contacted” for a buyer");
   });
+
+  // Closing fix 1.4: other ways of saying stop and paid, with or without the apostrophe.
+  await s.step("7. Import a chat: “don't call me before 5pm”, “Ive paid the balance”, “Please dont call me.”", "The stop warning first, quoting only “Please dont call me.”; a payment claim quoting “Ive paid the balance”", async () => {
+    const buyerId = await chatBuyer(owner, `QA Chat Words ${testInfo.project.name} ${ID}`);
+    const chat = [
+      "[14/12/2026, 09:00:00] Ngozi Uche: Good morning, please don't call me before 5pm, I'm at work",
+      "[14/12/2026, 09:05:00] Ada Okafor: Noted, thank you",
+      "[14/12/2026, 17:30:00] Ngozi Uche: Ive paid the balance",
+      "[14/12/2026, 18:00:00] Ngozi Uche: Please dont call me. I will come to the office",
+    ].join("\n");
+    await importFile(page, buyerId, { name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: Buffer.from(chat + "\n") });
+    await whoIsWho(page, { "Ngozi Uche": "The buyer", "Ada Okafor": "Our team" });
+    const first = reviewCards(page).first();
+    await expect(first).toContainText("The buyer asked not to be contacted");
+    await expect(first).toContainText("“Please dont call me. I will come to the office”");
+    await expect(first).not.toContainText("before 5pm");
+    const claim = reviewCard(page, "The buyer says they paid");
+    await expect(claim).toContainText("“Ive paid the balance”");
+    await expect(claim).toContainText("Check the bank before recording anything.");
+  });
+  await s.shot(page, "chat-stop-without-apostrophe");
   await owner.context.close();
 });
 
