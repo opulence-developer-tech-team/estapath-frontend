@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
-import { alert, apiAs, auditScreen, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting, timedScreen } from "./support";
+import { alert, apiAs, auditScreen, navTo, newPerson, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting, homeOf, timedScreen } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 
 // Phase 3 walkthrough: buyers and the pipeline, notes and calls, campaigns
@@ -54,7 +54,7 @@ const signInAs = async (person: Person, email: string, firstName: string) => {
   await button(page, "Sign in").click();
   // A slow database can hold sign-in past 30 s; if it doesn't go through,
   // say what the form said (as phase 4 does since 11 December).
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 }).catch(async (error: Error) => {
+  await expect(page).toHaveURL(homeOf(email), { timeout: 60_000 }).catch(async (error: Error) => {
     const said = await alert(page).innerText({ timeout: 1_000 }).catch(() => "no message");
     throw new Error(`Still on sign-in (${said}): ${error.message.split("\n")[0]}`);
   });
@@ -144,7 +144,7 @@ test("19. A rep's pipeline", async ({ browser }, testInfo) => {
   const phone = nextPhone();
   state.pipelineBuyer = name;
 
-  await s.step("Sign in as Tunde (sales rep)", "Dashboard greets Tunde", () => signInAs(rep, REP1.email, REP1.firstName), { critical: true });
+  await s.step("Sign in as Tunde (sales rep)", "Today greets Tunde", () => signInAs(rep, REP1.email, REP1.firstName), { critical: true });
   await s.step("Open Buyers from the menu", "Only Tunde's buyers, with stage chips and counts", async () => {
     await openBuyers(page);
     await expect(page.getByRole("group", { name: "Show buyers" }).getByRole("button", { name: /^All/ })).toBeVisible();
@@ -404,7 +404,7 @@ test("22. Ref-code detection", async ({ browser }, testInfo) => {
   const name = `QA Pasted ${testInfo.project.name} ${ID}`;
   state.detectedBuyer = name;
 
-  await s.step("Sign in as Tunde", "Dashboard", () => signInAs(rep, REP1.email, REP1.firstName), { critical: true });
+  await s.step("Sign in as Tunde", "Today", () => signInAs(rep, REP1.email, REP1.firstName), { critical: true });
   await s.step("Add a buyer and paste their first message with [ref tk-01]", "Found TK-01: TikTok December.", async () => {
     await fillNewBuyer(page, name, nextPhone(), "TikTok");
     await field(page, "Their first message (optional)").fill("Good evening, I'm interested in Palm Grove [ref tk-01]");
@@ -563,7 +563,7 @@ test("25. Isolation", async ({ browser, request }, testInfo) => {
   let funmiId = "";
   let rep2Id = "";
 
-  await s.step("Sign in the Demo owner, Tunde, and the Second Homes owner", "Three dashboards", async () => {
+  await s.step("Sign in the Demo owner, Tunde, and the Second Homes owner", "Two dashboards and Tunde's Today", async () => {
     await signInAs(owner, SEEDED.owner, "Adaeze");
     await signInAs(rep1, REP1.email, REP1.firstName);
     await signInAs(other, SEEDED.owner2, "Ibrahim");
@@ -871,7 +871,7 @@ test("29. Edit and remove a buyer", async ({ browser }, testInfo) => {
   let ownerBuyerUrl = "";
   let repBuyerUrl = "";
 
-  await s.step("Sign in the owner and Tunde", "Two dashboards", async () => {
+  await s.step("Sign in the owner and Tunde", "The dashboard and Tunde's Today", async () => {
     await signInAs(owner, SEEDED.owner, "Adaeze");
     await signInAs(rep, REP1.email, REP1.firstName);
   }, { critical: true });
@@ -1166,8 +1166,9 @@ test("32. Web page campaign", async ({ browser }, testInfo) => {
 const dashboardSection = (page: Page, name: string) => page.locator("section").filter({ has: page.getByRole("heading", { name, exact: true }) }).filter({ visible: true }).first();
 const chip = (page: Page, label: string, count: number) =>
   page.getByRole("group", { name: "Show buyers" }).filter({ visible: true }).first().getByRole("button", { name: new RegExp(`^${label}\\s*${count}$`) });
-const openHome = async (page: Page) => {
-  await navTo(page, "Home");
+// A rep's own figures are under Dashboard since Phase 6 (their home is Today).
+const openHome = async (page: Page, label = "Home") => {
+  await navTo(page, label);
   await expect(heading1(page, greeting())).toBeVisible();
   await expect(page.getByText("Loading your figures…")).toHaveCount(0);
 };
@@ -1230,8 +1231,8 @@ test("33. Home dashboard", async ({ browser }, testInfo) => {
     await expect(heading1(page, name)).toBeVisible();
     return name;
   });
-  await s.step("Tunde opens Home", "Only his own buyers: no Unassigned list, no assignee column, and the stage total matches his Buyers list", async () => {
-    await openHome(rep.page);
+  await s.step("Tunde opens Dashboard", "Only his own buyers: no Unassigned list, no assignee column, and the stage total matches his Buyers list", async () => {
+    await openHome(rep.page, "Dashboard");
     const total = Number((await rep.page.getByRole("link", { name: /^Buyers by stage/ }).filter({ visible: true }).first().innerText()).replace(/\D/g, ""));
     await expect(dashboardSection(rep.page, "Needs attention").getByRole("heading", { name: /Unassigned buyers/ })).toHaveCount(0);
     await expect(rep.page.getByText("Ngozi Eze").filter({ visible: true })).toHaveCount(0);

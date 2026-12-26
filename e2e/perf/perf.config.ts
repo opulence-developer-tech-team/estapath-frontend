@@ -20,6 +20,9 @@ import { PHONE_RUNS } from "./limits";
 //                                        their medians, a report only (doc
 //                                        10 §8.15): perf-results/4g/, never
 //                                        read by a slow-3G check
+//   PERF_LABEL=x npm run perf:pages -- --project=daily-api
+//                                        GET /daily-list with 500 buyers,
+//                                        from the request log (doc 15 §12)
 export const PERF = { outDir: path.resolve(__dirname, "../../perf-results"), label: process.env.PERF_LABEL || "now", recheckOf: process.env.PERF_RECHECK_OF || null };
 export const PHONE_4G = "phone-4g";
 // The 4G profile keeps its files in a folder of its own.
@@ -46,6 +49,8 @@ export default defineConfig({
     // The same phone on Chrome's "Fast 4G" preset; the page speeds only.
     { name: PHONE_4G, testMatch: /pageSpeed\.spec\.ts/, repeatEach: PHONE_RUNS, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "phone-4g-report", testMatch: /report4g\.spec\.ts/, dependencies: [PHONE_4G] },
+    // Doc 15 §12: the daily list's own time, from the API's request log.
+    { name: "daily-api", testMatch: /dailyApi\.spec\.ts/ },
     // After the three phone runs: each screen's median against its limit.
     { name: "phone-median", testMatch: /medians\.spec\.ts/, dependencies: ["phone"] },
   ],

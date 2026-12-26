@@ -13,6 +13,7 @@ import {
   SEEDED,
   setOnline,
   greeting,
+  homeOf,
 } from "./support";
 
 // Phase 2 walkthrough: estates, plots and units, payment plans and property
@@ -48,7 +49,7 @@ const signInAs = async (person: Person, email: string, firstName: string) => {
   await button(page, "Sign in").click();
   // A slow database can hold sign-in past 30 s; if it doesn't go through,
   // say what the form said (as phase 4 does since 11 December).
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 }).catch(async (error: Error) => {
+  await expect(page).toHaveURL(homeOf(email), { timeout: 60_000 }).catch(async (error: Error) => {
     const said = await alert(page).innerText({ timeout: 1_000 }).catch(() => "no message");
     throw new Error(`Still on sign-in (${said}): ${error.message.split("\n")[0]}`);
   });

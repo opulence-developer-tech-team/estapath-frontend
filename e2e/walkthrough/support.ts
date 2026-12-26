@@ -266,6 +266,12 @@ export const newPerson = async (browser: Browser, testInfo: TestInfo, storageSta
   return { context, page };
 };
 
+// Where each person lands after signing in (Phase 6, doc 15 §3): a sales rep
+// on Today, everyone else on the dashboard. Strict both ways.
+const REPS = [SEEDED.rep, SEEDED.rep2];
+export const homeAddress = (isRep: boolean) => (isRep ? /\/today$/ : /\/dashboard/);
+export const homeOf = (email: string) => homeAddress(REPS.includes(email));
+
 // The app's menu (UI-M): navTo opens a menu page (through More on a phone);
 // menuLabels lists every page the menu offers.
 export { openMenu as navTo, menuLabels, openMainAction } from "../helpers";

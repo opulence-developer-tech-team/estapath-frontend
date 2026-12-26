@@ -2,6 +2,8 @@ import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { APIRequestContext, expect, Page } from "@playwright/test";
+import { SEEDED, seedPassword } from "../walkthrough/support";
+import { qaRecords, readApi } from "../walkthrough/today";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
 // The screens whose speed is checked (11 December, Part B), found in the
@@ -12,6 +14,8 @@ import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 export interface PerfScreen {
   screen: string;
   path: string;
+  // Whose session opens it: the owner's, unless named.
+  email?: string;
 }
 
 // Kept with the other limits, which are unit tested.
@@ -77,6 +81,21 @@ const chatBuyer = async (request: APIRequestContext) => {
   return { buyerId: buyer.id as string, importId: chatImport.id as string };
 };
 
+// Today is a rep's home, so it is timed as one, with a morning's work on it:
+// QA buyers are added until the seeded rep has at least this many rows.
+const DAILY_ROWS = 10;
+const repWithWork = async (page: Page) => {
+  const rep = await page.context().browser()!.newContext();
+  const res = await rep.request.post(`${WALKTHROUGH.apiUrl}/api/v1/auth/login`, { headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json" }, data: { email: SEEDED.rep, password: seedPassword() } });
+  expect(res.status(), "sign in as the rep").toBe(200);
+  const { user } = await readApi(rep.request, "/auth/me");
+  const { total } = await readApi(rep.request, "/daily-list");
+  const make = qaRecords(page.context().request, user.id);
+  for (let row = total; row < DAILY_ROWS; row++) await make.buyer("Perf", row % 2 ? make.due(-row) : make.due(0));
+  await rep.close();
+  return SEEDED.rep;
+};
+
 // The signed-in screens and the public estate page, in the order checked.
 export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
   const call = api(page.context().request);
@@ -99,7 +118,7 @@ export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
     { screen: "A sale", path: `/sales/${saleId}` },
     { screen: "Payments", path: "/payments" },
     { screen: "Collections", path: "/collections" },
-    { screen: "Daily list", path: "/today" },
+    { screen: "Daily list", path: "/today", email: await repWithWork(page) },
     // 5d: measured, not under the 2.5 s budget (they are not built server-first).
     ...(await chatBuyer(page.context().request).then(({ buyerId, importId }) => [
       { screen: "Chat review", path: `/buyers/${buyerId}/chat-import/${importId}` },

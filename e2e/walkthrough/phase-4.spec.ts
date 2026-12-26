@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
-import { alert, apiAs, auditScreen, isPhone, navTo, newPerson, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting, timedScreen } from "./support";
+import { alert, apiAs, auditScreen, isPhone, navTo, newPerson, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting, homeOf, timedScreen } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { fieldPlaceholders, textUnderFab } from "../design/checks";
 
@@ -98,7 +98,7 @@ const signInAs = async (person: Person, email: string, firstName: string) => {
   await button(page, "Sign in").click();
   // If sign-in doesn't go through, say what the form said (11 December: once
   // it stayed on the page with nothing recorded).
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 }).catch(async (error: Error) => {
+  await expect(page).toHaveURL(homeOf(email), { timeout: 60_000 }).catch(async (error: Error) => {
     const said = await alert(page).innerText({ timeout: 1_000 }).catch(() => "no message");
     throw new Error(`Still on sign-in (${said}): ${error.message.split("\n")[0]}`);
   });

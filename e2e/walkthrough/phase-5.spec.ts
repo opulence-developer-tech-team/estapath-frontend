@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { Browser, expect, Locator, Page, test } from "@playwright/test";
-import { alert, apiAs, apiCallsDuring, browserApiCalls, callShape, greeting, isPhone, menuLabels, navTo, newPerson, notice, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, setOnline, webServerLines, webServerLog } from "./support";
+import { alert, apiAs, apiCallsDuring, browserApiCalls, callShape, greeting, homeOf, isPhone, menuLabels, navTo, newPerson, notice, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, setOnline, webServerLines, webServerLog } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { cleanSheet, ledgerPhoto, messySheet } from "../importFiles";
 import { clickSignOut } from "../signOut";
@@ -60,7 +60,7 @@ const signInAs = async (person: Person, who: { email: string; firstName: string 
   await button(page, "Sign in").click();
   // A slow database can hold sign-in past 30 s; if it doesn't go through,
   // say what the form said (as phase 4 does since 11 December).
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 60_000 }).catch(async (error: Error) => {
+  await expect(page).toHaveURL(homeOf(who.email), { timeout: 60_000 }).catch(async (error: Error) => {
     const said = await alert(page).innerText({ timeout: 1_000 }).catch(() => "no message");
     throw new Error(`Still on sign-in (${said}): ${error.message.split("\n")[0]}`);
   });

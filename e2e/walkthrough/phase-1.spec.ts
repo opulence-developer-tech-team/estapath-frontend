@@ -24,6 +24,7 @@ import {
   seeText,
   setOnline,
   greeting,
+  homeAddress,
 } from "./support";
 
 // Phase 1 walkthrough: sign-up, sign-in, team, password reset, isolation,
@@ -85,8 +86,8 @@ const signIn = async (page: Page, email: string, password: string) => {
   await button(page, "Sign in").click();
 };
 
-const expectSignedIn = async (page: Page, firstName: string) => {
-  await expect(page).toHaveURL(/\/dashboard/);
+const expectSignedIn = async (page: Page, firstName: string, isRep = false) => {
+  await expect(page).toHaveURL(homeAddress(isRep));
   await seeHeading(page, greeting(firstName));
 };
 
@@ -451,7 +452,7 @@ test("3. Team", async ({ browser }, testInfo) => {
   }, { critical: true });
 
   const repPerson = await newPerson(browser, testInfo);
-  await s.step("Rep opens the link and joins", "'Join <company>' with the email filled in; after joining, the dashboard greets Tunde", async () => {
+  await s.step("Rep opens the link and joins", "'Join <company>' with the email filled in; after joining, Today greets Tunde", async () => {
     await repPerson.page.goto(link);
     await seeHeading(repPerson.page, `Join ${owner.company}`);
     await expect(field(repPerson.page, "Email")).toHaveValue(rep.email);
@@ -460,22 +461,22 @@ test("3. Team", async ({ browser }, testInfo) => {
     await field(repPerson.page, "Password").fill(rep.password);
     await field(repPerson.page, "Confirm password").fill(rep.password);
     await button(repPerson.page, "Join team").click();
-    await expectSignedIn(repPerson.page, rep.firstName);
+    await expectSignedIn(repPerson.page, rep.firstName, true);
   }, { critical: true });
 
-  await s.step("Rep signs out and signs in again", "Dashboard", async () => {
+  await s.step("Rep signs out and signs in again", "Today", async () => {
     await signOut(repPerson.page);
     await signIn(repPerson.page, rep.email, rep.password);
-    await expectSignedIn(repPerson.page, rep.firstName);
+    await expectSignedIn(repPerson.page, rep.firstName, true);
   });
 
   // Phase 2 added Estates (read only for reps); Phase 3 added Buyers and Inspections.
   // Collections joined every role's menu in P4-S4 (a rep sees their own
   // buyers' collections); a rep without payment permissions has no Payments.
-  await s.step("Rep's menu", "Only Home, Buyers, Collections, Inspections, Estates and Security", async () => {
+  await s.step("Rep's menu", "Only Today, Buyers, Collections, Inspections, Dashboard, Estates and Security", async () => {
     // UI-M: on a phone some are under More, so compare the set.
     const links = await menuLabels(repPerson.page);
-    expect([...links].sort()).toEqual(["Buyers", "Collections", "Estates", "Home", "Inspections", "Security"]);
+    expect([...links].sort()).toEqual(["Buyers", "Collections", "Dashboard", "Estates", "Inspections", "Security", "Today"]);
   });
   await s.step("Rep types the Team, Company and Support access addresses", "Each says 'You do not have access to this.'; no team data", async () => {
     for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {
@@ -546,11 +547,11 @@ test("3. Team", async ({ browser }, testInfo) => {
     await expect(alert(repPerson.page)).toContainText(/deactivated/i);
   });
   await s.shot(repPerson.page, "rep-deactivated");
-  await s.step("Owner reactivates; rep signs in", "Active again; rep reaches the dashboard", async () => {
+  await s.step("Owner reactivates; rep signs in", "Active again; rep reaches Today", async () => {
     await row(page, rep.email).getByRole("button", { name: "Reactivate" }).click();
     await expect(row(page, rep.email)).toContainText("Active");
     await signIn(repPerson.page, rep.email, rep.password);
-    await expectSignedIn(repPerson.page, rep.firstName);
+    await expectSignedIn(repPerson.page, rep.firstName, true);
   });
 
   // Resend, revoke, and using a link twice.
@@ -597,7 +598,7 @@ test("3. Team", async ({ browser }, testInfo) => {
     await field(joiner.page, "Password").fill(NEW_PASSWORD);
     await field(joiner.page, "Confirm password").fill(NEW_PASSWORD);
     await button(joiner.page, "Join team").click();
-    await expect(joiner.page).toHaveURL(/\/dashboard/);
+    await expect(joiner.page).toHaveURL(homeAddress(true));
     await joiner.context.close();
     await stranger.page.goto(once);
     await field(stranger.page, "First name").fill("Stranger");
