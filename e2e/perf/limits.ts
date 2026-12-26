@@ -66,3 +66,83 @@ export const medianOverLimit = (runs: UsableRow[][], limits: Record<string, numb
     .map(([screen, limit]) => `${screen}: median usable ${medians[screen] ?? "never"} ms of ${runs.map((rows) => firstVisit(rows, screen) ?? "never").join(", ")}; limit ${limit} ms`);
 };
 
+// Doc 10 §8: the screens whose content the web server renders with the
+// HTML. Each must show its content within the budget on a first visit with a
+// fresh session (RUNBOOK §14), on every run.
+export const CONTENT_BUDGET_MS = 2_500;
+export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments", "A sale", "A buyer"];
+
+export interface ContentRow extends UsableRow {
+  mainContentMs: number;
+}
+
+export interface ContentMiss {
+  screen: string;
+  run: number;
+  mainContentMs: number;
+}
+
+// Every first visit over the content budget, with the number of its run.
+export const contentMisses = (runs: ContentRow[][]): ContentMiss[] =>
+  runs.flatMap((rows, index) =>
+    rows
+      .filter((row) => row.visit === FIRST_VISIT && SERVER_FIRST_SCREENS.includes(row.screen) && row.mainContentMs > CONTENT_BUDGET_MS)
+      .map((row) => ({ screen: row.screen, run: index + 1, mainContentMs: row.mainContentMs }))
+  );
+
+// Return visits and in-app taps (26 December 2026, doc 10 §8.14): reported
+// as the median of the runs, never passed or failed. One is flagged when its
+// median is over REVISIT_MEDIAN_MS or any single run is over
+// REVISIT_SINGLE_MS: the report then names the cause, or says it isn't known.
+export const REVISIT_MEDIAN_MS = 1_500;
+export const REVISIT_SINGLE_MS = 3_000;
+export const REVISITS = ["return", "in-app"];
+
+export interface Revisit {
+  screen: string;
+  visit: string;
+  runs: number[];
+  medianMs: number;
+  needsCause: boolean;
+}
+
+export const revisits = (runs: ContentRow[][]): Revisit[] => {
+  const found = new Map<string, Revisit>();
+  for (const rows of runs) {
+    for (const row of rows.filter((one) => REVISITS.includes(one.visit))) {
+      const key = `${row.visit}|${row.screen}`;
+      const entry = found.get(key) ?? { screen: row.screen, visit: row.visit, runs: [], medianMs: 0, needsCause: false };
+      entry.runs.push(row.mainContentMs);
+      found.set(key, entry);
+    }
+  }
+  return [...found.values()].map((entry) => {
+    const medianMs = [...entry.runs].sort((a, b) => a - b)[Math.floor(entry.runs.length / 2)];
+    return { ...entry, medianMs, needsCause: medianMs > REVISIT_MEDIAN_MS || entry.runs.some((ms) => ms > REVISIT_SINGLE_MS) };
+  });
+};
+
+// One speed check as written to <label>-check-phone.json.
+export interface SpeedCheck {
+  label: string;
+  // The label of the failed check this one runs again, if it does.
+  recheckOf: string | null;
+  contentMisses: ContentMiss[];
+  mediansOver: string[];
+  passed: boolean;
+}
+
+// Whether `first` may be run again: only a failed check, and only once.
+export const recheckRefused = (first: SpeedCheck): string | null => {
+  if (first.passed) return `${first.label} passed; there is nothing to run again.`;
+  if (first.recheckOf) return `${first.label} was already the second check of ${first.recheckOf}. A failed check is run again once only: find the cause.`;
+  return null;
+};
+
+// What a check means, in words. A second check that fails too is a real miss.
+export const verdict = (check: SpeedCheck, first?: SpeedCheck): string => {
+  if (check.passed) return first ? `${first.label} failed and ${check.label} passed: report both.` : `${check.label} passed.`;
+  if (!first) return `${check.label} failed. It may be run again once, in full: PERF_RECHECK_OF=${check.label} with a new PERF_LABEL. Report both.`;
+  const again = [...new Set(check.contentMisses.map((miss) => miss.screen))].filter((screen) => first.contentMisses.some((miss) => miss.screen === screen));
+  return `${first.label} and ${check.label} both failed: a real miss. Find the cause.${again.length ? ` Over the content limit both times: ${again.join(", ")}.` : ""}`;
+};

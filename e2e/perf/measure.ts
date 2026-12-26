@@ -1,6 +1,7 @@
 import { expect, Locator, Page, Request, Response } from "@playwright/test";
 import { apiCallsDuring } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
+import { Machine, machineNow } from "./machine";
 
 // Page speed (11 December, Part B; doc 10 §8 on 14 December): how long a
 // screen takes, from asking for it to
@@ -52,6 +53,8 @@ export interface ScreenTiming {
   // Characters on the screen that fall in a latin-ext face's unicode-range
   // (read from the page's own style sheet), i.e. why latin-ext was needed.
   latinExtChars: string[];
+  // The machine just before the screen was opened (doc 10 §8.14).
+  machine: Machine;
 }
 
 // The characters in the page's text that a latin-ext face covers, read from
@@ -168,6 +171,7 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
   let mainContentMs = 0;
   let usableMs: number | null = null;
   let latinExtChars: string[] = [];
+  const machine = await machineNow();
   const logged = await apiCallsDuring(async () => {
     page.on("request", onRequest);
     page.on("response", onResponse);
@@ -214,6 +218,7 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
     fonts,
     fontBytes,
     latinExtChars,
+    machine,
   };
 };
 

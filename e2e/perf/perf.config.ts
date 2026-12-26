@@ -8,14 +8,20 @@ import { PHONE_RUNS } from "./limits";
 //   PERF_LABEL=x npm run perf:phone      three phone runs (slow 3G), then
 //                                        each screen's median held to its
 //                                        limit (decision 2.2): writes
-//                                        perf-results/x-1…3-phone.json and
-//                                        x-medians-phone.json
+//                                        perf-results/x-1…3-phone.json,
+//                                        x-medians-phone.json and
+//                                        x-check-phone.json
+//   PERF_RECHECK_OF=x PERF_LABEL=y npm run perf:phone
+//                                        the one second check a failed
+//                                        check may have (doc 10 §8.14)
 //   PERF_LABEL=x npm run perf:pages -- --project=desktop
 //                                        one desktop run: x-desktop.json
-export const PERF = { outDir: path.resolve(__dirname, "../../perf-results"), label: process.env.PERF_LABEL || "now" };
+export const PERF = { outDir: path.resolve(__dirname, "../../perf-results"), label: process.env.PERF_LABEL || "now", recheckOf: process.env.PERF_RECHECK_OF || null };
 // The file of one run: on the phone each of the three runs has its number.
 export const runFile = (label: string, project: string, repeat: number, kind = "") =>
   path.join(PERF.outDir, `${label}${project === "phone" ? `-${repeat + 1}` : ""}${kind}-${project}.json`);
+
+export const checkFile = (label: string) => path.join(PERF.outDir, `${label}-check-phone.json`);
 
 export default defineConfig({
   testDir: ".",

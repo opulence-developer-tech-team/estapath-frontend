@@ -1,11 +1,12 @@
 import fs from "node:fs";
+import path from "node:path";
 import { Browser, BrowserContext, expect, test, TestInfo } from "@playwright/test";
 import { greeting, isPhone, seedPassword, SEEDED, throttle } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { measureInApp, measureLoad, ScreenTiming, Visit } from "./measure";
-import { CONTENT_BUDGET_MS, perfScreens, SERVER_FIRST_SCREENS } from "./screens";
+import { CONTENT_BUDGET_MS, perfScreens } from "./screens";
 import { PERF, runFile } from "./perf.config";
-import { usableOverLimit } from "./limits";
+import { contentMisses, usableOverLimit } from "./limits";
 
 const ACCESS_COOKIE = "estapath_at";
 const CHAT_SCREENS = ["Chat review", "Imported messages"];
@@ -41,9 +42,17 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   const results: ScreenTiming[] = [];
   for (const { screen, path: url } of screens) {
     const context = await signedInContext(browser, testInfo);
+    // Doc 10 §8.14: the trace of a first visit over the content limit is
+    // kept on disk (perf-results/ is never committed: a trace holds the test
+    // session's cookies). It records requests and actions only: screenshots
+    // and page snapshots would slow the visit being timed.
+    await context.tracing.start({ screenshots: false, snapshots: false, sources: false });
     const fresh = await context.newPage();
     await throttle(fresh, testInfo);
-    results.push(await measureLoad(fresh, screen, url, Visit.First));
+    const first = await measureLoad(fresh, screen, url, Visit.First);
+    results.push(first);
+    const missed = contentMisses([[first]]).length > 0;
+    await context.tracing.stop(missed ? { path: path.join(PERF.outDir, "traces", `${PERF.label}-${testInfo.project.name}-${testInfo.repeatEachIndex + 1}-${screen.replace(/\W+/g, "-").toLowerCase()}.zip`) } : undefined);
     results.push(await measureLoad(fresh, screen, url, Visit.Return));
     await context.close();
 
@@ -83,14 +92,14 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   fs.writeFileSync(runFile(PERF.label, testInfo.project.name, testInfo.repeatEachIndex), JSON.stringify(results, null, 2));
   for (const row of results) {
     console.log(
-      `${(isPhone(testInfo) ? "phone" : "desktop").padEnd(8)}${row.visit.padEnd(15)} ${row.screen.padEnd(22)} content ${String(row.mainContentMs).padStart(6)} ms  usable ${String(row.usableMs ?? "-").padStart(6)} ms  browser ${row.apiCalls.length}  server ${row.serverCalls.length}  ${Math.round(row.jsBytes / 1024)} KB JS  fonts ${row.fonts.join("+") || "-"} ${Math.round(row.fontBytes / 1024)} KB  latin-ext chars ${row.latinExtChars.join(" ") || "-"}  ${row.duplicates.join(", ")}`
+      `${(isPhone(testInfo) ? "phone" : "desktop").padEnd(8)}${row.visit.padEnd(15)} ${row.screen.padEnd(22)} content ${String(row.mainContentMs).padStart(6)} ms  usable ${String(row.usableMs ?? "-").padStart(6)} ms  browser ${row.apiCalls.length}  server ${row.serverCalls.length}  ${Math.round(row.jsBytes / 1024)} KB JS  fonts ${row.fonts.join("+") || "-"} ${Math.round(row.fontBytes / 1024)} KB  latin-ext chars ${row.latinExtChars.join(" ") || "-"}  load ${row.machine.load1}/${row.machine.cores}  free ${row.machine.freeMb} MB (available ${row.machine.availableMb})  ${row.duplicates.join(", ")}`
     );
   }
 
   // The budget (RUNBOOK §14): content visible within 2.5 s on a first visit
   // with a fresh session, for every screen built server-first (doc 10 §8).
   // A miss fails the run.
-  const misses = results.filter((row) => row.visit === Visit.First && SERVER_FIRST_SCREENS.includes(row.screen) && row.mainContentMs > CONTENT_BUDGET_MS);
+  const misses = contentMisses([results]);
   expect(misses.map((row) => `${row.screen}: ${row.mainContentMs} ms`), `content visible within ${CONTENT_BUDGET_MS} ms`).toEqual([]);
 
   // "Usable" on a phone's first visit must not slip past its limit (doc 10

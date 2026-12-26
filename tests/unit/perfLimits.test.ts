@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { medianOverLimit, PHONE_RUNS, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow } from "../../e2e/perf/limits";
+import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, recheckRefused, revisits, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
+import { readVmStat } from "../../e2e/perf/machine";
 
 // The phone's first visits of run naira-after-1 (24 December 2026, doc 10
 // §8.13), as perf:pages measured them: the values the limits were set from.
@@ -82,3 +83,47 @@ describe("the median of three phone runs is held to the limit (decision 2.2)", (
   });
 });
 
+// 26 December 2026 (doc 10 §8.14): what happens when a speed check fails.
+describe("a failed speed check", () => {
+  const row = (screen: string, visit: string, mainContentMs: number): ContentRow => ({ screen, visit, mainContentMs });
+  const check = (over: Partial<SpeedCheck>): SpeedCheck => ({ label: "a", recheckOf: null, contentMisses: [], mediansOver: [], passed: false, ...over });
+  const saleMiss = { screen: "A sale", run: 2, mainContentMs: 2760 };
+
+  it("finds every first visit over the content limit, with its run", () => {
+    const runs = [[row("A sale", "first", 2400)], [row("A sale", "first", 2760), row("A sale", "return", 2760), row("Chat review", "first", 9000)], [row("A sale", "first", 2500)]];
+    expect(contentMisses(runs)).toEqual([saleMiss]);
+  });
+
+  it("may be run again once: not after a pass, and not a third time", () => {
+    expect(recheckRefused(check({ contentMisses: [saleMiss] }))).toBeNull();
+    expect(recheckRefused(check({ passed: true }))).toMatch(/nothing to run again/);
+    expect(recheckRefused(check({ label: "b", recheckOf: "a" }))).toMatch(/once only: find the cause/);
+  });
+
+  it("a second failure is a real miss, naming the screens over the content limit both times", () => {
+    const first = check({ contentMisses: [saleMiss] });
+    expect(verdict(check({ label: "b", recheckOf: "a", passed: true }), first)).toBe("a failed and b passed: report both.");
+    expect(verdict(check({ label: "b", recheckOf: "a", contentMisses: [{ ...saleMiss, run: 1 }] }), first)).toBe("a and b both failed: a real miss. Find the cause. Over the content limit both times: A sale.");
+    expect(verdict(check({ label: "b", recheckOf: "a", mediansOver: ["Payments: …"] }), first)).toBe("a and b both failed: a real miss. Find the cause.");
+    expect(verdict(first)).toMatch(/may be run again once, in full: PERF_RECHECK_OF=a/);
+  });
+
+  it("return visits and in-app taps: the median of the runs, flagged over 1.5 s or when one run is over 3 s", () => {
+    const runs = [
+      [row("A buyer", "return", 900), row("Payments", "in-app", 1600), row("A sale", "in-app", 800), row("A buyer", "first", 9999)],
+      [row("A buyer", "return", 1500), row("Payments", "in-app", 1501), row("A sale", "in-app", 3001)],
+      [row("A buyer", "return", 2999), row("Payments", "in-app", 700), row("A sale", "in-app", 810)],
+    ];
+    expect(revisits(runs)).toEqual([
+      { screen: "A buyer", visit: "return", runs: [900, 1500, 2999], medianMs: 1500, needsCause: false },
+      { screen: "Payments", visit: "in-app", runs: [1600, 1501, 700], medianMs: 1501, needsCause: true },
+      { screen: "A sale", visit: "in-app", runs: [800, 3001, 810], medianMs: 810, needsCause: true },
+    ]);
+  });
+
+  it("reads macOS's free and available memory", () => {
+    const text = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               6400.\nPages active:                           100000.\nPages inactive:                          64000.\nPages speculative:                         640.\nPages purgeable:                          1280.\n";
+    expect(readVmStat(text)).toEqual({ freeMb: 100, availableMb: 1130 });
+    expect(readVmStat("nothing")).toBeNull();
+  });
+});
