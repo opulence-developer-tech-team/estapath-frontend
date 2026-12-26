@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AUTH_QUERY_KEYS, PLATFORM_PREFIX, PROTECTED_PREFIXES, ROUTES } from "@/constants/auth";
 import { contentSecurityPolicy, newNonce, securityHeaders } from "@/lib/security";
 import { SecurityHeaderOptions } from "@/types/shared";
-import { SessionHintCookie } from "@/utils/enum";
+import { HomeHint, SessionHintCookie } from "@/utils/enum";
 
 const CSP_HEADER = "Content-Security-Policy";
 
@@ -27,7 +27,7 @@ export function proxy(request: NextRequest) {
   // signing in.
   if (pathname === ROUTES.HOME) {
     // A sales rep's home is Today; an Owner/Admin's is the dashboard.
-    const home = request.cookies.get(SessionHintCookie.Home)?.value === ROUTES.TODAY ? ROUTES.TODAY : ROUTES.DASHBOARD;
+    const home = request.cookies.get(SessionHintCookie.Home)?.value === HomeHint.Today ? ROUTES.TODAY : ROUTES.DASHBOARD;
     return withSecurityHeaders(NextResponse.redirect(new URL(home, request.url)), options);
   }
 

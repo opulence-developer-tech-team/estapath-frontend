@@ -21,10 +21,19 @@ export enum MessageResponse {
   // POST /payments: the same buyer, amount, day and reference was recorded a
   // short while ago; send confirmDuplicate to record it anyway (A1).
   PossibleDuplicate = "possible_duplicate",
+  // The buyer's next follow-up isn't the one the person saw (Phase 6).
+  FollowUpChanged = "follow_up_changed",
 }
 
 // Mirrors CookieName in estapath-backend/src/utils/enum.ts (the two
 // non-httpOnly hint cookies the proxy reads; the tokens are httpOnly).
+// What the "home" hint cookie holds: a word, never a path, so no cookie value
+// can be found in the web server's log.
+export enum HomeHint {
+  Today = "today",
+  Main = "main",
+}
+
 export enum SessionHintCookie {
   User = "estapath_session",
   PlatformAdmin = "estapath_platform_session",
@@ -1099,4 +1108,59 @@ export enum DailyAction {
   ChooseDate = "choose_date",
   OpenInspection = "open_inspection",
   SetNextStep = "set_next_step",
+}
+
+// What a message, or a call made from the daily list, is about (the API's
+// MessagePurpose).
+export enum MessagePurpose {
+  FirstContact = "first_contact",
+  FollowUp = "follow_up",
+  InspectionConfirm = "inspection_confirm",
+  InspectionReminder = "inspection_reminder",
+  AfterInspection = "after_inspection",
+  AfterNoShow = "after_no_show",
+  InstalmentDueSoon = "instalment_due_soon",
+  InstalmentDueToday = "instalment_due_today",
+  InstalmentOverdue = "instalment_overdue",
+}
+
+export enum DailySection {
+  Due = "due",
+  LaterToday = "later_today",
+  NoNextStep = "no_next_step",
+  None = "none",
+}
+
+export enum FollowUpChoice {
+  Keep = "keep",
+  Set = "set",
+  None = "none",
+}
+
+export enum FollowUpWhen {
+  Tomorrow = "tomorrow",
+  InThreeDays = "in_three_days",
+  NextWeek = "next_week",
+}
+
+export enum BriefLine {
+  Budget = "budget",
+  InterestedIn = "interested_in",
+  LastContact = "last_contact",
+  NextInspection = "next_inspection",
+  Overdue = "overdue",
+  Summary = "summary",
+}
+
+export enum ContactStop {
+  OptedOut = "opted_out",
+  NoPhone = "no_phone",
+}
+
+// The bottom sheet an open row shows.
+export enum RowSheet {
+  Later = "later",
+  Call = "call",
+  Outcome = "outcome",
+  Rep = "rep",
 }

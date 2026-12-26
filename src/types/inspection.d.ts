@@ -66,7 +66,9 @@ export interface OutcomeDraft {
 }
 
 export interface OutcomeFormProps {
-  inspection: PublicInspection;
+  inspection: Pick<PublicInspection, "id">;
+  // Phase 6 (3.4): a follow-up already set for a later day, said above the field.
+  planned?: string;
   onSaved: (inspection: PublicInspection, buyer?: PublicBuyer) => void;
   onClose: () => void;
 }

@@ -23,6 +23,29 @@ const visible = { visible: true };
 const heading = (page: Page) => page.getByRole("heading", { level: 1 }).filter(visible);
 const toDo = (page: Page) => page.getByRole("list", { name: "To do today" }).filter(visible);
 const rowOf = (page: Page, name: string) => page.getByRole("listitem").filter({ hasText: name }).filter(visible);
+// A row's own button; the first row is open already.
+const openRow = async (page: Page, name: string) => {
+  const button = rowOf(page, name).getByRole("button", { expanded: false }).first();
+  if (await button.count()) await button.click();
+  await expect(rowOf(page, name).getByLabel("What to know")).toBeVisible();
+};
+const sheet = (page: Page) => page.getByRole("dialog").filter(visible);
+const overdue = (days = 2, nextAction = "Ring") => ({ nextAction, nextActionAt: new Date(Date.now() - days * DAY_MS).toISOString() });
+const buyerNow = async (page: Page, id: string) => (await (await page.request.get(api(`/buyers/${id}`))).json()).data.buyer;
+const openToday = async (page: Page) => {
+  await page.goto("/today");
+  await expect(page.getByText(/· (\d+ to do|nothing to do)$/).filter(visible)).toBeVisible();
+  await showAll(page);
+};
+// A telephone link would leave the page: the browser only notes it.
+const holdCalls = (page: Page) =>
+  page.addInitScript(() => {
+    document.addEventListener("click", (event) => {
+      const link = (event.target as HTMLElement).closest?.("a[href^='tel:']");
+      if (link) event.preventDefault();
+    });
+  });
+
 // The whole list, however many pages other tests' buyers have made it.
 const showAll = async (page: Page) => {
   const more = page.getByRole("button", { name: "Show 20 more" }).filter(visible);
@@ -66,8 +89,9 @@ test("a rep lands on Today, and each buyer says why they are there", async ({ pa
   const order = (await toDo(page).getByRole("listitem").allInnerTexts()).map((text) => [fresh, late, today].findIndex((name) => text.includes(name))).filter((at) => at >= 0);
   expect(order).toEqual([0, 1, 2]);
 
-  // A row opens the buyer.
-  await rowOf(page, late).getByRole("link").click();
+  // A row opens in its place, and leads to the buyer's page.
+  await openRow(page, late);
+  await rowOf(page, late).getByRole("link", { name: "Open buyer's page" }).click();
   await expect(heading(page)).toHaveText(late);
   expect(errors).toEqual([]);
 });
@@ -178,4 +202,141 @@ test("a failed read says so and can be tried again", async ({ page }) => {
   failing = false;
   await again.click();
   await expect(page.getByText(/· (\d+ to do|nothing to do)$/).filter(visible)).toBeVisible();
+});
+
+// Slice 2 (15 §4, §12.1): clearing a row without a message.
+
+test("the first row is open by itself, and only one row at a time", async ({ page }) => {
+  await signIn(page, SEEDED.rep);
+  await expect(heading(page)).toHaveText(greeting());
+  const [one, two] = [`QA One ${stamp()}`, `QA Two ${stamp()}`];
+  await addBuyer(page.request, one, overdue());
+  await addBuyer(page.request, two, overdue());
+  await openToday(page);
+  await expect(toDo(page).getByRole("listitem").first().getByRole("button", { expanded: true })).toHaveCount(1);
+  await openRow(page, one);
+  await openRow(page, two);
+  await expect(toDo(page).locator("button[aria-expanded=true]")).toHaveCount(1);
+});
+
+test("Later: a day is two taps, the words are kept, and the next row opens", async ({ page }) => {
+  await signIn(page, SEEDED.rep);
+  await expect(heading(page)).toHaveText(greeting());
+  const [first, second] = [`QA Off ${stamp()}`, `QA After ${stamp()}`];
+  const id = await addBuyer(page.request, first, overdue(60, "Send the survey plan"));
+  await addBuyer(page.request, second, overdue(59));
+  await openToday(page);
+  await openRow(page, first);
+  await rowOf(page, first).getByRole("button", { name: "Later" }).click();
+  await expect(sheet(page).getByLabel("What to do")).toHaveValue("Send the survey plan");
+  await sheet(page).getByRole("button", { name: /^Next week/ }).click();
+  await expect(rowOf(page, first)).toHaveCount(0);
+  await expect(rowOf(page, second).getByRole("button", { expanded: true })).toBeFocused();
+  const buyer = await buyerNow(page, id);
+  expect(buyer.nextAction).toBe("Send the survey plan");
+  expect(new Date(buyer.nextActionAt).getTime()).toBeGreaterThan(Date.now() + 5 * DAY_MS);
+});
+
+test("Set next step takes a buyer out of No next step", async ({ page }) => {
+  await signIn(page, "rep2@example.com");
+  await expect(heading(page)).toHaveText(greeting());
+  const name = `QA Idle ${stamp()}`;
+  // Enquired long ago, so among the ten longest waiting.
+  const id = await addBuyer(page.request, name, { stage: "contacted", enquiredAt: "2020-01-01T09:00:00Z" });
+  await openToday(page);
+  await openRow(page, name);
+  await rowOf(page, name).getByRole("button", { name: "Set next step" }).click();
+  await sheet(page).getByLabel("What to do").fill("Ask if they spoke to their spouse");
+  await sheet(page).getByRole("button", { name: /^Tomorrow/ }).click();
+  await expect(rowOf(page, name)).toHaveCount(0);
+  expect((await buyerNow(page, id)).nextAction).toBe("Ask if they spoke to their spouse");
+});
+
+test("a call: no answer leaves the row and says so; an answer clears it and sets the next follow-up", async ({ page }) => {
+  await holdCalls(page);
+  await signIn(page, SEEDED.rep);
+  await expect(heading(page)).toHaveText(greeting());
+  const name = `QA Call ${stamp()}`;
+  const id = await addBuyer(page.request, name, overdue());
+  await openToday(page);
+  await openRow(page, name);
+  const call = rowOf(page, name).getByRole("link", { name: "Call" });
+  await expect(call).toHaveAttribute("href", `tel:${(await buyerNow(page, id)).phoneE164}`);
+  await call.click();
+  await sheet(page).getByRole("button", { name: "No answer" }).click();
+  await expect(rowOf(page, name)).toContainText(/Called at .+, no answer/);
+  expect((await buyerNow(page, id)).nextAction).toBe("Ring");
+
+  await call.click();
+  // Already chosen: in 3 days, "Follow up again".
+  await expect(sheet(page).getByLabel("What to do")).toHaveValue("Follow up again");
+  await sheet(page).getByRole("button", { name: "Yes, we spoke" }).click();
+  await expect(rowOf(page, name)).toHaveCount(0);
+  const buyer = await buyerNow(page, id);
+  expect(buyer.nextAction).toBe("Follow up again");
+  expect(buyer.lastContactAt).toBeTruthy();
+});
+
+test("a no-show is two taps: the row goes and tomorrow's follow-up is set", async ({ page }) => {
+  await signIn(page, SEEDED.rep);
+  await expect(heading(page)).toHaveText(greeting());
+  const name = `QA Absent ${stamp()}`;
+  const id = await addBuyer(page.request, name);
+  const { estates } = (await (await page.request.get(api("/estates"))).json()).data;
+  await write(page.request, "post", "/inspections", { buyerId: id, estateId: estates[0].id, type: "physical", scheduledAt: new Date(Date.now() - 2 * DAY_MS).toISOString() });
+  await openToday(page);
+  await openRow(page, name);
+  await rowOf(page, name).getByRole("button", { name: "How did it go?", exact: true }).click();
+  await sheet(page).getByRole("button", { name: "No-show" }).click();
+  await expect(rowOf(page, name)).toHaveCount(0);
+  expect((await buyerNow(page, id)).nextAction).toBe("Agree a new inspection day");
+});
+
+test("a completed inspection is recorded from the list", async ({ page }) => {
+  await signIn(page, SEEDED.rep);
+  await expect(heading(page)).toHaveText(greeting());
+  const name = `QA Came ${stamp()}`;
+  const id = await addBuyer(page.request, name);
+  const { estates } = (await (await page.request.get(api("/estates"))).json()).data;
+  await write(page.request, "post", "/inspections", { buyerId: id, estateId: estates[0].id, type: "physical", scheduledAt: new Date(Date.now() - 2 * DAY_MS).toISOString() });
+  await openToday(page);
+  await openRow(page, name);
+  await rowOf(page, name).getByRole("button", { name: "How did it go?", exact: true }).click();
+  await sheet(page).getByRole("button", { name: "They came" }).click();
+  await sheet(page).getByLabel("Interest", { exact: true }).selectOption({ index: 1 });
+  await sheet(page).getByRole("button", { name: /^Save/ }).click();
+  await expect(toDo(page).filter({ hasText: name })).toHaveCount(0);
+  expect((await buyerNow(page, id)).stage).toBe("inspection_completed");
+});
+
+test("the Owner gives a new buyer to a rep, who then sees them", async ({ page, browser }) => {
+  await signIn(page, SEEDED.owner);
+  await expect(page).toHaveURL(/\/dashboard/);
+  const name = `QA New ${stamp()}`;
+  await addBuyer(page.request, name, { enquiredAt: "2020-01-02T09:00:00Z" });
+  await openToday(page);
+  await openRow(page, name);
+  await rowOf(page, name).getByRole("button", { name: "Give to a rep" }).click();
+  await sheet(page).getByRole("button", { name: /^Ngozi Eze/ }).click();
+  await expect(rowOf(page, name)).toHaveCount(0);
+
+  const rep = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signIn(rep, "rep2@example.com");
+  await expect(rep).toHaveURL(/\/today$/);
+  await expect(rep.getByText(name).filter(visible).first()).toBeVisible();
+});
+
+test("someone else dealt with the buyer first: the open row says what happened", async ({ page }) => {
+  await signIn(page, SEEDED.rep);
+  await expect(heading(page)).toHaveText(greeting());
+  const name = `QA Shared ${stamp()}`;
+  const id = await addBuyer(page.request, name, overdue());
+  await openToday(page);
+  await expect(rowOf(page, name)).toHaveCount(1);
+  await write(page.request, "post", `/buyers/${id}/calls`, { direction: "outbound", outcome: "answered", startedAt: new Date().toISOString(), followUp: { choice: "set", nextAction: "Later", nextActionAt: new Date(Date.now() + 9 * DAY_MS).toISOString() } });
+  const button = rowOf(page, name).getByRole("button", { expanded: false }).first();
+  if (await button.count()) await button.click();
+  await expect(rowOf(page, name)).toContainText(/ called at .+ Nothing is due for this buyer any more\./);
+  await rowOf(page, name).getByRole("button", { name: "Go on" }).click();
+  await expect(rowOf(page, name)).toHaveCount(0);
 });

@@ -21,7 +21,7 @@ import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { AppShellProps } from "@/types/dashboard";
 import { homeFor, navigationFor } from "@/utils/navigation";
-import { HttpMethod, NavLayout, SessionHintCookie } from "@/utils/enum";
+import { HomeHint, HttpMethod, NavLayout, SessionHintCookie } from "@/utils/enum";
 
 // Signed-in pages: a sticky header with the company and role, then the menu.
 // UI-M (Material 3 navigation by window width):
@@ -46,7 +46,7 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
   useBottomChrome("navBar", true);
   // Phase 6: "/" (the home screen icon) opens this person's home page.
   useEffect(() => {
-    if (user) document.cookie = `${SessionHintCookie.Home}=${homeFor(user)}; path=/; max-age=31536000; samesite=lax`;
+    if (user) document.cookie = `${SessionHintCookie.Home}=${homeFor(user) === ROUTES.TODAY ? HomeHint.Today : HomeHint.Main}; path=/; max-age=31536000; samesite=lax`;
   }, [user]);
 
   const signOut = () =>

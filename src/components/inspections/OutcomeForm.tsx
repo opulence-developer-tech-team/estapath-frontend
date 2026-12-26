@@ -37,7 +37,7 @@ const AiTag = () => (
 // same as before and always work by hand. The AI only fills them in: the rep
 // checks them and saves with the existing route, which records which draft
 // the outcome came from.
-export default function OutcomeForm({ inspection, onSaved, onClose }: OutcomeFormProps) {
+export default function OutcomeForm({ inspection, planned, onSaved, onClose }: OutcomeFormProps) {
   const organization = useSelector((state: RootState) => state.auth.organization);
   const timezone = organization?.timezone ?? "UTC";
   const save = useHttp();
@@ -221,6 +221,7 @@ export default function OutcomeForm({ inspection, onSaved, onClose }: OutcomeFor
           onChange={(event) => setNotes(event.target.value)}
         />
       </div>
+      {planned && <p className="text-c14 text-c334155">{planned}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           {filled.includes(OutcomeField.NextAction) && <AiTag />}

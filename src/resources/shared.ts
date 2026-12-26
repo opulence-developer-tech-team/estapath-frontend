@@ -6,6 +6,7 @@ export const sharedContent = {
   // The API answered 503 or didn't answer in time (P2-FIX); same words as the API.
   serviceUnavailable: "Service temporarily unavailable, please try again.",
   tryAgain: "Try again",
+  close: "Close",
   // A write that timed out may still have been saved by the server (A1):
   // the page re-reads what it shows, so the person can see.
   maybeSaved: "This may have been saved. Check below.",

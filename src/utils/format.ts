@@ -121,6 +121,10 @@ export const dayPart = (hour: number) => (hour < GREETING_HOURS.afternoon ? DayP
 export const formatLongDay = (date: string, locale?: string) =>
   new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
+// "Thu, 14 Jan" for a calendar date.
+export const formatShortDay = (date: string, locale?: string) =>
+  new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
 // "6:10 am" in a time zone.
 export const timeInZone = (at: Date, timeZone?: string) =>
   new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone }).format(at).toLowerCase();

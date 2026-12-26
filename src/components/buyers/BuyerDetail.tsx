@@ -148,7 +148,8 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
           {buyer.phoneE164 && <p className="mt-1 text-c16 tabular-nums text-c334155"><PhoneText e164={buyer.phoneE164} /></p>}
         </div>
         <div className="grid shrink-0 grid-cols-3 gap-2 sm:flex">
-          {buyer.phoneE164 && (
+          {/* Asked not to be contacted: the number stays, the links go (15 §5.1). */}
+          {buyer.phoneE164 && !buyer.optedOut && (
             <>
               <ButtonLink href={`tel:${buyer.phoneE164}`} external>{buyersContent.call}</ButtonLink>
               <ButtonLink href={`https://wa.me/${digits}`} external variant={ButtonVariant.Secondary}>

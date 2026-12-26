@@ -1,4 +1,4 @@
-import { DailyReason } from "@/utils/enum";
+import { BriefLine, DailyReason, FollowUpWhen } from "@/utils/enum";
 import { joinList } from "@/utils/format";
 
 const count = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
@@ -12,6 +12,21 @@ const REASON_COUNT: Record<DailyReason, (number: number) => string> = {
   [DailyReason.InspectionOutcome]: (number) => count(number, "inspection to record", "inspections to record"),
   [DailyReason.InspectionTomorrow]: (number) => count(number, "inspection tomorrow", "inspections tomorrow"),
   [DailyReason.NoNextStep]: (number) => count(number, "buyer with no next step", "buyers with no next step"),
+};
+
+export const BRIEF_LABELS: Record<BriefLine, string> = {
+  [BriefLine.Budget]: "Budget",
+  [BriefLine.InterestedIn]: "Interested in",
+  [BriefLine.LastContact]: "Last contact",
+  [BriefLine.NextInspection]: "Next inspection",
+  [BriefLine.Overdue]: "Overdue",
+  [BriefLine.Summary]: "Summary",
+};
+
+export const WHEN_LABELS: Record<FollowUpWhen, string> = {
+  [FollowUpWhen.Tomorrow]: "Tomorrow",
+  [FollowUpWhen.InThreeDays]: "In 3 days",
+  [FollowUpWhen.NextWeek]: "Next week",
 };
 
 export const todayContent = {
@@ -51,4 +66,69 @@ export const todayContent = {
   noRepImported: (buyers: number) => count(buyers, "imported buyer has no rep", "imported buyers have no rep"),
   withoutAccess: (buyers: number, name: string) => `${count(buyers, "buyer belongs", "buyers belong")} to ${name}, who no longer has access`,
   openToday: "Today's list",
+  // An open row.
+  stage: "Stage",
+  opening: "Reading this buyer…",
+  brief: "What to know",
+  gone: "Nothing is due for this buyer any more.",
+  next: "Go on",
+  buyerPage: "Open buyer's page",
+  call: "Call",
+  later: "Later",
+  addPhone: "Add a phone number",
+  howDidItGo: "How did it go?",
+  giveToRep: "Give to a rep",
+  checkPayment: "Check the payment",
+  askManager: "Ask your manager to check the payment.",
+  turnOnReminders: (name: string) => `Turn on reminders for ${name}`,
+  remindersOn: "Reminders are on for this buyer.",
+  chooseDate: "Choose a date to look again",
+  openInspection: "Open the inspection",
+  checkVisit: "Check with your manager whether the visit still holds.",
+  noMessage: "No message can be sent to this buyer.",
+  setNextStep: "Set next step",
+  moveInspection: "Move or cancel it",
+  close: "Close",
+  // The next follow-up.
+  nextFollowUp: "Next follow-up",
+  keep: (day: string, words: string) => `Keep ${day}: ${words}`,
+  keepNoDate: (words: string) => `Keep: ${words}`,
+  suggested: (day: string) => `${day} (suggested)`,
+  dayOf: (label: string, day: string) => `${label}, ${day}`,
+  pickDate: "Pick a date",
+  noFollowUp: "No follow-up",
+  what: "What to do",
+  date: "Date",
+  whatMissing: "Please write what to do.",
+  dateMissing: "Please choose a day from today on.",
+  save: "Save",
+  // Later and Set next step: tapping a day saves.
+  laterTitle: (name: string) => `When will you look at ${name} again?`,
+  stepTitle: (name: string) => `Next step with ${name}`,
+  tapDay: "Tap a day to save.",
+  laterSaved: (name: string) => `${name} moved to another day.`,
+  stepSaved: (name: string) => `Next step saved for ${name}.`,
+  // After a call.
+  callTitle: (name: string) => `Did ${name} answer?`,
+  answered: "Yes, we spoke",
+  noAnswer: "No answer",
+  answeredSaved: "Call saved.",
+  noAnswerSaved: "Saved: no answer. The buyer stays on your list.",
+  callNote: "This opens your phone. Come back here to say how it went.",
+  callNow: "Call now",
+  // How did it go?
+  outcomeTitle: (name: string) => `How did it go with ${name}?`,
+  came: "They came",
+  didNotCome: "If they didn't come",
+  noShow: "No-show",
+  noShowSaved: "Marked as a no-show.",
+  outcomeSaved: "Inspection saved.",
+  alreadyPlanned: (day: string, words: string) => `Already planned for ${day}: ${words}. A follow-up written here replaces it.`,
+  // Give to a rep.
+  repTitle: (name: string) => `Who will look after ${name}?`,
+  me: "Me",
+  given: (name: string, rep: string) => `${name} is now with ${rep}.`,
+  // Cleared.
+  clearedTitle: "You're clear for today",
+  cleared: (done: number) => `${count(done, "buyer", "buyers")} dealt with since you opened this page.`,
 };

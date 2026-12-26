@@ -11,11 +11,12 @@ import PageHeader from "@/components/shared/PageHeader";
 import DailyRow from "@/components/today/DailyRow";
 import PersonPicker from "@/components/today/PersonPicker";
 import TeamLines from "@/components/today/TeamLines";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useWindowFocus } from "@/hooks/useWindowFocus";
 import { ROUTES } from "@/constants/auth";
-import { DAY_CHECK_MS, TODAY_QUERY, repFrom, todayListPath } from "@/constants/today";
+import { DAY_CHECK_MS, TODAY_QUERY, repFrom, rowButtonId, todayListPath } from "@/constants/today";
 import { dashboardContent } from "@/resources/dashboard";
 import { buyersContent } from "@/resources/buyers";
 import { todayContent } from "@/resources/today";
@@ -43,6 +44,11 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
   const [readAt, setReadAt] = useState(server.readAt ?? 0);
   const [part, setPart] = useState(() => dayPart(hourInZone(new Date(server.readAt ?? now ?? Date.now()), timezone)));
   const latest = useRef(0);
+  // The row open in its place: the first one by itself, then the next as each
+  // is cleared; null while the person has closed it.
+  const [openId, setOpenId] = useState<string | null | undefined>(undefined);
+  const [cleared, setCleared] = useState(0);
+  const snackbar = useSnackbar();
   useClearOnHide(() => setList(null));
 
   const load = useCallback(
@@ -79,6 +85,33 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
     return () => window.clearInterval(timer);
   }, [day, timezone, load]);
 
+  const firstId = list?.rows[0]?.buyer.id;
+  const listed = Boolean(openId && list && [...list.rows, ...list.laterToday, ...list.noNextStep.rows].some((row) => row.buyer.id === openId));
+  const shownId = openId === null ? null : listed ? openId : firstId;
+  const toggle = (id: string) => setOpenId(shownId === id ? null : id);
+
+  // The row goes at once and the next one opens; the list is worked out again
+  // behind it, and brings the buyer back if they have another reason.
+  const clear = (id: string, message: string) => {
+    if (message) snackbar.show({ message });
+    const rows = list?.rows ?? [];
+    const at = rows.findIndex((row) => row.buyer.id === id);
+    const next = at >= 0 ? (rows[at + 1] ?? rows[at - 1])?.buyer.id : undefined;
+    if (message) setCleared((count) => count + 1);
+    setList((current) =>
+      current && {
+        ...current,
+        total: at >= 0 ? current.total - 1 : current.total,
+        rows: current.rows.filter((row) => row.buyer.id !== id),
+        laterToday: current.laterToday.filter((row) => row.buyer.id !== id),
+        noNextStep: { count: current.noNextStep.count - (current.noNextStep.rows.some((row) => row.buyer.id === id) ? 1 : 0), rows: current.noNextStep.rows.filter((row) => row.buyer.id !== id) },
+      }
+    );
+    setOpenId(next);
+    if (next) window.requestAnimationFrame(() => document.getElementById(rowButtonId(next))?.focus());
+    load();
+  };
+
   if (!user) return null;
   const title = !isOwner ? dashboardContent.greeting(part, user.firstName) : list?.person ? todayContent.listOf(list.person.name) : todayContent.ownList;
   const header = <PageHeader title={title} description={list ? todayContent.toDo(formatLongDay(list.today, locale), list.total) : undefined} />;
@@ -95,7 +128,19 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
     );
   }
 
-  const rows = (items: DailyRowData[]) => items.map((row) => <DailyRow key={row.buyer.id} row={row} locale={locale} now={readAt} />);
+  const rows = (items: DailyRowData[]) => items.map((row) => (
+    <DailyRow
+      key={row.buyer.id}
+      row={row}
+      locale={locale}
+      now={readAt}
+      open={shownId === row.buyer.id}
+      onToggle={() => toggle(row.buyer.id)}
+      team={list.team}
+      onCleared={(message) => clear(row.buyer.id, message)}
+      onRefresh={() => load()}
+    />
+  ));
   const { noNextStep, laterToday } = list;
   const firstDay = list.buyers === 0 && list.total === 0;
 
@@ -111,10 +156,11 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
 
       {list.total === 0 && (
         <section className="flex flex-col items-start gap-3 rounded-c12 border border-dashed border-c7c8ba1 bg-cffffff p-6">
-          <h2 className="text-c18 font-inter-700 text-c0f172a">{firstDay ? todayContent.firstDayTitle : todayContent.emptyTitle}</h2>
+          <h2 className="text-c18 font-inter-700 text-c0f172a">{firstDay ? todayContent.firstDayTitle : cleared > 0 ? todayContent.clearedTitle : todayContent.emptyTitle}</h2>
           <p className="text-c16 text-c5b6b80">
             {firstDay ? (isOwner ? todayContent.firstDayOwner : todayContent.firstDay) : noNextStep.count > 0 ? todayContent.emptyWithSteps(noNextStep.count) : todayContent.empty}
           </p>
+          {!firstDay && cleared > 0 && <p className="text-c14 text-c5b6b80">{todayContent.cleared(cleared)}</p>}
           {firstDay && <ButtonLink href={ROUTES.BUYER_NEW}>{buyersContent.add}</ButtonLink>}
         </section>
       )}
