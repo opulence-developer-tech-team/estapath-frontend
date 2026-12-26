@@ -38,7 +38,11 @@ test("on a desktop, the header search works from the keyboard alone", async ({ p
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, SEEDED.owner);
   const box = results(page).getByRole("searchbox", { name: "Search" });
+  // The box is disabled until the page's scripts have run, and focus()
+  // doesn't wait for that: text typed before then goes nowhere.
+  await expect(box).toBeEnabled();
   await box.focus();
+  await expect(box).toBeFocused();
   await page.keyboard.type("SEED-PART");
   const payment = results(page).getByRole("link", { name: /SEED-PART-1/ });
   await expect(payment).toBeVisible();
