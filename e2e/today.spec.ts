@@ -103,9 +103,12 @@ test("a row goes when the record behind it changes, without a reload", async ({ 
   const id = await addBuyer(page.request, name, { nextAction: "Ring", nextActionAt: new Date(Date.now() - 2 * DAY_MS).toISOString() });
   const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await comeBack();
-  await expect(page.getByText(/· \d+ to do$/).filter(visible)).toBeVisible();
-  await showAll(page);
-  await expect(rowOf(page, name)).toHaveCount(1);
+  // The fresh list may be the one that grows past 20 rows, so "Show 20 more"
+  // is looked for again until the row is there.
+  await expect(async () => {
+    await showAll(page);
+    expect(await rowOf(page, name).count()).toBe(1);
+  }).toPass({ timeout: 5000 });
   await write(page.request, "patch", `/buyers/${id}/next-action`, { nextAction: "Ring", nextActionAt: new Date(Date.now() + 2 * DAY_MS).toISOString() });
   // Focus and visibility events within a second count as one (useWindowFocus).
   await page.waitForTimeout(1100);

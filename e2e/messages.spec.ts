@@ -253,8 +253,11 @@ test("on a phone the About and Language boxes show their words whole", async ({ 
 test("a no-show offers its message at once; Not now goes on", async ({ page }) => {
   const { name, id } = await buyerWithCall(page, "Sade", { nextAction: undefined, nextActionAt: undefined });
   await plainOnly(page);
+  // The seeded estate, not the first one: in a full run that is another test's
+  // "Cedar 1798311675164", and its 13 digits are rightly pointed out.
   const { estates } = (await (await page.request.get(api("/estates"))).json()).data;
-  await write(page.request, "post", "/inspections", { buyerId: id, estateId: estates[0].id, type: "physical", scheduledAt: new Date(Date.now() - 2 * DAY_MS).toISOString() });
+  const estate = estates.find((one: { name: string }) => one.name === "Palm Grove Estate");
+  await write(page.request, "post", "/inspections", { buyerId: id, estateId: estate.id, type: "physical", scheduledAt: new Date(Date.now() - 2 * DAY_MS).toISOString() });
   await today(page);
   await openRow(page, name);
   await rowOf(page, name).getByRole("button", { name: "How did it go?", exact: true }).click();
