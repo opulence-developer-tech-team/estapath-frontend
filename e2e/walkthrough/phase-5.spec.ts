@@ -2754,7 +2754,7 @@ test("79. An inspection note into the outcome", async ({ browser }, testInfo) =>
   const s = new Scenario(testInfo, "79", "Mark an inspection completed: the rep's note, Fill in with AI, the form checked and saved; units matched in the estate; the note kept as typed, without its account number (sales rep)", PHASE);
   const rep = await newPerson(browser, testInfo);
   const { page } = rep;
-  const note = "came with his wife, liked plot A-4 and plot 999, worried about the road, call him next week. Account 0123456789";
+  const note = "came with his wife, liked plot A-4 and plot 999, worried about the road, call him next week. Account 0123456789, his wife is on 08035550101";
   let buyerId = "";
 
   await s.step("Sign in as the rep; a QA buyer; book a site visit at Palm Grove Estate", "Booked; the buyer at Inspection scheduled", async () => {
@@ -2794,7 +2794,7 @@ test("79. An inspection note into the outcome", async ({ browser }, testInfo) =>
     await expect(alert(page).filter({ hasText: "Choose the follow-up date, or clear the follow-up." })).toBeVisible();
   });
 
-  await s.step("4. Add the date and Save outcome", "Completed: interest, concerns, “Your note” as typed with “Account [number removed]”, “Filled in with Estapath AI”; the buyer at Inspection completed with the follow-up as next action", async () => {
+  await s.step("4. Add the date and Save outcome", "Completed: interest, concerns, “Your note” as typed with “Account [number removed]” and his wife's phone number kept, “Filled in with Estapath AI”; the buyer at Inspection completed with the follow-up as next action", async () => {
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() + 4 * 86_400_000));
     await field(outcome(), "Follow-up date").fill(`${day}T09:00`);
     await button(outcome(), "Save outcome").click();
