@@ -14,7 +14,8 @@
     "scan:secrets": "gitleaks git . --redact --no-banner",
     "design:shots": "playwright test -c e2e/design/design.config.ts",
     "perf:pages": "playwright test -c e2e/perf/perf.config.ts",
-    "perf:phone": "node e2e/perf/phoneCheck.mjs"
+    "perf:phone": "node e2e/perf/phoneCheck.mjs",
+    "perf:4g": "node e2e/perf/fourG.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",

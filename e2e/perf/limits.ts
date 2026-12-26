@@ -122,6 +122,25 @@ export const revisits = (runs: ContentRow[][]): Revisit[] => {
   });
 };
 
+// The 4G profile (26 December 2026, doc 10 §8.15): the median of the runs'
+// first visits per screen, content and usable. A report only: it has no
+// limit, and never counts in a slow-3G check.
+export interface ProfileMedian {
+  screen: string;
+  contentMs: number | null;
+  usableMs: number | null;
+}
+
+const middle = (times: (number | null | undefined)[]) => [...times].map((time) => time ?? null).sort((a, b) => (a ?? Infinity) - (b ?? Infinity))[Math.floor(times.length / 2)] ?? null;
+
+export const profileMedians = (runs: ContentRow[][]): ProfileMedian[] => {
+  const screens = [...new Set(runs.flatMap((rows) => rows.filter((row) => row.visit === FIRST_VISIT).map((row) => row.screen)))];
+  return screens.map((screen) => {
+    const rows = runs.map((run) => run.find((row) => row.visit === FIRST_VISIT && row.screen === screen));
+    return { screen, contentMs: middle(rows.map((row) => row?.mainContentMs)), usableMs: middle(rows.map((row) => row?.usableMs)) };
+  });
+};
+
 // One speed check as written to <label>-check-phone.json.
 export interface SpeedCheck {
   label: string;

@@ -5,7 +5,7 @@ import { greeting, isPhone, seedPassword, SEEDED, throttle } from "../walkthroug
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { measureInApp, measureLoad, ScreenTiming, Visit } from "./measure";
 import { CONTENT_BUDGET_MS, perfScreens } from "./screens";
-import { PERF, runFile } from "./perf.config";
+import { outDirOf, PERF, PHONE_4G, runFile } from "./perf.config";
 import { contentMisses, usableOverLimit } from "./limits";
 
 const ACCESS_COOKIE = "estapath_at";
@@ -29,7 +29,7 @@ const signedInContext = async (browser: Browser, testInfo: TestInfo): Promise<Br
 // Each main screen four ways: a first visit (a new browser, nothing cached,
 // a fresh session), a return visit (scripts cached), a first visit after the
 // access cookie has expired, and from inside the app. The phone runs on slow
-// 3G.
+// 3G; the phone-4g project on Fast 4G (doc 10 §8.15).
 test("time to content, time to usable and API calls per screen", async ({ page, browser }, testInfo) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email", { exact: true }).fill(SEEDED.owner);
@@ -51,7 +51,7 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
     await throttle(fresh, testInfo);
     const first = await measureLoad(fresh, screen, url, Visit.First);
     results.push(first);
-    const missed = contentMisses([[first]]).length > 0;
+    const missed = testInfo.project.name !== PHONE_4G && contentMisses([[first]]).length > 0;
     await context.tracing.stop(missed ? { path: path.join(PERF.outDir, "traces", `${PERF.label}-${testInfo.project.name}-${testInfo.repeatEachIndex + 1}-${screen.replace(/\W+/g, "-").toLowerCase()}.zip`) } : undefined);
     results.push(await measureLoad(fresh, screen, url, Visit.Return));
     await context.close();
@@ -88,13 +88,16 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   }
   await inApp.close();
 
-  fs.mkdirSync(PERF.outDir, { recursive: true });
+  fs.mkdirSync(outDirOf(testInfo.project.name), { recursive: true });
   fs.writeFileSync(runFile(PERF.label, testInfo.project.name, testInfo.repeatEachIndex), JSON.stringify(results, null, 2));
   for (const row of results) {
     console.log(
-      `${(isPhone(testInfo) ? "phone" : "desktop").padEnd(8)}${row.visit.padEnd(15)} ${row.screen.padEnd(22)} content ${String(row.mainContentMs).padStart(6)} ms  usable ${String(row.usableMs ?? "-").padStart(6)} ms  browser ${row.apiCalls.length}  server ${row.serverCalls.length}  ${Math.round(row.jsBytes / 1024)} KB JS  fonts ${row.fonts.join("+") || "-"} ${Math.round(row.fontBytes / 1024)} KB  latin-ext chars ${row.latinExtChars.join(" ") || "-"}  load ${row.machine.load1}/${row.machine.cores}  free ${row.machine.freeMb} MB (available ${row.machine.availableMb})  ${row.duplicates.join(", ")}`
+      `${testInfo.project.name.padEnd(9)}${row.visit.padEnd(15)} ${row.screen.padEnd(22)} content ${String(row.mainContentMs).padStart(6)} ms  usable ${String(row.usableMs ?? "-").padStart(6)} ms  browser ${row.apiCalls.length}  server ${row.serverCalls.length}  ${Math.round(row.jsBytes / 1024)} KB JS  fonts ${row.fonts.join("+") || "-"} ${Math.round(row.fontBytes / 1024)} KB  latin-ext chars ${row.latinExtChars.join(" ") || "-"}  load ${row.machine.load1}/${row.machine.cores}  free ${row.machine.freeMb} MB (available ${row.machine.availableMb})  ${row.duplicates.join(", ")}`
     );
   }
+
+  // The 4G profile is a report: no pass or fail limit.
+  if (testInfo.project.name === PHONE_4G) return;
 
   // The budget (RUNBOOK §14): content visible within 2.5 s on a first visit
   // with a fresh session, for every screen built server-first (doc 10 §8).

@@ -16,10 +16,17 @@ import { PHONE_RUNS } from "./limits";
 //                                        check may have (doc 10 §8.14)
 //   PERF_LABEL=x npm run perf:pages -- --project=desktop
 //                                        one desktop run: x-desktop.json
+//   PERF_LABEL=x npm run perf:4g         three phone runs on "Fast 4G" and
+//                                        their medians, a report only (doc
+//                                        10 §8.15): perf-results/4g/, never
+//                                        read by a slow-3G check
 export const PERF = { outDir: path.resolve(__dirname, "../../perf-results"), label: process.env.PERF_LABEL || "now", recheckOf: process.env.PERF_RECHECK_OF || null };
+export const PHONE_4G = "phone-4g";
+// The 4G profile keeps its files in a folder of its own.
+export const outDirOf = (project: string) => (project === PHONE_4G ? path.join(PERF.outDir, "4g") : PERF.outDir);
 // The file of one run: on the phone each of the three runs has its number.
 export const runFile = (label: string, project: string, repeat: number, kind = "") =>
-  path.join(PERF.outDir, `${label}${project === "phone" ? `-${repeat + 1}` : ""}${kind}-${project}.json`);
+  path.join(outDirOf(project), `${label}${project === "desktop" ? "" : `-${repeat + 1}`}${kind}-${project}.json`);
 
 export const checkFile = (label: string) => path.join(PERF.outDir, `${label}-check-phone.json`);
 
@@ -36,6 +43,9 @@ export default defineConfig({
   projects: [
     { name: "phone", repeatEach: PHONE_RUNS, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
+    // The same phone on Chrome's "Fast 4G" preset; the page speeds only.
+    { name: PHONE_4G, testMatch: /pageSpeed\.spec\.ts/, repeatEach: PHONE_RUNS, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: "phone-4g-report", testMatch: /report4g\.spec\.ts/, dependencies: [PHONE_4G] },
     // After the three phone runs: each screen's median against its limit.
     { name: "phone-median", testMatch: /medians\.spec\.ts/, dependencies: ["phone"] },
   ],

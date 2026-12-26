@@ -216,14 +216,15 @@ export const timedScreen = async (page: Page, open: () => Promise<void>, waitFor
 
 export const isPhone = (testInfo: TestInfo) => testInfo.project.name.startsWith("phone");
 
-// Slow 3G on every page of the phone pass, including second browsers.
+// Slow 3G on every page of the phone pass, including second browsers (Fast
+// 4G on the speed check's 4G profile).
 const networks = new WeakMap<Page, CDPSession>();
 
 export const throttle = async (page: Page, testInfo: TestInfo) => {
   if (!isPhone(testInfo)) return;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.enable");
-  await cdp.send("Network.emulateNetworkConditions", { offline: false, ...WALKTHROUGH.slow3g });
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, ...(testInfo.project.name.startsWith("phone-4g") ? WALKTHROUGH.fast4g : WALKTHROUGH.slow3g) });
   networks.set(page, cdp);
   // Close the DevTools session with its page: left open, the network events
   // of every page in a 50-minute phone pass filled the runner's memory (P3-S7).

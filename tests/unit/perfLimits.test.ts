@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, recheckRefused, revisits, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
+import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
 import { readVmStat } from "../../e2e/perf/machine";
+import { PHONE_4G, runFile } from "../../e2e/perf/perf.config";
 
 // The phone's first visits of run naira-after-1 (24 December 2026, doc 10
 // §8.13), as perf:pages measured them: the values the limits were set from.
@@ -125,5 +126,29 @@ describe("a failed speed check", () => {
     const text = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               6400.\nPages active:                           100000.\nPages inactive:                          64000.\nPages speculative:                         640.\nPages purgeable:                          1280.\n";
     expect(readVmStat(text)).toEqual({ freeMb: 100, availableMb: 1130 });
     expect(readVmStat("nothing")).toBeNull();
+  });
+});
+
+// Doc 10 §8.15: Chrome's "Fast 4G" profile, a report only.
+describe("the 4G profile", () => {
+  const run = (content: number, usable: number | null): ContentRow[] => [
+    { screen: "Dashboard", visit: "first", mainContentMs: content, usableMs: usable },
+    { screen: "Dashboard", visit: "return", mainContentMs: 1, usableMs: 1 },
+  ];
+
+  it("gives the median content and usable time of the first visits", () => {
+    expect(profileMedians([run(900, 1500), run(700, 1900), run(800, 1700)])).toEqual([{ screen: "Dashboard", contentMs: 800, usableMs: 1700 }]);
+  });
+
+  it("a run that never became usable counts as the slowest", () => {
+    expect(profileMedians([run(900, null), run(700, 1900), run(800, 1700)])[0].usableMs).toBe(1900);
+  });
+
+  it("keeps its files apart from every slow-3G check", () => {
+    const slow = [0, 1, 2].map((repeat) => runFile("x", "phone", repeat));
+    const fast = [0, 1, 2].map((repeat) => runFile("x", PHONE_4G, repeat));
+    expect(new Set([...slow, ...fast, runFile("x", "desktop", 0)]).size).toBe(7);
+    for (const file of fast) expect(file).toMatch(/perf-results\/4g\/x-[123]-phone-4g\.json$/);
+    for (const file of slow) expect(file).toMatch(/perf-results\/x-[123]-phone\.json$/);
   });
 });

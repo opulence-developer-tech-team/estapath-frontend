@@ -40,6 +40,10 @@ export const WALKTHROUGH = {
   screenshotsDir: screenshotsDir(fullRun, path.join(BACKEND_PATH, "docs/qa"), RESULTS),
   // Slow 3G for the phone pass: about 400 kbps down and up, 400 ms latency.
   slow3g: { latency: 400, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (400 * 1024) / 8 },
+  // Chrome DevTools' own "Fast 4G" preset (doc 10 §8.15), in bytes per second
+  // and milliseconds: its source has 9 Mbps down and 1.5 Mbps up, each × 0.9,
+  // and a latency of 60 × 2.75. For the report-only 4G speed profile.
+  fast4g: { latency: 60 * 2.75, downloadThroughput: ((9 * 1000 * 1000) / 8) * 0.9, uploadThroughput: ((1.5 * 1000 * 1000) / 8) * 0.9 },
 };
 
 export default defineConfig({
