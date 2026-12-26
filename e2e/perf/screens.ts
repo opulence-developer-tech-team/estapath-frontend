@@ -99,6 +99,7 @@ export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
     { screen: "A sale", path: `/sales/${saleId}` },
     { screen: "Payments", path: "/payments" },
     { screen: "Collections", path: "/collections" },
+    { screen: "Daily list", path: "/today" },
     // 5d: measured, not under the 2.5 s budget (they are not built server-first).
     ...(await chatBuyer(page.context().request).then(({ buyerId, importId }) => [
       { screen: "Chat review", path: `/buyers/${buyerId}/chat-import/${importId}` },

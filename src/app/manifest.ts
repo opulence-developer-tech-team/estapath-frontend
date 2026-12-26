@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: sharedContent.appName,
     short_name: sharedContent.appName,
     description: sharedContent.appDescription,
-    start_url: "/dashboard",
+    start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",
     theme_color: "#1a5c48",

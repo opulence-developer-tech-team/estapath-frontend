@@ -163,12 +163,21 @@ export interface BuyersPanelProps extends ServerScreenProps<[BuyerPage]> {
   // From the address (the dashboard's links): ?stage=…&enquiredFrom=…
   initialStage?: BuyerStage;
   enquiredFrom?: string;
+  who?: BuyerWho;
 }
 
 // The list's first filters, from its address.
 export interface BuyerFilters {
   stage?: BuyerStage;
   since?: string;
+  who?: BuyerWho;
+}
+
+// Whose buyers, from a line on the Owner's Today (Phase 6).
+export interface BuyerWho {
+  noRep?: boolean;
+  imported?: boolean;
+  repId?: string;
 }
 
 // Doc 10 §8: what the web server reads for a buyer's page, each card's part

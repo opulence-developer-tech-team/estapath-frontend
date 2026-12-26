@@ -70,7 +70,7 @@ export const medianOverLimit = (runs: UsableRow[][], limits: Record<string, numb
 // HTML. Each must show its content within the budget on a first visit with a
 // fresh session (RUNBOOK §14), on every run.
 export const CONTENT_BUDGET_MS = 2_500;
-export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments", "A sale", "A buyer"];
+export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments", "A sale", "A buyer", "Daily list"];
 
 export interface ContentRow extends UsableRow {
   mainContentMs: number;

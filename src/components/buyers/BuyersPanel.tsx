@@ -36,7 +36,7 @@ const SEARCH_DELAY_MS = 300;
 // list stays quick with hundreds of buyers. Sales reps see their own.
 // Doc 10 §8: the web server usually read the first page already (`initial`),
 // for the first paint only; `pending`: its answer is still on the way.
-export default function BuyersPanel({ initialStage, enquiredFrom, initial, pending }: BuyersPanelProps) {
+export default function BuyersPanel({ initialStage, enquiredFrom, who: initialWho, initial, pending }: BuyersPanelProps) {
   const phoneExample = usePhoneExample();
   const user = useSelector((state: RootState) => state.auth.user);
   const role = user?.role;
@@ -55,6 +55,7 @@ export default function BuyersPanel({ initialStage, enquiredFrom, initial, pendi
   const [stage, setStage] = useState<BuyerStage | "">(initialStage ?? "");
   // From the dashboard's "New this month" card; removable.
   const [since, setSince] = useState(enquiredFrom);
+  const [who, setWho] = useState(initialWho);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   // "Now" for "2 days ago": when the shown page was read (doc 10 §8.11).
@@ -80,7 +81,7 @@ export default function BuyersPanel({ initialStage, enquiredFrom, initial, pendi
         requestConfig: {
           url: BUYER_API.BUYERS,
           method: HttpMethod.Get,
-          params: { ...firstPageParams({ stage: stage || undefined, since }), ...(query && { search: query }), ...(cursor && { cursor }) },
+          params: { ...firstPageParams({ stage: stage || undefined, since, who }), ...(query && { search: query }), ...(cursor && { cursor }) },
         },
         successRes: (res) => {
           if (request !== latest.current) return;
@@ -92,7 +93,7 @@ export default function BuyersPanel({ initialStage, enquiredFrom, initial, pendi
         },
       });
     },
-    [sendHttpRequest, stage, query, since]
+    [sendHttpRequest, stage, query, since, who]
   );
 
   // The server's first page is used once; any other time (a filter, a
@@ -106,8 +107,9 @@ export default function BuyersPanel({ initialStage, enquiredFrom, initial, pendi
 
   // Chips for every stage with buyers, and the one chosen.
   const chips = STAGE_ORDER.filter((value) => (counts?.[value] ?? 0) > 0 || value === stage);
-  const filtering = Boolean(stage || query || since);
-  const showExport = canExport && Boolean(buyers?.length);
+  const filtering = Boolean(stage || query || since || who);
+  // The file has no "imported" or "whose" filter: not offered with one.
+  const showExport = canExport && !who && Boolean(buyers?.length);
 
   const header = <PageHeader title={buyersContent.title} description={isOwner ? buyersContent.ownerDescription : buyersContent.repDescription} />;
   // The server's answer is on its way: the heading and the skeleton only.
@@ -181,11 +183,25 @@ export default function BuyersPanel({ initialStage, enquiredFrom, initial, pendi
             </button>
           </div>
         )}
+        {who && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setWho(undefined)}
+              disabled={!hydrated}
+              aria-label={buyersContent.clearWho}
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-c1a5c48 bg-ce6f0ec px-3.5 text-c14 font-inter-600 text-c1a5c48 disabled:opacity-60"
+            >
+              {who.repId ? buyersContent.whoRep : who.imported ? buyersContent.whoImported : buyersContent.whoNoRep}
+              <span aria-hidden>×</span>
+            </button>
+          </div>
+        )}
         <FormError message={error} />
         {!buyers && !error && <BuyerListSkeleton label={buyersContent.loading} />}
         {buyers && buyers.length === 0 && (
           <EmptyState
-            message={query ? buyersContent.emptySearch(query) : stage || since ? buyersContent.emptyFiltered : isOwner ? buyersContent.empty : buyersContent.emptyRep}
+            message={query ? buyersContent.emptySearch(query) : stage || since || who ? buyersContent.emptyFiltered : isOwner ? buyersContent.empty : buyersContent.emptyRep}
           />
         )}
         {buyers && buyers.length > 0 && (

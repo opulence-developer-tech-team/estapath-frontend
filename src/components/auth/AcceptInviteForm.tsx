@@ -9,7 +9,7 @@ import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import Spinner from "@/components/shared/Spinner";
 import { useHttp } from "@/hooks/useHttp";
-import { AUTH_QUERY_KEYS, ROUTES } from "@/constants/auth";
+import { AUTH_QUERY_KEYS } from "@/constants/auth";
 import { TEAM_API } from "@/constants/team";
 import { acceptInviteContent, signUpContent } from "@/resources/auth";
 import { sharedContent } from "@/resources/shared";
@@ -18,6 +18,7 @@ import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch } from "@/store/redux";
 import { InvitationPreview, SignedInAccount } from "@/types/user";
 import { formText } from "@/utils/auth";
+import { homeFor } from "@/utils/navigation";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
@@ -76,8 +77,9 @@ export default function AcceptInviteForm() {
         // Next keeps visited pages mounted: clear the form so a signed-out
         // page never still holds a password (or code) someone could reuse.
         formElement.reset();
-        dispatch(authActions.setAccount(res.data.data as SignedInAccount));
-        router.replace(ROUTES.DASHBOARD);
+        const account = res.data.data as SignedInAccount;
+        dispatch(authActions.setAccount(account));
+        router.replace(homeFor(account.user));
       },
       // The same password again within minutes signs the person in (A1).
       onTimeout: () => accept.setError(sharedContent.maybeDone),

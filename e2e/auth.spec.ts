@@ -99,7 +99,7 @@ test("step-by-step sign-in never reveals whether an account exists", async ({ pa
 
 test("sign out ends the session", async ({ page }) => {
   await signIn(page, "rep2@example.com");
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/today/);
   await clickSignOut(page);
   await expect(page).toHaveURL(/\/sign-in/);
   await page.goto("/dashboard");
@@ -111,7 +111,7 @@ test("sign out ends the session", async ({ page }) => {
 // next person on a shared phone into the previous account.
 test("after signing out, the sign-in form is empty", async ({ page }) => {
   await signIn(page, "rep2@example.com");
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/today/);
   await clickSignOut(page);
   await expect(page).toHaveURL(/\/sign-in/);
   const visible = { visible: true };
@@ -201,12 +201,12 @@ test("Back after signing in tells a signed-in user so, with a way on", async ({ 
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/today/);
   await page.goBack();
   await expect(page).toHaveURL(/\/sign-in/);
   await expect(page.getByText("You're already signed in.")).toBeVisible();
   await page.getByRole("link", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/today/);
   await expect(page.getByRole("heading", { name: greeting() })).toBeVisible();
 });
 

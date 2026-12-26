@@ -115,7 +115,7 @@ test("pending invitations refresh when the Team page regains focus", async ({ br
   await joiner.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await joiner.getByLabel("Confirm password").fill(PASSWORD);
   await joiner.getByRole("button", { name: "Join team" }).click();
-  await expect(joiner).toHaveURL(/\/dashboard/);
+  await expect(joiner).toHaveURL(/\/today/);
 
   // Still listed until the owner comes back to the page.
   await expect(pending.getByText(email)).toBeVisible();

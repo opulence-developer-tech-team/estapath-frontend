@@ -15,15 +15,13 @@ import { ROUTES } from "@/constants/auth";
 import { buyersContent } from "@/resources/buyers";
 import { useHttp } from "@/hooks/useHttp";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
-import { DASHBOARD_API, GREETING_HOURS } from "@/constants/dashboard";
+import { DASHBOARD_API } from "@/constants/dashboard";
 import { dashboardContent } from "@/resources/dashboard";
 import { RootState } from "@/store/redux";
 import { DashboardSummary } from "@/types/dashboard";
 import { ServerScreenProps } from "@/types/serverData";
-import { hourInZone } from "@/utils/format";
-import { DayPart, HttpMethod, IconName, Role } from "@/utils/enum";
-
-const dayPart = (hour: number) => (hour < GREETING_HOURS.afternoon ? DayPart.Morning : hour < GREETING_HOURS.evening ? DayPart.Afternoon : DayPart.Evening);
+import { dayPart, hourInZone } from "@/utils/format";
+import { HttpMethod, IconName, Role } from "@/utils/enum";
 
 // Home (P3-UI B5): a greeting in the organisation's time, the key numbers,
 // what needs attention and the newest buyers, from one request. Sales reps

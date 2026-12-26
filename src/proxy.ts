@@ -26,7 +26,9 @@ export function proxy(request: NextRequest) {
   // remembers "/dashboard → sign-in" and sends the user back there after
   // signing in.
   if (pathname === ROUTES.HOME) {
-    return withSecurityHeaders(NextResponse.redirect(new URL(ROUTES.DASHBOARD, request.url)), options);
+    // A sales rep's home is Today; an Owner/Admin's is the dashboard.
+    const home = request.cookies.get(SessionHintCookie.Home)?.value === ROUTES.TODAY ? ROUTES.TODAY : ROUTES.DASHBOARD;
+    return withSecurityHeaders(NextResponse.redirect(new URL(home, request.url)), options);
   }
 
   if (pathname.startsWith(PLATFORM_PREFIX) && pathname !== ROUTES.PLATFORM_LOGIN) {

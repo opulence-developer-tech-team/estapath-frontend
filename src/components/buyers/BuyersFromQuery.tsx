@@ -11,7 +11,7 @@ import { buyerFilters } from "@/utils/buyerFilters";
 // Doc 10 §8: `initial` is the web server's first page for these filters.
 export default function BuyersFromQuery({ initial, pending }: ServerScreenProps<[BuyerPage]>) {
   const params = useSearchParams();
-  const { stage, since } = buyerFilters((key) => params.get(key));
+  const { stage, since, who } = buyerFilters((key) => params.get(key));
 
-  return <BuyersPanel key={`${stage ?? ""}|${since ?? ""}`} initialStage={stage} enquiredFrom={since} initial={initial} pending={pending} />;
+  return <BuyersPanel key={`${stage ?? ""}|${since ?? ""}|${JSON.stringify(who ?? null)}`} initialStage={stage} enquiredFrom={since} who={who} initial={initial} pending={pending} />;
 }

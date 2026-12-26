@@ -24,7 +24,10 @@ test("the owner's key-number cards open the filtered buyer list", async ({ page 
 
 test("a sales rep's dashboard has no unassigned list", async ({ page }) => {
   await signIn(page, "rep2@example.com");
-  await expect(page.getByRole("heading", { name: greeting() })).toBeVisible();
+  // A rep's home is Today (Phase 6); the dashboard is under More.
+  await openMenu(page, "Dashboard");
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByRole("heading", { name: greeting() }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Unassigned buyers/ })).toHaveCount(0);
 });
@@ -52,6 +55,7 @@ test("the key numbers and attention groups say exactly what they count", async (
 
 test("a rep's figures say they cover only their buyers", async ({ page }) => {
   await signIn(page, "rep2@example.com");
+  await openMenu(page, "Dashboard");
   await expect(page.getByText(/^Your buyers whose first enquiry was on or after /)).toBeVisible();
   await expect(page.getByText("Your assigned buyers, by the stage they're at now.")).toBeVisible();
 });

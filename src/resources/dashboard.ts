@@ -70,6 +70,7 @@ export const navigationContent = {
 
 export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },
+  { href: ROUTES.TODAY, label: "Today's list", icon: IconName.Check },
   { href: ROUTES.BUYERS, label: "Buyers", icon: IconName.Buyers },
   { href: ROUTES.PAYMENTS, label: "Payments", icon: IconName.Money },
   { href: ROUTES.COLLECTIONS, label: "Collections", icon: IconName.Trend },
@@ -88,11 +89,13 @@ export const OWNER_NAV: NavItem[] = [
 // A sales rep who may record or verify payments also gets Payments, after Buyers.
 export const REP_PAYMENTS_NAV: NavItem = { href: ROUTES.PAYMENTS, label: "Payments", icon: IconName.Money };
 
+// A rep's home is Today (Phase 6, 15 §3); the dashboard's figures are under More.
 export const REP_NAV: NavItem[] = [
-  { href: ROUTES.DASHBOARD, label: "Home", icon: IconName.Home },
+  { href: ROUTES.TODAY, label: "Today", icon: IconName.Check },
   { href: ROUTES.BUYERS, label: "Buyers", icon: IconName.Buyers },
   { href: ROUTES.COLLECTIONS, label: "Collections", icon: IconName.Trend },
   { href: ROUTES.INSPECTIONS, label: "Inspections", icon: IconName.Calendar },
+  { href: ROUTES.DASHBOARD, label: "Dashboard", icon: IconName.Home },
   { href: ROUTES.ESTATES, label: "Estates", icon: IconName.Estate },
   { href: ROUTES.SETTINGS_SECURITY, label: "Security", icon: IconName.Shield },
 ];

@@ -108,6 +108,11 @@ export const buyersContent = {
   exportCsv: "Export CSV",
   exportFiltered: "Export these",
   since: (date: string) => `First enquiry since ${date}`,
+  // Phase 6: opened from a line on the Owner's Today.
+  whoNoRep: "Buyers with no rep",
+  whoImported: "Imported buyers with no rep",
+  whoRep: "One person's buyers",
+  clearWho: "Show everyone's buyers",
   clearSince: "Show buyers from any date",
   unassigned: "Unassigned",
   assignedTo: (name: string) => `Assigned to ${name}`,

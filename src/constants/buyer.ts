@@ -19,10 +19,17 @@ export const BUYER_PAGE_SIZE = 50;
 export const BUYER_QUERY_KEYS = {
   STAGE: "stage",
   ENQUIRED_FROM: "enquiredFrom",
+  // Phase 6: the Owner's lines on Today.
+  NO_REP: "noRep",
+  IMPORTED: "imported",
+  REP: "rep",
 } as const;
 
 export const buyersWithStage = (stage: string) => `${ROUTES.BUYERS}?${BUYER_QUERY_KEYS.STAGE}=${encodeURIComponent(stage)}`;
 export const buyersEnquiredFrom = (iso: string) => `${ROUTES.BUYERS}?${BUYER_QUERY_KEYS.ENQUIRED_FROM}=${encodeURIComponent(iso)}`;
+
+export const BUYERS_IMPORTED_NO_REP = `${ROUTES.BUYERS}?${BUYER_QUERY_KEYS.NO_REP}=1&${BUYER_QUERY_KEYS.IMPORTED}=1`;
+export const buyersOfRep = (repId: string) => `${ROUTES.BUYERS}?${BUYER_QUERY_KEYS.REP}=${repId}`;
 
 // BuyerRow's table columns from md up (shared with its header row).
 export const BUYER_ROW_COLUMNS = {

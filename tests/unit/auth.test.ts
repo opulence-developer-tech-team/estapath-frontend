@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROUTES } from "@/constants/auth";
-import { safeRedirect } from "@/utils/auth";
+import { afterSignIn, safeRedirect } from "@/utils/auth";
 
 const ORIGIN = "https://app.estapath.example";
 
@@ -30,5 +30,20 @@ describe("safeRedirect", () => {
 
   it("falls back to the dashboard when there is no value", () => {
     expect(safeRedirect(null, ORIGIN)).toBe(ROUTES.DASHBOARD);
+  });
+});
+
+// Phase 6: a rep's home is Today; the page someone asked for still wins.
+describe("afterSignIn", () => {
+  beforeEach(() => vi.stubGlobal("window", { location: { origin: ORIGIN } }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["nothing asked for", null, ROUTES.TODAY],
+    ["the app opened at /", ROUTES.DASHBOARD, ROUTES.TODAY],
+    ["a page asked for", "/buyers?stage=lost", "/buyers?stage=lost"],
+    ["another site", "//evil.com", ROUTES.TODAY],
+  ])("with %s", (_, asked, landed) => {
+    expect(afterSignIn(asked, ROUTES.TODAY)).toBe(landed);
   });
 });

@@ -8,6 +8,9 @@ import { Permission, Role } from "@/utils/enum";
 // four pages and More.
 export const PRIMARY_DESTINATIONS = 4;
 
+// Where a person lands after signing in, and what the logo opens.
+export const homeFor = (user: Pick<PublicUser, "role"> | null | undefined) => (user?.role === Role.SalesRep ? ROUTES.TODAY : ROUTES.DASHBOARD);
+
 const byHref = (items: NavItem[], href: string) => items.find((item) => item.href === href);
 const pick = (items: NavItem[], hrefs: string[]) => hrefs.map((href) => byHref(items, href)).filter((item): item is NavItem => Boolean(item));
 const SETTINGS: string[] = [ROUTES.SETTINGS_TEAM, ROUTES.SETTINGS_ORGANIZATION, ROUTES.SETTINGS_ACTIVITY, ROUTES.SETTINGS_AI_USAGE, ROUTES.SETTINGS_SUPPORT, ROUTES.SETTINGS_SECURITY];
@@ -15,7 +18,7 @@ const SETTINGS: string[] = [ROUTES.SETTINGS_TEAM, ROUTES.SETTINGS_ORGANIZATION, 
 // UI-M: who sees what where. The desktop sidebar keeps the full menu; phones
 // and tablets get the role's four most-used pages and More for the rest.
 // - Owner/Admin: Home, Buyers, Payments, Collections.
-// - Sales rep: Home, Buyers, Inspections, Collections; a rep who may record
+// - Sales rep: Today (their home, Phase 6), Buyers, Inspections, Collections; a rep who may record
 //   payments has Payments instead of Inspections (Inspections moves to More).
 // Nothing is lost: every page of the full menu is in the bar or in More.
 export const navigationFor = (user: Pick<PublicUser, "role" | "permissions">): AppNavigation => {
@@ -25,7 +28,7 @@ export const navigationFor = (user: Pick<PublicUser, "role" | "permissions">): A
       all: OWNER_NAV,
       primary,
       more: [
-        { items: pick(OWNER_NAV, [ROUTES.INSPECTIONS, ROUTES.ESTATES, ROUTES.CAMPAIGNS, ROUTES.IMPORTS]) },
+        { items: pick(OWNER_NAV, [ROUTES.TODAY, ROUTES.INSPECTIONS, ROUTES.ESTATES, ROUTES.CAMPAIGNS, ROUTES.IMPORTS]) },
         { title: navigationContent.settings, items: pick(OWNER_NAV, SETTINGS) },
       ],
     };
@@ -34,7 +37,7 @@ export const navigationFor = (user: Pick<PublicUser, "role" | "permissions">): A
   const records = user.permissions.includes(Permission.RecordPayments);
   const verifies = user.permissions.includes(Permission.VerifyPayments);
   const all = records || verifies ? [REP_NAV[0], REP_NAV[1], REP_PAYMENTS_NAV, ...REP_NAV.slice(2)] : REP_NAV;
-  const primary = pick(all, [ROUTES.DASHBOARD, ROUTES.BUYERS, records ? ROUTES.PAYMENTS : ROUTES.INSPECTIONS, ROUTES.COLLECTIONS]);
+  const primary = pick(all, [ROUTES.TODAY, ROUTES.BUYERS, records ? ROUTES.PAYMENTS : ROUTES.INSPECTIONS, ROUTES.COLLECTIONS]);
   const rest = all.filter((item) => !primary.includes(item) && !SETTINGS.includes(item.href));
   return {
     all,

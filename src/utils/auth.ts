@@ -29,6 +29,14 @@ export const safeRedirect = (value: string | null, origin: string = window.locat
   }
 };
 
+// Where to go after signing in: the page asked for, or the person's home.
+// "/dashboard" is what "/" opened before anyone signed in on this device, so
+// for a rep it means home too.
+export const afterSignIn = (value: string | null, home: string) => {
+  const asked = safeRedirect(value);
+  return asked === ROUTES.DASHBOARD ? home : asked;
+};
+
 export const withQuery = (path: string, query: Record<string, string>) => `${path}?${new URLSearchParams(query)}`;
 
 export const verifyEmailUrl = (email: string) => withQuery(ROUTES.VERIFY_EMAIL, { [AUTH_QUERY_KEYS.EMAIL]: email });

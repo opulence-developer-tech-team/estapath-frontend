@@ -14,7 +14,8 @@ import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch } from "@/store/redux";
 import { PendingVerification } from "@/types/auth";
 import { SignedInAccount } from "@/types/user";
-import { safeRedirect, verifyEmailUrl } from "@/utils/auth";
+import { afterSignIn, verifyEmailUrl } from "@/utils/auth";
+import { homeFor } from "@/utils/navigation";
 import { HttpMethod, MessageResponse, SessionHintCookie } from "@/utils/enum";
 
 export default function SignInForm() {
@@ -39,10 +40,9 @@ export default function SignInForm() {
   // after the user has moved on. Without a session the form simply stays.
   useEffect(() => {
     if (!document.cookie.split("; ").some((cookie) => cookie.startsWith(`${SessionHintCookie.User}=`))) return;
-    const destination = safeRedirect(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO));
     checkSession({
       requestConfig: { url: AUTH_API.ME, method: HttpMethod.Get },
-      successRes: () => setContinueTo(destination),
+      successRes: (res) => setContinueTo(afterSignIn(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO), homeFor((res.data.data as SignedInAccount).user))),
       errorRes: () => false,
     });
   }, [searchParams, checkSession]);
@@ -61,9 +61,10 @@ export default function SignInForm() {
           router.push(verifyEmailUrl((res.data.data as PendingVerification).email));
           return;
         }
-        dispatch(authActions.setAccount(res.data.data as SignedInAccount));
+        const account = res.data.data as SignedInAccount;
+        dispatch(authActions.setAccount(account));
         // replace, not push: Back should not return to the sign-in form.
-        router.replace(safeRedirect(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO)));
+        router.replace(afterSignIn(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO), homeFor(account.user)));
       },
     });
 

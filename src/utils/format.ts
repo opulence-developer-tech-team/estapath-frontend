@@ -1,4 +1,6 @@
+import { GREETING_HOURS } from "@/constants/dashboard";
 import { PersonName } from "@/types/user";
+import { DayPart } from "@/utils/enum";
 
 // Dates in the viewer's locale; the organisation's own locale and time zone
 // are used for business dates from Phase 2 on.
@@ -111,3 +113,14 @@ export const fromZonedInput = (local: string, timeZone: string): string | null =
 // The hour (0–23) in a time zone.
 export const hourInZone = (at: Date, timeZone?: string) =>
   Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone }).format(at));
+
+// The greeting's part of the day.
+export const dayPart = (hour: number) => (hour < GREETING_HOURS.afternoon ? DayPart.Morning : hour < GREETING_HOURS.evening ? DayPart.Afternoon : DayPart.Evening);
+
+// "Monday 11 January" for a calendar date.
+export const formatLongDay = (date: string, locale?: string) =>
+  new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+// "6:10 am" in a time zone.
+export const timeInZone = (at: Date, timeZone?: string) =>
+  new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone }).format(at).toLowerCase();

@@ -15,6 +15,7 @@ import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch } from "@/store/redux";
 import { SignedInAccount } from "@/types/user";
 import { formText } from "@/utils/auth";
+import { homeFor } from "@/utils/navigation";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
@@ -57,8 +58,9 @@ export default function VerifyEmailForm() {
       requestConfig: { url: AUTH_API.VERIFY_EMAIL, method: HttpMethod.Post, body: { email, otp } },
       successRes: (res) => {
         formElement.reset();
-        dispatch(authActions.setAccount(res.data.data as SignedInAccount));
-        router.replace(ROUTES.DASHBOARD);
+        const account = res.data.data as SignedInAccount;
+        dispatch(authActions.setAccount(account));
+        router.replace(homeFor(account.user));
       },
       // The same code again within minutes signs the person in (A1).
       onTimeout: () => verify.setError(sharedContent.maybeDone),

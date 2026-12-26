@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import AccountMenu from "@/components/dashboard/AccountMenu";
@@ -20,8 +20,8 @@ import { ROLE_LABELS } from "@/resources/team";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { AppShellProps } from "@/types/dashboard";
-import { navigationFor } from "@/utils/navigation";
-import { HttpMethod, NavLayout } from "@/utils/enum";
+import { homeFor, navigationFor } from "@/utils/navigation";
+import { HttpMethod, NavLayout, SessionHintCookie } from "@/utils/enum";
 
 // Signed-in pages: a sticky header with the company and role, then the menu.
 // UI-M (Material 3 navigation by window width):
@@ -44,6 +44,10 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
   // Sign out needs them, so it is disabled until then.
   const hydrated = useHydrated();
   useBottomChrome("navBar", true);
+  // Phase 6: "/" (the home screen icon) opens this person's home page.
+  useEffect(() => {
+    if (user) document.cookie = `${SessionHintCookie.Home}=${homeFor(user)}; path=/; max-age=31536000; samesite=lax`;
+  }, [user]);
 
   const signOut = () =>
     sendHttpRequest({
@@ -68,7 +72,7 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
         <div className="mx-auto flex h-16 max-w-c6xl items-center justify-between gap-4 px-4 sm:h-c18 md:px-8">
           {/* The home link is a 48 px target like every other control. */}
           <span className="shrink-0 [&>a]:inline-flex [&>a]:min-h-12 [&>a]:min-w-12 [&>a]:items-center">
-            <AppLogo href={ROUTES.DASHBOARD} compact />
+            <AppLogo href={homeFor(user)} compact />
           </span>
           {/* UI-M F: one search for buyers, sales and payments; an icon
               opening a full-screen search on phones. */}

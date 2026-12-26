@@ -35,7 +35,7 @@ test("an owner invites a sales rep, who accepts and signs in", async ({ page, br
   await rep.getByLabel("Password", { exact: true }).fill("Str0ng!Passw0rd");
   await rep.getByLabel("Confirm password").fill("Str0ng!Passw0rd");
   await rep.getByRole("button", { name: "Join team" }).click();
-  await expect(rep).toHaveURL(/\/dashboard/);
+  await expect(rep).toHaveURL(/\/today/);
   await expect(rep.getByRole("heading", { name: greeting("Kemi") })).toBeVisible();
 });
 
@@ -43,7 +43,7 @@ test("an owner invites a sales rep, who accepts and signs in", async ({ page, br
 // the address; only Team (whose API call fails) said "no access".
 test("a sales rep cannot open team, company or support access settings", async ({ page }) => {
   await signIn(page, SEEDED.rep);
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/today/);
   for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {
     await page.goto(address);
     await expect(page.getByText("You do not have access to this.").first()).toBeVisible();
