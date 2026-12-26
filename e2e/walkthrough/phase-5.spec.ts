@@ -2586,19 +2586,21 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
   // card; final fix 1.2: nor its kept words as a later card's Current value.
   const claimWords = "Good morning. I have paid 5 million to your account yesterday, check am";
   const keptWords = "Says he paid 5 million; wants the plot by the gate.";
+  const keptAction = "Call about the plot by the gate";
+  const leftOut = "Left out: made from messages that were removed.";
   let firstImport = "";
   let longerImport = "";
   await s.step(`3a. Back on the review: edit and keep the summary, “${keptWords}”`, "Changed and accepted by you", async () => {
     firstImport = (await apiAs(owner).get(`/buyers/${claimBuyer}/chat-imports`).then((res) => res.json())).data.imports[0].id;
     await page.goto(`/buyers/${claimBuyer}/chat-import/${firstImport}`);
-    const summary = reviewCards(page).filter({ hasText: /^Summary/ });
+    const summary = reviewCard(page, "Summary");
     await button(summary, "Edit").click();
     await field(summary, "Summary").fill(keptWords);
     await button(summary, "Save and accept").click();
-    await expect(summary).toContainText("Changed and accepted by you");
+    await expect(reviewCard(page, "Summary")).toContainText("Changed and accepted by you");
   });
 
-  await s.step("3b. Import a longer export of the same chat (one more message); Got it; Accept its summary", "The longer import's card quotes the claim; its summary shows the kept words as Current; both accepted by you", async () => {
+  await s.step("3b. Import a longer export of the same chat (one more message); Got it; Accept its summary; edit and keep its next action", "The longer import's card quotes the claim; its summary shows the kept words as Current; all three decided by you", async () => {
     firstImport = (await apiAs(owner).get(`/buyers/${claimBuyer}/chat-imports`).then((res) => res.json())).data.imports[0].id;
     const longer = Buffer.concat([chatSample("08-payment-claim.txt"), Buffer.from("[12/12/2026, 09:00:00] Yusuf Garba: Have you seen it? I have paid 5 million\n")]);
     await importFile(page, claimBuyer, { name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: longer });
@@ -2608,10 +2610,16 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     await expect(claim).toContainText(claimWords);
     await button(claim, "Got it").click();
     await expect(reviewCard(page, "The buyer says they paid")).toContainText("Accepted by you");
-    const summary = reviewCards(page).filter({ hasText: /^Summary/ });
+    const summary = reviewCard(page, "Summary");
     await expect(summary).toContainText(keptWords);
     await button(summary, "Accept").click();
-    await expect(summary).toContainText("Accepted by you");
+    await expect(reviewCard(page, "Summary")).toContainText("Accepted by you");
+    const action = reviewCard(page, "Next action");
+    await button(action, "Edit").click();
+    await field(action, "What to do").fill(keptAction);
+    await field(action, "When").fill("2027-01-15T10:00");
+    await button(action, "Save and accept").click();
+    await expect(reviewCard(page, "Next action")).toContainText("Changed and accepted by you");
   });
 
   await s.step("3c. View messages → remove the first import (“Wrong buyer”)", "Import removed; its messages no longer show", async () => {
@@ -2639,13 +2647,31 @@ test("78. An injected chat, a payment claim and “stop messaging me”", async 
     expect(longer.suggestions.some((card: { status: string; kind: string }) => card.kind === "chat_flag" && card.status === "accepted")).toBe(true);
   });
 
-  await s.step("3e. The longer import's summary card after the removal", "Current: “Left out: made from messages that were removed.”; the kept words show nowhere, on the screen or in what the server sends", async () => {
+  await s.step("3e. The longer import's summary after the removal", "The kept words show nowhere, on the screen or in what the server sends; its Current value there reads “Left out: made from messages that were removed.”", async () => {
     await page.goto(`/buyers/${claimBuyer}/chat-import/${longerImport}`);
-    const summary = reviewCards(page).filter({ hasText: /^Summary/ });
-    await expect(summary).toContainText("Current");
-    await expect(summary.getByText("Left out: made from messages that were removed.").first()).toBeVisible();
+    await expect(reviewCard(page, "Summary")).toContainText("Accepted by you");
     await expect(page.getByText(keptWords)).toHaveCount(0);
     for (const id of [firstImport, longerImport]) expect(JSON.stringify(await (await apiAs(owner).get(`/chat-imports/${id}`)).json()), `import ${id}`).not.toContain(keptWords);
+    const sent = (await (await apiAs(owner).get(`/chat-imports/${longerImport}`)).json()).data.chatImport.suggestions;
+    expect(sent.find((card: { kind: string }) => card.kind === "chat_summary").before).toBe(leftOut);
+  });
+
+  await s.step("3f. Remove the longer import too, then import the chat again", `The new Next action card: Current “${leftOut}”, not “${keptAction}”; the buyer's own next action stays`, async () => {
+    await page.goto(`/buyers/${claimBuyer}/messages`);
+    await button(page, "Remove this import").click();
+    const remove = form(page, "Remove this import?");
+    await field(remove, "Why are you removing it?").fill("Wrong buyer");
+    await button(remove, "Remove").click();
+    await seeText(page, "Import removed. Its messages no longer show.");
+    await page.goto(`/buyers/${claimBuyer}`);
+    await expect(region(page, "Next action").getByLabel("Next action")).toHaveValue(keptAction);
+    const again = Buffer.concat([chatSample("08-payment-claim.txt"), Buffer.from("[12/12/2026, 09:30:00] Yusuf Garba: Good morning, any news?\n")]);
+    await importFile(page, claimBuyer, { name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: again });
+    await whoIsWho(page, { "Yusuf Garba": "The buyer", "Zainab (Accounts)": "Our team" });
+    const action = reviewCard(page, "Next action");
+    await expect(action).toContainText("Current");
+    await seeText(action, leftOut);
+    await expect(page.getByText(keptAction)).toHaveCount(0);
   });
   await s.shot(page, "chat-current-left-out");
 
