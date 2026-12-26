@@ -166,3 +166,21 @@ export const clippedFigures = (page: Page) =>
       })
       .map((element) => (element.textContent ?? "").trim().slice(0, 80));
   });
+
+// A dropdown shows its chosen words whole. The browser cuts them without a
+// trace (no scrollWidth, no "…"), so the words are measured against the room
+// between the paddings. Every option is measured, not only the chosen one.
+export const clippedChoices = (page: Page) =>
+  page.evaluate(() => {
+    const pen = document.createElement("canvas").getContext("2d")!;
+    return Array.from(document.querySelectorAll<HTMLSelectElement>("select")).flatMap((select) => {
+      if (select.getClientRects().length === 0) return [];
+      const style = getComputedStyle(select);
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return Array.from(select.options)
+        .map((option) => ({ words: option.label, width: pen.measureText(option.label).width }))
+        .filter(({ width }) => width > room + 1)
+        .map(({ words, width }) => `${words}: ${Math.round(width)} px in ${Math.round(room)} px`);
+    });
+  });

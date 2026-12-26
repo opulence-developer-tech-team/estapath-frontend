@@ -204,8 +204,9 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
           {!copyFirst && copyButton(false)}
         </div>
       )}
-      {/* Below the main button: most messages go as they are. */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Below the main button: most messages go as they are. One above the
+          other on a phone, where half the width cuts "Instalment overdue". */}
+      <div className="grid gap-3 sm:grid-cols-2">
         {message.kinds.length > 1 && (
           <Select
             label={messageContent.kind}

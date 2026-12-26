@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { APIRequestContext, BrowserContext, expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
+import { clippedChoices } from "./design/checks";
 import { clearServerFaults, greeting, SEEDED, signIn, watchErrors } from "./helpers";
 import { clickSignOut } from "./signOut";
 
@@ -238,6 +239,15 @@ test("SMS says NGN and how many; the kind and language change the words; typing 
   await row.getByRole("link", { name: "Send by SMS" }).click();
   expect(await linksOpened(page)).toEqual([`sms:${e164}?body=${encodeURIComponent("NGN 500,000 abeg")}`]);
   await sheet(page).getByRole("button", { name: "Not sent" }).click();
+});
+
+test("on a phone the About and Language boxes show their words whole", async ({ page }) => {
+  const { name } = await buyerWithCall(page, "Uche");
+  await plainOnly(page);
+  await today(page);
+  await openRow(page, name);
+  await expect(rowOf(page, name).getByLabel("About")).toBeVisible();
+  expect(await clippedChoices(page)).toEqual([]);
 });
 
 test("a no-show offers its message at once; Not now goes on", async ({ page }) => {
