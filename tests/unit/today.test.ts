@@ -1,3 +1,5 @@
+import { suggestedDay } from "@/utils/followUp";
+import { FollowUpWhen } from "@/utils/enum";
 import { describe, expect, it } from "vitest";
 import { BUYERS_IMPORTED_NO_REP, buyersOfRep } from "@/constants/buyer";
 import { repFrom, todayListPath, todayPage } from "@/constants/today";
@@ -58,4 +60,16 @@ describe("days and times", () => {
   it("greets by the hour", () => {
     expect([dayPart(8), dayPart(13), dayPart(20)]).toEqual([DayPart.Morning, DayPart.Afternoon, DayPart.Evening]);
   });
+});
+
+describe("the name of a suggested day (15 §4.2)", () => {
+  // Saturday 26 December 2026: tomorrow is a Sunday, so the day moves to Monday.
+  it.each([
+    [FollowUpWhen.Tomorrow, "2026-12-28", "2026-12-26", "Mon 28 Dec"],
+    [FollowUpWhen.Tomorrow, "2026-12-27", "2026-12-26", "Tomorrow, Sun 27 Dec"],
+    [FollowUpWhen.InThreeDays, "2026-12-29", "2026-12-26", "In 3 days, Tue 29 Dec"],
+    [FollowUpWhen.InThreeDays, "2026-12-28", "2026-12-24", "Mon 28 Dec"],
+    [FollowUpWhen.NextWeek, "2027-01-02", "2026-12-26", "Next week, Sat 2 Jan"],
+    [FollowUpWhen.NextWeek, "2027-01-04", "2026-12-27", "Next week, Mon 4 Jan"],
+  ])("%s on %s, read on %s: %s", (when, date, today, label) => expect(suggestedDay({ when, date, at: "" }, today, "en-GB")).toBe(label));
 });

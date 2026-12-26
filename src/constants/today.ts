@@ -20,6 +20,16 @@ export const todayPage = (repId?: string) => (repId ? `${ROUTES.TODAY}?${TODAY_Q
 
 export const rowButtonId = (buyerId: string) => `today-${buyerId}`;
 
+export const messagesApi = (buyerId: string) => `/buyers/${buyerId}/messages`;
+
+// Before a message is opened the server must have said, this recently, that
+// the buyer may be contacted (15 §7.3).
+export const CHECK_MAX_AGE_MS = 60_000;
+export const CHECK_EVERY_MS = 45_000;
+export const MESSAGE_MAX = 1000;
+export const QUESTION_DAYS = 7;
+export const OPEN_MESSAGES_KEY = "estapath_open_messages";
+
 // How often an open page checks whether the day has changed.
 export const DAY_CHECK_MS = 60_000;
 

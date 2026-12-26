@@ -9,10 +9,11 @@ import { useHttp } from "@/hooks/useHttp";
 import { buyerApi } from "@/constants/buyer";
 import { FOLLOW_UP_TIME, NEXT_ACTION_MAX } from "@/constants/today";
 import { placeholders } from "@/resources/placeholders";
-import { todayContent, WHEN_LABELS } from "@/resources/today";
+import { todayContent } from "@/resources/today";
 import { RootState } from "@/store/redux";
 import { RowSheetProps } from "@/types/today";
-import { formatShortDay, fromZonedInput, todayInZone } from "@/utils/format";
+import { suggestedDay } from "@/utils/followUp";
+import { fromZonedInput, todayInZone } from "@/utils/format";
 import { ButtonVariant, DailyAction, HttpMethod, MessageResponse } from "@/utils/enum";
 
 // "Later", "Set next step" and "Choose a date to look again": tapping a day
@@ -51,7 +52,7 @@ export default function LaterSheet({ row, data, onDone, onStale }: RowSheetProps
       <div className="grid gap-2 sm:grid-cols-2">
         {days.map((day) => (
           <Button key={day.when} variant={ButtonVariant.Secondary} disabled={isLoading} onClick={() => save(day.at)}>
-            {todayContent.dayOf(WHEN_LABELS[day.when], formatShortDay(day.date, organization?.locale))}
+            {suggestedDay(day, todayInZone(organization?.timezone ?? "UTC"), organization?.locale)}
           </Button>
         ))}
         {!picking && (

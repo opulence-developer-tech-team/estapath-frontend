@@ -205,6 +205,9 @@ export enum AuditAction {
   BuyerNoteAdded = "buyer.note_added",
   BuyerNoteHidden = "buyer.note_hidden",
   BuyerCallLogged = "buyer.call_logged",
+  BuyerMessageLogged = "buyer.message_logged",
+  BuyerMessageCorrected = "buyer.message_corrected",
+  BuyerRemindersPaused = "buyer.reminders_paused",
   BuyerCampaignDetected = "buyer.campaign_detected",
   CampaignCreated = "campaign.created",
   CampaignUpdated = "campaign.updated",
@@ -472,6 +475,7 @@ export enum TimelineKind {
   SystemEvent = "system_event",
   InternalNote = "internal_note",
   Call = "call",
+  ConversationMessage = "conversation_message",
 }
 
 // Mirrors SystemEventType in estapath-backend/src/timeline/enum.ts.
@@ -495,6 +499,7 @@ export enum SystemEventType {
   SuggestionAccepted = "suggestion_accepted",
   OptedOut = "opted_out",
   OptOutUndone = "opt_out_undone",
+  MessageMarkedNotSent = "message_marked_not_sent",
 }
 
 // Mirrors CallDirection in estapath-backend/src/timeline/enum.ts.
@@ -1163,4 +1168,28 @@ export enum RowSheet {
   Call = "call",
   Outcome = "outcome",
   Rep = "rep",
+}
+
+// How a message goes out from the person's own phone (15 §7).
+export enum MessageChannel {
+  WhatsApp = "whatsapp",
+  Sms = "sms",
+  Messenger = "messenger",
+  Instagram = "instagram",
+  Copied = "copied",
+}
+
+export enum MessageLanguage {
+  English = "en",
+  Pidgin = "pcm",
+}
+
+export enum MessageAnswer {
+  Sent = "sent",
+  NotSent = "not_sent",
+}
+
+export enum DraftSource {
+  Template = "template",
+  Ai = "ai",
 }

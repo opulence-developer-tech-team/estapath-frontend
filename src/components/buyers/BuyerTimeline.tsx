@@ -17,13 +17,15 @@ import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
 import { formatDateInZone, formatInZone, fullName } from "@/utils/format";
+import { CHANNEL_NAMES, PURPOSE_LABELS, messageContent } from "@/resources/messages";
+import { messagesApi } from "@/constants/today";
 import { chatImportsContent } from "@/resources/chatImports";
 import { importedMessagesPage } from "@/constants/chatImport";
 import Link from "next/link";
 import { sharedContent } from "@/resources/shared";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/utils/money";
-import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, InspectionStatus, InspectionType, InterestLevel, HttpMethod, LostReason, SystemEventType, TimelineKind } from "@/utils/enum";
+import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, InspectionStatus, InspectionType, InterestLevel, HttpMethod, LostReason, Role, SystemEventType, TimelineKind } from "@/utils/enum";
 
 // What happened, in words.
 const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: string }): string[] => {
@@ -35,6 +37,14 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     return [
       timelineContent.callLine(CALL_DIRECTION_LABELS[entry.call.direction], CALL_OUTCOME_LABELS[entry.call.outcome], minutes),
       ...(entry.call.notes ? [entry.call.notes] : []),
+    ];
+  }
+  if (entry.kind === TimelineKind.ConversationMessage && entry.message) {
+    const { channel, purpose, body, notSent } = entry.message;
+    return [
+      body,
+      messageContent.about(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose]),
+      ...(notSent ? [messageContent.notSentMark(notSent.by, formatDateInZone(notSent.at, zone?.timezone, zone?.locale))] : []),
     ];
   }
   switch (entry.eventType) {
@@ -53,6 +63,8 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
       ];
     case SystemEventType.SwitchChanged:
       return [timelineContent.switchChanged(SWITCH_LABELS[String(data.switch)] ?? String(data.switch), Boolean(data.on))];
+    case SystemEventType.MessageMarkedNotSent:
+      return [messageContent.corrected];
     case SystemEventType.NoteHidden:
       return [timelineContent.noteHidden];
     case SystemEventType.InspectionScheduled: {
@@ -126,7 +138,7 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
 // The buyer's timeline, newest first, a page at a time.
 // Doc 10 §8: `initial` is the web server's first page, for the first render
 // only; a note, a call or "Show more" reads in the browser as before.
-export default function BuyerTimeline({ buyerId, version, onLogged, initial }: BuyerTimelineProps) {
+export default function BuyerTimeline({ buyerId, version, onLogged, onUndone, initial }: BuyerTimelineProps) {
   const organization = useSelector((state: RootState) => state.auth.organization);
   const userId = useSelector((state: RootState) => state.auth.user?.id);
   const { sendHttpRequest, isLoading, error } = useHttp();
@@ -233,6 +245,16 @@ export default function BuyerTimeline({ buyerId, version, onLogged, initial }: B
     });
   };
 
+  // Logged by mistake: it stays, marked (15 §8.3); the buyer may go back.
+  const undo = (eventId: string) => {
+    if (!window.confirm(messageContent.confirmUndo)) return;
+    hide.sendHttpRequest({
+      requestConfig: { url: `${messagesApi(buyerId)}/${eventId}/not-sent`, method: HttpMethod.Post },
+      successRes: () => onUndone(),
+    });
+  };
+  const mayUndo = (entry: TimelineEntry) => entry.message && !entry.message.notSent && (entry.actorUserId === userId || user?.role === Role.OwnerAdmin);
+
   return (
     <BuyerCard id="buyer-timeline" title={buyersContent.timelineTitle}>
       <TimelineComposer buyerId={buyerId} onLogged={onLogged} onNote={(body) => void addNote(body)} noteBack={noteBack} />
@@ -244,7 +266,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged, initial }: B
           {entries.map((entry) => {
             const [headline, ...more] = describe(entry, organization ?? undefined);
             const note = entry.kind === TimelineKind.InternalNote;
-            const badge = note ? buyersContent.noteBadge : entry.kind === TimelineKind.Call ? buyersContent.callBadge : null;
+            const badge = note ? buyersContent.noteBadge : entry.kind === TimelineKind.Call ? buyersContent.callBadge : entry.message ? messageContent.badge : null;
             return (
               <li key={entry.id} className={cn("flex flex-col gap-1 py-3 first:pt-0 last:pb-0", entry.pending && "opacity-70")} aria-busy={entry.pending || undefined}>
                 {badge && (
@@ -259,6 +281,16 @@ export default function BuyerTimeline({ buyerId, version, onLogged, initial }: B
                         className="inline-flex min-h-11 items-center px-2 text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4 disabled:opacity-60"
                       >
                         {buyersContent.hideNote}
+                      </button>
+                    )}
+                    {mayUndo(entry) && (
+                      <button
+                        type="button"
+                        onClick={() => undo(entry.id)}
+                        disabled={hide.isLoading}
+                        className="inline-flex min-h-12 items-center px-2 text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4 disabled:opacity-60"
+                      >
+                        {messageContent.undo}
                       </button>
                     )}
                   </span>

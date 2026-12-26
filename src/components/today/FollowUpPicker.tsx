@@ -6,9 +6,10 @@ import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import { FOLLOW_UP_VALUE, NEXT_ACTION_MAX } from "@/constants/today";
 import { placeholders } from "@/resources/placeholders";
-import { todayContent, WHEN_LABELS } from "@/resources/today";
+import { todayContent } from "@/resources/today";
 import { RootState } from "@/store/redux";
 import { FollowUpPickerProps } from "@/types/today";
+import { suggestedDay } from "@/utils/followUp";
 import { formatShortDay, todayInZone } from "@/utils/format";
 import { FollowUpChoice } from "@/utils/enum";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export default function FollowUpPicker({ state }: FollowUpPickerProps) {
       ? [{ value: FOLLOW_UP_VALUE.Keep as string, label: current.nextActionAt ? todayContent.keep(day(todayInZone(timezone, new Date(current.nextActionAt))), current.nextAction) : todayContent.keepNoDate(current.nextAction) }]
       : []),
     ...(suggested && !days.some((item) => item.date === suggested.date) ? [{ value: suggested.date, label: todayContent.suggested(day(suggested.date)) }] : []),
-    ...days.map((item) => ({ value: item.date, label: todayContent.dayOf(WHEN_LABELS[item.when], day(item.date)) })),
+    ...days.map((item) => ({ value: item.date, label: suggestedDay(item, todayInZone(timezone), locale) })),
     { value: FOLLOW_UP_VALUE.Pick as string, label: todayContent.pickDate },
     { value: FOLLOW_UP_VALUE.None as string, label: todayContent.noFollowUp },
     // Two choices can fall on one day (a Sunday moves to Monday).

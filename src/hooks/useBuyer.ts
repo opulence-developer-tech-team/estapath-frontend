@@ -33,5 +33,5 @@ export const useBuyer = (initial?: PublicBuyer | null, take?: () => boolean, wai
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh, waiting]);
 
-  return { id, buyer, setBuyer, error };
+  return { id, buyer, setBuyer, error, refresh };
 };

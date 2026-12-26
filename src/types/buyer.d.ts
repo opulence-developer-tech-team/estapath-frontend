@@ -4,7 +4,7 @@ import { PublicCampaign } from "@/types/campaign";
 import { PublicInspection } from "@/types/inspection";
 import { BuyerSalesData } from "@/types/sale";
 import { PublicUser } from "@/types/user";
-import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, LostReason, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
+import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, DraftSource, LostReason, MessageChannel, MessagePurpose, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
 
 // Mirrors IPublicBuyerSummary in estapath-backend/src/buyer/interface.ts.
 export interface BuyerSummary {
@@ -44,6 +44,9 @@ export interface PublicBuyer extends BuyerSummary {
   aiSummary?: { text: string; keptAt: string; keptBy: { id: string; name?: string }; chatImportId: string; readFrom?: string; readTo?: string; readMessages?: number; ofMessages?: number };
   salesAutomation: boolean;
   paymentReminders: boolean;
+  // While the pause lasts (15 §5.3).
+  paymentRemindersPausedUntil?: string;
+  pauseReason?: string;
   hasSale: boolean;
   notes?: string;
   campaignId?: string;
@@ -73,6 +76,8 @@ export interface TimelineEntry {
   relatedEntityId?: string;
   body?: string;
   call?: { direction: CallDirection; outcome: CallOutcome; startedAt: string; durationSeconds?: number; notes?: string };
+  // A message someone said they sent from their own phone (15 §8.3).
+  message?: { channel: MessageChannel; purpose: MessagePurpose; body: string; draftSource: DraftSource; edited: boolean; notSent?: { at: string; by?: string } };
   // Shown before the server has saved it (an optimistic note).
   pending?: boolean;
 }
@@ -124,8 +129,20 @@ export interface BuyerTimelineProps {
   // After a note or call is added: the buyer as it now is (a call can move
   // "last contact"), or nothing.
   onLogged: (buyer?: PublicBuyer) => void;
+  // A message was marked as not sent: the buyer is read again.
+  onUndone: () => void;
   // The web server's first page, for the first render only (doc 10 §8).
   initial?: TimelinePage | null;
+}
+
+export interface MessageCardProps {
+  buyer: PublicBuyer;
+  onLogged: () => void;
+}
+
+export interface PauseRemindersProps {
+  buyer: PublicBuyer;
+  onChange: (buyer: PublicBuyer) => void;
 }
 
 export interface TeamOption {

@@ -1,5 +1,6 @@
 "use client";
 
+import { openMessages } from "@/lib/openMessages";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import Button from "@/components/shared/Button";
@@ -22,6 +23,7 @@ export default function SecuritySettings() {
     sendHttpRequest({
       requestConfig: { url: AUTH_API.LOGOUT_EVERYWHERE, method: HttpMethod.Post },
       successRes: () => {
+        openMessages.clear();
         dispatch(authActions.clear());
         router.replace(ROUTES.SIGN_IN);
       },

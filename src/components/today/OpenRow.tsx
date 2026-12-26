@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useSelector } from "react-redux";
 import Link from "next/link";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -10,43 +11,41 @@ import Sheet from "@/components/shared/Sheet";
 import Spinner from "@/components/shared/Spinner";
 import CallSheet from "@/components/today/CallSheet";
 import LaterSheet from "@/components/today/LaterSheet";
+import MessagePanel from "@/components/today/MessagePanel";
 import OutcomeSheet from "@/components/today/OutcomeSheet";
 import RepSheet from "@/components/today/RepSheet";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
+import { useOpenRow } from "@/hooks/useOpenRow";
 import { useIsOwner, usePermission } from "@/hooks/usePermission";
 import { buyerApi, buyerEditPage, buyerPage } from "@/constants/buyer";
 import { salePage } from "@/constants/sale";
-import { openRowApi } from "@/constants/today";
 import { STAGE_LABELS } from "@/resources/buyers";
 import { BRIEF_LABELS, todayContent } from "@/resources/today";
-import { OpenRowData, OpenRowProps } from "@/types/today";
-import { BriefLine, ButtonVariant, DailyAction, DailyReason, DailySection, HttpMethod, IconName, Permission, RowSheet } from "@/utils/enum";
+import { messageContent } from "@/resources/messages";
+import { RootState } from "@/store/redux";
+import { OpenRowProps } from "@/types/today";
+import { formatInZone } from "@/utils/format";
+import { BriefLine, ButtonVariant, DailyAction, DailyReason, DailySection, HttpMethod, IconName, MessagePurpose, Permission, RowSheet } from "@/utils/enum";
 
 const INSPECTION_REASONS = [DailyReason.InspectionToday, DailyReason.InspectionTomorrow, DailyReason.InspectionOutcome];
 
 // A row, open in its place (15 §12): read again from the server, so what it
 // offers is true now; the brief; the one main action, then the others.
-export default function OpenRow({ row: listed, team, onCleared, onRefresh }: OpenRowProps) {
+export default function OpenRow({ row: listed, team, onCleared, onRefresh, onAsk }: OpenRowProps) {
   const isOwner = useIsOwner();
   const mayVerify = usePermission(Permission.VerifyPayments);
   const snackbar = useSnackbar();
-  const reader = useHttp();
-  const { sendHttpRequest: read } = reader;
   const saver = useHttp();
-  const [data, setData] = useState<OpenRowData | null>(null);
-  const [sheet, setSheet] = useState<RowSheet | null>(null);
-  const latest = useRef(0);
+  const organization = useSelector((state: RootState) => state.auth.organization);
   const buyerId = listed.buyer.id;
-
-  const load = useCallback(() => {
-    const request = ++latest.current;
-    read({
-      requestConfig: { url: openRowApi(buyerId), method: HttpMethod.Get },
-      successRes: (res) => request === latest.current && setData(res.data.data as OpenRowData),
-    });
-  }, [read, buyerId]);
-  useEffect(load, [load]);
+  const reader = useOpenRow(buyerId);
+  const { data, load } = reader;
+  const [sheet, setSheet] = useState<RowSheet | null>(null);
+  // Tapped "Send a message" on a row whose main action is something else.
+  const [writing, setWriting] = useState(false);
+  // The visit was just recorded: the message about it, at once (3.3).
+  const [visited, setVisited] = useState<string | null>(null);
 
   if (!data) {
     return (
@@ -63,7 +62,19 @@ export default function OpenRow({ row: listed, team, onCleared, onRefresh }: Ope
     );
   }
 
-  const { row, contact } = data;
+  const { row, contact, message } = data;
+  const panel = message && <MessagePanel buyer={{ id: buyerId, name: listed.buyer.name }} message={message} state={reader} onAsk={onAsk} />;
+  if (visited !== null) {
+    return (
+      <div className="flex flex-col gap-4 px-4 pb-4">
+        <p className="text-c16 font-inter-600 text-c0f172a">{messageContent.afterVisit(listed.buyer.name)}</p>
+        {panel}
+        <Button variant={ButtonVariant.Secondary} className="w-full sm:w-auto sm:self-start" onClick={() => onCleared(visited)}>
+          {messageContent.skip}
+        </Button>
+      </div>
+    );
+  }
   const pageLink = (
     <Link href={buyerPage(buyerId)} className="inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
       {todayContent.buyerPage}
@@ -90,6 +101,13 @@ export default function OpenRow({ row: listed, team, onCleared, onRefresh }: Ope
     snackbar.show({ message });
     load();
     onRefresh();
+  };
+  // Recorded: the message about the visit is offered in the same place.
+  const recorded = (said: string, purpose: MessagePurpose) => {
+    if (!message) return done(said);
+    setSheet(null);
+    setVisited(said);
+    load({ purpose });
   };
   const turnOn = () =>
     saver.sendHttpRequest({
@@ -152,12 +170,14 @@ export default function OpenRow({ row: listed, team, onCleared, onRefresh }: Ope
           </Button>
         );
       case DailyAction.SendMessage:
+        return null;
       case DailyAction.Call:
         return call(true);
     }
   };
   const mainIsLater = action === DailyAction.ChooseDate || action === DailyAction.SetNextStep;
-  const mainIsCall = action === DailyAction.Call || action === DailyAction.SendMessage;
+  const mainIsCall = action === DailyAction.Call;
+  const mainIsMessage = action === DailyAction.SendMessage;
   const summary = data.brief.find((line) => line.line === BriefLine.Summary);
 
   return (
@@ -187,13 +207,21 @@ export default function OpenRow({ row: listed, team, onCleared, onRefresh }: Ope
       </dl>
       {row.optedOut && <p className="text-c14 text-c334155">{action === DailyAction.OpenInspection ? todayContent.checkVisit : todayContent.noMessage}</p>}
       <FormError message={saver.error} />
+      {data.openedByOther && <p className="text-c14 text-c334155">{messageContent.openedByOther(data.openedByOther.name, formatInZone(data.openedByOther.at, organization?.timezone, organization?.locale))}</p>}
+      {mainIsMessage && panel}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {mainAction()}
         {!mainIsCall && call()}
+        {!mainIsMessage && message && !writing && (
+          <Button variant={ButtonVariant.Secondary} className="w-full sm:w-auto" onClick={() => setWriting(true)}>
+            {messageContent.writeOne}
+          </Button>
+        )}
         {/* A visit can't be put off, only moved or cancelled (15 §4.4). */}
         {!isVisit && !mainIsLater && open(RowSheet.Later, todayContent.later)}
         {row.noRep && isOwner && team && action !== DailyAction.GiveToRep && open(RowSheet.Rep, todayContent.giveToRep)}
       </div>
+      {!mainIsMessage && writing && panel}
       {pageLink}
       <Sheet title={(action === DailyAction.SetNextStep ? todayContent.stepTitle : todayContent.laterTitle)(row.buyer.name)} open={sheet === RowSheet.Later} onClose={() => setSheet(null)}>
         <LaterSheet key={JSON.stringify(data.followUp.current)} row={row} data={data} onDone={done} onStale={load} />
@@ -202,7 +230,7 @@ export default function OpenRow({ row: listed, team, onCleared, onRefresh }: Ope
         <CallSheet row={row} data={data} onDone={done} onStale={load} />
       </Sheet>
       <Sheet title={todayContent.outcomeTitle(row.buyer.name)} open={sheet === RowSheet.Outcome} onClose={() => setSheet(null)}>
-        <OutcomeSheet row={row} data={data} onDone={done} onStale={load} />
+        <OutcomeSheet row={row} data={data} onDone={done} onStale={load} onRecorded={recorded} />
       </Sheet>
       {team && (
         <Sheet title={todayContent.repTitle(row.buyer.name)} open={sheet === RowSheet.Rep} onClose={() => setSheet(null)}>

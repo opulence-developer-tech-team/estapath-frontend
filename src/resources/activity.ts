@@ -187,6 +187,12 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Hid a note on ${subject}`;
     case AuditAction.BuyerCallLogged:
       return `Logged a call with ${subject}`;
+    case AuditAction.BuyerMessageLogged:
+      return `Logged a message to ${subject}`;
+    case AuditAction.BuyerMessageCorrected:
+      return `Marked a message to ${subject} as not sent`;
+    case AuditAction.BuyerRemindersPaused:
+      return details.until ? `Paused payment reminders for ${subject}` : `Lifted the pause on ${subject}'s payment reminders`;
     case AuditAction.BuyerCampaignDetected:
       return `Linked ${subject} to a campaign`;
     case AuditAction.InspectionScheduled:

@@ -10,6 +10,7 @@ import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import DailyRow from "@/components/today/DailyRow";
 import PersonPicker from "@/components/today/PersonPicker";
+import SentSheet, { useKeptAnswers } from "@/components/today/SentSheet";
 import TeamLines from "@/components/today/TeamLines";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
@@ -22,8 +23,10 @@ import { buyersContent } from "@/resources/buyers";
 import { todayContent } from "@/resources/today";
 import { RootState } from "@/store/redux";
 import { ServerScreenProps } from "@/types/serverData";
-import { DailyList, DailyRowData } from "@/types/today";
-import { dayPart, formatLongDay, hourInZone, todayInZone } from "@/utils/format";
+import { DailyList, DailyRowData, SentQuestion } from "@/types/today";
+import { openMessages } from "@/lib/openMessages";
+import { messageContent } from "@/resources/messages";
+import { dayPart, formatInZone, formatLongDay, hourInZone, todayInZone } from "@/utils/format";
 import { ButtonVariant, HttpMethod, LoadingShape, Role } from "@/utils/enum";
 
 const CARD = "overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card";
@@ -37,6 +40,7 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
   const repId = repFrom(useSearchParams().get(TODAY_QUERY.REP));
   const { user, organization } = useSelector((state: RootState) => state.auth);
   const isOwner = user?.role === Role.OwnerAdmin;
+  const userId = user?.id;
   const { timezone, locale } = organization ?? {};
   const { sendHttpRequest, isLoading, error } = useHttp();
   const server = useServerData(initial);
@@ -50,28 +54,51 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
   const [cleared, setCleared] = useState(0);
   const snackbar = useSnackbar();
   useClearOnHide(() => setList(null));
+  // "Did you send it?": the one being asked, and those answered on this page
+  // (a list read before the answer may still hold them).
+  const [asked, setAsked] = useState<SentQuestion | null>(null);
+  const [answered, setAnswered] = useState<string[]>([]);
+  const [kept, setKept] = useState<SentQuestion[] | null>(null);
+  const readKept = useCallback(() => setKept(userId ? openMessages.of(userId).filter((row) => !row.answered) : []), [userId]);
+  // The phone's own copies are known only in the browser, after the first
+  // paint; the list itself may have come with the page.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(readKept, [readKept]);
 
+  // How many rows are on the page now: reading the list again brings back as
+  // many, so a person further down keeps their place.
+  const shown = useRef(0);
+  useEffect(() => {
+    shown.current = list?.rows.length ?? 0;
+  }, [list]);
   const load = useCallback(
     (after?: string) => {
       const request = ++latest.current;
-      return sendHttpRequest({
-        requestConfig: { url: todayListPath(repId), method: HttpMethod.Get, ...(after && { params: { after } }) },
-        successRes: (res) => {
-          if (request !== latest.current) return;
-          const next = res.data.data as DailyList;
-          // A later page adds its rows; the sections below come with the first.
-          setList((current) => (after && current ? { ...next, rows: [...current.rows, ...next.rows], laterToday: current.laterToday, noNextStep: current.noNextStep } : next));
-          setReadAt(Date.now());
-          setPart(dayPart(hourInZone(new Date(), timezone)));
-        },
-      });
+      const wanted = shown.current;
+      // Each page goes on from its answer, so "Try again" goes on too.
+      const read = (cursor: string | undefined, before: DailyList | null): Promise<void> =>
+        sendHttpRequest({
+          requestConfig: { url: todayListPath(repId), method: HttpMethod.Get, ...(cursor && { params: { after: cursor } }) },
+          successRes: (res) => {
+            if (request !== latest.current) return;
+            const page = res.data.data as DailyList;
+            const next = before ? { ...before, rows: [...before.rows, ...page.rows], nextCursor: page.nextCursor } : page;
+            if (!after && next.nextCursor && next.rows.length < wanted) return void read(next.nextCursor, next);
+            // A later page adds its rows; the sections below come with the first.
+            setList((current) => (after && current ? { ...current, total: next.total, counts: next.counts, rows: [...current.rows, ...next.rows], nextCursor: next.nextCursor } : next));
+            setReadAt(Date.now());
+            readKept();
+            setPart(dayPart(hourInZone(new Date(), timezone)));
+          },
+        });
+      return read(after, null);
     },
-    [sendHttpRequest, repId, timezone]
+    [sendHttpRequest, repId, timezone, readKept]
   );
 
   useEffect(() => {
     if (pending || server.takeServer()) return;
-    load();
+    void load();
     // server is this mount's own; it never changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, pending]);
@@ -112,6 +139,23 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
     load();
   };
 
+  useKeptAnswers(useCallback(() => void load(), [load]));
+  // Theirs from the server, and this phone's own when the server never heard.
+  const waiting = repId ? [] : [...(list?.questions ?? []), ...(kept ?? []).filter((mine) => !list?.questions.some((question) => question.key === mine.key))].filter((question) => !answered.includes(question.key));
+  // Back from WhatsApp to a page that was closed: asked at once, once.
+  const [askedOnce, setAskedOnce] = useState(false);
+  if (list && kept && !askedOnce) {
+    setAskedOnce(true);
+    if (waiting.length && !asked) setAsked(waiting[0]);
+  }
+  const onAnswered = (question: SentQuestion, sent: boolean, message: string) => {
+    setAsked(null);
+    setAnswered((keys) => [...keys, question.key]);
+    if (sent) return clear(question.buyer.id, message);
+    snackbar.show({ message });
+    load();
+  };
+
   if (!user) return null;
   const title = !isOwner ? dashboardContent.greeting(part, user.firstName) : list?.person ? todayContent.listOf(list.person.name) : todayContent.ownList;
   const header = <PageHeader title={title} description={list ? todayContent.toDo(formatLongDay(list.today, locale), list.total) : undefined} />;
@@ -139,6 +183,7 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
       team={list.team}
       onCleared={(message) => clear(row.buyer.id, message)}
       onRefresh={() => load()}
+      onAsk={setAsked}
     />
   ));
   const { noNextStep, laterToday } = list;
@@ -150,6 +195,21 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
         {header}
         {list.total > 0 && <p className="mt-1 text-c14 text-c5b6b80">{todayContent.counts(list.counts)}</p>}
       </div>
+      {waiting.length > 0 && (
+        <section aria-label={messageContent.waiting} className={CARD}>
+          <ul className="divide-y divide-cf1f5f9">
+            {waiting.map((question) => (
+              <li key={question.key} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-c16 text-c0f172a">{messageContent.waitingLine(question.buyer.name, formatInZone(question.openedAt, timezone, locale))}</span>
+                <Button variant={ButtonVariant.Secondary} className="shrink-0" onClick={() => setAsked(question)}>
+                  {messageContent.answer}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <SentSheet question={asked} onAnswered={onAnswered} onClose={() => { setAsked(null); load(); }} />
       {list.team && <PersonPicker team={list.team} repId={repId} />}
       <FormError message={error} />
       {list.team && !list.person && <TeamLines team={list.team} locale={locale} />}

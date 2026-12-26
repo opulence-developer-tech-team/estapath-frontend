@@ -247,7 +247,8 @@ test("Set next step takes a buyer out of No next step", async ({ page }) => {
   await openRow(page, name);
   await rowOf(page, name).getByRole("button", { name: "Set next step" }).click();
   await sheet(page).getByLabel("What to do").fill("Ask if they spoke to their spouse");
-  await sheet(page).getByRole("button", { name: /^Tomorrow/ }).click();
+  // The first day offered: tomorrow, or Monday when that is a Sunday.
+  await sheet(page).getByRole("button", { name: / \d+ \w{3}$/ }).first().click();
   await expect(rowOf(page, name)).toHaveCount(0);
   expect((await buyerNow(page, id)).nextAction).toBe("Ask if they spoke to their spouse");
 });
@@ -277,6 +278,24 @@ test("a call: no answer leaves the row and says so; an answer clears it and sets
   expect(buyer.lastContactAt).toBeTruthy();
 });
 
+test("a long list keeps its place when it is read again", async ({ page }) => {
+  await holdCalls(page);
+  await signIn(page, SEEDED.rep);
+  await expect(heading(page)).toHaveText(greeting());
+  for (let n = 0; n < 21; n++) await addBuyer(page.request, `QA Many ${stamp()}`);
+  const name = `QA Last ${stamp()}`;
+  // Due today comes after the new buyers: on the second page.
+  await addBuyer(page.request, name, { nextAction: "Ring", nextActionAt: new Date().toISOString() });
+  await openToday(page);
+  const shown = await toDo(page).getByRole("listitem").count();
+  expect(shown).toBeGreaterThan(20);
+  await openRow(page, name);
+  await rowOf(page, name).getByRole("link", { name: "Call" }).click();
+  await sheet(page).getByRole("button", { name: "No answer" }).click();
+  await expect(rowOf(page, name)).toContainText(/Called at .+, no answer/);
+  expect(await toDo(page).getByRole("listitem").count()).toBe(shown);
+});
+
 test("a no-show is two taps: the row goes and tomorrow's follow-up is set", async ({ page }) => {
   await signIn(page, SEEDED.rep);
   await expect(heading(page)).toHaveText(greeting());
@@ -288,6 +307,8 @@ test("a no-show is two taps: the row goes and tomorrow's follow-up is set", asyn
   await openRow(page, name);
   await rowOf(page, name).getByRole("button", { name: "How did it go?", exact: true }).click();
   await sheet(page).getByRole("button", { name: "No-show" }).click();
+  // Slice 3: the message about it is offered in the row's place (3.3).
+  await rowOf(page, name).getByRole("button", { name: "Not now" }).click();
   await expect(rowOf(page, name)).toHaveCount(0);
   expect((await buyerNow(page, id)).nextAction).toBe("Agree a new inspection day");
 });
@@ -305,6 +326,7 @@ test("a completed inspection is recorded from the list", async ({ page }) => {
   await sheet(page).getByRole("button", { name: "They came" }).click();
   await sheet(page).getByLabel("Interest", { exact: true }).selectOption({ index: 1 });
   await sheet(page).getByRole("button", { name: /^Save/ }).click();
+  await rowOf(page, name).getByRole("button", { name: "Not now" }).click();
   await expect(toDo(page).filter({ hasText: name })).toHaveCount(0);
   expect((await buyerNow(page, id)).stage).toBe("inspection_completed");
 });

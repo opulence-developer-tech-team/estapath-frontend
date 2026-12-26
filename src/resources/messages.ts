@@ -1,0 +1,66 @@
+import { MessageChannel, MessagePurpose } from "@/utils/enum";
+
+export const PURPOSE_LABELS: Record<MessagePurpose, string> = {
+  [MessagePurpose.FirstContact]: "First message",
+  [MessagePurpose.FollowUp]: "Follow-up",
+  [MessagePurpose.InspectionConfirm]: "Inspection today",
+  [MessagePurpose.InspectionReminder]: "Inspection tomorrow",
+  [MessagePurpose.AfterInspection]: "After the inspection",
+  [MessagePurpose.AfterNoShow]: "After a no-show",
+  [MessagePurpose.InstalmentDueSoon]: "Instalment due soon",
+  [MessagePurpose.InstalmentDueToday]: "Instalment due today",
+  [MessagePurpose.InstalmentOverdue]: "Instalment overdue",
+};
+
+export const CHANNEL_NAMES: Record<MessageChannel, string> = {
+  [MessageChannel.WhatsApp]: "WhatsApp",
+  [MessageChannel.Sms]: "SMS",
+  [MessageChannel.Messenger]: "Messenger",
+  [MessageChannel.Instagram]: "Instagram",
+  [MessageChannel.Copied]: "Copied words",
+};
+
+export const messageContent = {
+  title: (name: string) => `Message to ${name}`,
+  cardTitle: "Send a message",
+  kind: "About",
+  language: "Language",
+  words: "Message",
+  sendWhatsApp: "Send in WhatsApp",
+  sendSms: "Send by SMS",
+  copy: "Copy the words",
+  copyFor: (channel: string) => `Copy the words for ${channel}`,
+  copied: "Copied. Paste it where you write to them.",
+  notCopied: "Your browser didn't allow copying. Select the words and copy them.",
+  smsParts: (parts: number) => (parts === 1 ? "This will be sent as 1 SMS." : `This will be sent as ${parts} SMS.`),
+  quiet: (until: string) => `It's late for this buyer. You may want to wait until ${until}.`,
+  tooLong: (length: number, max: number) => `This message is ${length.toLocaleString("en")} characters long. Please shorten it to ${max.toLocaleString("en")}.`,
+  numberFound: (number: string) => `${number} looks like an account, card or ID number. Buyers should only get payment details from your company's own documents.`,
+  removeNumber: "Remove it",
+  sendAnyway: "Send anyway",
+  checking: "Checking this buyer…",
+  unchecked: "Estapath couldn't check this buyer just now, so the link is off.",
+  checkAgain: "Check again",
+  writeOne: "Write a message",
+  afterVisit: (name: string) => `Send ${name} a message about it?`,
+  skip: "Not now",
+  openedByOther: (name: string, when: string) => `${name} opened a message to this buyer on ${when}.`,
+  // Did you send it?
+  question: (name: string) => `Did you send it to ${name}?`,
+  openedLine: (channel: string, when: string) => `${channel}, opened ${when}.`,
+  yes: "Yes, I sent it",
+  notSent: "Not sent",
+  sentSaved: "Message logged.",
+  notSentSaved: "Not logged. The buyer stays as they were.",
+  keptOffline: "Kept on this phone. It will be saved when you're back online.",
+  waiting: "Messages to answer for",
+  waitingLine: (name: string, when: string) => `Did you send your message to ${name}? Opened ${when}.`,
+  answer: "Answer",
+  // On the timeline.
+  badge: "Message",
+  about: (channel: string, purpose: string) => `${channel} · ${purpose} · as drafted`,
+  notSentMark: (by: string | undefined, when: string) => `Not sent (corrected${by ? ` by ${by}` : ""}, ${when})`,
+  undo: "I didn't send this",
+  confirmUndo: "Mark this message as not sent? It stays on the timeline with that mark.",
+  corrected: "A message was marked as not sent",
+};

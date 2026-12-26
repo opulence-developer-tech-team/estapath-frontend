@@ -1,6 +1,7 @@
 "use client";
 
 import BuyerCard from "@/components/buyers/BuyerCard";
+import PauseReminders from "@/components/buyers/PauseReminders";
 import FormError from "@/components/shared/FormError";
 import { useHttp } from "@/hooks/useHttp";
 import { buyerApi } from "@/constants/buyer";
@@ -52,7 +53,8 @@ export default function SwitchesCard({ buyer, onChange, onPreview }: BuyerCardPr
         {rows.map((row) => {
           const on = buyer[row.name];
           return (
-            <li key={row.name} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+            <li key={row.name} className="flex flex-col first:-mt-3 last:-mb-3">
+              <div className="flex items-start justify-between gap-4 py-3">
               <span className="flex flex-col gap-1">
                 <span id={`switch-${row.name}`} className="text-c16 font-inter-600 text-c0f172a">
                   {row.label}
@@ -77,6 +79,8 @@ export default function SwitchesCard({ buyer, onChange, onPreview }: BuyerCardPr
                 <span aria-hidden className={cn("absolute size-7 rounded-full transition-transform", on ? "translate-x-[1.95rem] bg-cffffff" : "translate-x-0 bg-c7c8ba1")} />
                 <span className={cn("w-full", on ? "pr-8 text-left pl-1" : "pl-8 text-right pr-1")}>{on ? buyersContent.on : buyersContent.off}</span>
               </button>
+              </div>
+              {row.name === BuyerSwitch.PaymentReminders && on && <PauseReminders buyer={buyer} onChange={onChange} />}
             </li>
           );
         })}

@@ -9,6 +9,8 @@ const eg = (example: string) => `e.g. ${example}`;
 export const placeholders = {
   // Today: the next follow-up
   nextStep: eg("Ask if they spoke to their spouse"),
+  message: eg("Good day Amaka, would Saturday suit you for a visit?"),
+  pauseReason: eg("Travelling until the 13th"),
 
   // People and companies
   email: eg("name@company.com"),

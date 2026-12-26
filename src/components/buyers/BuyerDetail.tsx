@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
@@ -11,6 +11,7 @@ import BuyerCard from "@/components/buyers/BuyerCard";
 import BuyerSalesCard from "@/components/sales/BuyerSalesCard";
 import BuyerTimeline from "@/components/buyers/BuyerTimeline";
 import DetailsCard from "@/components/buyers/DetailsCard";
+import MessageCard from "@/components/buyers/MessageCard";
 import NextActionCard from "@/components/buyers/NextActionCard";
 import StageBadge from "@/components/buyers/StageBadge";
 import StageCard from "@/components/buyers/StageCard";
@@ -58,7 +59,7 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
   // The server's answers for the cards' first render; gone once hidden, so
   // coming back reads everything in the browser as before.
   const [first, setFirst] = useState(server.first?.[0] ?? null);
-  const { buyer, setBuyer, error } = useBuyer(first?.buyer, server.takeServer, pending);
+  const { buyer, setBuyer, error, refresh } = useBuyer(first?.buyer, server.takeServer, pending);
   useClearOnHide(() => {
     setBuyer(null);
     setFirst(null);
@@ -104,6 +105,12 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
       errorRes: () => false,
     });
   }, [sendCampaignRequest, campaignId]);
+
+  // A message logged or taken back moved the last contact and the follow-up.
+  const reread = useCallback(() => {
+    void refresh();
+    setVersion((current) => current + 1);
+  }, [refresh]);
 
   if (!buyer) return error ? <FormError message={error} /> : <BuyerPageSkeleton label={buyersContent.loadingBuyer} />;
 
@@ -176,6 +183,7 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
         <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} initial={first?.sales} initialMarket={first?.market} />
         <BuyerReceiptCard buyerId={buyer.id} />
         <BuyerChatCard buyerId={buyer.id} summary={buyer.aiSummary} />
+        {!buyer.optedOut && <MessageCard buyer={buyer} onLogged={reread} />}
         <NextActionCard buyer={buyer} onChange={changed} />
         <BuyerInspectionsCard buyer={buyer} onChange={logged} initial={first?.inspections} />
         {isOwner ? (
@@ -188,7 +196,7 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
         <SwitchesCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerCampaignCard buyer={buyer} campaignName={campaignName} onChange={changed} />
         <DetailsCard buyer={buyer} estateNames={estateNames} />
-        <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} initial={first?.timeline} />
+        <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} onUndone={reread} initial={first?.timeline} />
         {isOwner && (
           <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>
             {buyersContent.remove}

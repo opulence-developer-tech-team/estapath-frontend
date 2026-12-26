@@ -1,4 +1,4 @@
-import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, FollowUpChoice, FollowUpWhen, MessagePurpose } from "@/utils/enum";
+import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose } from "@/utils/enum";
 
 // Mirrors IPublicDailyList in estapath-backend/src/dailyList/interface.ts.
 export interface DailyRowData {
@@ -40,6 +40,7 @@ export interface DailyList {
   laterToday: DailyRowData[];
   noNextStep: { count: number; rows: DailyRowData[] };
   buyers: number;
+  questions: SentQuestion[];
   team?: DailyTeam;
 }
 
@@ -53,6 +54,10 @@ export interface FollowUpDate {
   at: string;
 }
 
+export interface FollowUpDay extends FollowUpDate {
+  when: FollowUpWhen;
+}
+
 export interface SeenFollowUp {
   nextAction: string;
   nextActionAt: string | null;
@@ -62,7 +67,7 @@ export interface FollowUp {
   current: SeenFollowUp | null;
   chosen: FollowUpChoice;
   suggested: (FollowUpDate & { nextAction: string }) | null;
-  days: (FollowUpDate & { when: FollowUpWhen })[];
+  days: FollowUpDay[];
 }
 
 // Mirrors IPublicOpenRow: one buyer, read again as their row opens.
@@ -75,6 +80,71 @@ export interface OpenRowData {
   followUp: FollowUp;
   afterNoShow?: FollowUp;
   contact: { stop?: ContactStop; phoneE164?: string };
+  message?: RowMessage;
+  question?: SentQuestion;
+  openedByOther?: { name: string; at: string };
+}
+
+// Mirrors IPublicMessage: the plain message, ready to send.
+export interface RowMessage {
+  purpose: MessagePurpose;
+  kinds: MessagePurpose[];
+  language: MessageLanguage;
+  languages: { code: MessageLanguage; label: string }[];
+  text: string;
+  channel: MessageChannel;
+  whatsapp?: string;
+  sms?: string;
+  quietUntil?: string;
+  followUp: FollowUp;
+}
+
+// "Did you send it?": a message opened and not answered for.
+export interface SentQuestion {
+  buyer: { id: string; name: string };
+  key: string;
+  purpose: MessagePurpose;
+  channel: MessageChannel;
+  openedAt: string;
+  followUp: FollowUp;
+}
+
+// The phone's own copy, kept until it is answered (15 §8.2): for when the
+// network fails as the link opens, or the answer can't be sent yet.
+export interface KeptMessage extends SentQuestion {
+  userId: string;
+  words: string;
+  source: DraftSource;
+  edited: boolean;
+  answered?: { answer: MessageAnswer; followUp?: FollowUpInput };
+}
+
+export interface RowQuery {
+  purpose?: MessagePurpose;
+  language?: MessageLanguage;
+}
+
+export interface OpenRowState {
+  data: OpenRowData | null;
+  // When this phone asked for what it shows now (its own clock).
+  checkedAt: number;
+  isLoading: boolean;
+  error: string | null;
+  load: (query?: RowQuery) => void;
+}
+
+export interface MessagePanelProps {
+  buyer: { id: string; name: string };
+  message: RowMessage;
+  state: OpenRowState;
+  onAsk: (question: SentQuestion) => void;
+}
+
+export interface SentSheetProps {
+  question: SentQuestion | null;
+  // Sent: the buyer was contacted. Otherwise nothing was logged.
+  onAnswered: (question: SentQuestion, sent: boolean, message: string) => void;
+  onClose: () => void;
 }
 
 // What is sent with a call or a no-show.
@@ -97,6 +167,7 @@ export interface DailyRowProps {
   onCleared: (message: string) => void;
   // Something was saved but the row stays: only the list is read again.
   onRefresh: () => void;
+  onAsk: (question: SentQuestion) => void;
 }
 
 export interface OpenRowProps {
@@ -104,6 +175,7 @@ export interface OpenRowProps {
   team?: DailyTeam;
   onCleared: (message: string) => void;
   onRefresh: () => void;
+  onAsk: (question: SentQuestion) => void;
 }
 
 export interface SheetProps {
@@ -139,6 +211,10 @@ export interface RowSheetProps {
   onDone: (message: string, stays?: boolean) => void;
   // The follow-up changed meanwhile: the row is read again.
   onStale: () => void;
+}
+
+export interface OutcomeSheetProps extends RowSheetProps {
+  onRecorded: (message: string, purpose: MessagePurpose) => void;
 }
 
 export interface RepSheetProps {

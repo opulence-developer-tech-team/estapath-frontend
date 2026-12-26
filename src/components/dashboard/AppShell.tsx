@@ -21,6 +21,7 @@ import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { AppShellProps } from "@/types/dashboard";
 import { homeFor, navigationFor } from "@/utils/navigation";
+import { openMessages } from "@/lib/openMessages";
 import { HomeHint, HttpMethod, NavLayout, SessionHintCookie } from "@/utils/enum";
 
 // Signed-in pages: a sticky header with the company and role, then the menu.
@@ -53,6 +54,7 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
     sendHttpRequest({
       requestConfig: { url: AUTH_API.LOGOUT, method: HttpMethod.Post },
       successRes: () => {
+        openMessages.clear();
         setMoreOpen(false);
         dispatch(authActions.clear());
         router.replace(ROUTES.SIGN_IN);
