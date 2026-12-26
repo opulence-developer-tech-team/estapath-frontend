@@ -47,7 +47,7 @@ export const answerBody = (key: string, answer: MessageAnswer, followUp?: Follow
   key,
   answer,
   ...(answer === MessageAnswer.Sent && { followUp }),
-  ...(kept && { message: { purpose: kept.purpose, channel: kept.channel, words: kept.words, source: kept.source, edited: kept.edited, openedAt: kept.openedAt } }),
+  ...(kept && { message: { purpose: kept.purpose, channel: kept.channel, words: kept.words, source: kept.source, edited: kept.edited, ...(kept.draftId && { draftId: kept.draftId }), openedAt: kept.openedAt } }),
 });
 
 /** Asked at the tap, from the clock: phones pause timers (correction 3.6). */

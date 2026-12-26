@@ -21,6 +21,9 @@ export const todayPage = (repId?: string) => (repId ? `${ROUTES.TODAY}?${TODAY_Q
 export const rowButtonId = (buyerId: string) => `today-${buyerId}`;
 
 export const messagesApi = (buyerId: string) => `/buyers/${buyerId}/messages`;
+export const draftApi = (buyerId: string) => `/buyers/${buyerId}/message-drafts`;
+// The page stops waiting for the AI's wording after this (15 §10).
+export const DRAFT_WAIT_MS = 8000;
 
 // Before a message is opened the server must have said, this recently, that
 // the buyer may be contacted (15 §7.3).

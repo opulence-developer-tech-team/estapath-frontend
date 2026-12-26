@@ -27,7 +27,7 @@ import { DailyList, DailyRowData, SentQuestion } from "@/types/today";
 import { openMessages } from "@/lib/openMessages";
 import { messageContent } from "@/resources/messages";
 import { dayPart, formatInZone, formatLongDay, hourInZone, todayInZone } from "@/utils/format";
-import { ButtonVariant, HttpMethod, LoadingShape, Role } from "@/utils/enum";
+import { ButtonVariant, DailyAction, HttpMethod, LoadingShape, Role } from "@/utils/enum";
 
 const CARD = "overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card";
 
@@ -172,7 +172,12 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
     );
   }
 
-  const rows = (items: DailyRowData[]) => items.map((row) => (
+  // Cleared in order, so the next message is usually worded by then (15 §10).
+  const aheadOf = (items: DailyRowData[], index: number) => {
+    const next = items[index + 1];
+    return next?.action === DailyAction.SendMessage && !next.optedOut ? next.buyer.id : undefined;
+  };
+  const rows = (items: DailyRowData[]) => items.map((row, index) => (
     <DailyRow
       key={row.buyer.id}
       row={row}
@@ -181,6 +186,7 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
       open={shownId === row.buyer.id}
       onToggle={() => toggle(row.buyer.id)}
       team={list.team}
+      ahead={aheadOf(items, index)}
       onCleared={(message) => clear(row.buyer.id, message)}
       onRefresh={() => load()}
       onAsk={setAsked}

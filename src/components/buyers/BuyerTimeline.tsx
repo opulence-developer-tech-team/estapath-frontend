@@ -25,7 +25,7 @@ import Link from "next/link";
 import { sharedContent } from "@/resources/shared";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/utils/money";
-import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, InspectionStatus, InspectionType, InterestLevel, HttpMethod, LostReason, Role, SystemEventType, TimelineKind } from "@/utils/enum";
+import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, DraftSource, InspectionStatus, InspectionType, InterestLevel, HttpMethod, LostReason, Role, SystemEventType, TimelineKind } from "@/utils/enum";
 
 // What happened, in words.
 const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: string }): string[] => {
@@ -40,10 +40,10 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     ];
   }
   if (entry.kind === TimelineKind.ConversationMessage && entry.message) {
-    const { channel, purpose, body, notSent } = entry.message;
+    const { channel, purpose, body, draftSource, edited, notSent } = entry.message;
     return [
       body,
-      messageContent.about(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose]),
+      messageContent.about(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], draftSource === DraftSource.Ai, edited),
       ...(notSent ? [messageContent.notSentMark(notSent.by, formatDateInZone(notSent.at, zone?.timezone, zone?.locale))] : []),
     ];
   }

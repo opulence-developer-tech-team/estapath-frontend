@@ -771,6 +771,11 @@ export enum AiTask {
   ImportMapColumns = "import_map_columns",
   ImportReadRows = "import_read_rows",
   ImportReadPhoto = "import_read_photo",
+  ReceiptReadImage = "receipt_read_image",
+  ReceiptReadText = "receipt_read_text",
+  ChatRead = "chat_read",
+  InspectionOutcome = "inspection_outcome",
+  DraftMessage = "draft_message",
 }
 
 export enum AiModel {
@@ -1187,6 +1192,16 @@ export enum MessageLanguage {
 export enum MessageAnswer {
   Sent = "sent",
   NotSent = "not_sent",
+}
+
+// Where Estapath AI's wording of a message stands on the page (15 §10).
+export enum DraftState {
+  Asking = "asking",
+  // It took the plain message's place.
+  Used = "used",
+  // It came too late, or after the person began: a button shows it.
+  Offered = "offered",
+  None = "none",
 }
 
 export enum DraftSource {

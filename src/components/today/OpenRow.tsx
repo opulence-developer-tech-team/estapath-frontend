@@ -16,6 +16,7 @@ import OutcomeSheet from "@/components/today/OutcomeSheet";
 import RepSheet from "@/components/today/RepSheet";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
+import { useDraftAhead } from "@/hooks/useMessageDraft";
 import { useOpenRow } from "@/hooks/useOpenRow";
 import { useIsOwner, usePermission } from "@/hooks/usePermission";
 import { buyerApi, buyerEditPage, buyerPage } from "@/constants/buyer";
@@ -32,7 +33,7 @@ const INSPECTION_REASONS = [DailyReason.InspectionToday, DailyReason.InspectionT
 
 // A row, open in its place (15 §12): read again from the server, so what it
 // offers is true now; the brief; the one main action, then the others.
-export default function OpenRow({ row: listed, team, onCleared, onRefresh, onAsk }: OpenRowProps) {
+export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh, onAsk }: OpenRowProps) {
   const isOwner = useIsOwner();
   const mayVerify = usePermission(Permission.VerifyPayments);
   const snackbar = useSnackbar();
@@ -41,6 +42,7 @@ export default function OpenRow({ row: listed, team, onCleared, onRefresh, onAsk
   const buyerId = listed.buyer.id;
   const reader = useOpenRow(buyerId);
   const { data, load } = reader;
+  useDraftAhead(ahead, data !== null);
   const [sheet, setSheet] = useState<RowSheet | null>(null);
   // Tapped "Send a message" on a row whose main action is something else.
   const [writing, setWriting] = useState(false);

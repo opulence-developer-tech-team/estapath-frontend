@@ -8,7 +8,9 @@ import FormError from "@/components/shared/FormError";
 import Select from "@/components/shared/Select";
 import TextArea from "@/components/shared/TextArea";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
+import DraftLine from "@/components/today/DraftLine";
 import { useHttp } from "@/hooks/useHttp";
+import { useMessageDraft } from "@/hooks/useMessageDraft";
 import { openMessages } from "@/lib/openMessages";
 import { MESSAGE_MAX, messagesApi } from "@/constants/today";
 import { placeholders } from "@/resources/placeholders";
@@ -16,7 +18,7 @@ import { CHANNEL_NAMES, messageContent, PURPOSE_LABELS } from "@/resources/messa
 import { RootState } from "@/store/redux";
 import { KeptMessage, MessagePanelProps } from "@/types/today";
 import { checkedLately, newSendKey, privateNumberIn, smsLink, smsParts, whatsappLink } from "@/utils/message";
-import { ButtonVariant, DraftSource, HttpMethod, MessageChannel, MessageLanguage, MessagePurpose } from "@/utils/enum";
+import { ButtonVariant, DraftSource, DraftState, HttpMethod, MessageChannel, MessageLanguage, MessagePurpose } from "@/utils/enum";
 
 // The message, ready to send from the person's own phone (15 §7, §12). The
 // links are real links, finished before the tap: phones block a window that
@@ -29,14 +31,31 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
   const { sendHttpRequest: tell } = useHttp();
   // The person's own words, kept for each kind and language while the row is
   // open, whatever a fresh read brings.
-  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [edits, setEdits] = useState<Record<string, string | undefined>>({});
   const [allowed, setAllowed] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
 
   const slot = `${message.purpose}:${message.language}`;
-  const words = edits[slot] ?? message.text;
+  const ai = useMessageDraft(buyer.id, message, state.load);
+  // What the person had typed when they looked at the AI's words instead.
+  const [aside, setAside] = useState<Record<string, string | undefined>>({});
+  const usesAi = ai.state === DraftState.Used && ai.draft !== null;
+  const base = usesAi ? ai.draft!.text : message.text;
+  const words = edits[slot] ?? base;
   const sent = words.trim();
-  const edited = sent !== message.text.trim();
+  const edited = sent !== base.trim();
+  // Undefined: back to the words the page offers.
+  const write = (typed?: string) => setEdits((current) => ({ ...current, [slot]: typed }));
+  const showAi = () => {
+    setAside((current) => ({ ...current, [slot]: edits[slot] }));
+    write();
+    ai.use(true);
+  };
+  const leaveAi = () => {
+    ai.touch();
+    write(aside[slot]);
+    ai.use(false);
+  };
   const number = privateNumberIn(words);
   const askNumber = number !== null && allowed !== number;
   const tooLong = sent.length > MESSAGE_MAX;
@@ -61,14 +80,17 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
       openedAt: new Date().toISOString(),
       followUp: message.followUp,
       words: sent,
-      source: DraftSource.Template,
+      source: usesAi ? DraftSource.Ai : DraftSource.Template,
       edited,
+      ...(ai.draft && { draftId: ai.draft.id }),
     };
     // On the phone first: the page may be closed the moment the link opens.
     openMessages.keep(kept);
-    const { key, purpose, source } = kept;
+    // From here the words on the page are the ones they sent.
+    ai.touch();
+    const { key, purpose, source, draftId } = kept;
     const telling = tell({
-      requestConfig: { url: `${messagesApi(buyer.id)}/opened`, method: HttpMethod.Post, body: { key, purpose, channel, words: sent, source, edited } },
+      requestConfig: { url: `${messagesApi(buyer.id)}/opened`, method: HttpMethod.Post, body: { key, purpose, channel, words: sent, source, edited, draftId } },
       successRes: () => undefined,
       // Marked in the last minute: said at once (15 §7.3).
       errorRes: (response) => {
@@ -81,6 +103,8 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
   };
 
   const follow = (event: MouseEvent, channel: MessageChannel) => {
+    // The words changed under the finger: nobody has read them yet.
+    if (ai.justSwapped()) return event.preventDefault();
     if (!checkedLately(state.checkedAt)) {
       event.preventDefault();
       setStale(true);
@@ -97,6 +121,7 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
   };
 
   const copy = async (channel: MessageChannel) => {
+    if (ai.justSwapped()) return;
     if (question) return onAsk(question);
     try {
       await navigator.clipboard.writeText(sent);
@@ -143,15 +168,18 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
         value={words}
         className="field-sizing-content max-h-80"
         hint={sms && smsFirst ? messageContent.smsParts(smsParts(sent)) : undefined}
-        onChange={(event) => setEdits((current) => ({ ...current, [slot]: event.target.value }))}
+        onFocus={ai.touch}
+        onSelect={ai.touch}
+        onChange={(event) => write(event.target.value)}
       />
+      <DraftLine ai={ai} edited={edited} hasOwn={aside[slot] !== undefined} onShow={showAi} onLeave={leaveAi} />
       {message.quietUntil && <p className="text-c14 text-c334155">{messageContent.quiet(message.quietUntil)}</p>}
       {tooLong && <FormError message={messageContent.tooLong(sent.length, MESSAGE_MAX)} />}
       {askNumber && (
         <div role="alert" className="flex flex-col gap-3 rounded-c12 border border-cb42318/30 bg-cfdeceb p-4">
           <p className="text-c14 text-cb42318">{messageContent.numberFound(number)}</p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button onClick={() => setEdits((current) => ({ ...current, [slot]: words.replace(number, "").replace(/ {2,}/g, " ") }))}>{messageContent.removeNumber}</Button>
+            <Button onClick={() => write(words.replace(number, "").replace(/ {2,}/g, " "))}>{messageContent.removeNumber}</Button>
             <Button variant={ButtonVariant.Secondary} onClick={() => setAllowed(number)}>
               {messageContent.sendAnyway}
             </Button>

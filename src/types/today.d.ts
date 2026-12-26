@@ -1,4 +1,4 @@
-import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose } from "@/utils/enum";
+import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, DraftState, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose } from "@/utils/enum";
 
 // Mirrors IPublicDailyList in estapath-backend/src/dailyList/interface.ts.
 export interface DailyRowData {
@@ -116,7 +116,26 @@ export interface KeptMessage extends SentQuestion {
   words: string;
   source: DraftSource;
   edited: boolean;
+  // The AI's draft that was on the page, if there was one.
+  draftId?: string;
   answered?: { answer: MessageAnswer; followUp?: FollowUpInput };
+}
+
+// Mirrors IPublicDraft, and what became of it on this page.
+export interface DraftAnswer {
+  draft: { id: string; text: string } | null;
+  used: boolean;
+  // The page stopped waiting; a late one is only offered.
+  waited: boolean;
+}
+
+export interface MessageDraftState {
+  state: DraftState;
+  draft: DraftAnswer["draft"];
+  use: (used: boolean) => void;
+  // The person began on the message: nothing changes it but them.
+  touch: () => void;
+  justSwapped: () => boolean;
 }
 
 export interface RowQuery {
@@ -138,6 +157,15 @@ export interface MessagePanelProps {
   message: RowMessage;
   state: OpenRowState;
   onAsk: (question: SentQuestion) => void;
+}
+
+export interface DraftLineProps {
+  ai: MessageDraftState;
+  edited: boolean;
+  // They had typed something before looking at the AI's words.
+  hasOwn: boolean;
+  onShow: () => void;
+  onLeave: () => void;
 }
 
 export interface SentSheetProps {
@@ -163,6 +191,7 @@ export interface DailyRowProps {
   open: boolean;
   onToggle: () => void;
   team?: DailyTeam;
+  ahead?: string;
   // The record changed: the row goes, or comes back with its next reason.
   onCleared: (message: string) => void;
   // Something was saved but the row stays: only the list is read again.
@@ -173,6 +202,8 @@ export interface DailyRowProps {
 export interface OpenRowProps {
   row: DailyRowData;
   team?: DailyTeam;
+  // The next buyer to write to: their wording is asked for meanwhile.
+  ahead?: string;
   onCleared: (message: string) => void;
   onRefresh: () => void;
   onAsk: (question: SentQuestion) => void;

@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 // One buyer on the list: who, and why in one line (written by the API).
 // Tapping it opens it in its place.
-export default function DailyRow({ row, locale, now, open, onToggle, team, onCleared, onRefresh, onAsk }: DailyRowProps) {
+export default function DailyRow({ row, locale, now, open, onToggle, team, ahead, onCleared, onRefresh, onAsk }: DailyRowProps) {
   const hydrated = useHydrated();
   // A new buyer's line already says "No rep yet".
   const noRep = row.noRep && row.reason !== DailyReason.NewBuyer;
@@ -46,7 +46,7 @@ export default function DailyRow({ row, locale, now, open, onToggle, team, onCle
         </span>
         <Icon name={IconName.ArrowRight} className={cn("size-5 shrink-0 text-c5b6b80 transition-transform", open && "rotate-90")} />
       </button>
-      {open && <OpenRow row={row} team={team} onCleared={onCleared} onRefresh={onRefresh} onAsk={onAsk} />}
+      {open && <OpenRow row={row} team={team} ahead={ahead} onCleared={onCleared} onRefresh={onRefresh} onAsk={onAsk} />}
     </li>
   );
 }

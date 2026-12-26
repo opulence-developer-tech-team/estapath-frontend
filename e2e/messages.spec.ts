@@ -29,6 +29,21 @@ const messagesOf = async (page: Page, id: string) =>
 
 const rowOf = (page: Page, name: string) => page.getByRole("list", { name: "To do today" }).getByRole("listitem").filter({ hasText: name }).filter(visible);
 const sheet = (page: Page) => page.getByRole("dialog").filter(visible);
+// Until the AI has answered, and a moment more: words that have just changed
+// can't be sent by a tap already on its way (15 §10).
+const worded = async (page: Page) => {
+  const box = page.getByLabel("Message", { exact: true }).filter(visible);
+  if (!(await box.count())) return;
+  await expect(page.getByText("Improving the wording…").filter(visible)).toHaveCount(0);
+  await page.waitForTimeout(650);
+};
+// The AI has nothing to offer: the plain message stands.
+const plainOnly = (page: Page) =>
+  page.route("**/message-drafts", (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.continue()
+      : route.fulfill({ status: 201, contentType: "application/json", headers: { "access-control-allow-origin": E2E.appUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify({ message: "success", description: "The plain message stands.", data: { draft: null } }) })
+  );
 const openRow = async (page: Page, name: string) => {
   const more = page.getByRole("button", { name: "Show 20 more" }).filter(visible);
   while (await more.count()) {
@@ -39,6 +54,7 @@ const openRow = async (page: Page, name: string) => {
   const button = rowOf(page, name).getByRole("button", { expanded: false }).first();
   if (await button.count()) await button.click();
   await expect(rowOf(page, name).getByLabel("What to know")).toBeVisible();
+  await worded(page);
 };
 const today = async (page: Page) => {
   await page.goto("/today");
@@ -63,7 +79,9 @@ const linksOpened = (page: Page): Promise<string[]> => page.evaluate(() => JSON.
 test.beforeEach(async ({ context, page }) => {
   await holdLinks(context);
   await signIn(page, SEEDED.rep);
-  await expect(page.getByRole("heading", { level: 1 }).filter(visible)).toHaveText(greeting());
+  // Getting ready, not what is tested: on a busy machine the password check
+  // alone took 4.4 s of the usual 5. Page speed is measured in npm run perf.
+  await expect(page.getByRole("heading", { level: 1 }).filter(visible)).toHaveText(greeting(), { timeout: 15_000 });
 });
 // A question left open is asked first on the rep's next visit, over the page:
 // each test answers its own.
@@ -80,7 +98,7 @@ test("two taps: the link holds the edited words and the number, and Yes logs it 
   await today(page);
   await openRow(page, name);
   const box = rowOf(page, name).getByLabel("Message", { exact: true });
-  await expect(box).toHaveValue(/^Good day Chidi, this is /);
+  await expect(box).toHaveValue(/^Good day Chidi, \S+ here from /);
   const words = "Good day Chidi & family,\n50% of #1 + ₦500,000? 👍 Ẹ ṣé";
   await box.fill(words);
   await rowOf(page, name).getByRole("link", { name: "Send in WhatsApp" }).click();
@@ -93,7 +111,7 @@ test("two taps: the link holds the edited words and the number, and Yes logs it 
   await sheet(page).getByRole("button", { name: "Yes, I sent it" }).click();
   await expect(rowOf(page, name)).toHaveCount(0);
   const [{ message }] = await messagesOf(page, id);
-  expect(message).toMatchObject({ body: words, channel: "whatsapp", purpose: "follow_up", edited: true, draftSource: "template", status: "logged_by_rep" });
+  expect(message).toMatchObject({ body: words, channel: "whatsapp", purpose: "follow_up", edited: true, draftSource: "ai", status: "logged_by_rep" });
   expect((await buyerNow(page, id)).nextAction).toBe("Follow up again");
   expect(errors).toEqual([]);
 });
@@ -201,6 +219,7 @@ test("an account number is pointed out before sending; too long can't be sent", 
 
 test("SMS says NGN and how many; the kind and language change the words; typing isn't lost to a fresh check", async ({ page }) => {
   const { name, e164 } = await buyerWithCall(page, "Kemi", { preferredChannel: "sms" });
+  await plainOnly(page);
   await today(page);
   await openRow(page, name);
   const row = rowOf(page, name);
@@ -223,6 +242,7 @@ test("SMS says NGN and how many; the kind and language change the words; typing 
 
 test("a no-show offers its message at once; Not now goes on", async ({ page }) => {
   const { name, id } = await buyerWithCall(page, "Sade", { nextAction: undefined, nextActionAt: undefined });
+  await plainOnly(page);
   const { estates } = (await (await page.request.get(api("/estates"))).json()).data;
   await write(page.request, "post", "/inspections", { buyerId: id, estateId: estates[0].id, type: "physical", scheduledAt: new Date(Date.now() - 2 * DAY_MS).toISOString() });
   await today(page);
@@ -238,14 +258,16 @@ test("a no-show offers its message at once; Not now goes on", async ({ page }) =
   expect((await messagesOf(page, id))[0].message.purpose).toBe("after_no_show");
 });
 
-test("from the buyer's page: send, see it on the timeline as drafted, and take it back", async ({ page }) => {
+test("from the buyer's page: send, see on the timeline whose words they were, and take it back", async ({ page }) => {
   const { id, name } = await buyerWithCall(page, "Bola");
   await page.goto(`/buyers/${id}`);
   await page.getByRole("button", { name: "Write a message" }).filter(visible).click();
+  await expect(page.getByLabel("Message", { exact: true }).filter(visible)).toBeVisible();
+  await worded(page);
   await page.getByRole("link", { name: "Send in WhatsApp" }).filter(visible).click();
   await sheet(page).getByRole("button", { name: "Yes, I sent it" }).click();
   const timeline = page.getByRole("region", { name: "Timeline" }).filter(visible);
-  await expect(timeline.getByText("WhatsApp · Follow-up · as drafted")).toBeVisible();
+  await expect(timeline.getByText("WhatsApp · Follow-up · Estapath AI's wording")).toBeVisible();
   page.once("dialog", (dialog) => void dialog.accept());
   await timeline.getByRole("button", { name: "I didn't send this" }).click();
   await expect(timeline.getByText(/^Not sent \(corrected by /)).toBeVisible();
@@ -295,6 +317,7 @@ test("an instalment reminder shows the figure to the kobo; a pause with a day an
   await signIn(ownerPage, SEEDED.owner);
   await expect(ownerPage).toHaveURL(/\/dashboard/);
   const { id, name } = await owingBuyer(page, ownerPage.request, "Ife");
+  await plainOnly(page);
   await office.close();
 
   await page.goto(`/buyers/${id}`);
@@ -321,4 +344,117 @@ test("an instalment reminder shows the figure to the kobo; a pause with a day an
   await page.goto(`/buyers/${id}`);
   await page.getByRole("button", { name: "Start reminders again" }).filter(visible).click();
   await expect(page.getByRole("button", { name: "Pause reminders until a day" }).filter(visible)).toBeVisible();
+});
+
+// Phase 6 slice 4 (15 §10): Estapath AI's wording.
+const AI_LINE = "Estapath AI's wording. Read it before you send it.";
+const held = async (page: Page, forMs: number) =>
+  page.route("**/message-drafts", async (route) => {
+    if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, forMs));
+    await route.continue().catch(() => undefined);
+  });
+const openUnworded = async (page: Page, name: string) => {
+  const button = rowOf(page, name).getByRole("button", { expanded: false }).first();
+  if (await button.count()) await button.click();
+  await expect(rowOf(page, name).getByLabel("Message", { exact: true })).toBeVisible();
+};
+
+test("the plain message is there at once; the AI's words take its place and are what is sent", async ({ page }) => {
+  const { id, name } = await buyerWithCall(page, "Amaka", { nextActionAt: new Date(Date.now() - 300 * DAY_MS).toISOString() });
+  await held(page, 1500);
+  await today(page);
+  await openUnworded(page, name);
+  const row = rowOf(page, name);
+  const box = row.getByLabel("Message", { exact: true });
+  await expect(row.getByText("Improving the wording…")).toBeVisible();
+  await expect(box).toHaveValue(/^Good day Amaka, this is /);
+  await expect(row.getByRole("link", { name: "Send in WhatsApp" })).toBeVisible();
+  // A tap in the moment the words change opens nothing.
+  await box.evaluate((area: HTMLTextAreaElement) => {
+    const first = area.value;
+    const timer = setInterval(() => {
+      if (area.value === first) return;
+      clearInterval(timer);
+      (area.closest("li")!.querySelector("a[href^='https://wa.me/']") as HTMLElement).click();
+      sessionStorage.setItem("qa_tapped", "yes");
+    }, 5);
+  });
+  await expect(row.getByText(AI_LINE)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("qa_tapped"))).toBe("yes");
+  expect(await linksOpened(page)).toEqual([]);
+  await expect(sheet(page)).toHaveCount(0);
+  await worded(page);
+  const words = await box.inputValue();
+  expect(words).toMatch(/^Good day Amaka, \S+ here from /);
+  await row.getByRole("link", { name: "Send in WhatsApp" }).click();
+  expect((await linksOpened(page))[0]).toContain(encodeURIComponent(words));
+  await sheet(page).getByRole("button", { name: "Yes, I sent it" }).click();
+  await expect(rowOf(page, name)).toHaveCount(0);
+  expect((await messagesOf(page, id))[0].message).toMatchObject({ body: words, draftSource: "ai", edited: false });
+});
+
+test("words the rep has begun stay; the AI's are a tap away, and theirs come back", async ({ page }) => {
+  const { name } = await buyerWithCall(page, "Zara", { nextActionAt: new Date(Date.now() - 301 * DAY_MS).toISOString() });
+  await held(page, 1500);
+  await today(page);
+  await openUnworded(page, name);
+  const row = rowOf(page, name);
+  const box = row.getByLabel("Message", { exact: true });
+  await box.fill("My own words");
+  await row.getByRole("button", { name: "See Estapath AI's wording" }).click();
+  await expect(box).toHaveValue(/^Good day Zara, \S+ here from /);
+  await expect(row.getByText(AI_LINE)).toBeVisible();
+  await row.getByRole("button", { name: "Put my words back" }).click();
+  await expect(box).toHaveValue("My own words");
+  await expect(row.getByText(AI_LINE)).toHaveCount(0);
+});
+
+test("only a cursor in the box keeps the words too; the plain message can be taken back", async ({ page }) => {
+  const { name } = await buyerWithCall(page, "Ngozi", { nextActionAt: new Date(Date.now() - 302 * DAY_MS).toISOString() });
+  await held(page, 1200);
+  await today(page);
+  await openUnworded(page, name);
+  const row = rowOf(page, name);
+  const box = row.getByLabel("Message", { exact: true });
+  await box.click();
+  await row.getByRole("button", { name: "See Estapath AI's wording" }).click();
+  await row.getByRole("button", { name: "Use the plain message" }).click();
+  await expect(box).toHaveValue(/^Good day Ngozi, this is /);
+});
+
+test("the AI is down: the plain message stands, says so, and can be sent", async ({ page }) => {
+  const { id, name } = await buyerWithCall(page, "Dayo", { nextAction: "Ring FAKE-AI-UNAVAILABLE" });
+  await today(page);
+  await openRow(page, name);
+  const row = rowOf(page, name);
+  await expect(row.getByText("Estapath AI's wording isn't available now.")).toBeVisible();
+  await expect(row.getByLabel("Message", { exact: true })).toHaveValue(/^Good day Dayo, this is /);
+  await row.getByRole("link", { name: "Send in WhatsApp" }).click();
+  await sheet(page).getByRole("button", { name: "Yes, I sent it" }).click();
+  await expect(rowOf(page, name)).toHaveCount(0);
+  expect((await messagesOf(page, id))[0].message).toMatchObject({ draftSource: "template", edited: false });
+});
+
+test("after 8 seconds the page stops waiting; a late answer is only offered", async ({ page }) => {
+  const { name } = await buyerWithCall(page, "Kunle", { nextActionAt: new Date(Date.now() - 303 * DAY_MS).toISOString() });
+  await held(page, 9500);
+  await today(page);
+  await openUnworded(page, name);
+  const row = rowOf(page, name);
+  await expect(row.getByText("Estapath AI's wording isn't available now.")).toBeVisible({ timeout: 10_000 });
+  await expect(row.getByLabel("Message", { exact: true })).toHaveValue(/^Good day Kunle, this is /);
+  await expect(row.getByRole("button", { name: "See Estapath AI's wording" })).toBeVisible({ timeout: 10_000 });
+  await expect(row.getByLabel("Message", { exact: true })).toHaveValue(/^Good day Kunle, this is /);
+});
+
+test("the next row's wording is asked for while this one is read", async ({ page }) => {
+  // The two oldest follow-ups on the list, one after the other.
+  const first = await buyerWithCall(page, "Oldest", { nextActionAt: new Date(Date.now() - 401 * DAY_MS).toISOString() });
+  const second = await buyerWithCall(page, "Older", { nextActionAt: new Date(Date.now() - 400 * DAY_MS).toISOString() });
+  const asked: string[] = [];
+  page.on("request", (request) => request.method() === "POST" && request.url().endsWith("/message-drafts") && asked.push(request.url().split("/").at(-2)!));
+  await today(page);
+  await openRow(page, first.name);
+  await expect.poll(() => asked).toContain(second.id);
+  expect(asked.filter((id) => id === second.id)).toHaveLength(1);
 });

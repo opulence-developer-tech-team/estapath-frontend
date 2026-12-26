@@ -81,6 +81,11 @@ export const AI_TASK_LABELS: Record<AiTask, string> = {
   [AiTask.ImportMapColumns]: "Import: propose the columns",
   [AiTask.ImportReadRows]: "Import: read unclear cells",
   [AiTask.ImportReadPhoto]: "Import: read ledger photos",
+  [AiTask.ReceiptReadImage]: "Read a receipt photo",
+  [AiTask.ReceiptReadText]: "Read a pasted bank alert",
+  [AiTask.ChatRead]: "Read an imported chat",
+  [AiTask.InspectionOutcome]: "Fill in an inspection's outcome",
+  [AiTask.DraftMessage]: "Word a message to a buyer",
 };
 
 export const AI_MODEL_LABELS: Record<AiModel, string> = {
