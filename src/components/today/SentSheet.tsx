@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -100,33 +100,3 @@ export default function SentSheet({ question, onAnswered, onClose }: SentSheetPr
     </Sheet>
   );
 }
-
-// Answers given while offline, sent once the phone is back online (15 §12).
-export const useKeptAnswers = (onSaved: () => void) => {
-  const userId = useSelector((state: RootState) => state.auth.user?.id);
-  const { sendHttpRequest } = useHttp();
-  useEffect(() => {
-    if (!userId) return;
-    const flush = async () => {
-      for (const kept of openMessages.of(userId)) {
-        if (!kept.answered) continue;
-        const { answer, followUp } = kept.answered;
-        await sendHttpRequest({
-          requestConfig: { url: `${messagesApi(kept.buyer.id)}/answer`, method: HttpMethod.Post, body: answerBody(kept.key, answer, followUp, kept) },
-          successRes: () => {
-            openMessages.forget(kept.key);
-            onSaved();
-          },
-          errorRes: (response) => {
-            // Refused (the follow-up changed): asked again on this page.
-            if (response.status < 500) openMessages.keep({ ...kept, answered: undefined });
-            return false;
-          },
-        });
-      }
-    };
-    void flush();
-    window.addEventListener("online", flush);
-    return () => window.removeEventListener("online", flush);
-  }, [userId, sendHttpRequest, onSaved]);
-};

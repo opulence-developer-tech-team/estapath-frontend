@@ -3,6 +3,7 @@ import { OrganizationMarket, PublicEstate } from "@/types/estate";
 import { PublicCampaign } from "@/types/campaign";
 import { PublicInspection } from "@/types/inspection";
 import { BuyerSalesData } from "@/types/sale";
+import { SentQuestion, SentSheetProps } from "@/types/today";
 import { PublicUser } from "@/types/user";
 import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, DraftSource, LostReason, MessageChannel, MessagePurpose, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
 
@@ -138,6 +139,15 @@ export interface BuyerTimelineProps {
 export interface MessageCardProps {
   buyer: PublicBuyer;
   onLogged: () => void;
+}
+
+export interface MessageWriterProps {
+  buyer: PublicBuyer;
+  writing: boolean;
+  asked: SentQuestion | null;
+  onAsk: (question: SentQuestion) => void;
+  onClose: () => void;
+  onAnswered: SentSheetProps["onAnswered"];
 }
 
 export interface PauseRemindersProps {

@@ -290,6 +290,44 @@ test("from the buyer's page: send, see on the timeline whose words they were, an
   expect(name).toBeTruthy();
 });
 
+test("the buyer's page leaves the message box's scripts until it is asked for", async ({ page }) => {
+  const { id } = await buyerWithCall(page, "Kunle");
+  // Scripts holding the box's own code: a class only MessagePanel uses.
+  let boxScripts = 0;
+  const reading: Promise<void>[] = [];
+  page.on("response", (response) => {
+    if (response.request().resourceType() !== "script") return;
+    reading.push(response.text().then((code) => void (code.includes("field-sizing-content max-h-80") && boxScripts++), () => undefined));
+  });
+  await page.goto(`/buyers/${id}`);
+  const write = page.getByRole("button", { name: "Write a message" }).filter(visible);
+  await expect(write).toBeEnabled();
+  await page.waitForLoadState("networkidle");
+  await Promise.all(reading);
+  // 13.8 KB, about 0.2 s of a phone's first visit on slow 3G (doc 10 §8.16).
+  expect(boxScripts, "before the tap").toBe(0);
+  await write.click();
+  await expect(page.getByLabel("Message", { exact: true }).filter(visible)).toBeVisible();
+  await Promise.all(reading);
+  expect(boxScripts, "after the tap").toBeGreaterThan(0);
+});
+
+test("Write a message tapped while offline says so, and works once back online", async ({ page, context }) => {
+  const { id } = await buyerWithCall(page, "Halima");
+  await page.goto(`/buyers/${id}`);
+  const write = page.getByRole("button", { name: "Write a message" }).filter(visible);
+  await expect(write).toBeEnabled();
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  await write.click();
+  await expect(page.getByText("Network error. Please check your internet connection.").filter(visible)).toBeVisible();
+  // The page is still there, with its button.
+  await expect(write).toBeVisible();
+  await context.setOffline(false);
+  await write.click();
+  await expect(page.getByLabel("Message", { exact: true }).filter(visible)).toBeVisible();
+});
+
 test("signing out takes the phone's copy away", async ({ page }) => {
   const { name } = await buyerWithCall(page, "Uche");
   await today(page);
