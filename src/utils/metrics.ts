@@ -1,6 +1,6 @@
 import { metricsContent, UP_IS } from "@/resources/metrics";
-import { Figure, MetricFilters } from "@/types/metrics";
-import { ChangeTone, FigureUnit, MetricKey, PerformanceSection, PeriodChoice, UpIs } from "@/utils/enum";
+import { Figure, MetricFilters, MetricPeriod } from "@/types/metrics";
+import { BaselineField, ChangeTone, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, PeriodChoice, UpIs } from "@/utils/enum";
 import { addMonthsToDate } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 
@@ -43,6 +43,29 @@ export const periodName = (from: string, to: string, today: string, locale?: str
   const firstYear = from.slice(0, 4) !== to.slice(0, 4) ? ` ${from.slice(0, 4)}` : "";
   return `${day(from)} ${month(from)}${firstYear} – ${day(to)} ${month(to)}${firstYear ? ` ${to.slice(0, 4)}` : year}`;
 };
+
+// "2026-05" → "May 2026", or "May" when short and this year.
+export const monthName = (month: string, today: string, locale?: string, short = false) => periodName(`${month}-01`, lastOfMonth(`${month}-01`), today, locale, short);
+
+// What the figures are compared with, in words. A typed month has its own
+// name, whichever part of this month is chosen.
+export const earlierNames = ({ comparison, today }: MetricPeriod, locale?: string) =>
+  comparison.basis === ComparisonBasis.Baseline && comparison.baselineMonth
+    ? { earlierName: monthName(comparison.baselineMonth, today, locale, true), monthName: monthName(comparison.baselineMonth, today, locale) }
+    : { earlierName: periodName(comparison.from, comparison.to, today, locale, true) };
+
+// Part of a month beside a whole typed one: only the average is compared.
+export const isPartMonth = ({ from, to, comparison }: MetricPeriod) => comparison.basis === ComparisonBasis.Baseline && !(from === firstOfMonth(from) && to === lastOfMonth(from));
+
+export const BASELINE_MONEY: BaselineField[] = [BaselineField.Collections, BaselineField.Outstanding, BaselineField.Overdue];
+
+// Hours as typed: "10.5" → 630 minutes, and back. Two decimals always come
+// back to the same minute.
+export const hoursToMinutes = (text: string): number | null => {
+  const cleaned = text.replace(/[\s,]/g, "");
+  return /^\d+(\.\d{1,2})?$/.test(cleaned) ? Math.round(Number(cleaned) * 60) : null;
+};
+export const minutesToHours = (minutes: number) => String(Number((minutes / 60).toFixed(2)));
 
 // 1,440 → "1 day"; 320 → "5 h 20 min"; 3,000 → "2 days 2 h".
 export const duration = (minutes: number) => {

@@ -1,11 +1,15 @@
 import { STAGE_LABELS, SWITCH_LABELS } from "@/resources/buyers";
 import { CAMPAIGN_STATUS_LABELS } from "@/resources/campaigns";
 import { INSPECTION_STATUS_LABELS, INSPECTION_TYPE_LABELS } from "@/resources/inspections";
+import { BASELINE_LABELS } from "@/resources/metrics";
 import { ROLE_LABELS } from "@/resources/team";
 import { UNIT_STATUS_LABELS } from "@/resources/units";
 import { ActivityFilterOption } from "@/types/activity";
+import { BaselineMetrics } from "@/types/metrics";
 import { PublicAuditEvent } from "@/types/user";
-import { ActorType, AuditAction, AuditEntity, ImportSourceKind, AuditLogKind, BuyerStage, CampaignStatus, InspectionStatus, InspectionType, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
+import { ActorType, AuditAction, AuditEntity, ImportSourceKind, AuditLogKind, BaselineField, BuyerStage, CampaignStatus, InspectionStatus, InspectionType, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
+import { BASELINE_MONEY, duration, monthName } from "@/utils/metrics";
+import { formatMoney } from "@/utils/money";
 
 export const activityContent = {
   organizationTitle: "Activity log",
@@ -42,6 +46,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.TrackedLink, label: "Campaign links" },
   { value: AuditEntity.Inspection, label: "Inspections" },
   { value: AuditEntity.Export, label: "Exports" },
+  { value: AuditEntity.MetricBaseline, label: "Figures from before Estapath" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -71,6 +76,19 @@ export const actorLabel = (event: PublicAuditEvent, kind: AuditLogKind) => {
   }
   if (event.actorType === ActorType.User) return event.actorName ?? activityContent.formerMember;
   return activityContent.system;
+};
+
+// Every figure that changed, old and new; "not known" is never shown as 0.
+const baselineEvent = (details: Record<string, unknown>, person?: string) => {
+  const [from, to] = [details.from, details.to].map((side) => (side ?? {}) as BaselineMetrics);
+  const write = (value: number | undefined, field: BaselineField, currency: string) =>
+    value === undefined ? "not known" : BASELINE_MONEY.includes(field) ? formatMoney(value, currency) : field === BaselineField.AvgFirstContactMinutes ? duration(value) : value.toLocaleString("en");
+  const currency = text(details.currency) || "NGN";
+  const changes = Object.values(BaselineField)
+    .filter((field) => from[field] !== to[field])
+    .map((field) => `${BASELINE_LABELS[field]}: ${write(from[field], field, text(details.fromCurrency) || currency)} → ${write(to[field], field, currency)}`);
+  const what = `Typed figures for ${monthName(text(details.month), "")}${details.userId ? `, for ${person ?? "a team member"}` : ""}`;
+  return changes.length ? `${what}. ${changes.join("; ")}` : what;
 };
 
 // What happened, in words. Platform events name the organisation from their
@@ -269,6 +287,8 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Accepted an Estapath AI suggestion from a WhatsApp chat (${chatKindLabel(details.kind)})`;
     case AuditAction.ChatSuggestionRejected:
       return `Rejected an Estapath AI suggestion from a WhatsApp chat (${chatKindLabel(details.kind)})`;
+    case AuditAction.MetricBaselineSaved:
+      return baselineEvent(details, event.subjectName);
     case AuditAction.BuyerOptedOut:
       return "Marked a buyer as asking not to be contacted";
     case AuditAction.BuyerOptOutUndone:

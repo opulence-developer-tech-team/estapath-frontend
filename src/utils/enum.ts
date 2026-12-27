@@ -150,6 +150,7 @@ export enum AuditEntity {
   ImportBatch = "import_batch",
   // 5d: a WhatsApp chat imported onto a buyer.
   ChatImport = "chat_import",
+  MetricBaseline = "metric_baseline",
 }
 
 // Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
@@ -245,6 +246,7 @@ export enum AuditAction {
   ChatImportAbandoned = "chat_import.abandoned",
   ChatImportRemoved = "chat_import.removed",
   ChatImportReviewed = "chat_import.reviewed",
+  MetricBaselineSaved = "metric_baseline.saved",
   ChatSuggestionAccepted = "chat_import.suggestion_accepted",
   ChatSuggestionRejected = "chat_import.suggestion_rejected",
   BuyerOptedOut = "buyer.opted_out",
@@ -1253,8 +1255,25 @@ export enum PeriodChoice {
   Custom = "custom",
 }
 
+// The figures an Owner/Admin may type for a month before Estapath (16 §9).
+export enum BaselineField {
+  Enquiries = "enquiries",
+  Qualified = "qualified",
+  InspectionsBooked = "inspectionsBooked",
+  InspectionsCompleted = "inspectionsCompleted",
+  Purchases = "purchases",
+  AvgFirstContactMinutes = "avgFirstContactMinutes",
+  OverdueFollowUps = "overdueFollowUps",
+  Collections = "collectionsMinor",
+  Outstanding = "outstandingMinor",
+  Overdue = "overdueMinor",
+  PaidAfterReminder = "paidAfterReminder",
+}
+
 export enum ComparisonBasis {
   Measured = "measured",
+  // Typed by the company, for a month before Estapath.
+  Baseline = "baseline",
   None = "none",
 }
 

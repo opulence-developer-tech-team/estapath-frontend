@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
@@ -8,17 +9,19 @@ import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import Select from "@/components/shared/Select";
 import { useHydrated } from "@/hooks/useHydrated";
-import { FOR_EVERYONE, performancePage } from "@/constants/metrics";
+import { useIsOwner } from "@/hooks/usePermission";
+import { baselinePage, FOR_EVERYONE, NO_REP, performancePage } from "@/constants/metrics";
 import { metricsContent } from "@/resources/metrics";
 import { RootState } from "@/store/redux";
 import { PeriodPickerProps } from "@/types/metrics";
 import { ButtonVariant, ComparisonBasis, PeriodChoice } from "@/utils/enum";
-import { choiceFor, datesFor, periodName } from "@/utils/metrics";
+import { choiceFor, datesFor, isPartMonth, monthName, periodName } from "@/utils/metrics";
 
 // The dates every section shares, and what they are compared with (16 §3).
 export default function PeriodPicker({ section, filters, period }: PeriodPickerProps) {
   const router = useRouter();
   const hydrated = useHydrated();
+  const isOwner = useIsOwner();
   const locale = useSelector((state: RootState) => state.auth.organization?.locale);
   const chosen = period ? choiceFor(period.from, period.to, period.today) : filters.from ? PeriodChoice.Custom : PeriodChoice.ThisMonth;
   const [choosing, setChoosing] = useState(false);
@@ -42,6 +45,16 @@ export default function PeriodPicker({ section, filters, period }: PeriodPickerP
   };
 
   const name = (dates: { from: string; to: string }) => periodName(dates.from, dates.to, period!.today, locale);
+  // A month before Estapath: the Owner can type its figures, for the company or
+  // for one person; nobody types them for "no rep".
+  const typedMonth = filters.person === NO_REP || FOR_EVERYONE.includes(section) ? undefined : period?.comparison.baselineMonth;
+  const against = () => {
+    if (FOR_EVERYONE.includes(section)) return name(period!);
+    const month = typedMonth && monthName(typedMonth, period!.today, locale);
+    if (period!.comparison.basis === ComparisonBasis.Baseline && month) return (isPartMonth(period!) ? metricsContent.besideTyped : metricsContent.comparedTyped)(name(period!), month);
+    if (month) return isOwner ? metricsContent.nothingTyped(name(period!), month) : `${name(period!)}. ${metricsContent.nothingEarlier(month)}`;
+    return period!.comparison.basis === ComparisonBasis.None ? `${name(period!)}. ${metricsContent.nothingEarlier(name(period!.comparison))}` : metricsContent.compared(name(period!), name(period!.comparison));
+  };
   return (
     <section aria-label={metricsContent.period} className="flex flex-col gap-3">
       <div className="sm:max-w-xs">
@@ -65,11 +78,12 @@ export default function PeriodPicker({ section, filters, period }: PeriodPickerP
       <FormError message={error} />
       {period && (
         <p className="text-c14 text-c5b6b80">
-          {FOR_EVERYONE.includes(section)
-            ? name(period)
-            : period.comparison.basis === ComparisonBasis.None
-            ? `${name(period)}. ${metricsContent.nothingEarlier(name(period.comparison))}`
-            : metricsContent.compared(name(period), name(period.comparison))}
+          {against()}
+          {typedMonth && isOwner && (
+            <Link href={baselinePage(typedMonth, section, filters)} className="ml-2 inline-flex min-h-12 items-center font-inter-600 text-c1a5c48 underline underline-offset-4">
+              {period.comparison.basis === ComparisonBasis.Baseline ? metricsContent.changeTyped : metricsContent.addTyped}
+            </Link>
+          )}
         </p>
       )}
     </section>

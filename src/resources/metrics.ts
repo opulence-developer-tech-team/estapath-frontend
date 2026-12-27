@@ -1,6 +1,6 @@
 import { SOURCE_LABELS } from "@/resources/buyers";
 import { MetricWords } from "@/types/metrics";
-import { BuyerSource, MetricKey, PerformanceSection, PeriodChoice, RateStep, UpIs } from "@/utils/enum";
+import { BaselineField, BuyerSource, MetricKey, PerformanceSection, PeriodChoice, RateStep, UpIs } from "@/utils/enum";
 
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
@@ -146,6 +146,11 @@ export const metricsContent = {
   datesFuture: "Choose dates up to today.",
   compared: (period: string, earlier: string) => `${period}, compared with ${earlier}`,
   nothingEarlier: (earlier: string) => `No figures for ${earlier}, so nothing is compared.`,
+  comparedTyped: (period: string, month: string) => `${period}, compared with the figures typed for ${month}.`,
+  besideTyped: (period: string, month: string) => `${period}. The figures typed for ${month} are for the whole month, so they are shown but not compared. Only the average is.`,
+  nothingTyped: (period: string, month: string) => `${period}. No figures for ${month}.`,
+  addTyped: "Add them to compare",
+  changeTyped: "Change them",
   person: (name: string) => `Showing ${name}`,
   personNoAccess: (name: string) => `Showing ${name} (no longer has access)`,
   noRep: "Showing buyers with no rep",
@@ -157,6 +162,12 @@ export const metricsContent = {
   less: (amount: string, earlier: string) => `${amount} less than ${earlier}`,
   faster: (time: string, earlier: string) => `Faster by ${time} than ${earlier}`,
   slower: (time: string, earlier: string) => `Slower by ${time} than ${earlier}`,
+  wholeMonth: (month: string, amount: string) => `${month}, whole month: ${amount}`,
+  endOfMonth: (month: string, amount: string) => `End of ${month}: ${amount}`,
+  typedFollowUps: (month: string, typed: number, now: number) => {
+    const before = `the ${typed.toLocaleString("en")} typed for ${month}`;
+    return typed === now ? `The same as ${before}` : `${Math.abs(now - typed).toLocaleString("en")} ${now > typed ? "more" : "fewer"} than ${before}`;
+  },
   // Definitions
   whatIs: (label: string) => `What does ${label} mean?`,
   // Sales
@@ -231,6 +242,25 @@ export const metricsContent = {
   emptyTitle: "Nothing in these dates yet",
   emptyOwner: "Enquiries, visits and sales appear here as your team records them. Add a buyer to start, or choose other dates.",
   emptyRep: "Your enquiries, visits and sales appear here as you record them. Add a buyer to start, or choose other dates.",
+  // Figures for a month before Estapath
+  earlierTitle: "Figures from before Estapath",
+  earlierIntro: "Type what you know about a month before Estapath, and the month after it is compared with these figures. Leave out what you don't know: an empty box means “not known”, not 0.",
+  earlierLoading: "Finding what was typed…",
+  earlierMonth: "Month",
+  earlierWhose: "Whose figures",
+  earlierEveryone: "The whole company",
+  earlierFormer: (name: string) => `${name} (no longer has access)`,
+  earlierLast: (month: string) => `Months up to ${month} can be typed. Estapath has the later ones itself.`,
+  earlierMeasured: (month: string, last: string) => `Estapath already has ${month}. The latest month you can type is ${last}.`,
+  earlierMoney: (currency: string) => `Amounts are in ${currency}.`,
+  earlierSales: "Sales",
+  earlierCollections: "Collections",
+  earlierSave: "Save these figures",
+  earlierWhole: (label: string) => `${label}: type a whole number, or leave it empty.`,
+  earlierHours: (label: string) => `${label}: type hours, such as 10 or 1.5, or leave it empty.`,
+  earlierAmount: (label: string) => `${label}: type an amount, or leave it empty.`,
+  earlierNothing: "Type at least one figure.",
+  earlierReload: "Show the latest figures",
   // The list behind a figure
   back: (section: string) => `Back to ${section}`,
   listLoading: "Finding the records…",
@@ -244,6 +274,21 @@ export const metricsContent = {
   cancelledRow: "Cancelled",
   showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
   showMore: "Show more",
+};
+
+// The boxes for a typed month, in the order they are asked for.
+export const BASELINE_LABELS: Record<BaselineField, string> = {
+  [BaselineField.Enquiries]: "Enquiries",
+  [BaselineField.Qualified]: "Qualified buyers",
+  [BaselineField.InspectionsBooked]: "Inspections booked",
+  [BaselineField.InspectionsCompleted]: "Inspections completed",
+  [BaselineField.Purchases]: "Purchases",
+  [BaselineField.AvgFirstContactMinutes]: "Average hours to first contact",
+  [BaselineField.OverdueFollowUps]: "Overdue follow-ups at the end of the month",
+  [BaselineField.Collections]: "Collected in the month",
+  [BaselineField.Outstanding]: "Outstanding at the end of the month",
+  [BaselineField.Overdue]: "Overdue at the end of the month",
+  [BaselineField.PaidAfterReminder]: "Buyers who paid after a reminder",
 };
 
 // What one row of a list is, for its count: "3 people", "1 sale".

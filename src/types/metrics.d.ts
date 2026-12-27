@@ -1,5 +1,5 @@
 import { ServerScreenProps } from "@/types/serverData";
-import { BuyerSource, BuyerStage, CampaignPlatform, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, RateStep } from "@/utils/enum";
+import { BaselineField, BuyerSource, BuyerStage, CampaignPlatform, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, RateStep } from "@/utils/enum";
 
 export interface MetricFilters {
   from?: string;
@@ -12,13 +12,15 @@ export interface Figure {
   value: number | null;
   earlier?: number;
   difference?: number;
+  // A typed month beside part of one: shown, never compared.
+  wholeMonth?: number;
 }
 
 export interface MetricPeriod {
   from: string;
   to: string;
   today: string;
-  comparison: { from: string; to: string; basis: ComparisonBasis };
+  comparison: { from: string; to: string; basis: ComparisonBasis; baselineMonth?: string };
   person?: { id: string; name: string; hasAccess: boolean };
 }
 
@@ -38,7 +40,7 @@ export interface SalesMetrics {
   rates: MetricRate[];
   importedPurchases: number;
   firstContact: { average: Figure; median: Figure; timed: number };
-  now: { at: string; overdueFollowUps: number };
+  now: { at: string; overdueFollowUps: number; typedFollowUps?: number };
 }
 
 export interface CollectionsMetrics {
@@ -161,6 +163,40 @@ export interface MetricRows {
   nextPage: number | null;
 }
 
+// What the company typed for months before Estapath. A missing figure isn't
+// known; it is never 0.
+export type BaselineMetrics = Partial<Record<BaselineField, number>>;
+
+export interface Baseline {
+  month: string;
+  metrics: BaselineMetrics;
+  version: number;
+  updatedAt: string;
+}
+
+export interface Baselines {
+  currency: string;
+  // The latest month that may be typed.
+  lastMonth: string;
+  baselines: Baseline[];
+}
+
+export interface BaselineScreenProps {
+  month?: string;
+  // Where to go back to, with its dates and its person.
+  section: PerformanceSection;
+  filters: MetricFilters;
+}
+
+export interface BaselineFormProps {
+  data: Baselines;
+  month: string;
+  person?: string;
+  onSaved: () => void;
+  // Somebody else saved this month first: read theirs.
+  onReload: () => void;
+}
+
 export type SectionData = SalesMetrics | CollectionsMetrics | RepsMetrics | SourcesMetrics;
 
 export interface PerformanceScreenProps extends ServerScreenProps<[SectionData]> {
@@ -207,6 +243,8 @@ export interface MetricCardProps {
   figure: Figure;
   // The earlier period's short name: "June", "1–20 July".
   earlierName: string;
+  // The typed month's full name: "May 2026".
+  monthName?: string;
   currency: string;
   unit?: FigureUnit;
   // The list behind it; none when there is nothing to open.
@@ -221,6 +259,7 @@ export interface ChangeProps {
   figure: Figure;
   unit: FigureUnit;
   earlierName: string;
+  monthName?: string;
   currency: string;
 }
 

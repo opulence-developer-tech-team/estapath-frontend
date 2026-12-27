@@ -12,7 +12,7 @@ import { RootState } from "@/store/redux";
 import { CollectionsSectionProps } from "@/types/metrics";
 import { ComparisonBasis, FigureUnit, MetricKey } from "@/utils/enum";
 import { timeInZone } from "@/utils/format";
-import { periodName, writeFigure } from "@/utils/metrics";
+import { earlierNames, isPartMonth, periodName, writeFigure } from "@/utils/metrics";
 
 const GRID = "grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4";
 const HEADING = "text-c16 font-inter-700 text-c0f172a";
@@ -25,12 +25,13 @@ export default function CollectionsSection({ data, filters }: CollectionsSection
   const { timezone, locale } = useSelector((state: RootState) => state.auth.organization) ?? {};
   const isOwner = useIsOwner();
   const { period, currency, figures, reminders, now } = data;
-  const earlierName = periodName(period.comparison.from, period.comparison.to, period.today, locale, true);
-  const card = { currency, earlierName };
+  const card = { currency, ...earlierNames(period, locale) };
   const list = (metric: MetricKey) => metricListPage(metric, filters);
   const money = (minor: number) => writeFigure(minor, FigureUnit.Money, currency, locale);
   const amount = (metric: MetricKey) => ({ metric, figure: figures[metric], unit: FigureUnit.Money, ...card });
   const [refunded, reminded, paid] = [MetricKey.Refunded, MetricKey.Reminded, MetricKey.PaidAfterReminder].map((metric) => figures[metric].value ?? 0);
+  // Once the 14 days are over there will be something to compare with.
+  const isComparable = period.comparison.basis !== ComparisonBasis.None && !isPartMonth(period);
   const isToday = data.asOf === period.today;
   const overdue = figures[MetricKey.Overdue];
   // The figure leaves out what payments being checked cover; the comparison
@@ -93,8 +94,8 @@ export default function CollectionsSection({ data, filters }: CollectionsSection
             <Change metric={MetricKey.PaidAfterReminder} figure={figures[MetricKey.PaidAfterReminder]} unit={FigureUnit.Count} {...card} />
           </>
         )}
-        {(reminders.stillOpen > 0 || (reminded > 0 && !reminders.isCompared && period.comparison.basis !== ComparisonBasis.None)) && (
-          <p className={NOTE}>{metricsContent.stillOpen(reminders.stillOpen, period.comparison.basis !== ComparisonBasis.None)}</p>
+        {(reminders.stillOpen > 0 || (reminded > 0 && !reminders.isCompared && isComparable)) && (
+          <p className={NOTE}>{metricsContent.stillOpen(reminders.stillOpen, isComparable)}</p>
         )}
       </section>
 

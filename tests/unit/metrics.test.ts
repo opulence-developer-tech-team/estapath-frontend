@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { metricFilters, metricListPage, performancePage, rowsPath, sectionPath } from "@/constants/metrics";
 import { METRICS } from "@/resources/metrics";
-import { changeWords, choiceFor, datesFor, duration, periodName } from "@/utils/metrics";
-import { ChangeTone, FigureUnit, MetricKey, PerformanceSection, PeriodChoice } from "@/utils/enum";
+import { changeWords, choiceFor, datesFor, duration, earlierNames, hoursToMinutes, isPartMonth, minutesToHours, periodName } from "@/utils/metrics";
+import { describeEvent } from "@/resources/activity";
+import { PublicAuditEvent } from "@/types/user";
+import { AuditAction, AuditEntity, AuditLogKind, ChangeTone, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, PeriodChoice } from "@/utils/enum";
 
 // Phase 7 (16 §2.1, §3, §9.2).
 const TODAY = "2026-08-20";
@@ -77,4 +79,33 @@ it("addresses keep the dates and the person, and drop anything else", () => {
   expect(rowsPath(MetricKey.Enquiries, {}, 2)).toBe("/metrics/rows?metric=enquiries&page=2");
   expect(performancePage(PerformanceSection.Sales)).toBe("/performance");
   expect(metricListPage(MetricKey.Purchases, filters)).toBe(`/performance/list?metric=purchases&from=2026-07-01&to=2026-07-31&person=${person}`);
+});
+
+// 16 §9: figures typed for a month before Estapath.
+describe("a typed month", () => {
+  const period = (from: string, to: string, basis = ComparisonBasis.Baseline) => ({ from, to, today: TODAY, comparison: { from: "2026-07-01", to: "2026-07-20", basis, baselineMonth: "2026-07" } });
+  it("has its own name, whichever part of this month is chosen", () => {
+    expect(earlierNames(period("2026-08-01", TODAY), EN)).toEqual({ earlierName: "July", monthName: "July 2026" });
+    expect(earlierNames(period("2026-08-01", TODAY, ComparisonBasis.None), EN)).toEqual({ earlierName: "1–20 July" });
+  });
+  it("is beside part of a month only when the dates aren't a whole one", () => {
+    expect(isPartMonth(period("2026-08-01", TODAY))).toBe(true);
+    expect(isPartMonth(period("2026-08-01", "2026-08-31"))).toBe(false);
+    expect(isPartMonth(period("2026-08-01", TODAY, ComparisonBasis.Measured))).toBe(false);
+  });
+  it("hours come back to the same minute, for every minute of two days", () => {
+    for (let minutes = 0; minutes <= 2880; minutes++) expect(hoursToMinutes(minutesToHours(minutes))).toBe(minutes);
+    expect(hoursToMinutes("1.5")).toBe(90);
+    for (const wrong of ["ten", "-1", "1.555", "1:30", "."]) expect(hoursToMinutes(wrong), wrong).toBeNull();
+  });
+  it("the activity log says the old and the new, and never 0 for not known", () => {
+    const event = { action: AuditAction.MetricBaselineSaved, entity: AuditEntity.MetricBaseline, details: { month: "2026-05", currency: "NGN", from: null, to: { enquiries: 5, avgFirstContactMinutes: 600, collectionsMinor: 400_000_000 } } } as unknown as PublicAuditEvent;
+    const text = describeEvent(event, AuditLogKind.Organization);
+    expect(text).toContain("Typed figures for May 2026.");
+    expect(text).toContain("Enquiries: not known → 5; ");
+    expect(text).toContain("Average hours to first contact: not known → 10 h");
+    expect(text).toMatch(/Collected in the month: not known → \D*4,000,000$/);
+    const person = { ...event, subjectName: "Ada Obi", details: { month: "2026-05", userId: "a".repeat(24), currency: "NGN", from: { enquiries: 5 }, to: null } } as unknown as PublicAuditEvent;
+    expect(describeEvent(person, AuditLogKind.Organization)).toBe("Typed figures for May 2026, for Ada Obi. Enquiries: 5 → not known");
+  });
 });

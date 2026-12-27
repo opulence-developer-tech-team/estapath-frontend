@@ -15,7 +15,7 @@ import { RootState } from "@/store/redux";
 import { SalesSectionProps } from "@/types/metrics";
 import { FigureUnit, MetricKey } from "@/utils/enum";
 import { timeInZone } from "@/utils/format";
-import { duration, periodName } from "@/utils/metrics";
+import { duration, earlierNames, monthName } from "@/utils/metrics";
 
 const STEPS = [MetricKey.Enquiries, MetricKey.Qualified, MetricKey.InspectionsBooked, MetricKey.InspectionsCompleted, MetricKey.Purchases];
 const LINK = "inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline decoration-c7c8ba1 underline-offset-4";
@@ -32,10 +32,9 @@ export default function SalesSection({ data, filters }: SalesSectionProps) {
   const { timezone, locale } = useSelector((state: RootState) => state.auth.organization) ?? {};
   const isOwner = useIsOwner();
   const { period, currency, figures, firstContact, rates, now } = data;
-  const earlierName = periodName(period.comparison.from, period.comparison.to, period.today, locale, true);
   const list = (metric: MetricKey) => metricListPage(metric, filters);
   const count = (metric: MetricKey) => figures[metric].value ?? 0;
-  const card = { currency, earlierName };
+  const card = { currency, ...earlierNames(period, locale) };
   const nothing = [...STEPS, MetricKey.SalesCancelled, MetricKey.NoShows].every((metric) => count(metric) === 0);
 
   return (
@@ -117,7 +116,9 @@ export default function SalesSection({ data, filters }: SalesSectionProps) {
           <p className="text-c14 text-c5b6b80">{metricsContent.nowAt(timeInZone(new Date(now.at), timezone))}</p>
         </div>
         <ul aria-labelledby="metrics-now" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-          <MetricCard metric={MetricKey.OverdueFollowUps} figure={{ value: now.overdueFollowUps }} href={list(MetricKey.OverdueFollowUps)} {...card} />
+          <MetricCard metric={MetricKey.OverdueFollowUps} figure={{ value: now.overdueFollowUps }} href={list(MetricKey.OverdueFollowUps)} {...card}>
+            {now.typedFollowUps !== undefined && period.comparison.baselineMonth && <span className="text-c14 text-c5b6b80">{metricsContent.typedFollowUps(monthName(period.comparison.baselineMonth, period.today, locale), now.typedFollowUps, now.overdueFollowUps)}</span>}
+          </MetricCard>
         </ul>
       </section>
     </div>

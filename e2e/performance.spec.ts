@@ -60,7 +60,7 @@ test("dates: a quick choice, chosen dates, and dates that can't be", async ({ pa
   const dates = page.getByRole("combobox", { name: "Dates" });
   await expect(dates).toHaveValue("this_month");
   // This company started today, so there is no earlier month to compare with.
-  await expect(page.getByText(/^1.* so nothing is compared\.$/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/^1.*\. No figures for \w+ \d{4}\./).filter({ visible: true })).toBeVisible();
   await dates.selectOption({ label: "Last month" });
   await expect(page).toHaveURL(/from=\d{4}-\d{2}-01&to=\d{4}-\d{2}-\d{2}/);
   await expect(page.getByRole("combobox", { name: "Dates" })).toHaveValue("last_month");
@@ -410,5 +410,100 @@ for (const width of [390, 768, 1280]) {
     expect(await page.evaluate(() => [...document.querySelectorAll("table")].filter((table) => table.offsetParent && table.scrollWidth > table.parentElement!.clientWidth).length)).toBe(0);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/sources-${width}.png`, fullPage: true });
     await clearServerFaults(page.request);
+  });
+}
+
+// 16 §9: figures typed for a month before Estapath. The company's own are typed
+// for February, a month no other test here looks at.
+test("the Owner types a month from before Estapath, and the next month is compared with it", async ({ page }) => {
+  await signedIn(page);
+  await page.goto("/performance?from=2026-03-01&to=2026-03-31");
+  await expect(page.getByText("March 2026. No figures for February 2026.")).toBeVisible();
+  await page.getByRole("link", { name: "Add them to compare" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Figures from before Estapath" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Month" })).toHaveValue("2026-02");
+  const save = page.getByRole("button", { name: "Save these figures" });
+  await save.click();
+  await expect(page.getByRole("alert").filter({ hasText: "at least one" })).toBeVisible();
+  await page.getByLabel("Enquiries").fill("five");
+  await save.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Enquiries: type a whole number" })).toBeVisible();
+  await page.getByLabel("Enquiries").fill("5");
+  await page.getByLabel("Average hours to first contact").fill("10");
+  await page.getByLabel("Collected in the month").fill("4,000,000");
+  await save.click();
+
+  await expect(page).toHaveURL(/\/performance\?from=2026-03-01&to=2026-03-31/);
+  await expect(page.getByText("March 2026, compared with the figures typed for February 2026.")).toBeVisible();
+  await page.goto("/performance?section=collections&from=2026-03-01&to=2026-03-31");
+  await expect(card(page, "collected")).toContainText("4,000,000 less than February");
+  // Not typed: nothing is said, and never "0".
+  await expect(card(page, "outstanding")).not.toContainText("February");
+
+  // Corrected: what was typed is there, and emptying a box takes it away.
+  await page.getByRole("link", { name: "Change them" }).click();
+  await expect(page.getByLabel("Enquiries")).toHaveValue("5");
+  await expect(page.getByLabel("Average hours to first contact")).toHaveValue("10");
+  await expect(page.getByLabel("Collected in the month")).toHaveValue("4000000");
+  await page.getByLabel("Collected in the month").fill("");
+  await save.click();
+  await expect(page).toHaveURL(/section=collections/);
+  await expect(card(page, "collected")).toBeVisible();
+  await expect(card(page, "collected")).not.toContainText("February");
+  await page.goto("/settings/activity");
+  await expect(page.getByText(/Typed figures for February 2026\. Collected in the month: \D*4,000,000 → not known/).filter({ visible: true }).first()).toBeVisible();
+});
+
+test("part of a month beside a whole typed one, for one person; a rep sees it but can't type it", async ({ page, browser }) => {
+  await signedIn(page);
+  const rep = (await people(page)).find((user) => user.email === "rep2@example.com")!;
+  await page.goto(`/performance?person=${rep.id}`);
+  await page.getByRole("link", { name: "Add them to compare" }).click();
+  await expect(page.getByRole("combobox", { name: "Whose figures" })).toHaveValue(rep.id);
+  await page.getByLabel("Enquiries").fill("24");
+  await page.getByLabel("Overdue follow-ups at the end of the month").fill("7");
+  await page.getByRole("button", { name: "Save these figures" }).click();
+  await expect(page).toHaveURL(new RegExp(`/performance\\?person=${rep.id}`));
+  await expect(card(page, "enquiries")).toContainText(/\w+ \d{4}, whole month: 24/);
+  await expect(card(page, "overdue_follow_ups")).toContainText(/the 7 typed for \w+ \d{4}/);
+
+  const theirs = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signedIn(theirs, "rep2@example.com");
+  await theirs.goto("/performance");
+  await expect(card(theirs, "enquiries")).toContainText(/whole month: 24/);
+  await expect(theirs.getByRole("link", { name: "Change them" })).toHaveCount(0);
+  await theirs.goto("/performance/earlier");
+  await expect(theirs.getByRole("alert").filter({ hasText: "You do not have access to this." })).toBeVisible();
+  await expect(theirs.getByRole("button", { name: "Save these figures" })).toHaveCount(0);
+  await theirs.context().close();
+});
+
+test("a month Estapath has can't be typed, and two people at once don't undo each other", async ({ page }) => {
+  await signedIn(page);
+  await page.goto("/performance/earlier?month=2030-01");
+  await expect(page.getByText(/^Estapath already has January 2030\. The latest month you can type is/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Month" }).selectOption({ label: "January 2026" });
+  await page.getByLabel("Purchases").fill("3");
+  await api(page, "PUT", "/metrics/baselines/2026-01", { version: 0, metrics: { purchases: 9 } });
+  await page.getByRole("button", { name: "Save these figures" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Someone else changed these figures" })).toBeVisible();
+  await page.getByRole("button", { name: "Show the latest figures" }).click();
+  await expect(page.getByLabel("Purchases")).toHaveValue("9");
+  await expect(page.getByRole("combobox", { name: "Month" })).toHaveValue("2026-01");
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`the form for a typed month at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await signedIn(page);
+    await page.goto("/performance/earlier?month=2025-12");
+    const boxes = page.locator("form input");
+    await expect(boxes).toHaveCount(11);
+    for (const box of await boxes.all()) {
+      expect(await box.getAttribute("placeholder")).toMatch(/^e\.g\. /);
+      expect((await box.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+    await noSideways(page);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/earlier-${width}.png`, fullPage: true });
   });
 }

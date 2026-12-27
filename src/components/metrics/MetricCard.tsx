@@ -15,7 +15,7 @@ export const CARD = "rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-car
 
 // One figure: its name, the number (a link to the records behind it), and how
 // it compares. Large amounts take the full width and never break in the middle.
-export default function MetricCard({ metric, figure, earlierName, currency, unit = FigureUnit.Count, href, wide, children }: MetricCardProps) {
+export default function MetricCard({ metric, figure, earlierName, monthName, currency, unit = FigureUnit.Count, href, wide, children }: MetricCardProps) {
   const locale = useSelector((state: RootState) => state.auth.organization?.locale);
   const value = writeFigure(figure.value ?? 0, unit, currency, locale);
   const { label } = METRICS[metric];
@@ -33,7 +33,7 @@ export default function MetricCard({ metric, figure, earlierName, currency, unit
       ) : (
         <p className={cn(number, "flex min-h-12 items-center text-c0f172a")}>{value}</p>
       )}
-      <Change metric={metric} figure={figure} unit={unit} earlierName={earlierName} currency={currency} />
+      <Change metric={metric} figure={figure} unit={unit} earlierName={earlierName} monthName={monthName} currency={currency} />
       {children}
     </li>
   );
