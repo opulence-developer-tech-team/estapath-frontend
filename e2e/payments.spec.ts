@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
 import { SEEDED, signIn, greeting, menuLabels, openMainAction } from "./helpers";
 import { clickSignOut } from "./signOut";
 
@@ -427,4 +428,32 @@ test("a payment saved while its receipt uploads waits for the receipt", async ({
   await form.getByRole("button", { name: "Save the payment" }).click();
   await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/);
   await expect(card(page, "Receipt").getByRole("img", { name: "The payment's receipt" })).toBeVisible();
+});
+
+// The owner, 27 December 2026: a payment moved to a rep's buyer doesn't name
+// the buyer it came from, nor say why it moved.
+test("a payment's history doesn't tell a rep whose it was before", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signedIn(page, SEEDED.owner);
+  const api = async (method: string, path: string, data?: unknown) => {
+    const res = await page.request.fetch(`${E2E.apiUrl}/api/v1${path}`, { method, data, headers: { Origin: E2E.appUrl, "Idempotency-Key": crypto.randomUUID() } });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    return (await res.json()).data;
+  };
+  const rep = ((await api("GET", "/users")).users as { id: string; email: string }[]).find((user) => user.email === SEEDED.rep)!;
+  const buyer = async (name: string, assignedUserId?: string) => (await api("POST", "/buyers", { name, phone: localPhone(), source: "referral", assignedUserId })).buyer.id as string;
+  const before = `QA Earlier ${Date.now()}`;
+  const from = await buyer(before);
+  const to = await buyer(`QA Later ${Date.now()}`, rep.id);
+  const { payment } = await api("POST", "/payments", { buyerId: from, amountMinor: 12_345_00, paidAt: new Date().toISOString().slice(0, 10), method: "bank_transfer" });
+  await api("POST", `/payments/${payment.id}/match`, { buyerId: to, supersedesEventId: payment.currentMatchEventId, reason: `${before} asked us to move it` });
+
+  await page.goto(`/payments/${payment.id}`);
+  await expect(card(page, "History")).toContainText(`Matched to ${before}`);
+  const theirs = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signedIn(theirs, SEEDED.rep);
+  await theirs.goto(`/payments/${payment.id}`);
+  await expect(card(theirs, "History")).toContainText("Matched to another buyer");
+  await expect(theirs.getByText(before)).toHaveCount(0);
+  await theirs.context().close();
 });

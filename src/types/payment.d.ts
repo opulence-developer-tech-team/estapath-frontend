@@ -78,6 +78,8 @@ export interface PublicPaymentEvent {
   actorName?: string;
   buyer?: { id: string; name: string };
   sale?: { id: string; unitLabel: string };
+  // Matched to a buyer this person may not open: no name, sale or reason.
+  isAnotherBuyer?: boolean;
   amountMinor?: number;
   refund?: { method: string; payoutReference: string; paidOutAt: string };
 }

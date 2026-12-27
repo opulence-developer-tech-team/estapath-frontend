@@ -9,6 +9,8 @@ import Input from "@/components/shared/Input";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import StatusBadge from "@/components/shared/StatusBadge";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store/redux";
 import { useHttp } from "@/hooks/useHttp";
 import { AUTH_API } from "@/constants/auth";
 import { PLATFORM_API } from "@/constants/platform";
@@ -17,7 +19,7 @@ import { PlatformOrganizationPage, PlatformOrganizationRow, PublicMarket } from 
 import { formText } from "@/utils/auth";
 import { formatUsd } from "@/resources/ai";
 import { formatDateTime } from "@/utils/format";
-import { BadgeTone, ButtonVariant, HttpMethod, OrganizationStatus } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, HttpMethod, OrganizationStatus, PlatformAdminRole } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
@@ -25,6 +27,8 @@ import { useSnackbar } from "@/components/shell/SnackbarProvider";
 const ROW_GRID = "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)_auto]";
 
 export default function OrganizationsPanel() {
+  // Support staff look, they don't change (the API refuses them too).
+  const canChange = useSelector((state: RootState) => state.platform.admin?.role) === PlatformAdminRole.SuperAdmin;
   const list = useHttp();
   const create = useHttp();
   const action = useHttp();
@@ -189,6 +193,7 @@ export default function OrganizationsPanel() {
                       <span className="hidden md:block">
                         <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
                       </span>
+                      {canChange && (
                       <div className="grid grid-cols-2 gap-2 md:flex md:justify-self-end">
                         <Button variant={ButtonVariant.Secondary} disabled={action.isLoading} className="h-11" onClick={() => setAllowance(organization)}>
                           {platformContent.changeAllowance}
@@ -197,6 +202,7 @@ export default function OrganizationsPanel() {
                           {isActive ? platformContent.suspend : platformContent.reactivate}
                         </Button>
                       </div>
+                      )}
                     </li>
                   );
                 })}
@@ -216,6 +222,7 @@ export default function OrganizationsPanel() {
           )}
         </section>
 
+        {canChange && (
         <form onSubmit={handleCreate} className="flex flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
           <div>
             <h2 className="text-c18 font-inter-700 text-c0f172a">{platformContent.createTitle}</h2>
@@ -236,6 +243,7 @@ export default function OrganizationsPanel() {
             {platformContent.create}
           </Button>
         </form>
+        )}
       </div>
     </>
   );

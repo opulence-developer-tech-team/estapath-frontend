@@ -74,3 +74,22 @@ test("an organisation user's session does not open the platform console", async 
   await page.goto("/platform-admin");
   await expect(page).toHaveURL(/\/platform-admin\/login/);
 });
+
+// The owner, 27 December 2026: support staff look, they don't change.
+test("support staff see the organisations, with nothing to change them by", async ({ page }) => {
+  const signedInAs = async (email: string) => {
+    await page.goto("/platform-admin/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Demo Estates Ltd")).toBeVisible();
+  };
+  const changes = page.getByRole("button", { name: /^(Suspend|Reactivate|AI allowance|Create|Invite)/ });
+  await signedInAs("support@example.com");
+  await expect(changes).toHaveCount(0);
+  await expect(page.getByLabel("Owner's email")).toHaveCount(0);
+  await page.context().clearCookies();
+  await signedInAs(SEEDED.platformAdmin);
+  await expect(changes).not.toHaveCount(0);
+});

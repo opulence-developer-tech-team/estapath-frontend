@@ -204,6 +204,7 @@ export const paymentsContent = {
   onlyConfirmed: "Only a confirmed payment can be reversed or refunded.",
   nothingLeft: "Nothing is left on this payment to reverse or refund.",
   // History lines
+  matchedToAnother: "Matched to another buyer",
   event: {
     [PaymentEventType.Matched]: (buyer: string, unit?: string) => (unit ? `Matched to ${buyer}, unit ${unit}` : `Matched to ${buyer}`),
     [PaymentEventType.VerificationConfirmed]: "Confirmed",

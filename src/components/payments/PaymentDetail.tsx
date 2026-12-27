@@ -109,6 +109,7 @@ export default function PaymentDetail() {
   const eventLine = (event: PublicPaymentEvent) => {
     switch (event.type) {
       case PaymentEventType.Matched:
+        if (event.isAnotherBuyer) return paymentsContent.matchedToAnother;
         return paymentsContent.event[PaymentEventType.Matched](event.buyer?.name ?? "", event.sale?.unitLabel);
       case PaymentEventType.Reversed:
       case PaymentEventType.Refunded:
