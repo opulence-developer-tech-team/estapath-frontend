@@ -1245,6 +1245,20 @@ export enum PerformanceSection {
   // The Owner's alone.
   Reps = "reps",
   Sources = "sources",
+  Ai = "ai",
+}
+
+// Mirrors estapath-backend/src/aiSuggestion/enum.ts.
+export enum AiSuggestionKind {
+  BuyerQuestion = "buyer_question",
+  ReceiptMatch = "receipt_match",
+  ChatSummary = "chat_summary",
+  StageChange = "stage_change",
+  NextAction = "next_action",
+  BuyerFieldUpdate = "buyer_field_update",
+  ChatFlag = "chat_flag",
+  InspectionOutcome = "inspection_outcome",
+  DraftMessage = "draft_message",
 }
 
 export enum PeriodChoice {

@@ -10,6 +10,7 @@ export const METRICS_API = {
   [PerformanceSection.Collections]: "/metrics/collections",
   [PerformanceSection.Reps]: "/metrics/reps",
   [PerformanceSection.Sources]: "/metrics/sources",
+  [PerformanceSection.Ai]: "/metrics/ai",
 } as const;
 
 export const METRICS_QUERY = {
@@ -29,7 +30,7 @@ export const MONTHS_TO_TYPE = 24;
 
 // Everybody side by side: no one person is chosen in these, and nothing is
 // compared with an earlier period.
-export const FOR_EVERYONE: PerformanceSection[] = [PerformanceSection.Reps, PerformanceSection.Sources];
+export const FOR_EVERYONE: PerformanceSection[] = [PerformanceSection.Reps, PerformanceSection.Sources, PerformanceSection.Ai];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;

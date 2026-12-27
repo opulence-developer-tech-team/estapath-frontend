@@ -18,7 +18,7 @@ export default function SideBySide<T>({ label, first, rows, groups }: SideBySide
       ) : (
         <span className="inline-flex min-h-12 items-center font-inter-700 text-c0f172a">{row.name}</span>
       )}
-      {row.note && <span className={`block font-inter-500 ${NOTE}`}>{row.note}</span>}
+      {row.note && <span className={`block font-normal ${NOTE}`}>{row.note}</span>}
     </>
   );
   return (

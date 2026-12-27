@@ -1,8 +1,8 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { CollectionsMetrics, RepsMetrics, SalesMetrics, SourcesMetrics } from "../src/types/metrics";
-import { BuyerSource, CampaignPlatform, ComparisonBasis, RateStep } from "../src/utils/enum";
+import { AiMetrics, CollectionsMetrics, RepsMetrics, SalesMetrics, SourcesMetrics } from "../src/types/metrics";
+import { AiSuggestionKind, BuyerSource, CampaignPlatform, ComparisonBasis, RateStep } from "../src/utils/enum";
 import { clearServerFaults, greeting, openMenu, SEEDED, setServerFaults, signIn } from "./helpers";
 
 // Phase 7 (16 §11): Performance for the Owner, My figures for a rep.
@@ -505,5 +505,54 @@ for (const width of [390, 768, 1280]) {
     }
     await noSideways(page);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/earlier-${width}.png`, fullPage: true });
+  });
+}
+
+// 16 §10. A real drafted message, left unanswered: it is waiting, and nobody's.
+test("AI: a drafted message is counted once as waiting, and a rep can't open it", async ({ page, browser }) => {
+  await signedIn(page);
+  const { id } = await newBuyer(page, `QA Draft ${Date.now()}`);
+  const before = (await api(page, "GET", "/metrics/ai")) as AiMetrics;
+  await api(page, "POST", `/buyers/${id}/message-drafts`, { purpose: "follow_up", language: "en" });
+  await page.goto("/performance?section=ai");
+  const drafted = page.getByRole("list", { name: "By what it suggested" }).getByRole("listitem").filter({ hasText: "Drafted message" });
+  await expect(drafted).toContainText(`Waiting${before.everything.waiting + 1}`);
+  await expect(page.getByText(new RegExp(`${before.noOne.waiting + 1} still waiting\\.`))).toBeVisible();
+  // No comparison and no score.
+  await expect(page.getByText(/compared with|%/).filter({ visible: true })).toHaveCount(0);
+
+  const theirs = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await signedIn(theirs, SEEDED.rep);
+  await theirs.goto("/performance?section=ai");
+  await expect(theirs.getByRole("alert").filter({ hasText: /access|allowed|permission/i })).toBeVisible();
+  await theirs.context().close();
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`AI with every kind at ${width} px, and nothing yet`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signedIn(page);
+    await answerWith<AiMetrics>(
+      page,
+      (data) => {
+        const answers = { used: 12_345, changed: 1_234, turnedDown: 321, notAnswered: 45, waiting: 6 };
+        Object.assign(data, {
+          everything: answers,
+          kinds: Object.values(AiSuggestionKind).map((kind) => ({ kind, ...answers })),
+          people: [{ id: "a".repeat(24), name: "Oluwadamilola Adebayo-Williams", hasAccess: false, used: 1, changed: 2, turnedDown: 3 }],
+          noOne: { notAnswered: 45, waiting: 6 },
+        });
+      },
+      "/metrics/ai"
+    );
+    await page.goto("/performance?section=ai");
+    await expect(page.getByText("Visit notes").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("No one answered 51: 45 not answered in time, 6 still waiting.")).toBeVisible();
+    await noSideways(page);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/ai-${width}.png`, fullPage: true });
+    await clearServerFaults(page.request);
+    await page.unroute("**/api/v1/metrics/ai*");
+    await page.goto("/performance?section=ai&from=2024-01-01&to=2024-01-31");
+    await expect(page.getByText(/^When the AI reads a receipt/)).toBeVisible();
   });
 }

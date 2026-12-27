@@ -1,5 +1,5 @@
 import { ServerScreenProps } from "@/types/serverData";
-import { BaselineField, BuyerSource, BuyerStage, CampaignPlatform, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, RateStep } from "@/utils/enum";
+import { AiSuggestionKind, BaselineField, BuyerSource, BuyerStage, CampaignPlatform, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, RateStep } from "@/utils/enum";
 
 export interface MetricFilters {
   from?: string;
@@ -115,6 +115,23 @@ export interface SourcesMetrics {
   costs: CampaignCost[];
 }
 
+// What became of the AI's suggestions.
+export interface AiAnswers {
+  used: number;
+  changed: number;
+  turnedDown: number;
+  notAnswered: number;
+  waiting: number;
+}
+
+export interface AiMetrics {
+  period: MetricPeriod;
+  everything: AiAnswers;
+  kinds: (AiAnswers & { kind: AiSuggestionKind })[];
+  people: (Pick<AiAnswers, "used" | "changed" | "turnedDown"> & { id: string; name: string; hasAccess: boolean })[];
+  noOne: Pick<AiAnswers, "notAnswered" | "waiting">;
+}
+
 export interface SideColumn<T> {
   label: string;
   // For a table's heading, where the full name is too wide.
@@ -197,7 +214,7 @@ export interface BaselineFormProps {
   onReload: () => void;
 }
 
-export type SectionData = SalesMetrics | CollectionsMetrics | RepsMetrics | SourcesMetrics;
+export type SectionData = SalesMetrics | CollectionsMetrics | RepsMetrics | SourcesMetrics | AiMetrics;
 
 export interface PerformanceScreenProps extends ServerScreenProps<[SectionData]> {
   section: PerformanceSection;
@@ -227,6 +244,11 @@ export interface RepsSectionProps {
 
 export interface SourcesSectionProps {
   data: SourcesMetrics;
+}
+
+export interface AiSectionProps {
+  data: AiMetrics;
+  filters: MetricFilters;
 }
 
 export interface MeaningsProps {

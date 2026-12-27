@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import AiSection from "@/components/metrics/AiSection";
 import CollectionsSection from "@/components/metrics/CollectionsSection";
 import PeriodPicker from "@/components/metrics/PeriodPicker";
 import RepsSection from "@/components/metrics/RepsSection";
@@ -16,10 +17,10 @@ import { useIsOwner } from "@/hooks/usePermission";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { NO_REP, performancePage, sectionPath } from "@/constants/metrics";
 import { metricsContent } from "@/resources/metrics";
-import { CollectionsMetrics, PerformanceScreenProps, RepsMetrics, SalesMetrics, SectionData, SourcesMetrics } from "@/types/metrics";
+import { AiMetrics, CollectionsMetrics, PerformanceScreenProps, RepsMetrics, SalesMetrics, SectionData, SourcesMetrics } from "@/types/metrics";
 import { HttpMethod, LoadingShape, PerformanceSection } from "@/utils/enum";
 
-const SECTIONS = { owner: [PerformanceSection.Sales, PerformanceSection.Collections, PerformanceSection.Reps, PerformanceSection.Sources], rep: [PerformanceSection.Sales, PerformanceSection.Collections] };
+const SECTIONS = { owner: [PerformanceSection.Sales, PerformanceSection.Collections, PerformanceSection.Reps, PerformanceSection.Sources, PerformanceSection.Ai], rep: [PerformanceSection.Sales, PerformanceSection.Collections] };
 
 // /performance (16 §11): the Owner's figures for any dates; the same page is
 // a rep's "My figures", with only their own. Each section is its own request.
@@ -62,6 +63,8 @@ export default function PerformanceScreen({ section, filters, initial, pending }
         <RepsSection data={data as RepsMetrics} filters={filters} />
       ) : section === PerformanceSection.Sources ? (
         <SourcesSection data={data as SourcesMetrics} />
+      ) : section === PerformanceSection.Ai ? (
+        <AiSection data={data as AiMetrics} filters={filters} />
       ) : (
         <SalesSection data={data as SalesMetrics} filters={filters} />
       )}

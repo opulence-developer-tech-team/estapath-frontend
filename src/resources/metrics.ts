@@ -1,6 +1,6 @@
 import { SOURCE_LABELS } from "@/resources/buyers";
-import { MetricWords } from "@/types/metrics";
-import { BaselineField, BuyerSource, MetricKey, PerformanceSection, PeriodChoice, RateStep, UpIs } from "@/utils/enum";
+import { AiAnswers, MetricWords } from "@/types/metrics";
+import { AiSuggestionKind, BaselineField, BuyerSource, MetricKey, PerformanceSection, PeriodChoice, RateStep, UpIs } from "@/utils/enum";
 
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
@@ -127,7 +127,7 @@ export const metricsContent = {
   title: "Performance",
   titleRep: "My figures",
   loading: "Adding up your figures…",
-  sections: { [PerformanceSection.Sales]: "Sales", [PerformanceSection.Collections]: "Collections", [PerformanceSection.Reps]: "Reps", [PerformanceSection.Sources]: "Sources" } satisfies Record<PerformanceSection, string>,
+  sections: { [PerformanceSection.Sales]: "Sales", [PerformanceSection.Collections]: "Collections", [PerformanceSection.Reps]: "Reps", [PerformanceSection.Sources]: "Sources", [PerformanceSection.Ai]: "AI" } satisfies Record<PerformanceSection, string>,
   sectionsLabel: "Sections",
   // Dates
   period: "Dates",
@@ -238,6 +238,14 @@ export const metricsContent = {
   addSpendTo: (name: string) => `Add ad spend for ${name}`,
   noCampaigns: "Campaigns appear here with what each enquiry, inspection and sale cost.",
   seeCampaigns: "Open campaigns",
+  // AI
+  aiByKind: "By what it suggested",
+  aiByKindNote: "Suggestions made in these dates. Used means someone agreed, not that it was right.",
+  aiKindColumn: "Suggestion",
+  aiByPerson: "By who decided",
+  aiByPersonNote: "Estapath keeps who decided a suggestion, not who it was made for.",
+  aiNoOne: (notAnswered: number, waiting: number) => `No one answered ${(notAnswered + waiting).toLocaleString("en")}: ${notAnswered.toLocaleString("en")} not answered in time, ${waiting.toLocaleString("en")} still waiting.`,
+  aiEmpty: "When the AI reads a receipt, drafts a message or suggests a next step, what your team did with it appears here. Choose other dates to see earlier ones.",
   // First day
   emptyTitle: "Nothing in these dates yet",
   emptyOwner: "Enquiries, visits and sales appear here as your team records them. Add a buyer to start, or choose other dates.",
@@ -274,6 +282,30 @@ export const metricsContent = {
   cancelledRow: "Cancelled",
   showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
   showMore: "Show more",
+};
+
+export const AI_KINDS: Record<AiSuggestionKind, string> = {
+  [AiSuggestionKind.ReceiptMatch]: "Receipt reading",
+  [AiSuggestionKind.DraftMessage]: "Drafted message",
+  [AiSuggestionKind.ChatSummary]: "Chat summary",
+  [AiSuggestionKind.NextAction]: "Next step",
+  [AiSuggestionKind.BuyerFieldUpdate]: "Buyer details",
+  [AiSuggestionKind.StageChange]: "Change of stage",
+  [AiSuggestionKind.ChatFlag]: "Chat warning",
+  [AiSuggestionKind.InspectionOutcome]: "Visit notes",
+  [AiSuggestionKind.BuyerQuestion]: "Questions to ask",
+};
+// What the figures don't show, where it could be misread (16 §10).
+export const AI_KIND_NOTES: Partial<Record<AiSuggestionKind, string>> = {
+  [AiSuggestionKind.ReceiptMatch]: "Used: a payment was saved from it. An Owner still checks the payment.",
+  [AiSuggestionKind.DraftMessage]: "Turned down: other words were sent. Not answered: nothing was sent, perhaps because they called.",
+};
+export const AI_ANSWERS: Record<keyof AiAnswers, { label: string; meaning: string }> = {
+  used: { label: "Used as it was", meaning: "Someone accepted it without changing it." },
+  changed: { label: "Changed, then used", meaning: "Someone corrected it first." },
+  turnedDown: { label: "Turned down", meaning: "Someone looked at it and said no." },
+  notAnswered: { label: "Not answered", meaning: "Its time ran out, or it was closed, before anyone decided. This isn't counted against the AI." },
+  waiting: { label: "Waiting", meaning: "Someone can still decide." },
 };
 
 // The boxes for a typed month, in the order they are asked for.
