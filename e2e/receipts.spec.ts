@@ -104,7 +104,7 @@ test("from the buyer page in two taps: read a screenshot, record it; it waits to
   // Tap 2: record. Pending verification, never confirmed by the read.
   await form.getByRole("button", { name: "Save the payment" }).click();
   await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/);
-  await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
+  await expect(page.locator("header").getByText("Waiting to be verified").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Payment of ₦250,000" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Details" }).getByRole("link", { name })).toBeVisible();
   // On the buyer's only sale, though the read matched nothing but the
@@ -145,7 +145,7 @@ test("a pasted alert on the record form: the buyer is suggested with reasons, re
   await expect(form).not.toContainText("0123456789");
 
   await form.getByRole("button", { name: "Save the payment" }).click();
-  await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
+  await expect(page.locator("header").getByText("Waiting to be verified").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Details" }).getByRole("link", { name })).toBeVisible();
 });
 
@@ -170,7 +170,7 @@ test("a receipt in another currency is never filled in as naira; an unknown send
   await expect(form.getByText("No buyer matched. You can record it unmatched and match it later.")).toBeVisible();
   await expect(form.getByRole("radio", { name: "Leave unmatched" })).toBeChecked();
   await form.getByRole("button", { name: "Save the payment" }).click();
-  await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
+  await expect(page.locator("header").getByText("Waiting to be verified").filter({ visible: true })).toBeVisible();
   const paymentPath = new URL(page.url()).pathname;
   await page.goto("/payments?list=unmatched");
   await expect(page.getByRole("list", { name: "Unmatched" }).locator(`a[href="${paymentPath}"]`)).toBeVisible();

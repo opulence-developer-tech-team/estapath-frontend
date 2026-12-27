@@ -57,7 +57,7 @@ test("a sales rep adds a buyer on a phone and moves them from Enquiry to Negotia
     // "Move to" already points at the next stage.
     await expect(moveTo.locator("option:checked")).toHaveText(next);
     await stage.getByRole("button", { name: "Move" }).click();
-    await expect(page.locator("header").getByText(next, { exact: true })).toBeVisible();
+    await expect(page.locator("header").getByText(next, { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(card(page, "Timeline").getByText(new RegExp(`to ${next}$`)).first()).toBeVisible();
   }
 
@@ -68,7 +68,7 @@ test("a sales rep adds a buyer on a phone and moves them from Enquiry to Negotia
   await stage.getByLabel("Why was the buyer lost?").selectOption({ label: "Price" });
   await stage.getByLabel("Note (optional)").fill("Wanted a smaller plot");
   await stage.getByRole("button", { name: "Move" }).click();
-  await expect(page.locator("header").getByText("Lost", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Lost", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(stage).toContainText("Price · Wanted a smaller plot");
   const timeline = card(page, "Timeline");
   await expect(timeline.getByText("Moved from Negotiation to Lost")).toBeVisible();
@@ -312,14 +312,14 @@ test("a stage chosen while the previous move is saving is kept", async ({ page }
   });
   await moveTo.selectOption({ label: "Contacted" });
   await stage.getByRole("button", { name: "Move" }).click();
-  await expect(page.locator("header").getByText("Contacted", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Contacted", { exact: true }).filter({ visible: true })).toBeVisible();
   // Chosen while Contacted is still saving.
   await moveTo.selectOption({ label: "Negotiation" });
   await expect(page.getByText("Moved to Contacted.")).toBeVisible({ timeout: 10_000 });
   await expect(moveTo.locator("option:checked")).toHaveText("Negotiation");
   await stage.getByRole("button", { name: "Move" }).click();
   await expect(page.getByText("Moved to Negotiation.")).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator("header").getByText("Negotiation", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Negotiation", { exact: true }).filter({ visible: true })).toBeVisible();
 });
 
 // Walkthrough bug (11 December, Part B): two notes added one after the

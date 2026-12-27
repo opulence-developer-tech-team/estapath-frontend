@@ -71,7 +71,7 @@ test("an Owner/Admin records a sale on a phone, changes its plan and cancels it"
   // The sale page.
   await expect(page).toHaveURL(/\/sales\/[a-f0-9]{24}$/);
   await expect(page.getByRole("heading", { level: 1, name: `Unit ${unitLabel}` })).toBeVisible();
-  await expect(page.locator("header").getByText("On track", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("On track", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Terms: 12 months")).toBeVisible();
   const schedule = card(page, "Schedule");
   await expect(schedule.getByRole("listitem")).toHaveCount(13);
@@ -80,7 +80,7 @@ test("an Owner/Admin records a sale on a phone, changes its plan and cancels it"
 
   // The buyer is Purchased; the stage follows the sale.
   await page.goto(buyerUrl);
-  await expect(page.locator("header").getByText("Purchased", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Purchased", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(stage).toContainText("Purchased. It follows their sales and payments");
   await expect(stage.getByLabel("Move to")).toHaveCount(0);
   const sales = card(page, "Sales");
@@ -115,11 +115,11 @@ test("an Owner/Admin records a sale on a phone, changes its plan and cancels it"
   await cancel.getByLabel("Why is the sale cancelled?").fill("Buyer withdrew");
   await expect(cancel.getByLabel("Where does the buyer go?")).toHaveValue("negotiation");
   await cancel.getByRole("button", { name: "Cancel the sale" }).click();
-  await expect(page.locator("header").getByText("Cancelled", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Cancelled", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Reason: Buyer withdrew")).toBeVisible();
   await expect(page.getByRole("link", { name: "Change the plan" })).toHaveCount(0);
   await page.goto(buyerUrl);
-  await expect(page.locator("header").getByText("Negotiation", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Negotiation", { exact: true }).filter({ visible: true })).toBeVisible();
 });
 
 test("a sales rep is not offered sales: no Record a sale, and the address shows no access", async ({ page }) => {

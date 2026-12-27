@@ -290,8 +290,14 @@ test("from the buyer's page: send, see on the timeline whose words they were, an
   expect(name).toBeTruthy();
 });
 
-test("the buyer's page leaves the message box's scripts until it is asked for", async ({ page }) => {
-  const { id } = await buyerWithCall(page, "Kunle");
+test("the buyer's page leaves the message box's scripts until it is asked for", async ({ page: rep, browser }) => {
+  const { id } = await buyerWithCall(rep, "Kunle");
+  // As the Owner: a rep's menu has Today in it, and the browser fetches that
+  // page's scripts, the box among them, once the buyer's page is ready.
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, SEEDED.owner);
+  await expect(page.getByRole("heading", { level: 1 }).filter(visible)).toHaveText(greeting(), { timeout: 15_000 });
+  await page.waitForLoadState("networkidle");
   // Scripts holding the box's own code: a class only MessagePanel uses.
   let boxScripts = 0;
   const reading: Promise<void>[] = [];
@@ -310,6 +316,7 @@ test("the buyer's page leaves the message box's scripts until it is asked for", 
   await expect(page.getByLabel("Message", { exact: true }).filter(visible)).toBeVisible();
   await Promise.all(reading);
   expect(boxScripts, "after the tap").toBeGreaterThan(0);
+  await page.context().close();
 });
 
 test("Write a message tapped while offline says so, and works once back online", async ({ page, context }) => {

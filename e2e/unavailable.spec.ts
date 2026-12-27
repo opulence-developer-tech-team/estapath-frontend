@@ -115,6 +115,6 @@ test("a money write that takes longer than 15 s is waited for and saved", async 
   await form.getByLabel("Reference (optional)").fill(`QA slow write ${Date.now()}`);
   await form.getByRole("button", { name: "Save the payment" }).click();
   await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/, { timeout: 40_000 });
-  await expect(page.locator("header").getByText("Waiting to be verified")).toBeVisible();
+  await expect(page.locator("header").getByText("Waiting to be verified").filter({ visible: true })).toBeVisible();
   await expect(alert(page)).toHaveCount(0);
 });

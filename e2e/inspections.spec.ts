@@ -47,7 +47,7 @@ test("a rep books a site visit, sees it under Tomorrow, then completes it with a
   await expect(row).toContainText("Site visit");
   await expect(row).toContainText("Palm Grove Estate");
   await expect(row).toContainText("Booked");
-  await expect(page.locator("header").getByText("Inspection scheduled", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Inspection scheduled", { exact: true }).filter({ visible: true })).toBeVisible();
   const timeline = card(page, "Timeline");
   await expect(timeline.getByText("Site visit booked at Palm Grove Estate")).toBeVisible();
   await expect(timeline.getByText("Moved from Enquiry to Inspection scheduled")).toBeVisible();
@@ -74,7 +74,7 @@ test("a rep books a site visit, sees it under Tomorrow, then completes it with a
   await expect(visit).toContainText("Completed");
   await expect(visit).toContainText("Interest: Very interested");
   await expect(visit).toContainText("Concerns: Road access, Drainage");
-  await expect(page.locator("header").getByText("Inspection completed", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Inspection completed", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(card(page, "Next action").getByLabel("Next action")).toHaveValue("Send payment plan");
   await expect(timeline.getByText("Inspection: completed")).toBeVisible();
 });
@@ -108,7 +108,7 @@ test("a no-show leaves the stage; a cancellation needs a reason; a booking can b
   page.once("dialog", (dialog) => dialog.accept());
   await second.getByRole("button", { name: "No-show" }).click();
   await expect(card(page, "Inspections").getByText("No-show", { exact: true })).toBeVisible();
-  await expect(page.locator("header").getByText("Inspection scheduled", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Inspection scheduled", { exact: true }).filter({ visible: true })).toBeVisible();
 });
 
 // 5d slice 4: a follow-up typed without a date was dropped without a word
@@ -178,6 +178,6 @@ test("a rep fills in the outcome with AI from a note, checks it and saves", asyn
   await expect(visit).toContainText(note.replace("0123456789", "[number removed]"));
   await expect(visit).not.toContainText("0123456789");
   await expect(visit).toContainText("Filled in with Estapath AI from the rep's note");
-  await expect(page.locator("header").getByText("Inspection completed", { exact: true })).toBeVisible();
+  await expect(page.locator("header").getByText("Inspection completed", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(card(page, "Next action").getByLabel("Next action")).toHaveValue("Call the buyer to follow up on the inspection");
 });
