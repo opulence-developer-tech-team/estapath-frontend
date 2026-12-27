@@ -29,7 +29,8 @@ export interface ReceiptMatch {
 }
 
 export interface ReceiptReadDuplicate {
-  paymentId: string;
+  // No id or reference for a payment this person may not open.
+  paymentId?: string;
   amountMinor: number;
   currency: string;
   paidAt: string;

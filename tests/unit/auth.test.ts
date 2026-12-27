@@ -24,6 +24,9 @@ describe("safeRedirect", () => {
     ["javascript URL", "javascript:alert(1)"],
     ["relative path", "settings/team"],
     ["empty value", ""],
+    ["path whose dots leave two slashes", "/..//evil.com"],
+    ["the same further in", "/settings/../..//evil.com"],
+    ["the same, percent-encoded", "/%2e%2e//evil.com"],
   ])("refuses a %s", (_, value) => {
     expect(safeRedirect(value, ORIGIN)).toBe(ROUTES.DASHBOARD);
   });

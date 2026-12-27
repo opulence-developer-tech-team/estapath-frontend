@@ -217,13 +217,15 @@ export default function PaymentDetail() {
             </h2>
             <p className="text-c14">{paymentsContent.duplicatesHint}</p>
             <ul className="flex flex-col gap-1">
-              {payment.possibleDuplicates.map((row) => (
-                <li key={row.id} className="text-c14 tabular-nums">
+              {payment.possibleDuplicates.map((row, index) => (
+                <li key={row.id ?? index} className="text-c14 tabular-nums">
                   {paymentsContent.duplicateLine(money(row.amountMinor), day(row.paidAt))}
                   {row.reference && ` · ${row.reference}`}{" "}
-                  <Link href={paymentPage(row.id)} className="font-inter-600 underline underline-offset-4">
-                    {paymentsContent.viewPayment}
-                  </Link>
+                  {row.id && (
+                    <Link href={paymentPage(row.id)} className="font-inter-600 underline underline-offset-4">
+                      {paymentsContent.viewPayment}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

@@ -64,12 +64,14 @@ export default function ReceiptReadResult({
         <div role="alert" className="flex flex-col gap-1 rounded-c10 border border-cbe123c/30 bg-cfff1f2 p-3 text-c14 text-cbe123c">
           <p className="font-inter-600">{receiptsContent.duplicatesTitle}</p>
           <ul className="flex flex-col gap-1">
-            {result.duplicates.map((row) => (
-              <li key={row.paymentId} className="tabular-nums">
+            {result.duplicates.map((row, index) => (
+              <li key={row.paymentId ?? index} className="tabular-nums">
                 {duplicateLine(formatMoney(row.amountMinor, row.currency, locale), formatDateInZone(row.paidAt, timezone, locale), DUPLICATE_WHY[row.why])}{" "}
-                <Link href={paymentPage(row.paymentId)} target="_blank" className="font-inter-600 underline underline-offset-4">
-                  {receiptsContent.openPayment}
-                </Link>
+                {row.paymentId && (
+                  <Link href={paymentPage(row.paymentId)} target="_blank" className="font-inter-600 underline underline-offset-4">
+                    {receiptsContent.openPayment}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

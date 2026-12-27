@@ -13,7 +13,8 @@ export interface PublicReceipt {
 
 // Mirrors IReceiptDuplicate: a payment already carrying the same receipt.
 export interface ReceiptDuplicate {
-  paymentId: string;
+  // None for a payment this person may not open.
+  paymentId?: string;
   amountMinor: number;
   currency: string;
   paidAt: string;
@@ -62,7 +63,8 @@ export interface PublicPayment {
   refundableMinor: number;
   remainingMinor: number;
   receipt?: PublicReceipt;
-  possibleDuplicates: { id: string; amountMinor: number; paidAt: string; reference?: string }[];
+  // No id or reference for one this person may not open.
+  possibleDuplicates: { id?: string; amountMinor: number; paidAt: string; reference?: string }[];
 }
 
 // Mirrors IPublicPaymentEvent.

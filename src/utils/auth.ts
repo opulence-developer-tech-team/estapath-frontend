@@ -23,7 +23,9 @@ export const safeRedirect = (value: string | null, origin: string = window.locat
   if (!value || !value.startsWith("/") || value.startsWith("//") || isUnsafeText(value)) return ROUTES.DASHBOARD;
 
   try {
-    return new URL(value, origin).origin === origin ? value : ROUTES.DASHBOARD;
+    const url = new URL(value, origin);
+    // "/..//evil.com" comes down to "//evil.com", which is another site.
+    return url.origin === origin && !url.pathname.startsWith("//") ? value : ROUTES.DASHBOARD;
   } catch {
     return ROUTES.DASHBOARD;
   }
