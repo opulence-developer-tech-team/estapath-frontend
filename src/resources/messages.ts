@@ -39,7 +39,7 @@ export const messageContent = {
   copied: "Copied. Paste it where you write to them.",
   notCopied: "Your browser didn't allow copying. Select the words and copy them.",
   smsParts: (parts: number) => (parts === 1 ? "This will be sent as 1 SMS." : `This will be sent as ${parts} SMS.`),
-  quiet: (until: string) => `It's late for this buyer. You may want to wait until ${until}.`,
+  quiet: (until: string) => `It's outside normal hours for this buyer. You may want to wait until ${until}.`,
   tooLong: (length: number, max: number) => `This message is ${length.toLocaleString("en")} characters long. Please shorten it to ${max.toLocaleString("en")}.`,
   numberFound: (number: string) => `${number} looks like an account, card or ID number. Buyers should only get payment details from your company's own documents.`,
   removeNumber: "Remove it",

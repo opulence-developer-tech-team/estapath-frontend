@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { messageContent } from "@/resources/messages";
 import { newSendKey, privateNumberIn, smsLink, smsParts, whatsappLink } from "@/utils/message";
 
 // 15 §7: the links hold exactly the words, and what a message may cost.
@@ -61,4 +62,12 @@ it("a key is a version 4 UUID, also where randomUUID is missing", () => {
   Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true });
   expect(newSendKey()).toMatch(v4);
   Object.defineProperty(crypto, "randomUUID", { value: real, configurable: true });
+});
+
+// Quiet hours run from 9 pm to 8 am in the buyer's time, so at 7:55 am the
+// note must not say it is late (15 §7.4).
+it("the quiet hours note is true in the morning as well as at night", () => {
+  const note = messageContent.quiet("8:00 am");
+  expect(note).not.toMatch(/\blate\b/i);
+  expect(note).toBe("It's outside normal hours for this buyer. You may want to wait until 8:00 am.");
 });
