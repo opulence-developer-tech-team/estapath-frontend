@@ -1,9 +1,9 @@
 import fs from "node:fs";
-import path from "node:path";
 import { Browser, BrowserContext, expect, test, TestInfo } from "@playwright/test";
 import { greeting, isPhone, seedPassword, SEEDED, throttle } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { measureInApp, measureLoad, ScreenTiming, Visit } from "./measure";
+import { watchVisit } from "./keptVisit";
 import { CONTENT_BUDGET_MS, perfScreens } from "./screens";
 import { outDirOf, PERF, PHONE_4G, runFile } from "./perf.config";
 import { contentMisses, usableOverLimit } from "./limits";
@@ -42,17 +42,15 @@ test("time to content, time to usable and API calls per screen", async ({ page, 
   const results: ScreenTiming[] = [];
   for (const { screen, path: url, email } of screens) {
     const context = await signedInContext(browser, testInfo, email);
-    // Doc 10 §8.14: the trace of a first visit over the content limit is
-    // kept on disk (perf-results/ is never committed: a trace holds the test
-    // session's cookies). It records requests and actions only: screenshots
-    // and page snapshots would slow the visit being timed.
-    await context.tracing.start({ screenshots: false, snapshots: false, sources: false });
+    // Doc 10 §8.14: a first visit over the content limit is kept on disk
+    // (perf-results/ is never committed: it holds the test session's cookies).
+    const done = await watchVisit(context);
     const fresh = await context.newPage();
     await throttle(fresh, testInfo);
     const first = await measureLoad(fresh, screen, url, Visit.First);
     results.push(first);
     const missed = testInfo.project.name !== PHONE_4G && contentMisses([[first]]).length > 0;
-    await context.tracing.stop(missed ? { path: path.join(PERF.outDir, "traces", `${PERF.label}-${testInfo.project.name}-${testInfo.repeatEachIndex + 1}-${screen.replace(/\W+/g, "-").toLowerCase()}.zip`) } : undefined);
+    await done(missed ? `${PERF.label}-${testInfo.project.name}-${testInfo.repeatEachIndex + 1}-${screen.replace(/\W+/g, "-").toLowerCase()}` : undefined);
     results.push(await measureLoad(fresh, screen, url, Visit.Return));
     await context.close();
 
