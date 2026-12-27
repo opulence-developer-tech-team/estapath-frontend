@@ -14,7 +14,7 @@ export const cardDescriptions = {
   byStage: (isOwner: boolean) => (isOwner ? "Every buyer in the company, by the stage they're at now." : "Your assigned buyers, by the stage they're at now."),
 
   // Home dashboard: needs attention.
-  overdueNextActions: "Buyers whose next action was due before now. Lost buyers aren't counted.",
+  overdueNextActions: "Buyers whose next action was due before today. Lost buyers aren't counted.",
   overdueInstalments: "Sales with an instalment past its due date and unpaid, unless a payment waiting to be verified covers it.",
   inspectionsToday: "Visits booked for today that are still to happen.",
   unassigned: "Buyers with no sales rep. Lost buyers aren't counted.",

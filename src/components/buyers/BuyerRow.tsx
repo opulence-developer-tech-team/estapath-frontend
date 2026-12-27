@@ -5,6 +5,7 @@ import { BUYER_ROW_COLUMNS, buyerPage } from "@/constants/buyer";
 import { buyersContent } from "@/resources/buyers";
 import { chatImportsContent } from "@/resources/chatImports";
 import { BuyerRowProps } from "@/types/buyer";
+import { isOverdueFollowUp } from "@/utils/followUp";
 import { formatInZone } from "@/utils/format";
 import PhoneText from "@/components/shared/PhoneText";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { IconName } from "@/utils/enum";
 // One buyer: a compact row that opens their page. On a phone: name and
 // stage, then the next action. From md up the same row lines up as a table.
 export default function BuyerRow({ buyer, showAssignee, locale, timezone, now }: BuyerRowProps) {
-  const overdue = buyer.nextActionAt !== undefined && new Date(buyer.nextActionAt).getTime() < now;
+  const overdue = isOverdueFollowUp(buyer.nextActionAt, timezone, now);
 
   return (
     <li>
