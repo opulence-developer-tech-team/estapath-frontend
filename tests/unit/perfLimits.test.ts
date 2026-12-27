@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
+import { CONTENT_ONLY_SCREENS, ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
 import { readVmStat } from "../../e2e/perf/machine";
 import { PHONE_4G, runFile } from "../../e2e/perf/perf.config";
 
@@ -109,6 +109,14 @@ describe("a failed speed check", () => {
   it("finds every first visit over the content limit, with its run", () => {
     const runs = [[row("A sale", "first", 2400)], [row("A sale", "first", 2760), row("A sale", "return", 2760), row("Chat review", "first", 9000)], [row("A sale", "first", 2500)]];
     expect(contentMisses(runs)).toEqual([saleMiss]);
+  });
+
+  it("holds the Phase 7 screens to the content limit too, with no usable limit of their own yet", () => {
+    for (const screen of CONTENT_ONLY_SCREENS) {
+      expect(contentMisses([[row(screen, "first", 2501)]])).toEqual([{ screen, run: 1, mainContentMs: 2501 }]);
+      expect(contentMisses([[row(screen, "first", 2500)]])).toEqual([]);
+      expect(USABLE_LIMIT_MS[screen]).toBeUndefined();
+    }
   });
 
   it("may be run again once: not after a pass, and not a third time", () => {

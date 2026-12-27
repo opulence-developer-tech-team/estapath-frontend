@@ -111,6 +111,7 @@ export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
     }
   }
   if (!buyerId || !saleId) throw new Error("No seeded buyer with a sale to time.");
+  const rep = await repWithWork(page);
   return [
     { screen: "Dashboard", path: "/dashboard" },
     { screen: "Buyers list", path: "/buyers" },
@@ -118,7 +119,15 @@ export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
     { screen: "A sale", path: `/sales/${saleId}` },
     { screen: "Payments", path: "/payments" },
     { screen: "Collections", path: "/collections" },
-    { screen: "Daily list", path: "/today", email: await repWithWork(page) },
+    { screen: "Daily list", path: "/today", email: rep },
+    // Phase 7 (16 §12): the content limit holds them; "usable" is reported.
+    { screen: "Performance", path: "/performance" },
+    { screen: "Performance: Collections", path: "/performance?section=collections" },
+    { screen: "Performance: Reps", path: "/performance?section=reps" },
+    { screen: "Performance: Sources", path: "/performance?section=sources" },
+    { screen: "Performance: AI", path: "/performance?section=ai" },
+    { screen: "Behind a figure", path: "/performance/list?metric=outstanding" },
+    { screen: "My figures", path: "/performance", email: rep },
     // 5d: measured, not under the 2.5 s budget (they are not built server-first).
     ...(await chatBuyer(page.context().request).then(({ buyerId, importId }) => [
       { screen: "Chat review", path: `/buyers/${buyerId}/chat-import/${importId}` },

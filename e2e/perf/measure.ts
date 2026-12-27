@@ -234,5 +234,6 @@ export const measureLoad = async (page: Page, screen: string, path: string, visi
 export const measureInApp = async (page: Page, screen: string, path: string) =>
   record(page, screen, Visit.InApp, true, async () => {
     await page.evaluate((target) => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push(target), path);
-    await page.waitForURL((url) => url.pathname === path.split("?")[0], { timeout: 90_000 });
+    // With its query when it has one: two sections of Performance share a path.
+    await page.waitForURL((url) => (path.includes("?") ? `${url.pathname}${url.search}` : url.pathname) === path, { timeout: 90_000 });
   });
