@@ -187,7 +187,7 @@ const M = 100_000_000;
 const lagosToday = () => new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
 const amountOf = async (page: Page, metric: string) => {
   await expect(card(page, metric)).toBeVisible();
-  return Number((await card(page, metric).locator(".text-c24").innerText()).replace(/\D/g, ""));
+  return Number((await card(page, metric).locator(".text-c24").innerText()).replace(/[^\d.]/g, ""));
 };
 const newSale = async (page: Page, name: string) => {
   const buyer = await newBuyer(page, name);
@@ -215,8 +215,8 @@ test("collected: only confirmed money counts, a reversal takes it off, and it eq
   await page.reload();
   expect([await amountOf(page, "collected"), await amountOf(page, "outstanding")]).toEqual([collected + 1_000_000, outstanding + 9_000_000]);
   const { totals } = await api(page, "GET", "/collections");
-  expect((collected + 1_000_000) * 100).toBe(totals.collectedMinor);
-  expect((await amountOf(page, "overdue")) * 100).toBe(totals.overdueMinor);
+  expect(Math.round((collected + 1_000_000) * 100)).toBe(totals.collectedMinor);
+  expect(Math.round((await amountOf(page, "overdue")) * 100)).toBe(totals.overdueMinor);
 
   await card(page, "collected").getByRole("link").click();
   await expect(page.getByTestId("metric-count")).toContainText(`make up ₦${(collected + 1_000_000).toLocaleString("en")}`);
@@ -233,8 +233,8 @@ test("a rep's money: the line about buyers who moved, and only their own", async
   await page.goto("/performance?section=collections");
   await expect(page.getByText("Money follows the buyer's rep today. Sales stay with the rep who made them.").filter({ visible: true })).toBeVisible();
   const { totals } = await api(page, "GET", "/collections");
-  expect((await amountOf(page, "collected")) * 100).toBe(totals.collectedMinor);
-  expect((await amountOf(page, "overdue")) * 100).toBe(totals.overdueMinor);
+  expect(Math.round((await amountOf(page, "collected")) * 100)).toBe(totals.collectedMinor);
+  expect(Math.round((await amountOf(page, "overdue")) * 100)).toBe(totals.overdueMinor);
 });
 
 for (const width of [390, 768, 1280]) {
@@ -329,13 +329,13 @@ for (const width of [390, 768, 1280]) {
       (data) => {
         const row = { ...data.everyone, enquiries: 1234, valueMinor: big, collectedMinor: big, outstandingMinor: big, overdueMinor: big, firstContactMinutes: 3000 };
         data.everyone = row;
-        data.people = Array.from({ length: 30 }, (_, index) => ({ ...row, id: String(index).padStart(24, "0"), name: `Oluwaseun Adebayo-Williams ${String(index + 1).padStart(2, "0")}`, hasAccess: index !== 1, firstContactMinutes: index === 2 ? null : 3000 }));
+        data.people = Array.from({ length: 30 }, (_, index) => ({ ...row, id: String(index).padStart(24, "0"), name: `Oluwadamilola Adebayo-Williams ${String(index + 1).padStart(2, "0")}`, hasAccess: index !== 1, firstContactMinutes: index === 2 ? null : 14_279 }));
         data.noRep = { ...row, purchases: 0 };
       },
       "/metrics/reps"
     );
     await page.goto("/performance?section=reps");
-    const names = page.getByRole("link", { name: /^Oluwaseun/ }).filter({ visible: true });
+    const names = page.getByRole("link", { name: /^Oluwadamilola/ }).filter({ visible: true });
     // A desktop has two tables: the work, and the money.
     const times = width >= 1280 ? 2 : 1;
     await expect(names).toHaveCount(10 * times);
@@ -369,7 +369,7 @@ test("sources: a campaign's enquiry, visit and ad spend, and what each cost", as
   await page.getByRole("textbox", { name: /ad spend/i }).fill("100000");
   await page.getByRole("button", { name: /save/i }).click();
   await expect(page.getByRole("heading", { level: 1, name }).filter({ visible: true })).toBeVisible();
-  for (const person of ["One", "Two", "Three"]) await api(page, "POST", "/buyers", { name: `QA Lead ${person} ${name}`, phone: `0810${String(++phone % 10_000_000).padStart(7, "0")}`, source: "facebook", campaignId: campaign.id, confirmSimilar: true });
+  for (const person of ["One", "Two", "Three"]) await api(page, "POST", "/buyers", { name: `Lead ${person} ${name.replace("QA ", "")}`, phone: `0810${String(++phone % 10_000_000).padStart(7, "0")}`, source: "facebook", campaignId: campaign.id, confirmSimilar: true });
   await page.goto("/performance?section=sources");
   await expect(costs).toContainText("₦100,000");
   // 100,000 / 3, to the nearest naira.
@@ -516,7 +516,7 @@ test("AI: a drafted message is counted once as waiting, and a rep can't open it"
   await api(page, "POST", `/buyers/${id}/message-drafts`, { purpose: "follow_up", language: "en" });
   await page.goto("/performance?section=ai");
   const drafted = page.getByRole("list", { name: "By what it suggested" }).getByRole("listitem").filter({ hasText: "Drafted message" });
-  await expect(drafted).toContainText(`Waiting${before.everything.waiting + 1}`);
+  await expect(drafted).toContainText(`Waiting${(before.kinds.find((row) => row.kind === AiSuggestionKind.DraftMessage)?.waiting ?? 0) + 1}`);
   await expect(page.getByText(new RegExp(`${before.noOne.waiting + 1} still waiting\\.`)).filter({ visible: true })).toBeVisible();
   // No comparison and no score.
   await expect(page.getByText(/compared with|%/).filter({ visible: true })).toHaveCount(0);

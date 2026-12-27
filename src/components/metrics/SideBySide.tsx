@@ -32,11 +32,11 @@ export default function SideBySide<T>({ label, first, rows, groups }: SideBySide
                 <caption className="sr-only">{group.caption}</caption>
                 <thead className="bg-cf8fafc align-bottom text-c334155">
                   <tr>
-                    <th scope="col" className="p-3 font-inter-600">
+                    <th scope="col" className="py-3 pr-2 pl-3 font-inter-600">
                       {first}
                     </th>
                     {group.columns.map((column) => (
-                      <th key={column.label} scope="col" className="p-3 text-right font-inter-600">
+                      <th key={column.label} scope="col" className="px-2 py-3 text-right font-inter-600 last:pr-3">
                         {column.short ?? column.label}
                       </th>
                     ))}
@@ -45,11 +45,11 @@ export default function SideBySide<T>({ label, first, rows, groups }: SideBySide
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.key} className="border-t border-cf1f5f9">
-                      <th scope="row" className="px-3 py-2 text-c16">
+                      <th scope="row" className="py-2 pr-2 pl-3 text-c16">
                         {name(row)}
                       </th>
                       {group.columns.map((column) => (
-                        <td key={column.label} className={`p-3 text-right tabular-nums text-c0f172a ${row.isTotal ? "font-inter-700" : ""}`}>
+                        <td key={column.label} className={`px-2 py-3 text-right tabular-nums last:pr-3 text-c0f172a ${row.isTotal ? "font-inter-700" : ""}`}>
                           {column.cell(row.data)}
                         </td>
                       ))}

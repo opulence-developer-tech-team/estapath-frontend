@@ -77,10 +77,10 @@ export default function PeriodPicker({ section, filters, period }: PeriodPickerP
       )}
       <FormError message={error} />
       {period && (
-        <p className="text-c14 text-c5b6b80">
-          {against()}
+        <p className="flex flex-wrap items-center gap-x-2 text-c14 text-c5b6b80">
+          <span>{against()}</span>
           {typedMonth && isOwner && (
-            <Link href={baselinePage(typedMonth, section, filters)} className="ml-2 inline-flex min-h-12 items-center font-inter-600 text-c1a5c48 underline underline-offset-4">
+            <Link href={baselinePage(typedMonth, section, filters)} className="inline-flex min-h-12 items-center font-inter-600 text-c1a5c48 underline underline-offset-4">
               {period.comparison.basis === ComparisonBasis.Baseline ? metricsContent.changeTyped : metricsContent.addTyped}
             </Link>
           )}
