@@ -1225,11 +1225,21 @@ export enum MetricKey {
   NotYetContacted = "not_yet_contacted",
   NotTimed = "not_timed",
   OverdueFollowUps = "overdue_follow_ups",
+  Collected = "collected",
+  Refunded = "refunded",
+  KeptAfterRefunds = "kept_after_refunds",
+  Outstanding = "outstanding",
+  Overdue = "overdue",
+  OverdueBuyers = "overdue_buyers",
+  Reminded = "reminded",
+  PaidAfterReminder = "paid_after_reminder",
+  WaitingToBeVerified = "waiting_to_be_verified",
 }
 
 // Its sections, each with its own address and request (16 §11.1).
 export enum PerformanceSection {
   Sales = "sales",
+  Collections = "collections",
 }
 
 export enum PeriodChoice {

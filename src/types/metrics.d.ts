@@ -41,11 +41,24 @@ export interface SalesMetrics {
   now: { at: string; overdueFollowUps: number };
 }
 
+export interface CollectionsMetrics {
+  period: MetricPeriod;
+  currency: string;
+  figures: Record<MetricKey, Figure>;
+  collectedCount: number;
+  asOf: string;
+  coveredMinor: number;
+  coveredSales: number;
+  reminders: { stillOpen: number; isCompared: boolean };
+  now: { at: string; waitingMinor: number; waitingCount: number };
+}
+
 export interface MetricRow {
   isAnotherRep?: true;
   buyer?: { id: string; name: string; phoneE164?: string; stage: BuyerStage; isRemoved?: true };
   sale?: { id: string; unitLabel: string; estateName: string };
   inspectionId?: string;
+  paymentId?: string;
   amountMinor?: number;
   at?: string;
   date?: string;
@@ -62,7 +75,7 @@ export interface MetricRows {
   nextPage: number | null;
 }
 
-export type SectionData = SalesMetrics;
+export type SectionData = SalesMetrics | CollectionsMetrics;
 
 export interface PerformanceScreenProps extends ServerScreenProps<[SectionData]> {
   section: PerformanceSection;
@@ -82,6 +95,11 @@ export interface PeriodPickerProps {
 
 export interface SalesSectionProps {
   data: SalesMetrics;
+  filters: MetricFilters;
+}
+
+export interface CollectionsSectionProps {
+  data: CollectionsMetrics;
   filters: MetricFilters;
 }
 

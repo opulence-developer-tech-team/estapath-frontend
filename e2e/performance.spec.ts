@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SalesMetrics } from "../src/types/metrics";
+import { CollectionsMetrics, SalesMetrics } from "../src/types/metrics";
 import { ComparisonBasis, RateStep } from "../src/utils/enum";
 import { clearServerFaults, greeting, openMenu, SEEDED, setServerFaults, signIn } from "./helpers";
 
@@ -143,11 +143,11 @@ test("when the figures can't be read it says so, and Try again reads them", asyn
 
 // Answers a browser read with these figures, so the screen shows a state the
 // test company can't be in.
-const answerWith = async (page: Page, change: (data: SalesMetrics) => void) => {
-  const data = (await api(page, "GET", "/metrics/sales")) as SalesMetrics;
+const answerWith = async <T = SalesMetrics>(page: Page, change: (data: T) => void, path = "/metrics/sales") => {
+  const data = (await api(page, "GET", path)) as T;
   change(data);
-  await setServerFaults(page.request, [{ path: "/metrics/sales", status: 500 }]);
-  await page.route("**/api/v1/metrics/sales*", (route) => route.fulfill({ json: { data } }));
+  await setServerFaults(page.request, [{ path, status: 500 }]);
+  await page.route(`**/api/v1${path}*`, (route) => route.fulfill({ json: { data } }));
 };
 
 for (const width of [390, 768, 1280]) {
@@ -178,6 +178,101 @@ for (const width of [390, 768, 1280]) {
     expect((await amount.boundingBox())!.height).toBeLessThanOrEqual(48);
     await noSideways(page);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/sales-${width}.png`, fullPage: true });
+    await clearServerFaults(page.request);
+  });
+}
+
+// Collections (16 §6, §11.1).
+const M = 100_000_000;
+const lagosToday = () => new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
+const amountOf = async (page: Page, metric: string) => {
+  await expect(card(page, metric)).toBeVisible();
+  return Number((await card(page, metric).locator(".text-c24").innerText()).replace(/\D/g, ""));
+};
+const newSale = async (page: Page, name: string) => {
+  const buyer = await newBuyer(page, name);
+  const { estate } = await api(page, "POST", "/estates", { name: `${name} Estate` });
+  const { unit } = await api(page, "POST", "/units", { estateId: estate.id, label: `${name} Plot`, type: "plot", size: { value: 500, unit: "sqm" }, priceMinor: 10 * M });
+  const { sale } = await api(page, "POST", "/sales", { buyerId: buyer.id, unitId: unit.id, saleDate: lagosToday(), firstDueDate: "2099-01-01", terms: { depositType: "fixed", depositMinor: 2 * M, instalmentCount: 1, instalmentAmountRule: "equal_split" } });
+  return { buyerId: buyer.id, saleId: sale.id as string };
+};
+
+test("collected: only confirmed money counts, a reversal takes it off, and it equals Collections", async ({ page }) => {
+  await signedIn(page);
+  await page.goto("/performance");
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Collections" }).click();
+  await expect(page).toHaveURL(/section=collections/);
+  const [collected, outstanding] = [await amountOf(page, "collected"), await amountOf(page, "outstanding")];
+  const name = `QA Money ${Date.now()}`;
+  const { buyerId, saleId } = await newSale(page, name);
+  const { payment } = await api(page, "POST", "/payments", { buyerId, saleId, amountMinor: M, paidAt: lagosToday(), method: "bank_transfer" });
+  await page.reload();
+  // The new sale is owed; the payment waits.
+  expect([await amountOf(page, "collected"), await amountOf(page, "outstanding")]).toEqual([collected, outstanding + 10_000_000]);
+  await expect(card(page, "waiting_to_be_verified")).toBeVisible();
+
+  await api(page, "POST", `/payments/${payment.id}/confirm`, {});
+  await page.reload();
+  expect([await amountOf(page, "collected"), await amountOf(page, "outstanding")]).toEqual([collected + 1_000_000, outstanding + 9_000_000]);
+  const { totals } = await api(page, "GET", "/collections");
+  expect((collected + 1_000_000) * 100).toBe(totals.collectedMinor);
+  expect((await amountOf(page, "overdue")) * 100).toBe(totals.overdueMinor);
+
+  await card(page, "collected").getByRole("link").click();
+  await expect(page.getByTestId("metric-count")).toContainText(`make up ₦${(collected + 1_000_000).toLocaleString("en")}`);
+  await page.getByRole("list", { name: "Collected" }).getByRole("link").filter({ hasText: name }).click();
+  await expect(page).toHaveURL(new RegExp(`/payments/${payment.id}`));
+
+  await api(page, "POST", `/payments/${payment.id}/reverse`, { amountMinor: M, reason: "Bank recall" });
+  await page.goto("/performance?section=collections");
+  expect([await amountOf(page, "collected"), await amountOf(page, "outstanding")]).toEqual([collected, outstanding + 10_000_000]);
+});
+
+test("a rep's money: the line about buyers who moved, and only their own", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await page.goto("/performance?section=collections");
+  await expect(page.getByText("Money follows the buyer's rep today. Sales stay with the rep who made them.")).toBeVisible();
+  const { totals } = await api(page, "GET", "/collections");
+  expect((await amountOf(page, "collected")) * 100).toBe(totals.collectedMinor);
+  expect((await amountOf(page, "overdue")) * 100).toBe(totals.overdueMinor);
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`money, in words, with very large amounts at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signedIn(page);
+    const big = 1_234_567_890_000;
+    await answerWith<CollectionsMetrics>(
+      page,
+      (data) => {
+        data.period = { ...data.period, from: "2026-08-01", to: "2026-08-20", today: "2026-08-20", comparison: { from: "2026-07-01", to: "2026-07-20", basis: ComparisonBasis.Measured } };
+        Object.assign(data, { asOf: "2026-08-20", collectedCount: 12, coveredMinor: M, coveredSales: 1, reminders: { stillOpen: 1, isCompared: false }, now: { at: data.now.at, waitingMinor: big, waitingCount: 3 } });
+        data.figures.collected = { value: big, earlier: big - M, difference: M };
+        data.figures.refunded = { value: M, earlier: M, difference: 0 };
+        data.figures.kept_after_refunds = { value: big - M };
+        data.figures.outstanding = { value: big, earlier: big + M, difference: -M };
+        data.figures.overdue = { value: 5 * M, earlier: 3 * M, difference: 3 * M };
+        data.figures.overdue_buyers = { value: 1, earlier: 1, difference: 0 };
+        data.figures.reminded = { value: 2 };
+        data.figures.paid_after_reminder = { value: 1 };
+      },
+      "/metrics/collections"
+    );
+    await page.goto("/performance?section=collections");
+    await expect(card(page, "collected")).toContainText("₦1,000,000 more than 1–20 July");
+    await expect(card(page, "collected")).toContainText("From 12 payments");
+    await expect(card(page, "kept_after_refunds").getByRole("link")).toHaveCount(0);
+    await expect(card(page, "outstanding")).toContainText("₦1,000,000 less than 1–20 July");
+    await expect(card(page, "overdue")).toContainText("₦3,000,000 more than 1–20 July");
+    await expect(card(page, "overdue")).toContainText("The comparison includes payments being checked.");
+    await expect(card(page, "overdue")).toContainText("₦1,000,000 more is covered by payments being checked.");
+    await expect(page.getByRole("heading", { name: "Owed today" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "2 overdue buyers were reminded." })).toBeVisible();
+    await expect(page.getByRole("link", { name: "1 paid within 14 days after." })).toBeVisible();
+    await expect(page.getByText("Not compared yet: 1 buyer is still inside the 14 days.")).toBeVisible();
+    expect((await card(page, "collected").getByRole("link").boundingBox())!.height).toBeLessThanOrEqual(48);
+    await noSideways(page);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/collections-${width}.png`, fullPage: true });
     await clearServerFaults(page.request);
   });
 }

@@ -77,4 +77,13 @@ export const TONE_TEXT: Record<ChangeTone, string> = {
 
 // The section a figure's list goes back to.
 export const sectionOf = (metric: MetricKey): PerformanceSection => SECTION_METRICS.find(([, metrics]) => metrics.includes(metric))?.[0] ?? PerformanceSection.Sales;
-const SECTION_METRICS: [PerformanceSection, MetricKey[]][] = [];
+const SECTION_METRICS: [PerformanceSection, MetricKey[]][] = [
+  [
+    PerformanceSection.Collections,
+    [MetricKey.Collected, MetricKey.Refunded, MetricKey.Outstanding, MetricKey.Overdue, MetricKey.OverdueBuyers, MetricKey.Reminded, MetricKey.PaidAfterReminder, MetricKey.WaitingToBeVerified],
+  ],
+];
+
+// Figures about one day, the last of the dates; and those about now.
+export const STANDING: MetricKey[] = [MetricKey.Outstanding, MetricKey.Overdue, MetricKey.OverdueBuyers];
+export const RIGHT_NOW: MetricKey[] = [MetricKey.OverdueFollowUps, MetricKey.WaitingToBeVerified];

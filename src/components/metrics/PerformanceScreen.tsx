@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import CollectionsSection from "@/components/metrics/CollectionsSection";
 import PeriodPicker from "@/components/metrics/PeriodPicker";
 import SalesSection from "@/components/metrics/SalesSection";
 import SectionTabs from "@/components/metrics/SectionTabs";
@@ -13,10 +14,10 @@ import { useIsOwner } from "@/hooks/usePermission";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { NO_REP, performancePage, sectionPath } from "@/constants/metrics";
 import { metricsContent } from "@/resources/metrics";
-import { PerformanceScreenProps, SectionData } from "@/types/metrics";
+import { CollectionsMetrics, PerformanceScreenProps, SalesMetrics, SectionData } from "@/types/metrics";
 import { HttpMethod, LoadingShape, PerformanceSection } from "@/utils/enum";
 
-const SECTIONS = { owner: [PerformanceSection.Sales], rep: [PerformanceSection.Sales] };
+const SECTIONS = { owner: [PerformanceSection.Sales, PerformanceSection.Collections], rep: [PerformanceSection.Sales, PerformanceSection.Collections] };
 
 // /performance (16 §11): the Owner's figures for any dates; the same page is
 // a rep's "My figures", with only their own. Each section is its own request.
@@ -51,7 +52,13 @@ export default function PerformanceScreen({ section, filters, initial, pending }
           </Link>
         </p>
       )}
-      {!data ? error ? <FormError message={error} /> : <LoadingState message={metricsContent.loading} shape={LoadingShape.Detail} /> : <SalesSection data={data} filters={filters} />}
+      {!data ? (
+        error ? <FormError message={error} /> : <LoadingState message={metricsContent.loading} shape={LoadingShape.Detail} />
+      ) : section === PerformanceSection.Collections ? (
+        <CollectionsSection data={data as CollectionsMetrics} filters={filters} />
+      ) : (
+        <SalesSection data={data as SalesMetrics} filters={filters} />
+      )}
     </div>
   );
 }

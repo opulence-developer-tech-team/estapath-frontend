@@ -12,6 +12,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import { useHttp } from "@/hooks/useHttp";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { buyerPage } from "@/constants/buyer";
+import { paymentPage } from "@/constants/payment";
 import { performancePage, rowsPath } from "@/constants/metrics";
 import { salePage } from "@/constants/sale";
 import { STAGE_LABELS } from "@/resources/buyers";
@@ -19,9 +20,9 @@ import { countOf, METRICS, metricsContent, PEOPLE, ROW_NOUN } from "@/resources/
 import { RootState } from "@/store/redux";
 import { MetricListProps, MetricRow, MetricRows } from "@/types/metrics";
 import { ButtonVariant, HttpMethod, IconName, LoadingShape } from "@/utils/enum";
-import { formatCalendarDate, formatInZone, todayInZone } from "@/utils/format";
+import { formatCalendarDate, formatDateInZone, formatInZone, todayInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
-import { periodName, sectionOf } from "@/utils/metrics";
+import { periodName, RIGHT_NOW, sectionOf, STANDING } from "@/utils/metrics";
 
 const ROW = "flex min-h-16 flex-col justify-center gap-0.5 px-4 py-3";
 
@@ -54,14 +55,19 @@ export default function MetricList({ metric, filters, initial, pending }: Metric
   const section = sectionOf(metric);
   const noun = ROW_NOUN[metric] ?? PEOPLE;
   const money = (minor: number) => formatMoney(minor, data!.currency, locale);
-  const when = (row: MetricRow) => (row.at ? formatInZone(row.at, timezone, locale) : row.date ? formatCalendarDate(row.date, locale) : "");
+  const when = (row: MetricRow) => (row.at ? (row.paymentId ? formatDateInZone : formatInZone)(row.at, timezone, locale) : row.date ? formatCalendarDate(row.date, locale) : "");
+  const dates = (rows: MetricRows) => {
+    const today = todayInZone(timezone ?? "UTC");
+    const { from, to } = rows.period;
+    return RIGHT_NOW.includes(metric) ? metricsContent.now : STANDING.includes(metric) ? metricsContent.onDay(periodName(to, to, today, locale)) : periodName(from, to, today, locale);
+  };
   const describe = (row: MetricRow) =>
-    [row.sale && `${row.sale.unitLabel}, ${row.sale.estateName}`, when(row), !row.sale && row.buyer && STAGE_LABELS[row.buyer.stage], row.isCancelled && metricsContent.cancelledRow, row.buyer?.isRemoved && metricsContent.removedBuyer].filter(Boolean).join(" · ");
-  const hrefOf = (row: MetricRow) => (row.sale ? salePage(row.sale.id) : row.buyer && !row.buyer.isRemoved ? buyerPage(row.buyer.id) : undefined);
+    [row.sale && `${row.sale.unitLabel}, ${row.sale.estateName}`, STANDING.includes(metric) ? undefined : when(row), !row.sale && row.buyer && STAGE_LABELS[row.buyer.stage], row.isCancelled && metricsContent.cancelledRow, row.buyer?.isRemoved && metricsContent.removedBuyer].filter(Boolean).join(" · ");
+  const hrefOf = (row: MetricRow) => (row.paymentId ? paymentPage(row.paymentId) : row.sale ? salePage(row.sale.id) : row.buyer && !row.buyer.isRemoved ? buyerPage(row.buyer.id) : undefined);
   const inside = (row: MetricRow) => (
     <>
       <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-c16 font-inter-600 break-words text-c0f172a">{row.buyer?.name}</span>
+        <span className="min-w-0 text-c16 font-inter-600 break-words text-c0f172a">{row.buyer?.name ?? metricsContent.noBuyer}</span>
         {row.amountMinor !== undefined && <span className="shrink-0 text-c16 font-inter-700 tabular-nums text-c0f172a">{money(row.amountMinor)}</span>}
       </span>
       <span className="text-c14 text-c5b6b80">{describe(row)}</span>
@@ -74,7 +80,7 @@ export default function MetricList({ metric, filters, initial, pending }: Metric
         <Icon name={IconName.Back} />
         {metricsContent.back(metricsContent.sections[section])}
       </Link>
-      <PageHeader title={METRICS[metric].label} description={data ? periodName(data.period.from, data.period.to, todayInZone(timezone ?? "UTC"), locale) : undefined} />
+      <PageHeader title={METRICS[metric].label} description={data ? dates(data) : undefined} />
       {!data ? (
         error ? <FormError message={error} /> : <LoadingState message={metricsContent.listLoading} shape={LoadingShape.List} />
       ) : (

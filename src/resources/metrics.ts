@@ -58,6 +58,41 @@ export const METRICS: Record<MetricKey, MetricWords> = {
     label: "Overdue follow-ups",
     definition: ["Buyers whose next action was due before today. Lost buyers aren't counted.", "This is now, whatever dates you choose: Estapath keeps no history of it."],
   },
+  [MetricKey.Collected]: {
+    label: "Collected",
+    definition: [
+      "Confirmed payments, by the day the buyer paid.",
+      "Money reversed later is taken off the day it was paid, so an earlier month can change.",
+      "Refunds are shown on their own line. Payments still being checked aren't counted.",
+      "For a rep: the payments of the buyers they have today.",
+    ],
+  },
+  [MetricKey.Refunded]: { label: "Refunded", definition: ["Money paid back to buyers, by the day it was paid back."] },
+  [MetricKey.KeptAfterRefunds]: { label: "Kept after refunds", definition: ["Collected less Refunded, in these dates."] },
+  [MetricKey.Outstanding]: {
+    label: "Outstanding",
+    definition: ["What buyers still owed on their sales on the last of these dates.", "Cancelled sales aren't counted, nor sales made after that day.", "For a rep: the buyers they have today."],
+  },
+  [MetricKey.Overdue]: {
+    label: "Overdue",
+    definition: [
+      "The part of Outstanding whose due date had passed.",
+      "Today, sales whose overdue money is covered by payments being checked are left out, as on Collections. For a past day, and in comparisons, they are counted: Estapath doesn't keep what was being checked that day.",
+      "For a rep: the buyers they have today.",
+    ],
+  },
+  [MetricKey.OverdueBuyers]: { label: "Overdue buyers", definition: ["Buyers who owed overdue money on the last of these dates. Each counts once.", "For a rep: the buyers they have today."] },
+  [MetricKey.Reminded]: { label: "Overdue buyers reminded", definition: ["Overdue buyers sent a reminder about it in these dates. Each counts once.", "For a rep: the reminders they sent."] },
+  [MetricKey.PaidAfterReminder]: {
+    label: "Paid after a reminder",
+    definition: [
+      "Overdue buyers who were reminded in these dates and made a payment in the 14 days after.",
+      "They paid after the reminder. We can't know they paid because of it.",
+      "A payment on the same day as the reminder isn't counted: only its date is kept, so it may have come first.",
+      "For a rep: the buyers they reminded first.",
+    ],
+  },
+  [MetricKey.WaitingToBeVerified]: { label: "Waiting to be verified", definition: ["Payments recorded and not yet confirmed. They aren't counted as collected.", "This is now, whatever dates you choose."] },
 };
 
 export const UP_IS: Partial<Record<MetricKey, UpIs>> = {
@@ -68,6 +103,9 @@ export const UP_IS: Partial<Record<MetricKey, UpIs>> = {
   [MetricKey.Purchases]: UpIs.Good,
   [MetricKey.SalesValue]: UpIs.Good,
   [MetricKey.FirstContact]: UpIs.Bad,
+  [MetricKey.Collected]: UpIs.Good,
+  [MetricKey.Overdue]: UpIs.Bad,
+  [MetricKey.OverdueBuyers]: UpIs.Bad,
 };
 
 const RATE_WORDS: Record<RateStep, string> = {
@@ -81,7 +119,7 @@ export const metricsContent = {
   title: "Performance",
   titleRep: "My figures",
   loading: "Adding up your figures…",
-  sections: { [PerformanceSection.Sales]: "Sales" } satisfies Record<PerformanceSection, string>,
+  sections: { [PerformanceSection.Sales]: "Sales", [PerformanceSection.Collections]: "Collections" } satisfies Record<PerformanceSection, string>,
   sectionsLabel: "Sections",
   // Dates
   period: "Dates",
@@ -130,6 +168,22 @@ export const metricsContent = {
   notTimed: (count: number) => `${count.toLocaleString("en")} not timed`,
   now: "Now",
   nowAt: (time: string) => `As it stands now, ${time}, whatever dates you choose.`,
+  // Collections
+  received: "Money received",
+  fromPayments: (count: number) => `From ${plural(count, "payment", "payments")}`,
+  owedToday: "Owed today",
+  owedOn: (day: string) => `Owed on ${day}`,
+  covered: (amount: string) => `${amount} more is covered by payments being checked.`,
+  countsChecked: "The comparison includes payments being checked.",
+  moneyFollows: "Money follows the buyer's rep today. Sales stay with the rep who made them.",
+  remindedNone: "No overdue buyer was reminded in these dates.",
+  reminded: (count: number) => `${plural(count, "overdue buyer was", "overdue buyers were")} reminded.`,
+  paidAfter: (count: number) => `${count === 0 ? "None" : count.toLocaleString("en")} paid within 14 days after.`,
+  stillOpen: (count: number, isComparable: boolean) => {
+    const who = count === 0 ? "a reminder is" : `${plural(count, "buyer is", "buyers are")}`;
+    const text = `${who} still inside ${count === 0 ? "its" : "the"} 14 days.`;
+    return isComparable ? `Not compared yet: ${text}` : text;
+  },
   // First day
   emptyTitle: "Nothing in these dates yet",
   emptyOwner: "Enquiries, visits and sales appear here as your team records them. Add a buyer to start, or choose other dates.",
@@ -142,6 +196,8 @@ export const metricsContent = {
   listTotal: (count: number, noun: [string, string], amount: string) => `${plural(count, ...noun)} ${count === 1 ? "makes" : "make"} up ${amount}`,
   anotherRep: "A buyer now with another rep",
   removedBuyer: "Removed",
+  noBuyer: "No buyer yet",
+  onDay: (day: string) => `On ${day}`,
   cancelledRow: "Cancelled",
   showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
   showMore: "Show more",
@@ -155,6 +211,11 @@ export const ROW_NOUN: Partial<Record<MetricKey, [string, string]>> = {
   [MetricKey.Purchases]: ["sale", "sales"],
   [MetricKey.SalesValue]: ["sale", "sales"],
   [MetricKey.SalesCancelled]: ["sale", "sales"],
+  [MetricKey.Outstanding]: ["sale", "sales"],
+  [MetricKey.Overdue]: ["sale", "sales"],
+  [MetricKey.Collected]: ["payment", "payments"],
+  [MetricKey.Refunded]: ["refund", "refunds"],
+  [MetricKey.WaitingToBeVerified]: ["payment", "payments"],
 };
 export const PEOPLE: [string, string] = ["person", "people"];
 export const countOf = plural;

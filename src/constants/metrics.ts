@@ -6,6 +6,7 @@ import { MetricKey, PerformanceSection } from "@/utils/enum";
 export const METRICS_API = {
   ROWS: "/metrics/rows",
   [PerformanceSection.Sales]: "/metrics/sales",
+  [PerformanceSection.Collections]: "/metrics/collections",
 } as const;
 
 export const METRICS_QUERY = {
