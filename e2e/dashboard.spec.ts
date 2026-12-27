@@ -50,7 +50,7 @@ test("the key numbers and attention groups say exactly what they count", async (
   await expect(page.getByText(/^Visits booked .+ to .+, done or still to come; cancelled ones aren't counted\.$/)).toBeVisible();
   await expect(page.getByText(/^Confirmed payments paid on or after .+, less anything reversed\.$/)).toBeVisible();
   await expect(page.getByText("Every buyer in the company, by the stage they're at now.")).toBeVisible();
-  await expect(page.getByText("Buyers whose next action was due before now. Lost buyers aren't counted.")).toBeVisible();
+  await expect(page.getByText("Buyers whose next action was due before today. Lost buyers aren't counted.")).toBeVisible();
 });
 
 test("a rep's figures say they cover only their buyers", async ({ page }) => {
