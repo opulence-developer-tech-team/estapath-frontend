@@ -89,14 +89,12 @@ const joinAsRep = async (owner: Person, rep: Person, firstName: string, testInfo
   return { email, password: () => NEW_PASSWORD, firstName, lastName, isRep: true, id: user.id };
 };
 
-// An Owner's form has "Me" chosen under Assign to; a rep is picked by name.
-const addBuyer = async (page: Page, name: string, rep?: QaRep) => {
+const addBuyer = async (page: Page, name: string) => {
   await page.goto("/buyers/new");
   await expect(heading1(page, "Add a buyer")).toBeVisible();
   await field(page, "Full name").fill(name);
   await field(page, "Phone number").fill(nextPhone());
   await field(page, "Where did they come from?").selectOption({ label: "Referral" });
-  if (rep) await field(page, "Assign to").selectOption({ label: `${rep.firstName} ${rep.lastName}` });
   await button(page, "Add buyer").click();
   await expect(heading1(page, name)).toBeVisible();
   return new URL(page.url()).pathname;
@@ -433,8 +431,9 @@ test("92. A buyer moves to another rep; a rep sees only their own", async ({ bro
       await seeText(page, "Nothing in these dates yet");
     }
   }, { critical: true });
-  await s.step("The Owner gives Ada a buyer, a ₦10,000,000 sale and a ₦2,000,000 payment", "Ada: 1 enquiry, 1 purchase, ₦2,000,000 collected, ₦8,000,000 outstanding; Bayo nothing", async () => {
-    buyerPath = await addBuyer(page, name, state.ada!);
+  await s.step("The Owner adds a buyer as their own (the form's \"Me\"), then gives them to Ada, with a ₦10,000,000 sale and a ₦2,000,000 payment", "The enquiry is Ada's, the first sales rep to have the buyer. Ada: 1 enquiry, 1 purchase, ₦2,000,000 collected, ₦8,000,000 outstanding; Bayo nothing", async () => {
+    buyerPath = await addBuyer(page, name);
+    await assignTo(page, state.ada!);
     const salePath = await recordSale(page, state.units.pop()!, 10_000_000, lagosDay());
     await recordPayment(page, salePath, 2_000_000);
     await confirmHere(page);

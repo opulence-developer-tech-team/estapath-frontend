@@ -8,7 +8,7 @@ const plural = (count: number, one: string, many: string) => `${count.toLocaleSt
 export const METRICS: Record<MetricKey, MetricWords> = {
   [MetricKey.Enquiries]: {
     label: "Enquiries",
-    definition: ["People who got in touch for the first time, by the day they enquired.", "Imported buyers aren't counted: the file doesn't say when they enquired.", "For a rep: the buyers first given to them, even if someone else has them now."],
+    definition: ["People who got in touch for the first time, by the day they enquired.", "Imported buyers aren't counted: the file doesn't say when they enquired.", "For a rep: the buyers they were the first sales rep to have, even if an Owner/Admin had them before or someone else has them now."],
   },
   [MetricKey.Qualified]: {
     label: "Qualified buyers",
