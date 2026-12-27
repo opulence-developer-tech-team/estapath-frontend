@@ -2,7 +2,7 @@ import { metricsContent, UP_IS } from "@/resources/metrics";
 import { Figure, MetricFilters, MetricPeriod } from "@/types/metrics";
 import { BaselineField, ChangeTone, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, PeriodChoice, UpIs } from "@/utils/enum";
 import { addMonthsToDate } from "@/utils/format";
-import { formatMoney } from "@/utils/money";
+import { currencyExponent, formatMoney } from "@/utils/money";
 
 const parse = (date: string) => new Date(`${date}T00:00:00Z`);
 const firstOfMonth = (date: string) => `${date.slice(0, 8)}01`;
@@ -77,6 +77,12 @@ export const duration = (minutes: number) => {
 
 export const writeFigure = (value: number, unit: FigureUnit, currency: string, locale?: string) =>
   unit === FigureUnit.Money ? formatMoney(value, currency, locale) : unit === FigureUnit.Minutes ? duration(value) : new Intl.NumberFormat(locale).format(value);
+
+// For the top of a bar: "₦12.3B". The exact amount is one tap away.
+export const shortFigure = (value: number, unit: FigureUnit, currency: string, locale?: string) => {
+  const isMoney = unit === FigureUnit.Money;
+  return new Intl.NumberFormat(locale, { notation: "compact", maximumSignificantDigits: 3, ...(isMoney && { style: "currency", currency }) }).format(isMoney ? value / 10 ** currencyExponent(currency) : value);
+};
 
 // Plain words for a change (16 §9.2): never a percentage, and the colour only
 // repeats what the words say. null: nothing to compare with.

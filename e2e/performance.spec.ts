@@ -8,7 +8,7 @@ import { clearServerFaults, greeting, openMenu, SEEDED, setServerFaults, signIn 
 // Phase 7 (16 §11): Performance for the Owner, My figures for a rep.
 const signedIn = async (page: Page, email = SEEDED.owner) => {
   await signIn(page, email);
-  await expect(page.getByRole("heading", { level: 1, name: greeting() })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: greeting() }).filter({ visible: true })).toBeVisible();
 };
 const api = async (page: Page, method: string, path: string, data?: unknown) => {
   const res = await page.request.fetch(`${E2E.apiUrl}/api/v1${path}`, { method, data, headers: { Origin: E2E.appUrl, "Idempotency-Key": crypto.randomUUID() } });
@@ -30,7 +30,7 @@ const people = async (page: Page) => (await api(page, "GET", "/users")).users as
 test("the Owner's figures: a new enquiry adds one, and its list has as many rows", async ({ page }) => {
   await signedIn(page);
   await openMenu(page, "Performance");
-  await expect(page.getByRole("heading", { level: 1, name: "Performance" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Performance" }).filter({ visible: true })).toBeVisible();
   const before = await figure(page, "enquiries", "Enquiries");
   const bookedBefore = await figure(page, "inspections_booked", "Inspections booked");
   const name = `QA Enquiry ${Date.now()}`;
@@ -40,7 +40,7 @@ test("the Owner's figures: a new enquiry adds one, and its list has as many rows
   expect(await figure(page, "inspections_booked", "Inspections booked")).toBe(bookedBefore);
 
   await card(page, "enquiries").getByRole("link").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Enquiries" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Enquiries" }).filter({ visible: true })).toBeVisible();
   await expect(page.getByTestId("metric-count")).toHaveText(`${before + 1} ${before ? "people" : "person"}`);
   const rows = page.getByRole("list", { name: "Enquiries" }).getByRole("listitem");
   const more = page.getByRole("button", { name: "Show more" });
@@ -51,7 +51,7 @@ test("the Owner's figures: a new enquiry adds one, and its list has as many rows
   }
   await expect(rows).toHaveCount(before + 1);
   await rows.filter({ hasText: name }).getByRole("link").click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name }).filter({ visible: true })).toBeVisible();
 });
 
 test("dates: a quick choice, chosen dates, and dates that can't be", async ({ page }) => {
@@ -63,24 +63,24 @@ test("dates: a quick choice, chosen dates, and dates that can't be", async ({ pa
   await expect(page.getByText(/^1.*\. No figures for \w+ \d{4}\./).filter({ visible: true })).toBeVisible();
   await dates.selectOption({ label: "Last month" });
   await expect(page).toHaveURL(/from=\d{4}-\d{2}-01&to=\d{4}-\d{2}-\d{2}/);
-  await expect(page.getByRole("combobox", { name: "Dates" })).toHaveValue("last_month");
+  await expect(page.getByRole("combobox", { name: "Dates" }).filter({ visible: true })).toHaveValue("last_month");
 
   await page.getByRole("combobox", { name: "Dates" }).selectOption({ label: "Choose dates" });
   await page.getByLabel("First day").fill("2026-03-10");
   await page.getByLabel("Last day").fill("2026-03-01");
   await page.getByRole("button", { name: "Show these dates" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "after the last" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "after the last" }).filter({ visible: true })).toBeVisible();
   await page.getByLabel("Last day").fill("2099-03-01");
   await page.getByRole("button", { name: "Show these dates" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "up to today" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "up to today" }).filter({ visible: true })).toBeVisible();
   await page.getByLabel("Last day").fill("2026-03-14");
   await page.getByRole("button", { name: "Show these dates" }).click();
   await expect(page).toHaveURL(/from=2026-03-10&to=2026-03-14/);
-  await expect(page.getByText(/^10–14 March 2026\. No figures for 5–9 March 2026/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Nothing in these dates yet" })).toBeVisible();
+  await expect(page.getByText(/^10–14 March 2026\. No figures for 5–9 March 2026/).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nothing in these dates yet" }).filter({ visible: true })).toBeVisible();
   // Typed by hand and wrong: ignored, or said plainly.
   await page.goto("/performance?from=2026-02-31&to=2026-03-01");
-  await expect(page.getByRole("alert").filter({ hasText: "real date" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "real date" }).filter({ visible: true })).toBeVisible();
 });
 
 test("every figure says what it means", async ({ page }) => {
@@ -90,7 +90,7 @@ test("every figure says what it means", async ({ page }) => {
   const sheet = page.getByRole("dialog", { name: "Qualified buyers" });
   await expect(sheet).toContainText("Each buyer counts once");
   await sheet.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("button", { name: "What does Qualified buyers mean?" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "What does Qualified buyers mean?" }).filter({ visible: true })).toBeFocused();
 });
 
 test("a rep sees only their own, even by typing a colleague's address, and a buyer who moved away isn't named", async ({ page, browser }) => {
@@ -105,25 +105,25 @@ test("a rep sees only their own, even by typing a colleague's address, and a buy
   const theirs = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await signedIn(theirs, SEEDED.rep);
   await openMenu(theirs, "My figures");
-  await expect(theirs.getByRole("heading", { level: 1, name: "My figures" })).toBeVisible();
+  await expect(theirs.getByRole("heading", { level: 1, name: "My figures" }).filter({ visible: true })).toBeVisible();
   const mine = await figure(theirs, "enquiries", "Enquiries");
   expect(mine).toBeGreaterThan(0);
   await card(theirs, "enquiries").getByRole("link").click();
   await expect(theirs.getByTestId("metric-count")).toHaveText(mine === 1 ? "1 person" : `${mine} people`);
-  await expect(theirs.getByText("A buyer now with another rep").first()).toBeVisible();
+  await expect(theirs.getByText("A buyer now with another rep").filter({ visible: true }).first()).toBeVisible();
   await expect(theirs.getByText(moved)).toHaveCount(0);
 
   for (const person of [other.id, "none"]) {
     for (const path of [`/performance?person=${person}`, `/performance/list?metric=enquiries&person=${person}`]) {
       await theirs.goto(path);
-      await expect(theirs.getByRole("alert").filter({ hasText: "Not found" })).toBeVisible();
+      await expect(theirs.getByRole("alert").filter({ hasText: "Not found" }).filter({ visible: true })).toBeVisible();
       await expect(theirs.locator("[data-metric]")).toHaveCount(0);
     }
   }
   await theirs.context().close();
   // The Owner sees the same buyer by name.
   await page.goto(`/performance/list?metric=enquiries&person=${rep.id}`);
-  await expect(page.getByRole("link", { name: new RegExp(moved) })).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(moved) }).filter({ visible: true })).toBeVisible();
 });
 
 test("when the figures can't be read it says so, and Try again reads them", async ({ page }) => {
@@ -134,7 +134,7 @@ test("when the figures can't be read it says so, and Try again reads them", asyn
   await page.goto("/performance");
   const alert = page.getByRole("alert").filter({ hasText: "temporarily unavailable" });
   await expect(alert).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Performance" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Performance" }).filter({ visible: true })).toBeVisible();
   fail = false;
   await alert.getByRole("button", { name: "Try again" }).click();
   await expect(card(page, "enquiries")).toBeVisible();
@@ -165,14 +165,14 @@ for (const width of [390, 768, 1280]) {
       data.firstContact = { average: { value: 260, earlier: 1440, difference: -1180 }, median: { value: 240 }, timed: 3 };
     });
     await page.goto("/performance");
-    await expect(page.getByText("1–20 August 2026, compared with 1–20 July 2026")).toBeVisible();
+    await expect(page.getByText("1–20 August 2026, compared with 1–20 July 2026").filter({ visible: true })).toBeVisible();
     await expect(card(page, "enquiries")).toContainText("2 more than 1–20 July");
     await expect(card(page, "qualified")).toContainText("The same as 1–20 July");
     await expect(card(page, "inspections_booked")).toContainText("1 fewer than 1–20 July");
-    await expect(page.getByText("28 per 100 qualified (7 of 25)")).toBeVisible();
-    await expect(page.getByText("Average 4 h 20 min")).toBeVisible();
-    await expect(page.getByText("Half were reached within 4 h.")).toBeVisible();
-    await expect(page.getByText("Faster by 19 h 40 min than 1–20 July")).toBeVisible();
+    await expect(page.getByText("28 per 100 qualified (7 of 25)").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Average 4 h 20 min").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Half were reached within 4 h.").filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Faster by 19 h 40 min than 1–20 July").filter({ visible: true })).toBeVisible();
     const amount = card(page, "sales_value").getByRole("link");
     await expect(amount).toHaveText("₦12,345,678,900");
     expect((await amount.boundingBox())!.height).toBeLessThanOrEqual(48);
@@ -231,7 +231,7 @@ test("collected: only confirmed money counts, a reversal takes it off, and it eq
 test("a rep's money: the line about buyers who moved, and only their own", async ({ page }) => {
   await signedIn(page, SEEDED.rep);
   await page.goto("/performance?section=collections");
-  await expect(page.getByText("Money follows the buyer's rep today. Sales stay with the rep who made them.")).toBeVisible();
+  await expect(page.getByText("Money follows the buyer's rep today. Sales stay with the rep who made them.").filter({ visible: true })).toBeVisible();
   const { totals } = await api(page, "GET", "/collections");
   expect((await amountOf(page, "collected")) * 100).toBe(totals.collectedMinor);
   expect((await amountOf(page, "overdue")) * 100).toBe(totals.overdueMinor);
@@ -266,10 +266,10 @@ for (const width of [390, 768, 1280]) {
     await expect(card(page, "overdue")).toContainText("₦3,000,000 more than 1–20 July");
     await expect(card(page, "overdue")).toContainText("The comparison includes payments being checked.");
     await expect(card(page, "overdue")).toContainText("₦1,000,000 more is covered by payments being checked.");
-    await expect(page.getByRole("heading", { name: "Owed today" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "2 overdue buyers were reminded." })).toBeVisible();
-    await expect(page.getByRole("link", { name: "1 paid within 14 days after." })).toBeVisible();
-    await expect(page.getByText("Not compared yet: 1 buyer is still inside the 14 days.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Owed today" }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "2 overdue buyers were reminded." }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "1 paid within 14 days after." }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Not compared yet: 1 buyer is still inside the 14 days.").filter({ visible: true })).toBeVisible();
     expect((await card(page, "collected").getByRole("link").boundingBox())!.height).toBeLessThanOrEqual(48);
     await noSideways(page);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/collections-${width}.png`, fullPage: true });
@@ -297,7 +297,7 @@ test("reps: a move takes the money and leaves the enquiry and the sale; a name o
   expect(after.everyone).toEqual(before.everyone);
 
   await page.goto("/performance?section=reps");
-  await expect(page.getByText("Reps get different buyers and different numbers of them.")).toBeVisible();
+  await expect(page.getByText("Reps get different buyers and different numbers of them.").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Money follows the buyer's rep today. Sales stay with the rep who made them.").filter({ visible: true })).toBeVisible();
   const cards = page.getByRole("list", { name: "Reps" }).getByRole("listitem");
   await expect(cards.first()).toContainText("Everyone");
@@ -307,7 +307,7 @@ test("reps: a move takes the money and leaves the enquiry and the sale; a name o
   const owner = after.to;
   await cards.getByRole("link", { name: owner.name }).click();
   await expect(page).toHaveURL(new RegExp(`person=${to.id}`));
-  await expect(page.getByText(`Showing ${owner.name}`)).toBeVisible();
+  await expect(page.getByText(`Showing ${owner.name}`).filter({ visible: true })).toBeVisible();
   expect(await figure(page, "enquiries", "Enquiries")).toBe(owner.enquiries);
 });
 
@@ -368,7 +368,7 @@ test("sources: a campaign's enquiry, visit and ad spend, and what each cost", as
   await costs.getByRole("link", { name: `Add ad spend for ${name}` }).click();
   await page.getByRole("textbox", { name: /ad spend/i }).fill("100000");
   await page.getByRole("button", { name: /save/i }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name }).filter({ visible: true })).toBeVisible();
   for (const person of ["One", "Two", "Three"]) await api(page, "POST", "/buyers", { name: `QA Lead ${person} ${name}`, phone: `0810${String(++phone % 10_000_000).padStart(7, "0")}`, source: "facebook", campaignId: campaign.id, confirmSimilar: true });
   await page.goto("/performance?section=sources");
   await expect(costs).toContainText("₦100,000");
@@ -381,9 +381,9 @@ test("sources: a campaign's enquiry, visit and ad spend, and what each cost", as
   expect(sources.find((row) => row.source === "tiktok")!.enquiries).toBeGreaterThanOrEqual(3);
   expect(sources.reduce((sum, row) => sum + row.enquiries, 0)).toBe(everything.enquiries);
   expect(campaigns.reduce((sum, row) => sum + row.enquiries, noCampaign.enquiries)).toBe(everything.enquiries);
-  await expect(page.getByRole("list", { name: "By source" }).getByRole("listitem").filter({ hasText: "Other or not known" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "By source" }).getByRole("listitem").filter({ hasText: "Other or not known" }).filter({ visible: true })).toBeVisible();
   await costs.getByRole("link", { name, exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name }).filter({ visible: true })).toBeVisible();
 });
 
 for (const width of [390, 768, 1280]) {
@@ -418,23 +418,23 @@ for (const width of [390, 768, 1280]) {
 test("the Owner types a month from before Estapath, and the next month is compared with it", async ({ page }) => {
   await signedIn(page);
   await page.goto("/performance?from=2026-03-01&to=2026-03-31");
-  await expect(page.getByText("March 2026. No figures for February 2026.")).toBeVisible();
+  await expect(page.getByText("March 2026. No figures for February 2026.").filter({ visible: true })).toBeVisible();
   await page.getByRole("link", { name: "Add them to compare" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Figures from before Estapath" })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Month" })).toHaveValue("2026-02");
+  await expect(page.getByRole("heading", { level: 1, name: "Figures from before Estapath" }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Month" }).filter({ visible: true })).toHaveValue("2026-02");
   const save = page.getByRole("button", { name: "Save these figures" });
   await save.click();
-  await expect(page.getByRole("alert").filter({ hasText: "at least one" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "at least one" }).filter({ visible: true })).toBeVisible();
   await page.getByLabel("Enquiries").fill("five");
   await save.click();
-  await expect(page.getByRole("alert").filter({ hasText: "Enquiries: type a whole number" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Enquiries: type a whole number" }).filter({ visible: true })).toBeVisible();
   await page.getByLabel("Enquiries").fill("5");
   await page.getByLabel("Average hours to first contact").fill("10");
   await page.getByLabel("Collected in the month").fill("4,000,000");
   await save.click();
 
   await expect(page).toHaveURL(/\/performance\?from=2026-03-01&to=2026-03-31/);
-  await expect(page.getByText("March 2026, compared with the figures typed for February 2026.")).toBeVisible();
+  await expect(page.getByText("March 2026, compared with the figures typed for February 2026.").filter({ visible: true })).toBeVisible();
   await page.goto("/performance?section=collections&from=2026-03-01&to=2026-03-31");
   await expect(card(page, "collected")).toContainText("4,000,000 less than February");
   // Not typed: nothing is said, and never "0".
@@ -459,7 +459,7 @@ test("part of a month beside a whole typed one, for one person; a rep sees it bu
   const rep = (await people(page)).find((user) => user.email === "rep2@example.com")!;
   await page.goto(`/performance?person=${rep.id}`);
   await page.getByRole("link", { name: "Add them to compare" }).click();
-  await expect(page.getByRole("combobox", { name: "Whose figures" })).toHaveValue(rep.id);
+  await expect(page.getByRole("combobox", { name: "Whose figures" }).filter({ visible: true })).toHaveValue(rep.id);
   await page.getByLabel("Enquiries").fill("24");
   await page.getByLabel("Overdue follow-ups at the end of the month").fill("7");
   await page.getByRole("button", { name: "Save these figures" }).click();
@@ -473,7 +473,7 @@ test("part of a month beside a whole typed one, for one person; a rep sees it bu
   await expect(card(theirs, "enquiries")).toContainText(/whole month: 24/);
   await expect(theirs.getByRole("link", { name: "Change them" })).toHaveCount(0);
   await theirs.goto("/performance/earlier");
-  await expect(theirs.getByRole("alert").filter({ hasText: "You do not have access to this." })).toBeVisible();
+  await expect(theirs.getByRole("alert").filter({ hasText: "You do not have access to this." }).filter({ visible: true })).toBeVisible();
   await expect(theirs.getByRole("button", { name: "Save these figures" })).toHaveCount(0);
   await theirs.context().close();
 });
@@ -481,15 +481,15 @@ test("part of a month beside a whole typed one, for one person; a rep sees it bu
 test("a month Estapath has can't be typed, and two people at once don't undo each other", async ({ page }) => {
   await signedIn(page);
   await page.goto("/performance/earlier?month=2030-01");
-  await expect(page.getByText(/^Estapath already has January 2030\. The latest month you can type is/)).toBeVisible();
+  await expect(page.getByText(/^Estapath already has January 2030\. The latest month you can type is/).filter({ visible: true })).toBeVisible();
   await page.getByRole("combobox", { name: "Month" }).selectOption({ label: "January 2026" });
   await page.getByLabel("Purchases").fill("3");
   await api(page, "PUT", "/metrics/baselines/2026-01", { version: 0, metrics: { purchases: 9 } });
   await page.getByRole("button", { name: "Save these figures" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Someone else changed these figures" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Someone else changed these figures" }).filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "Show the latest figures" }).click();
   await expect(page.getByLabel("Purchases")).toHaveValue("9");
-  await expect(page.getByRole("combobox", { name: "Month" })).toHaveValue("2026-01");
+  await expect(page.getByRole("combobox", { name: "Month" }).filter({ visible: true })).toHaveValue("2026-01");
 });
 
 for (const width of [390, 768, 1280]) {
@@ -517,14 +517,14 @@ test("AI: a drafted message is counted once as waiting, and a rep can't open it"
   await page.goto("/performance?section=ai");
   const drafted = page.getByRole("list", { name: "By what it suggested" }).getByRole("listitem").filter({ hasText: "Drafted message" });
   await expect(drafted).toContainText(`Waiting${before.everything.waiting + 1}`);
-  await expect(page.getByText(new RegExp(`${before.noOne.waiting + 1} still waiting\\.`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`${before.noOne.waiting + 1} still waiting\\.`)).filter({ visible: true })).toBeVisible();
   // No comparison and no score.
   await expect(page.getByText(/compared with|%/).filter({ visible: true })).toHaveCount(0);
 
   const theirs = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await signedIn(theirs, SEEDED.rep);
   await theirs.goto("/performance?section=ai");
-  await expect(theirs.getByRole("alert").filter({ hasText: /access|allowed|permission/i })).toBeVisible();
+  await expect(theirs.getByRole("alert").filter({ hasText: /access|allowed|permission/i }).filter({ visible: true })).toBeVisible();
   await theirs.context().close();
 });
 
@@ -547,12 +547,54 @@ for (const width of [390, 768, 1280]) {
     );
     await page.goto("/performance?section=ai");
     await expect(page.getByText("Visit notes").filter({ visible: true })).toBeVisible();
-    await expect(page.getByText("No one answered 51: 45 not answered in time, 6 still waiting.")).toBeVisible();
+    await expect(page.getByText("No one answered 51: 45 not answered in time, 6 still waiting.").filter({ visible: true })).toBeVisible();
     await noSideways(page);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/ai-${width}.png`, fullPage: true });
     await clearServerFaults(page.request);
     await page.unroute("**/api/v1/metrics/ai*");
     await page.goto("/performance?section=ai&from=2024-01-01&to=2024-01-31");
-    await expect(page.getByText(/^When the AI reads a receipt/)).toBeVisible();
+    await expect(page.getByText(/^When the AI reads a receipt/).filter({ visible: true })).toBeVisible();
+  });
+}
+
+// 16 §11.2: the two charts. This company started this month, so it has none
+// yet; six months are put in the answer.
+const SIX = ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"].map((month, index) => ({
+  from: `${month}-01`,
+  to: ["31", "30", "31", "30", "31", "20"].map((day) => `${month}-${day}`)[index],
+  value: [1_234_567_890_000, 0, 5_000_000_000, 617_283_945_000, 100, 925_925_917_500][index],
+  ...(index === 5 && { isSoFar: true as const }),
+}));
+for (const width of [390, 768, 1280]) {
+  test(`the charts at ${width} px: every bar has its height, its number, its month and its link`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signedIn(page);
+    await page.goto("/performance");
+    await expect(card(page, "enquiries")).toBeVisible();
+    // One month only: nothing to rise or fall from.
+    await expect(page.locator("[data-chart]")).toHaveCount(0);
+
+    await answerWith<CollectionsMetrics>(page, (data) => Object.assign(data, { months: SIX }), "/metrics/collections");
+    await page.goto("/performance?section=collections");
+    const chart = page.getByRole("region", { name: "Collected by month" });
+    const bars = chart.getByRole("link");
+    await expect(bars).toHaveCount(6);
+    await expect(bars.nth(0)).toHaveAccessibleName("March 2026: ₦12,345,678,900");
+    await expect(bars.nth(0)).toContainText("₦12.3B");
+    await expect(bars.nth(5)).toHaveAccessibleName("August 2026 so far: ₦9,259,259,175");
+    await expect(bars.nth(5)).toContainText("so far");
+    const heights = await chart.locator("li a > span:first-child > svg").evaluateAll((all) => all.map((bar) => bar.getBoundingClientRect().height));
+    expect(heights[1]).toBe(0);
+    // June is half of March, August three quarters; one naira still shows.
+    expect(heights[3] / heights[0]).toBeCloseTo(0.5, 1);
+    expect(heights[5] / heights[0]).toBeCloseTo(0.75, 1);
+    expect(heights[4]).toBeGreaterThanOrEqual(2);
+    // No number runs into the next one, or out of the card.
+    const boxes = await chart.locator("li a > span:first-child > span:first-child").evaluateAll((all) => all.map((label) => label.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+    for (let index = 1; index < boxes.length; index++) expect(boxes[index].left).toBeGreaterThan(boxes[index - 1].right);
+    await noSideways(page);
+    if (process.env.SHOT_DIR) await chart.screenshot({ path: `${process.env.SHOT_DIR}/chart-${width}.png` });
+    await bars.nth(3).click();
+    await expect(page).toHaveURL(/section=collections&from=2026-06-01&to=2026-06-30/);
   });
 }

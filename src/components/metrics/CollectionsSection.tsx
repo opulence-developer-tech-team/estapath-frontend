@@ -5,12 +5,13 @@ import { useSelector } from "react-redux";
 import Change from "@/components/metrics/Change";
 import Definition from "@/components/metrics/Definition";
 import MetricCard, { CARD } from "@/components/metrics/MetricCard";
+import MonthsChart from "@/components/metrics/MonthsChart";
 import { useIsOwner } from "@/hooks/usePermission";
 import { metricListPage } from "@/constants/metrics";
 import { countOf, METRICS, metricsContent } from "@/resources/metrics";
 import { RootState } from "@/store/redux";
 import { CollectionsSectionProps } from "@/types/metrics";
-import { ComparisonBasis, FigureUnit, MetricKey } from "@/utils/enum";
+import { ComparisonBasis, FigureUnit, MetricKey, PerformanceSection } from "@/utils/enum";
 import { timeInZone } from "@/utils/format";
 import { earlierNames, isPartMonth, periodName, writeFigure } from "@/utils/metrics";
 
@@ -57,6 +58,8 @@ export default function CollectionsSection({ data, filters }: CollectionsSection
           )}
         </ul>
       </section>
+
+      <MonthsChart title={metricsContent.collectedByMonth} months={data.months} unit={FigureUnit.Money} currency={currency} today={period.today} section={PerformanceSection.Collections} person={filters.person} />
 
       <section aria-labelledby="metrics-owed" className="flex flex-col gap-3">
         <h2 id="metrics-owed" className={HEADING}>

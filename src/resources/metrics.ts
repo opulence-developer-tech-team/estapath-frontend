@@ -168,6 +168,11 @@ export const metricsContent = {
     const before = `the ${typed.toLocaleString("en")} typed for ${month}`;
     return typed === now ? `The same as ${before}` : `${Math.abs(now - typed).toLocaleString("en")} ${now > typed ? "more" : "fewer"} than ${before}`;
   },
+  // Charts
+  enquiriesByMonth: "Enquiries by month",
+  collectedByMonth: "Collected by month",
+  chartNote: "Up to the last six months, whatever dates you choose. Tap a month to open it.",
+  soFar: "so far",
   // Definitions
   whatIs: (label: string) => `What does ${label} mean?`,
   // Sales

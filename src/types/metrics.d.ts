@@ -31,6 +31,14 @@ export interface MetricRate {
   per100?: number;
 }
 
+// One bar of a chart. isSoFar: the month isn't over.
+export interface MonthFigure {
+  from: string;
+  to: string;
+  value: number;
+  isSoFar?: true;
+}
+
 export interface SalesMetrics {
   period: MetricPeriod;
   currency: string;
@@ -41,6 +49,7 @@ export interface SalesMetrics {
   importedPurchases: number;
   firstContact: { average: Figure; median: Figure; timed: number };
   now: { at: string; overdueFollowUps: number; typedFollowUps?: number };
+  months: MonthFigure[];
 }
 
 export interface CollectionsMetrics {
@@ -53,6 +62,7 @@ export interface CollectionsMetrics {
   coveredSales: number;
   reminders: { stillOpen: number; isCompared: boolean };
   now: { at: string; waitingMinor: number; waitingCount: number };
+  months: MonthFigure[];
 }
 
 export interface RepFigures {
@@ -274,6 +284,17 @@ export interface MetricCardProps {
   // Uses the grid's full width: large amounts.
   wide?: boolean;
   children?: React.ReactNode;
+}
+
+export interface MonthsChartProps {
+  title: string;
+  months: MonthFigure[];
+  unit?: FigureUnit;
+  currency: string;
+  today: string;
+  // Where a bar goes, and for whom.
+  section: PerformanceSection;
+  person?: string;
 }
 
 export interface ChangeProps {

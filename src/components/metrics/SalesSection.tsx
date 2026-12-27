@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import Change from "@/components/metrics/Change";
 import Definition from "@/components/metrics/Definition";
 import MetricCard, { CARD } from "@/components/metrics/MetricCard";
+import MonthsChart from "@/components/metrics/MonthsChart";
 import ButtonLink from "@/components/shared/ButtonLink";
 import { useIsOwner } from "@/hooks/usePermission";
 import { ROUTES } from "@/constants/auth";
@@ -13,7 +14,7 @@ import { buyersContent } from "@/resources/buyers";
 import { METRICS, metricsContent } from "@/resources/metrics";
 import { RootState } from "@/store/redux";
 import { SalesSectionProps } from "@/types/metrics";
-import { FigureUnit, MetricKey } from "@/utils/enum";
+import { FigureUnit, MetricKey, PerformanceSection } from "@/utils/enum";
 import { timeInZone } from "@/utils/format";
 import { duration, earlierNames, monthName } from "@/utils/metrics";
 
@@ -107,6 +108,8 @@ export default function SalesSection({ data, filters }: SalesSectionProps) {
           </section>
         </>
       )}
+
+      <MonthsChart title={metricsContent.enquiriesByMonth} months={data.months} currency={currency} today={period.today} section={PerformanceSection.Sales} person={filters.person} />
 
       <section aria-labelledby="metrics-now" className="flex flex-col gap-3">
         <div>
