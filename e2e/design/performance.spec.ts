@@ -189,6 +189,14 @@ test("Phase 7 screens", async ({ browser }, testInfo) => {
   await expect(page.getByText(/Typed figures for/).filter(shown).first()).toBeVisible();
   await shot(page, project, "28-activity-log");
 
+  // ── Whose an enquiry is (16 §7.3), in a rep's words and in the definition ──
+  await see(rep.page, "/dashboard", "first sales rep to have");
+  await shot(rep.page, project, "29-rep-dashboard");
+  await see(rep.page, "/performance");
+  await button(rep.page, "What does Enquiries mean?").click();
+  await expect(sheet(rep.page).getByText("first sales rep to have")).toBeVisible();
+  await shot(rep.page, project, "30-what-enquiries-means");
+
   fs.mkdirSync(DESIGN.outDir, { recursive: true });
   const found = Object.fromEntries(Object.entries(checks).map(([check, screens]) => [check, Object.fromEntries(Object.entries(screens).filter(([, problems]) => problems.length))]));
   fs.writeFileSync(path.join(DESIGN.outDir, `checks-${project}.json`), JSON.stringify({ screens: Object.keys(checks.axe).length, found }, null, 2));
