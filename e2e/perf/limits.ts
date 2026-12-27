@@ -17,6 +17,9 @@ export const USABLE_LIMIT_MS: Record<string, number> = {
   Payments: 7_300,
   "A sale": 7_300,
   "A buyer": 7_600,
+  // Decided by the owner on 27 December 2026 (doc 10 §8.16). A limit against
+  // getting worse, not the goal: Phase 8 cuts the first visit's JavaScript.
+  "Daily list": 7_500,
 };
 
 export const FIRST_VISIT = "first";

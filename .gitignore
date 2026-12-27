@@ -55,3 +55,7 @@ next-env.d.ts
 
 # logo drafts: kept on disk for the owner, never tracked
 /src/assets/drafts/
+
+# Claude Code: the shared settings are tracked, personal ones never
+.claude/*
+!.claude/settings.json

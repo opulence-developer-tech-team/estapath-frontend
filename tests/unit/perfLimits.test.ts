@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
+import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
 import { readVmStat } from "../../e2e/perf/machine";
 import { PHONE_4G, runFile } from "../../e2e/perf/perf.config";
 
@@ -17,8 +17,16 @@ const MEASURED: UsableRow[] = [
 ];
 
 describe("first-visit usable limits (pageSpeed.spec)", () => {
-  it("covers the six server-first screens: 7,300 ms, and 7,600 ms for a buyer", () => {
-    expect(USABLE_LIMIT_MS).toEqual({ Dashboard: 7300, Collections: 7300, "Buyers list": 7300, Payments: 7300, "A sale": 7300, "A buyer": 7600 });
+  it("covers the seven server-first screens: 7,300 ms, 7,600 ms for a buyer and 7,500 ms for the daily list", () => {
+    expect(USABLE_LIMIT_MS).toEqual({ Dashboard: 7300, Collections: 7300, "Buyers list": 7300, Payments: 7300, "A sale": 7300, "A buyer": 7600, "Daily list": 7500 });
+    expect(Object.keys(USABLE_LIMIT_MS).sort()).toEqual([...SERVER_FIRST_SCREENS].sort());
+  });
+
+  // The daily list's medians in Phase 6's three checks were 7,166, 7,173 and
+  // 7,170 ms (doc 10 §8.16).
+  it("holds the daily list to its own limit", () => {
+    expect(usableOverLimit([{ screen: "Daily list", visit: "first", usableMs: 7173 }])).toEqual([]);
+    expect(usableOverLimit([{ screen: "Daily list", visit: "first", usableMs: 7501 }])).toEqual(["Daily list: usable 7501 ms, limit 7500 ms"]);
   });
 
   it("passes the measured run", () => {
@@ -56,27 +64,35 @@ describe("the median of three phone runs is held to the limit (decision 2.2)", (
     run({ Dashboard: 7174, Collections: 7025, "Buyers list": 7102, Payments: 7004, "A sale": 7063, "A buyer": 7691 }),
   ];
 
+  // Those runs were made before the daily list was built, so they are held to
+  // the limits of the six screens they measured.
+  const SIX = Object.fromEntries(Object.entries(USABLE_LIMIT_MS).filter(([screen]) => screen !== "Daily list"));
+
   it("is three runs", () => {
     expect(PHONE_RUNS).toBe(3);
   });
 
   it("takes each screen's median of the three runs", () => {
-    expect(usableMedians(CLOSING)).toEqual({ Dashboard: 7109, Collections: 7032, "Buyers list": 7102, Payments: 6985, "A sale": 7063, "A buyer": 7483 });
+    expect(usableMedians(CLOSING, SIX)).toEqual({ Dashboard: 7109, Collections: 7032, "Buyers list": 7102, Payments: 6985, "A sale": 7063, "A buyer": 7483 });
   });
 
   it("passes the closing runs 1–3, each of which had a screen over its limit", () => {
     expect(CLOSING.map((one) => usableOverLimit(one).length)).toEqual([2, 1, 1]);
-    expect(medianOverLimit(CLOSING)).toEqual([]);
+    expect(medianOverLimit(CLOSING, SIX)).toEqual([]);
   });
 
   it("fails when two of the three runs are over: the median is over", () => {
     const slipped = [CLOSING[0], CLOSING[1], run({ Dashboard: 7174, Collections: 7025, "Buyers list": 7350, Payments: 7004, "A sale": 7063, "A buyer": 7483 })];
-    expect(medianOverLimit(slipped)).toEqual(["Buyers list: median usable 7350 ms of 7482, 7094, 7350; limit 7300 ms"]);
+    expect(medianOverLimit(slipped, SIX)).toEqual(["Buyers list: median usable 7350 ms of 7482, 7094, 7350; limit 7300 ms"]);
   });
 
   it("counts a run that never became usable as over", () => {
     const never = [CLOSING[0], run({ Dashboard: 7109, Collections: 7032, "Buyers list": 7094, Payments: 6963, "A sale": null, "A buyer": 7464 }), run({ Dashboard: 7174, Collections: 7025, "Buyers list": 7102, Payments: 7004, "A sale": null, "A buyer": 7483 })];
-    expect(medianOverLimit(never)).toEqual(["A sale: median usable never ms of 7460, never, never; limit 7300 ms"]);
+    expect(medianOverLimit(never, SIX)).toEqual(["A sale: median usable never ms of 7460, never, never; limit 7300 ms"]);
+  });
+
+  it("a check without the daily list fails now that it has a limit", () => {
+    expect(medianOverLimit(CLOSING)).toEqual(["Daily list: median usable never ms of never, never, never; limit 7500 ms"]);
   });
 
   it("needs exactly three runs", () => {
