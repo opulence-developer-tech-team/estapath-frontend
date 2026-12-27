@@ -1,8 +1,8 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { CollectionsMetrics, SalesMetrics } from "../src/types/metrics";
-import { ComparisonBasis, RateStep } from "../src/utils/enum";
+import { CollectionsMetrics, RepsMetrics, SalesMetrics, SourcesMetrics } from "../src/types/metrics";
+import { BuyerSource, CampaignPlatform, ComparisonBasis, RateStep } from "../src/utils/enum";
 import { clearServerFaults, greeting, openMenu, SEEDED, setServerFaults, signIn } from "./helpers";
 
 // Phase 7 (16 §11): Performance for the Owner, My figures for a rep.
@@ -273,6 +273,142 @@ for (const width of [390, 768, 1280]) {
     expect((await card(page, "collected").getByRole("link").boundingBox())!.height).toBeLessThanOrEqual(48);
     await noSideways(page);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/collections-${width}.png`, fullPage: true });
+    await clearServerFaults(page.request);
+  });
+}
+
+// Reps (16 §8).
+test("reps: a move takes the money and leaves the enquiry and the sale; a name opens that person's own page", async ({ page }) => {
+  await signedIn(page);
+  const team = await people(page);
+  const [from, to] = [SEEDED.rep, "rep2@example.com"].map((email) => team.find((user) => user.email === email)!);
+  const read = async () => {
+    const { people: rows, everyone } = (await api(page, "GET", "/metrics/reps")) as RepsMetrics;
+    return { from: rows.find((row) => row.id === from.id)!, to: rows.find((row) => row.id === to.id)!, everyone };
+  };
+  const { buyerId } = await newSale(page, `QA Moves ${Date.now()}`);
+  await api(page, "PATCH", `/buyers/${buyerId}/assignment`, { assignedUserId: from.id });
+  const before = await read();
+  await api(page, "PATCH", `/buyers/${buyerId}/assignment`, { assignedUserId: to.id });
+  const after = await read();
+  expect(after.from.outstandingMinor).toBe(before.from.outstandingMinor - 10 * M);
+  expect(after.to.outstandingMinor).toBe(before.to.outstandingMinor + 10 * M);
+  expect([after.from.enquiries, after.from.purchases]).toEqual([before.from.enquiries, before.from.purchases]);
+  expect(after.everyone).toEqual(before.everyone);
+
+  await page.goto("/performance?section=reps");
+  await expect(page.getByText("Reps get different buyers and different numbers of them.")).toBeVisible();
+  await expect(page.getByText("Money follows the buyer's rep today. Sales stay with the rep who made them.").filter({ visible: true })).toBeVisible();
+  const cards = page.getByRole("list", { name: "Reps" }).getByRole("listitem");
+  await expect(cards.first()).toContainText("Everyone");
+  const names = (await cards.getByRole("link").allInnerTexts()).filter((name) => name !== "No rep");
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  await expect(page.getByText(/rank|best|worst|top|score/i).filter({ visible: true })).toHaveCount(0);
+  const owner = after.to;
+  await cards.getByRole("link", { name: owner.name }).click();
+  await expect(page).toHaveURL(new RegExp(`person=${to.id}`));
+  await expect(page.getByText(`Showing ${owner.name}`)).toBeVisible();
+  expect(await figure(page, "enquiries", "Enquiries")).toBe(owner.enquiries);
+});
+
+test("a rep has no Reps section, and typing its address shows nobody", async ({ page }) => {
+  await signedIn(page, SEEDED.rep);
+  await page.goto("/performance?section=reps");
+  await expect(page.getByRole("alert").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Reps" })).toHaveCount(0);
+  await expect(page.getByText("Everyone")).toHaveCount(0);
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`30 reps with very large amounts at ${width} px: ten at a time, everyone's first`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signedIn(page);
+    const big = 1_234_567_890_000;
+    await answerWith<RepsMetrics>(
+      page,
+      (data) => {
+        const row = { ...data.everyone, enquiries: 1234, valueMinor: big, collectedMinor: big, outstandingMinor: big, overdueMinor: big, firstContactMinutes: 3000 };
+        data.everyone = row;
+        data.people = Array.from({ length: 30 }, (_, index) => ({ ...row, id: String(index).padStart(24, "0"), name: `Oluwaseun Adebayo-Williams ${String(index + 1).padStart(2, "0")}`, hasAccess: index !== 1, firstContactMinutes: index === 2 ? null : 3000 }));
+        data.noRep = { ...row, purchases: 0 };
+      },
+      "/metrics/reps"
+    );
+    await page.goto("/performance?section=reps");
+    const names = page.getByRole("link", { name: /^Oluwaseun/ }).filter({ visible: true });
+    // A desktop has two tables: the work, and the money.
+    const times = width >= 1280 ? 2 : 1;
+    await expect(names).toHaveCount(10 * times);
+    await expect(page.getByText("Everyone").filter({ visible: true })).toHaveCount(times);
+    await expect(page.getByText("No longer has access").filter({ visible: true })).toHaveCount(times);
+    await expect(page.getByText("None timed").filter({ visible: true })).toHaveCount(1);
+    await noSideways(page);
+    expect(await page.evaluate(() => [...document.querySelectorAll("table")].filter((table) => table.offsetParent && table.scrollWidth > table.parentElement!.clientWidth).length)).toBe(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/reps-${width}.png`, fullPage: true });
+    for (let shown = 20; shown <= 40; shown += 10) await page.getByRole("button", { name: "Show more" }).click();
+    await expect(names).toHaveCount(30 * times);
+    await expect(page.getByRole("link", { name: "No rep" }).filter({ visible: true })).toHaveCount(times);
+    await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
+    await noSideways(page);
+    await clearServerFaults(page.request);
+  });
+}
+
+// Sources and campaigns (16 §7).
+test("sources: a campaign's enquiry, visit and ad spend, and what each cost", async ({ page }) => {
+  await signedIn(page);
+  const name = `QA Campaign ${Date.now()}`;
+  const { campaign } = await api(page, "POST", "/campaigns", { name, platform: "tiktok", destinationChannel: "whatsapp", destinationPhone: "0803 100 2000", leadCaptureMethod: "tracked_link" });
+  await page.goto("/performance?section=sources");
+  const costs = page.getByRole("list", { name: "Since each campaign began" }).getByRole("listitem").filter({ hasText: name });
+  await expect(costs).toContainText("No enquiries yet");
+  await expect(costs).not.toContainText("₦0");
+
+  // Ad spend is typed on the campaign's own form.
+  await costs.getByRole("link", { name: `Add ad spend for ${name}` }).click();
+  await page.getByRole("textbox", { name: /ad spend/i }).fill("100000");
+  await page.getByRole("button", { name: /save/i }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  for (const person of ["One", "Two", "Three"]) await api(page, "POST", "/buyers", { name: `QA Lead ${person} ${name}`, phone: `0810${String(++phone % 10_000_000).padStart(7, "0")}`, source: "facebook", campaignId: campaign.id, confirmSimilar: true });
+  await page.goto("/performance?section=sources");
+  await expect(costs).toContainText("₦100,000");
+  // 100,000 / 3, to the nearest naira.
+  await expect(costs).toContainText("₦33,333");
+  await expect(costs).toContainText("3 enquiries");
+  await expect(costs).toContainText("No sales yet");
+  // The first touch decides, not the source typed.
+  const { sources, everything, campaigns, noCampaign } = (await api(page, "GET", "/metrics/sources")) as SourcesMetrics;
+  expect(sources.find((row) => row.source === "tiktok")!.enquiries).toBeGreaterThanOrEqual(3);
+  expect(sources.reduce((sum, row) => sum + row.enquiries, 0)).toBe(everything.enquiries);
+  expect(campaigns.reduce((sum, row) => sum + row.enquiries, noCampaign.enquiries)).toBe(everything.enquiries);
+  await expect(page.getByRole("list", { name: "By source" }).getByRole("listitem").filter({ hasText: "Other or not known" })).toBeVisible();
+  await costs.getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+for (const width of [390, 768, 1280]) {
+  test(`sources with very large amounts at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signedIn(page);
+    const big = 1_234_567_890_000;
+    await answerWith<SourcesMetrics>(
+      page,
+      (data) => {
+        const row = { enquiries: 1234, qualified: 123, completed: 45, purchases: 12, valueMinor: big, collectedMinor: big };
+        const names = ["Lekki Launch December Billboard and Radio", "Removed one"].map((name, index) => ({ id: String(index).padStart(24, "0"), name, platform: "facebook" as CampaignPlatform, ...(index === 1 && { isRemoved: true as const }) }));
+        Object.assign(data, {
+          everything: row, noCampaign: row, sources: Object.values(BuyerSource).map((source) => ({ source, ...row })), campaigns: names.map((name) => ({ ...name, ...row })),
+          costs: [{ ...names[0], spentMinor: big, enquiries: 1, completed: 1, sales: 1, perEnquiryMinor: big, perInspectionMinor: big, perSaleMinor: big }, { ...names[1], enquiries: 2, completed: 0, sales: 0 }],
+        });
+      },
+      "/metrics/sources"
+    );
+    await page.goto("/performance?section=sources");
+    for (const text of ["Other or not known", "Imported", "No campaign", "Lekki Launch December Billboard and Radio"]) await expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
+    await noSideways(page);
+    // Nothing cut off inside a table either.
+    expect(await page.evaluate(() => [...document.querySelectorAll("table")].filter((table) => table.offsetParent && table.scrollWidth > table.parentElement!.clientWidth).length)).toBe(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/sources-${width}.png`, fullPage: true });
     await clearServerFaults(page.request);
   });
 }

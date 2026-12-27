@@ -1,5 +1,6 @@
+import { SOURCE_LABELS } from "@/resources/buyers";
 import { MetricWords } from "@/types/metrics";
-import { MetricKey, PerformanceSection, PeriodChoice, RateStep, UpIs } from "@/utils/enum";
+import { BuyerSource, MetricKey, PerformanceSection, PeriodChoice, RateStep, UpIs } from "@/utils/enum";
 
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
@@ -11,6 +12,7 @@ export const METRICS: Record<MetricKey, MetricWords> = {
   },
   [MetricKey.Qualified]: {
     label: "Qualified buyers",
+    short: "Qualified",
     definition: [
       "Buyers who reached Qualified, or any stage past it, for the first time. Each buyer counts once.",
       "Booking a visit moves a buyer past Qualified, so it counts too.",
@@ -20,10 +22,12 @@ export const METRICS: Record<MetricKey, MetricWords> = {
   },
   [MetricKey.InspectionsBooked]: {
     label: "Inspections booked",
+    short: "Booked",
     definition: ["Visits put in the diary, by the day they were booked.", "One later moved to another day is one booking. One later cancelled still counts, because it was booked.", "For a rep: the visits they handle."],
   },
   [MetricKey.InspectionsCompleted]: {
     label: "Inspections completed",
+    short: "Completed",
     definition: ["Visits the buyer came to, by the day of the visit.", "No-shows and cancelled visits aren't counted.", "For a rep: the visits they handled."],
   },
   [MetricKey.NoShows]: { label: "No-shows", definition: ["Visits the buyer didn't come to, by the day of the visit."] },
@@ -44,6 +48,7 @@ export const METRICS: Record<MetricKey, MetricWords> = {
   },
   [MetricKey.FirstContact]: {
     label: "Time to first contact",
+    short: "First contact",
     definition: [
       "How long people waited, from their enquiry until someone from your team really reached them: an answered call, a message sent, or a visit they came to.",
       "A call with no answer doesn't count, nor does a message later marked not sent.",
@@ -95,6 +100,9 @@ export const METRICS: Record<MetricKey, MetricWords> = {
   [MetricKey.WaitingToBeVerified]: { label: "Waiting to be verified", definition: ["Payments recorded and not yet confirmed. They aren't counted as collected.", "This is now, whatever dates you choose."] },
 };
 
+// "Other" also stands for "not known": the record can't tell them apart (16 §7.1).
+export const SOURCE_NAMES: Record<BuyerSource, string> = { ...SOURCE_LABELS, [BuyerSource.Other]: "Other or not known", [BuyerSource.Import]: "Imported" };
+
 export const UP_IS: Partial<Record<MetricKey, UpIs>> = {
   [MetricKey.Enquiries]: UpIs.Good,
   [MetricKey.Qualified]: UpIs.Good,
@@ -119,7 +127,7 @@ export const metricsContent = {
   title: "Performance",
   titleRep: "My figures",
   loading: "Adding up your figures…",
-  sections: { [PerformanceSection.Sales]: "Sales", [PerformanceSection.Collections]: "Collections" } satisfies Record<PerformanceSection, string>,
+  sections: { [PerformanceSection.Sales]: "Sales", [PerformanceSection.Collections]: "Collections", [PerformanceSection.Reps]: "Reps", [PerformanceSection.Sources]: "Sources" } satisfies Record<PerformanceSection, string>,
   sectionsLabel: "Sections",
   // Dates
   period: "Dates",
@@ -184,6 +192,41 @@ export const metricsContent = {
     const text = `${who} still inside ${count === 0 ? "its" : "the"} 14 days.`;
     return isComparable ? `Not compared yet: ${text}` : text;
   },
+  // Reps
+  repsDiffer: "Reps get different buyers and different numbers of them.",
+  repsOpen: "By name. Open a name to see that person's figures beside their own earlier ones.",
+  personColumn: "Name",
+  everyoneRow: "Everyone",
+  noRepRow: "No rep",
+  noAccess: "No longer has access",
+  notMeasured: "None timed",
+  workCaption: "Enquiries to purchases, by person",
+  moneyCaption: "Money, by the buyer's rep today",
+  meanings: "What the figures mean",
+  emptyReps: "Each person's figures appear here as your team records enquiries, visits, sales and payments. Choose other dates to see earlier ones.",
+  // Sources and campaigns
+  everythingRow: "All together",
+  bySource: "By source",
+  bySourceNote: "By what first brought the buyer. A later click on another advert changes nothing.",
+  sourceColumn: "Source",
+  byCampaign: "By campaign",
+  campaignColumn: "Campaign",
+  noCampaignRow: "No campaign",
+  removedCampaign: "Removed",
+  costs: "Since each campaign began",
+  costsNote: "What was spent, divided by the enquiries, completed inspections and sales it brought. The dates above don't change these: ad spend is typed as one amount. Cancelled sales aren't counted.",
+  spent: "Ad spend",
+  perEnquiry: "Per enquiry",
+  perInspection: "Per inspection",
+  perSale: "Per sale",
+  noEnquiries: "No enquiries yet",
+  noInspections: "No inspections yet",
+  noSales: "No sales yet",
+  noSpend: "No ad spend typed",
+  addSpend: "Add ad spend",
+  addSpendTo: (name: string) => `Add ad spend for ${name}`,
+  noCampaigns: "Campaigns appear here with what each enquiry, inspection and sale cost.",
+  seeCampaigns: "Open campaigns",
   // First day
   emptyTitle: "Nothing in these dates yet",
   emptyOwner: "Enquiries, visits and sales appear here as your team records them. Add a buyer to start, or choose other dates.",

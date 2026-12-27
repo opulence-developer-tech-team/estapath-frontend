@@ -1,5 +1,5 @@
 import { ServerScreenProps } from "@/types/serverData";
-import { BuyerStage, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, RateStep } from "@/utils/enum";
+import { BuyerSource, BuyerStage, CampaignPlatform, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, RateStep } from "@/utils/enum";
 
 export interface MetricFilters {
   from?: string;
@@ -53,6 +53,92 @@ export interface CollectionsMetrics {
   now: { at: string; waitingMinor: number; waitingCount: number };
 }
 
+export interface RepFigures {
+  enquiries: number;
+  qualified: number;
+  booked: number;
+  completed: number;
+  purchases: number;
+  valueMinor: number;
+  firstContactMinutes: number | null;
+  timed: number;
+  collectedMinor: number;
+  outstandingMinor: number;
+  overdueMinor: number;
+}
+
+export interface RepsMetrics {
+  period: MetricPeriod;
+  currency: string;
+  everyone: RepFigures;
+  people: (RepFigures & { id: string; name: string; hasAccess: boolean })[];
+  noRep?: RepFigures;
+}
+
+export interface SourceFigures {
+  enquiries: number;
+  qualified: number;
+  completed: number;
+  purchases: number;
+  valueMinor: number;
+  collectedMinor: number;
+}
+
+export interface CampaignName {
+  id: string;
+  name: string;
+  platform: CampaignPlatform;
+  isRemoved?: true;
+}
+
+// Since the campaign began. A cost is missing when no spend was typed or
+// nobody came.
+export interface CampaignCost extends CampaignName {
+  spentMinor?: number;
+  enquiries: number;
+  completed: number;
+  sales: number;
+  perEnquiryMinor?: number;
+  perInspectionMinor?: number;
+  perSaleMinor?: number;
+}
+
+export interface SourcesMetrics {
+  period: MetricPeriod;
+  currency: string;
+  everything: SourceFigures;
+  sources: (SourceFigures & { source: BuyerSource })[];
+  campaigns: (SourceFigures & CampaignName)[];
+  noCampaign: SourceFigures;
+  costs: CampaignCost[];
+}
+
+export interface SideColumn<T> {
+  label: string;
+  // For a table's heading, where the full name is too wide.
+  short?: string;
+  cell: (data: T) => React.ReactNode;
+}
+
+export interface SideRow<T> {
+  key: string;
+  name: string;
+  note?: string;
+  href?: string;
+  // Everything together.
+  isTotal?: boolean;
+  data: T;
+}
+
+export interface SideBySideProps<T> {
+  label: string;
+  // What a row is: the first column's heading.
+  first: string;
+  rows: SideRow<T>[];
+  // One table each on a desktop; parts of one card on a phone.
+  groups: { caption: string; note?: string; columns: SideColumn<T>[] }[];
+}
+
 export interface MetricRow {
   isAnotherRep?: true;
   buyer?: { id: string; name: string; phoneE164?: string; stage: BuyerStage; isRemoved?: true };
@@ -75,7 +161,7 @@ export interface MetricRows {
   nextPage: number | null;
 }
 
-export type SectionData = SalesMetrics | CollectionsMetrics;
+export type SectionData = SalesMetrics | CollectionsMetrics | RepsMetrics | SourcesMetrics;
 
 export interface PerformanceScreenProps extends ServerScreenProps<[SectionData]> {
   section: PerformanceSection;
@@ -96,6 +182,19 @@ export interface PeriodPickerProps {
 export interface SalesSectionProps {
   data: SalesMetrics;
   filters: MetricFilters;
+}
+
+export interface RepsSectionProps {
+  data: RepsMetrics;
+  filters: MetricFilters;
+}
+
+export interface SourcesSectionProps {
+  data: SourcesMetrics;
+}
+
+export interface MeaningsProps {
+  metrics: MetricKey[];
 }
 
 export interface CollectionsSectionProps {
@@ -137,6 +236,8 @@ export interface DefinitionProps {
 
 export interface MetricWords {
   label: string;
+  // For a table's heading, where the full name is too wide.
+  short?: string;
   // Under the list's title and in the definition: what one row is.
   definition: string[];
 }

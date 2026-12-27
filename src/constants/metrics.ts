@@ -7,6 +7,8 @@ export const METRICS_API = {
   ROWS: "/metrics/rows",
   [PerformanceSection.Sales]: "/metrics/sales",
   [PerformanceSection.Collections]: "/metrics/collections",
+  [PerformanceSection.Reps]: "/metrics/reps",
+  [PerformanceSection.Sources]: "/metrics/sources",
 } as const;
 
 export const METRICS_QUERY = {
@@ -19,6 +21,11 @@ export const METRICS_QUERY = {
 } as const;
 
 export const NO_REP = "none";
+export const REPS_AT_A_TIME = 10;
+
+// Everybody side by side: no one person is chosen in these, and nothing is
+// compared with an earlier period.
+export const FOR_EVERYONE: PerformanceSection[] = [PerformanceSection.Reps, PerformanceSection.Sources];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PERSON = /^([a-f0-9]{24}|none)$/;
@@ -41,10 +48,10 @@ const withQuery = (path: string, query: Record<string, string | undefined>) => {
 };
 
 // API paths: the web server and the browser ask for the same.
-export const sectionPath = (section: PerformanceSection, { from, to, person }: MetricFilters) => withQuery(METRICS_API[section], { from, to, userId: person });
+export const sectionPath = (section: PerformanceSection, { from, to, person }: MetricFilters) => withQuery(METRICS_API[section], { from, to, userId: FOR_EVERYONE.includes(section) ? undefined : person });
 export const rowsPath = (metric: MetricKey, { from, to, person }: MetricFilters, page = 1) => withQuery(METRICS_API.ROWS, { metric, from, to, userId: person, page: page > 1 ? String(page) : undefined });
 
 // Pages.
 export const performancePage = (section: PerformanceSection, { from, to, person }: MetricFilters = {}) =>
-  withQuery(ROUTES.PERFORMANCE, { section: section === PerformanceSection.Sales ? undefined : section, from, to, person });
+  withQuery(ROUTES.PERFORMANCE, { section: section === PerformanceSection.Sales ? undefined : section, from, to, person: FOR_EVERYONE.includes(section) ? undefined : person });
 export const metricListPage = (metric: MetricKey, { from, to, person }: MetricFilters = {}) => withQuery(`${ROUTES.PERFORMANCE}/list`, { metric, from, to, person });

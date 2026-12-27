@@ -1240,6 +1240,9 @@ export enum MetricKey {
 export enum PerformanceSection {
   Sales = "sales",
   Collections = "collections",
+  // The Owner's alone.
+  Reps = "reps",
+  Sources = "sources",
 }
 
 export enum PeriodChoice {

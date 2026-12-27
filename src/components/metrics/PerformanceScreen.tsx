@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import CollectionsSection from "@/components/metrics/CollectionsSection";
 import PeriodPicker from "@/components/metrics/PeriodPicker";
+import RepsSection from "@/components/metrics/RepsSection";
 import SalesSection from "@/components/metrics/SalesSection";
 import SectionTabs from "@/components/metrics/SectionTabs";
+import SourcesSection from "@/components/metrics/SourcesSection";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
@@ -14,10 +16,10 @@ import { useIsOwner } from "@/hooks/usePermission";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { NO_REP, performancePage, sectionPath } from "@/constants/metrics";
 import { metricsContent } from "@/resources/metrics";
-import { CollectionsMetrics, PerformanceScreenProps, SalesMetrics, SectionData } from "@/types/metrics";
+import { CollectionsMetrics, PerformanceScreenProps, RepsMetrics, SalesMetrics, SectionData, SourcesMetrics } from "@/types/metrics";
 import { HttpMethod, LoadingShape, PerformanceSection } from "@/utils/enum";
 
-const SECTIONS = { owner: [PerformanceSection.Sales, PerformanceSection.Collections], rep: [PerformanceSection.Sales, PerformanceSection.Collections] };
+const SECTIONS = { owner: [PerformanceSection.Sales, PerformanceSection.Collections, PerformanceSection.Reps, PerformanceSection.Sources], rep: [PerformanceSection.Sales, PerformanceSection.Collections] };
 
 // /performance (16 §11): the Owner's figures for any dates; the same page is
 // a rep's "My figures", with only their own. Each section is its own request.
@@ -56,6 +58,10 @@ export default function PerformanceScreen({ section, filters, initial, pending }
         error ? <FormError message={error} /> : <LoadingState message={metricsContent.loading} shape={LoadingShape.Detail} />
       ) : section === PerformanceSection.Collections ? (
         <CollectionsSection data={data as CollectionsMetrics} filters={filters} />
+      ) : section === PerformanceSection.Reps ? (
+        <RepsSection data={data as RepsMetrics} filters={filters} />
+      ) : section === PerformanceSection.Sources ? (
+        <SourcesSection data={data as SourcesMetrics} />
       ) : (
         <SalesSection data={data as SalesMetrics} filters={filters} />
       )}

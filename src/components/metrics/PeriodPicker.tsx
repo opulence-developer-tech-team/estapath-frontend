@@ -8,7 +8,7 @@ import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import Select from "@/components/shared/Select";
 import { useHydrated } from "@/hooks/useHydrated";
-import { performancePage } from "@/constants/metrics";
+import { FOR_EVERYONE, performancePage } from "@/constants/metrics";
 import { metricsContent } from "@/resources/metrics";
 import { RootState } from "@/store/redux";
 import { PeriodPickerProps } from "@/types/metrics";
@@ -65,7 +65,9 @@ export default function PeriodPicker({ section, filters, period }: PeriodPickerP
       <FormError message={error} />
       {period && (
         <p className="text-c14 text-c5b6b80">
-          {period.comparison.basis === ComparisonBasis.None
+          {FOR_EVERYONE.includes(section)
+            ? name(period)
+            : period.comparison.basis === ComparisonBasis.None
             ? `${name(period)}. ${metricsContent.nothingEarlier(name(period.comparison))}`
             : metricsContent.compared(name(period), name(period.comparison))}
         </p>
