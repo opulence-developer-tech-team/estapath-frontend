@@ -1212,11 +1212,14 @@ test("33. Home dashboard", async ({ browser }, testInfo) => {
     await expect(buyerRows(page).getByRole("listitem")).toHaveCount(count);
     return `${count} on the dashboard, ${count} rows`;
   });
-  await s.step("Back on Home, tap New buyers this month", "Buyers whose first enquiry is this month, with a removable filter chip", async () => {
+  await s.step("Back on Home, tap New buyers this month", "The people behind that number, as many as it says", async () => {
     await openHome(page);
-    await page.getByRole("link", { name: /New buyers this month/ }).filter({ visible: true }).first().click();
-    await expect(page).toHaveURL(/\/buyers\?enquiredFrom=/);
-    await expect(page.getByText(/First enquiry since/).filter({ visible: true }).first()).toBeVisible();
+    const card = page.getByRole("link", { name: /New buyers this month/ }).filter({ visible: true }).first();
+    const count = Number((await card.innerText()).match(/New buyers this month\s+(\d+)/)![1]);
+    await card.click();
+    await expect(page).toHaveURL(/\/performance\/list\?metric=enquiries/);
+    await expect(page.getByTestId("metric-count").filter({ visible: true })).toHaveText(count === 1 ? "1 person" : `${count} people`);
+    return `${count} on the dashboard, ${count} in the list`;
   });
   await s.step("Back on Home, tap Inspections this week", "The Inspections page", async () => {
     await openHome(page);

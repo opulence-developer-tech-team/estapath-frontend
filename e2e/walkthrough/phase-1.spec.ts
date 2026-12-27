@@ -476,7 +476,7 @@ test("3. Team", async ({ browser }, testInfo) => {
   await s.step("Rep's menu", "Only Today, Buyers, Collections, Inspections, Dashboard, Estates and Security", async () => {
     // UI-M: on a phone some are under More, so compare the set.
     const links = await menuLabels(repPerson.page);
-    expect([...links].sort()).toEqual(["Buyers", "Collections", "Dashboard", "Estates", "Inspections", "Security", "Today"]);
+    expect([...links].sort()).toEqual(["Buyers", "Collections", "Dashboard", "Estates", "Inspections", "My figures", "Security", "Today"]);
   });
   await s.step("Rep types the Team, Company and Support access addresses", "Each says 'You do not have access to this.'; no team data", async () => {
     for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {

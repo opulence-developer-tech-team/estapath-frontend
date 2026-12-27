@@ -1,0 +1,160 @@
+import { MetricWords } from "@/types/metrics";
+import { MetricKey, PerformanceSection, PeriodChoice, RateStep, UpIs } from "@/utils/enum";
+
+const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
+
+// Every figure's name and what it means, in the words of 16 §2.
+export const METRICS: Record<MetricKey, MetricWords> = {
+  [MetricKey.Enquiries]: {
+    label: "Enquiries",
+    definition: ["People who got in touch for the first time, by the day they enquired.", "Imported buyers aren't counted: the file doesn't say when they enquired.", "For a rep: the buyers first given to them, even if someone else has them now."],
+  },
+  [MetricKey.Qualified]: {
+    label: "Qualified buyers",
+    definition: [
+      "Buyers who reached Qualified, or any stage past it, for the first time. Each buyer counts once.",
+      "Booking a visit moves a buyer past Qualified, so it counts too.",
+      "Moved back to Enquiry or Contacted the same day: taken as a mistake, and not counted.",
+      "For a rep: the buyers they had at that moment.",
+    ],
+  },
+  [MetricKey.InspectionsBooked]: {
+    label: "Inspections booked",
+    definition: ["Visits put in the diary, by the day they were booked.", "One later moved to another day is one booking. One later cancelled still counts, because it was booked.", "For a rep: the visits they handle."],
+  },
+  [MetricKey.InspectionsCompleted]: {
+    label: "Inspections completed",
+    definition: ["Visits the buyer came to, by the day of the visit.", "No-shows and cancelled visits aren't counted.", "For a rep: the visits they handled."],
+  },
+  [MetricKey.NoShows]: { label: "No-shows", definition: ["Visits the buyer didn't come to, by the day of the visit."] },
+  [MetricKey.Purchases]: {
+    label: "Purchases",
+    definition: ["Sales recorded, by the sale date. A buyer with two sales is two purchases.", "A sale cancelled later stays in its month and is shown under Sales cancelled.", "For a rep: the sales with their name on them."],
+  },
+  [MetricKey.SalesValue]: { label: "Sales value", definition: ["The agreed price of the purchases in these dates, not the money received.", "A sale cancelled later stays in its month."] },
+  [MetricKey.SalesCancelled]: { label: "Sales cancelled", definition: ["Sales cancelled in these dates, whenever they were made, and their agreed price."] },
+  [MetricKey.Per100]: {
+    label: "Per 100 enquiries",
+    definition: [
+      "For every 100 enquiries, how many qualified, booked, came or bought.",
+      "Counts everything that happened in these dates. The people who bought may have enquired earlier.",
+      "Shown from 20 enquiries. With fewer, one person changes the rate too much.",
+      "Imported buyers are left out, because their enquiry isn't counted.",
+    ],
+  },
+  [MetricKey.FirstContact]: {
+    label: "Time to first contact",
+    definition: [
+      "How long people waited, from their enquiry until someone from your team really reached them: an answered call, a message sent, or a visit they came to.",
+      "A call with no answer doesn't count, nor does a message later marked not sent.",
+      "Nights and Sundays count, because the buyer was waiting.",
+      "Walk-ins and phone calls aren't timed: the enquiry was the contact.",
+      "For a rep, the time starts when they were given the buyer.",
+    ],
+  },
+  [MetricKey.NotYetContacted]: { label: "Not yet contacted", definition: ["People who enquired in these dates whom nobody has reached, as it stands now."] },
+  [MetricKey.NotTimed]: { label: "Not timed", definition: ["Enquiries with no waiting time to measure: walk-ins, phone calls, and people your team had already spoken to when they were added."] },
+  [MetricKey.OverdueFollowUps]: {
+    label: "Overdue follow-ups",
+    definition: ["Buyers whose next action was due before today. Lost buyers aren't counted.", "This is now, whatever dates you choose: Estapath keeps no history of it."],
+  },
+};
+
+export const UP_IS: Partial<Record<MetricKey, UpIs>> = {
+  [MetricKey.Enquiries]: UpIs.Good,
+  [MetricKey.Qualified]: UpIs.Good,
+  [MetricKey.InspectionsBooked]: UpIs.Good,
+  [MetricKey.InspectionsCompleted]: UpIs.Good,
+  [MetricKey.Purchases]: UpIs.Good,
+  [MetricKey.SalesValue]: UpIs.Good,
+  [MetricKey.FirstContact]: UpIs.Bad,
+};
+
+const RATE_WORDS: Record<RateStep, string> = {
+  [RateStep.Qualified]: "qualified",
+  [RateStep.InspectionsBooked]: "inspections booked",
+  [RateStep.InspectionsCompleted]: "inspections completed",
+  [RateStep.Purchases]: "purchases",
+};
+
+export const metricsContent = {
+  title: "Performance",
+  titleRep: "My figures",
+  loading: "Adding up your figures…",
+  sections: { [PerformanceSection.Sales]: "Sales" } satisfies Record<PerformanceSection, string>,
+  sectionsLabel: "Sections",
+  // Dates
+  period: "Dates",
+  periods: {
+    [PeriodChoice.ThisMonth]: "This month",
+    [PeriodChoice.LastMonth]: "Last month",
+    [PeriodChoice.Last3Months]: "Last 3 months",
+    [PeriodChoice.ThisYear]: "This year",
+    [PeriodChoice.Custom]: "Choose dates",
+  } satisfies Record<PeriodChoice, string>,
+  from: "First day",
+  to: "Last day",
+  show: "Show these dates",
+  datesMissing: "Choose a first and a last day.",
+  datesOrder: "The first day can't be after the last.",
+  datesFuture: "Choose dates up to today.",
+  compared: (period: string, earlier: string) => `${period}, compared with ${earlier}`,
+  nothingEarlier: (earlier: string) => `No figures for ${earlier}, so nothing is compared.`,
+  person: (name: string) => `Showing ${name}`,
+  personNoAccess: (name: string) => `Showing ${name} (no longer has access)`,
+  noRep: "Showing buyers with no rep",
+  everyone: "Show everyone",
+  // Comparisons
+  same: (earlier: string) => `The same as ${earlier}`,
+  more: (amount: string, earlier: string) => `${amount} more than ${earlier}`,
+  fewer: (amount: string, earlier: string) => `${amount} fewer than ${earlier}`,
+  less: (amount: string, earlier: string) => `${amount} less than ${earlier}`,
+  faster: (time: string, earlier: string) => `Faster by ${time} than ${earlier}`,
+  slower: (time: string, earlier: string) => `Slower by ${time} than ${earlier}`,
+  // Definitions
+  whatIs: (label: string) => `What does ${label} mean?`,
+  // Sales
+  happened: "What happened",
+  laterCancelled: (count: number) => `${count.toLocaleString("en")} later cancelled`,
+  cancelledSales: (count: number) => plural(count, "sale", "sales"),
+  noShows: (count: number) => plural(count, "no-show", "no-shows"),
+  ratesFew: (enquiries: number) => (enquiries === 0 ? "No enquiries in these dates, so there is no rate." : "Not enough enquiries yet for a rate: 20 are needed."),
+  rateCounts: (step: RateStep, count: number, of: number) => `${count.toLocaleString("en")} ${RATE_WORDS[step]} from ${plural(of, "enquiry", "enquiries")}`,
+  rate: (step: RateStep, per100: number, count: number, of: number) => `${per100} per 100 ${RATE_WORDS[step]} (${count.toLocaleString("en")} of ${of.toLocaleString("en")})`,
+  ratesNote: "Counts everything that happened in these dates. The people who bought may have enquired earlier.",
+  importedPurchases: (count: number) => `${plural(count, "purchase", "purchases")} by imported buyers ${count === 1 ? "isn't" : "aren't"} in these.`,
+  firstContactNone: "No one to time yet",
+  average: (time: string) => `Average ${time}`,
+  median: (time: string) => `Half were reached within ${time}.`,
+  notYetContacted: (count: number) => `${count.toLocaleString("en")} not yet contacted`,
+  notTimed: (count: number) => `${count.toLocaleString("en")} not timed`,
+  now: "Now",
+  nowAt: (time: string) => `As it stands now, ${time}, whatever dates you choose.`,
+  // First day
+  emptyTitle: "Nothing in these dates yet",
+  emptyOwner: "Enquiries, visits and sales appear here as your team records them. Add a buyer to start, or choose other dates.",
+  emptyRep: "Your enquiries, visits and sales appear here as you record them. Add a buyer to start, or choose other dates.",
+  // The list behind a figure
+  back: (section: string) => `Back to ${section}`,
+  listLoading: "Finding the records…",
+  listEmpty: "Nothing in these dates.",
+  listMissing: "This list doesn't exist. Open a figure to see what is behind it.",
+  listTotal: (count: number, noun: [string, string], amount: string) => `${plural(count, ...noun)} ${count === 1 ? "makes" : "make"} up ${amount}`,
+  anotherRep: "A buyer now with another rep",
+  removedBuyer: "Removed",
+  cancelledRow: "Cancelled",
+  showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
+  showMore: "Show more",
+};
+
+// What one row of a list is, for its count: "3 people", "1 sale".
+export const ROW_NOUN: Partial<Record<MetricKey, [string, string]>> = {
+  [MetricKey.InspectionsBooked]: ["inspection", "inspections"],
+  [MetricKey.InspectionsCompleted]: ["inspection", "inspections"],
+  [MetricKey.NoShows]: ["inspection", "inspections"],
+  [MetricKey.Purchases]: ["sale", "sales"],
+  [MetricKey.SalesValue]: ["sale", "sales"],
+  [MetricKey.SalesCancelled]: ["sale", "sales"],
+};
+export const PEOPLE: [string, string] = ["person", "people"];
+export const countOf = plural;

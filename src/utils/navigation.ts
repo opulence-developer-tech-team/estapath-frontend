@@ -28,7 +28,7 @@ export const navigationFor = (user: Pick<PublicUser, "role" | "permissions">): A
       all: OWNER_NAV,
       primary,
       more: [
-        { items: pick(OWNER_NAV, [ROUTES.TODAY, ROUTES.INSPECTIONS, ROUTES.ESTATES, ROUTES.CAMPAIGNS, ROUTES.IMPORTS]) },
+        { items: pick(OWNER_NAV, [ROUTES.TODAY, ROUTES.PERFORMANCE, ROUTES.INSPECTIONS, ROUTES.ESTATES, ROUTES.CAMPAIGNS, ROUTES.IMPORTS]) },
         { title: navigationContent.settings, items: pick(OWNER_NAV, SETTINGS) },
       ],
     };

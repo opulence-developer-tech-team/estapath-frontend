@@ -8,6 +8,8 @@ export const cardDescriptions = {
   // Home dashboard: key numbers. "You" figures cover a rep's assigned buyers.
   newThisMonth: (since: string, isOwner: boolean) =>
     `${isOwner ? "Buyers" : "Your buyers"} whose first enquiry was on or after ${since}, whatever their stage now.`,
+  // Phase 7 (16 §2.4): the card and its list count the same people.
+  newThisMonthRule: (isOwner: boolean) => (isOwner ? "Imported buyers aren't counted." : "Counts buyers first given to you. Imported buyers aren't counted."),
   inspectionsThisWeek: (from: string, to: string, isOwner: boolean) =>
     `${isOwner ? "Visits" : "Visits for your buyers"} booked ${from} to ${to}, done or still to come; cancelled ones aren't counted.`,
   collectedThisMonth: (since: string) => `Confirmed payments paid on or after ${since}, less anything reversed.`,

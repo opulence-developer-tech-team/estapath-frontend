@@ -1,14 +1,15 @@
 import Link from "next/link";
 import Icon from "@/components/shared/Icon";
 import { ROUTES } from "@/constants/auth";
-import { buyersEnquiredFrom, buyersWithStage } from "@/constants/buyer";
+import { buyersWithStage } from "@/constants/buyer";
+import { metricListPage } from "@/constants/metrics";
 import { STAGE_LABELS, STAGE_ORDER } from "@/resources/buyers";
 import { dashboardContent } from "@/resources/dashboard";
 import { cardDescriptions } from "@/resources/cards";
 import { KeyNumbersProps } from "@/types/dashboard";
 import { formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
-import { IconName } from "@/utils/enum";
+import { IconName, MetricKey } from "@/utils/enum";
 
 const CARD = "rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card md:p-6";
 const LINK_CARD = `${CARD} group flex flex-col gap-4 transition-colors hover:border-c7c8ba1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ce6f0ec`;
@@ -43,9 +44,10 @@ export default function KeyNumbers({ summary, isOwner, locale, timezone }: KeyNu
       <h2 id="key-numbers" className="sr-only">
         {dashboardContent.keyNumbers}
       </h2>
-      <Link href={buyersEnquiredFrom(summary.monthStart)} className={LINK_CARD}>
+      <Link href={metricListPage(MetricKey.Enquiries)} className={LINK_CARD}>
         <Figure icon={IconName.UserPlus} label={dashboardContent.newThisMonth} value={summary.enquiredThisMonth} />
         <span className="text-body-s text-c5b6b80">{cardDescriptions.newThisMonth(day(summary.monthStart), isOwner)}</span>
+        <span className="text-body-s text-c5b6b80">{cardDescriptions.newThisMonthRule(isOwner)}</span>
       </Link>
       <Link href={ROUTES.INSPECTIONS} className={LINK_CARD}>
         <Figure icon={IconName.Calendar} label={dashboardContent.inspectionsThisWeek} value={summary.inspectionsThisWeek} />
@@ -80,6 +82,13 @@ export default function KeyNumbers({ summary, isOwner, locale, timezone }: KeyNu
           ))}
         </ul>
       </div>
+      <Link
+        href={ROUTES.PERFORMANCE}
+        className="col-span-2 flex min-h-12 items-center justify-between gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff px-4 text-c16 font-inter-600 text-c1a5c48 shadow-card hover:bg-cf8fafc md:col-span-3"
+      >
+        {isOwner ? dashboardContent.seePerformance : dashboardContent.seeMyFigures}
+        <Icon name={IconName.ArrowRight} />
+      </Link>
     </section>
   );
 }

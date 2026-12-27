@@ -17,9 +17,13 @@ test("the owner's key-number cards open the filtered buyer list", async ({ page 
   await expect(page.getByRole("list", { name: "Buyers" }).filter({ visible: true }).getByRole("listitem")).toHaveCount(count);
 
   await openMenu(page, "Home");
-  await page.getByRole("link", { name: /New buyers this month/ }).click();
-  await expect(page).toHaveURL(/\/buyers\?enquiredFrom=/);
-  await expect(page.getByText(/First enquiry since/).filter({ visible: true })).toBeVisible();
+  // Phase 7 (16 §2.4): the card and the list it opens count the same people,
+  // so it opens the figure's own list, not the buyers list by date.
+  const card = page.getByRole("link", { name: /New buyers this month/ });
+  const enquired = Number((await card.innerText()).match(/New buyers this month\s+(\d+)/)![1]);
+  await card.click();
+  await expect(page).toHaveURL(/\/performance\/list\?metric=enquiries/);
+  await expect(page.getByTestId("metric-count").filter({ visible: true })).toHaveText(enquired === 1 ? "1 person" : `${enquired} people`);
 });
 
 test("a sales rep's dashboard has no unassigned list", async ({ page }) => {

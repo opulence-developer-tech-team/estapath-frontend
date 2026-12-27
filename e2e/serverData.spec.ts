@@ -478,11 +478,12 @@ for (const screen of SCREENS) {
   });
 }
 
-test("the buyers list from the dashboard's link is read on the server with its filter", async ({ page }) => {
+test("the buyers list by first enquiry is read on the server with its filter", async ({ page }) => {
   await signedIn(page);
   const calls = watchApiCalls(page);
-  await page.getByRole("link").filter({ hasText: "New buyers this month" }).filter({ visible: true }).click();
-  await expect(page).toHaveURL(/\/buyers\?enquiredFrom=/);
+  // Phase 7: the dashboard's card opens its own list now; an address someone
+  // kept still works.
+  await page.goto("/buyers?enquiredFrom=2026-01-01T00%3A00%3A00.000Z");
   await expect(page.getByRole("button", { name: "Show buyers from any date" }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Buyers" }).filter({ visible: true })).toBeVisible();
   await page.waitForTimeout(1_000);

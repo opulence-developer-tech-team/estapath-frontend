@@ -26,7 +26,6 @@ export const BUYER_QUERY_KEYS = {
 } as const;
 
 export const buyersWithStage = (stage: string) => `${ROUTES.BUYERS}?${BUYER_QUERY_KEYS.STAGE}=${encodeURIComponent(stage)}`;
-export const buyersEnquiredFrom = (iso: string) => `${ROUTES.BUYERS}?${BUYER_QUERY_KEYS.ENQUIRED_FROM}=${encodeURIComponent(iso)}`;
 
 export const BUYERS_IMPORTED_NO_REP = `${ROUTES.BUYERS}?${BUYER_QUERY_KEYS.NO_REP}=1&${BUYER_QUERY_KEYS.IMPORTED}=1`;
 export const buyersOfRep = (repId: string) => `${ROUTES.BUYERS}?${BUYER_QUERY_KEYS.REP}=${repId}`;

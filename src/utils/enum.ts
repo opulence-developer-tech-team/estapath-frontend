@@ -630,6 +630,7 @@ export enum IconName {
   Sparkle = "sparkle",
   Upload = "upload",
   ChevronDown = "chevron_down",
+  Info = "info",
 }
 
 // UI-M E: the shape a page shows while it loads (LoadingState).
@@ -1207,4 +1208,66 @@ export enum DraftState {
 export enum DraftSource {
   Template = "template",
   Ai = "ai",
+}
+
+// Performance (16 §2): every figure. Mirrors estapath-backend/src/metrics/enum.ts.
+export enum MetricKey {
+  Enquiries = "enquiries",
+  Qualified = "qualified",
+  InspectionsBooked = "inspections_booked",
+  InspectionsCompleted = "inspections_completed",
+  NoShows = "no_shows",
+  Purchases = "purchases",
+  SalesValue = "sales_value",
+  SalesCancelled = "sales_cancelled",
+  Per100 = "per_100",
+  FirstContact = "first_contact",
+  NotYetContacted = "not_yet_contacted",
+  NotTimed = "not_timed",
+  OverdueFollowUps = "overdue_follow_ups",
+}
+
+// Its sections, each with its own address and request (16 §11.1).
+export enum PerformanceSection {
+  Sales = "sales",
+}
+
+export enum PeriodChoice {
+  ThisMonth = "this_month",
+  LastMonth = "last_month",
+  Last3Months = "last_3_months",
+  ThisYear = "this_year",
+  Custom = "custom",
+}
+
+export enum ComparisonBasis {
+  Measured = "measured",
+  None = "none",
+}
+
+export enum RateStep {
+  Qualified = "qualified",
+  InspectionsBooked = "inspections_booked",
+  InspectionsCompleted = "inspections_completed",
+  Purchases = "purchases",
+}
+
+// How a figure is written.
+export enum FigureUnit {
+  Count = "count",
+  Money = "money",
+  Minutes = "minutes",
+}
+
+// What it means when a figure goes up (16 §9.2).
+export enum UpIs {
+  Good = "good",
+  Bad = "bad",
+  Neither = "neither",
+}
+
+export enum ChangeTone {
+  Good = "good",
+  Bad = "bad",
+  Neutral = "neutral",
 }
