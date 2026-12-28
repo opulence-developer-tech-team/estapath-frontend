@@ -28,6 +28,8 @@ export const messageContent = {
   words: "Message",
   aiWriting: "Improving the wording…",
   aiWords: "Estapath AI's wording. Read it before you send it.",
+  // For a screen reader: the box itself doesn't say that it changed.
+  aiSwapped: "The words have changed.",
   aiOffered: "See Estapath AI's wording",
   aiNone: "Estapath AI's wording isn't available now.",
   usePlain: "Use the plain message",

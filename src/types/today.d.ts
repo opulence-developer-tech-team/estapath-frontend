@@ -135,7 +135,8 @@ export interface MessageDraftState {
   use: (used: boolean) => void;
   // The person began on the message: nothing changes it but them.
   touch: () => void;
-  justSwapped: () => boolean;
+  // The words changed a moment ago: Send and Copy are off.
+  justSwapped: boolean;
 }
 
 export interface RowQuery {

@@ -13,6 +13,7 @@ export default function DraftLine({ ai, edited, hasOwn, onShow, onLeave }: Draft
     <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 text-c14">
       <p role="status" className={ai.state === DraftState.Offered ? "sr-only" : ai.state === DraftState.Used ? "flex items-center gap-1.5 text-c5b21b6" : "text-c5b6b80"}>
         {ai.state === DraftState.Used && <Icon name={IconName.Sparkle} className="size-4 shrink-0" />}
+        {ai.state === DraftState.Used && <span className="sr-only">{messageContent.aiSwapped} </span>}
         {ai.state === DraftState.Used && messageContent.aiWords}
         {ai.state === DraftState.Asking && messageContent.aiWriting}
         {ai.state === DraftState.None && messageContent.aiNone}

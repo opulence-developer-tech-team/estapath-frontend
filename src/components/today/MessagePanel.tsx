@@ -104,7 +104,7 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
 
   const follow = (event: MouseEvent, channel: MessageChannel) => {
     // The words changed under the finger: nobody has read them yet.
-    if (ai.justSwapped()) return event.preventDefault();
+    if (ai.justSwapped) return event.preventDefault();
     if (!checkedLately(state.checkedAt)) {
       event.preventDefault();
       setStale(true);
@@ -121,7 +121,6 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
   };
 
   const copy = async (channel: MessageChannel) => {
-    if (ai.justSwapped()) return;
     if (question) return onAsk(question);
     try {
       await navigator.clipboard.writeText(sent);
@@ -148,14 +147,14 @@ export default function MessagePanel({ buyer, message, state, onAsk }: MessagePa
     const isSms = which === MessageChannel.Sms;
     return (
       <span className="contents" onClickCapture={(event) => follow(event, which)}>
-        <ButtonLink href={isSms ? smsLink(sms!, sent) : whatsappLink(whatsapp!, sent)} external variant={main ? ButtonVariant.Primary : ButtonVariant.Secondary} className="w-full sm:w-auto">
+        <ButtonLink href={isSms ? smsLink(sms!, sent) : whatsappLink(whatsapp!, sent)} external disabled={ai.justSwapped} variant={main ? ButtonVariant.Primary : ButtonVariant.Secondary} className="w-full sm:w-auto">
           {isSms ? messageContent.sendSms : messageContent.sendWhatsApp}
         </ButtonLink>
       </span>
     );
   };
   const copyButton = (main: boolean) => (
-    <Button variant={main ? ButtonVariant.Primary : ButtonVariant.Secondary} className="w-full sm:w-auto" disabled={!ready} onClick={() => void copy(copyAs)}>
+    <Button variant={main ? ButtonVariant.Primary : ButtonVariant.Secondary} className="w-full sm:w-auto" disabled={!ready || ai.justSwapped} onClick={() => void copy(copyAs)}>
       {main && channel !== MessageChannel.Copied ? messageContent.copyFor(CHANNEL_NAMES[channel]) : messageContent.copy}
     </Button>
   );

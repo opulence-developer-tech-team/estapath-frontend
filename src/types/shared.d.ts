@@ -105,6 +105,8 @@ export interface ButtonLinkProps {
   className?: string;
   // Leaves the app (tel:, WhatsApp): a plain link; web addresses open in a new tab.
   external?: boolean;
+  // External links only: looks off, and goes nowhere.
+  disabled?: boolean;
   children: React.ReactNode;
 }
 

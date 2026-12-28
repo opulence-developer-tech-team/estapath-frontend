@@ -469,7 +469,7 @@ test("the plain message is there at once; the AI's words take its place and are 
     const timer = setInterval(() => {
       if (area.value === first) return;
       clearInterval(timer);
-      (area.closest("li")!.querySelector("a[href^='https://wa.me/']") as HTMLElement).click();
+      [...area.closest("li")!.querySelectorAll("a")].find((link) => link.textContent === "Send in WhatsApp")!.click();
       sessionStorage.setItem("qa_tapped", "yes");
     }, 5);
   });
@@ -485,6 +485,65 @@ test("the plain message is there at once; the AI's words take its place and are 
   await sheet(page).getByRole("button", { name: "Yes, I sent it" }).click();
   await expect(rowOf(page, name)).toHaveCount(0);
   expect((await messagesOf(page, id))[0].message).toMatchObject({ body: words, draftSource: "ai", edited: false });
+});
+
+// Walkthrough step 83.13 of Phase 7, replayed: a no-show is recorded, its
+// message comes, and the AI's words take its place under the finger.
+test("after a no-show the words change under the finger: Send and Copy are off and say so, then work again", async ({ page }) => {
+  const { name, id } = await buyerWithCall(page, "Sade", { nextAction: undefined, nextActionAt: undefined });
+  const { estates } = (await (await page.request.get(api("/estates"))).json()).data;
+  const estate = estates.find((one: { name: string }) => one.name === "Palm Grove Estate");
+  await write(page.request, "post", "/inspections", { buyerId: id, estateId: estate.id, type: "physical", scheduledAt: new Date(Date.now() - 2 * DAY_MS).toISOString() });
+  const told: string[] = [];
+  page.on("request", (request) => void (request.method() === "POST" && request.url().endsWith("/messages/opened") && told.push(request.url())));
+  await today(page);
+  await openRow(page, name);
+  await held(page, 1500);
+  const row = rowOf(page, name);
+  await row.getByRole("button", { name: "How did it go?", exact: true }).click();
+  await sheet(page).getByRole("button", { name: "No-show" }).click();
+  const box = row.getByLabel("Message", { exact: true });
+  await expect(box).toHaveValue(/We missed you at the inspection of /);
+  // In the page itself: a tap sent from the test could miss the 0.6 s.
+  const seen = await box.evaluate(async (area: HTMLTextAreaElement) => {
+    const item = area.closest("li")!;
+    const named = (words: string) => [...item.querySelectorAll<HTMLElement>("a, button")].find((one) => one.textContent === words)!;
+    const off = (one: HTMLElement) => (one instanceof HTMLButtonElement ? one.disabled : one.getAttribute("aria-disabled") === "true" && !one.hasAttribute("href"));
+    const frame = () => new Promise(requestAnimationFrame);
+    const first = area.value;
+    while (area.value === first) await frame();
+    const changedAt = performance.now();
+    const send = named("Send in WhatsApp");
+    const copy = named("Copy the words");
+    const during = {
+      sendOff: off(send),
+      copyOff: off(copy),
+      looksOff: [send, copy].map((one) => Number(getComputedStyle(one).opacity) < 1),
+      said: [...item.querySelectorAll("[role=status]")].map((one) => one.textContent).join(" "),
+    };
+    send.click();
+    copy.click();
+    await frame();
+    const asked = document.querySelectorAll("[role=dialog]").length;
+    const opened = sessionStorage.getItem("qa_links");
+    while (off(named("Send in WhatsApp")) && performance.now() - changedAt < 5000) await frame();
+    const offFor = performance.now() - changedAt;
+    named("Send in WhatsApp").click();
+    return { during, asked, opened, offFor };
+  });
+  expect(seen.during).toMatchObject({ sendOff: true, copyOff: true, looksOff: [true, true] });
+  expect(seen.during.said).toContain("The words have changed.");
+  // The taps inside the 0.6 s: no link, no question.
+  expect(seen.opened).toBeNull();
+  expect(seen.asked).toBe(0);
+  expect(seen.offFor).toBeGreaterThan(500);
+  expect(seen.offFor).toBeLessThan(1500);
+  // The tap just after: one link, one question, the words on the page.
+  await expect(sheet(page).getByRole("button", { name: "Yes, I sent it" })).toBeVisible();
+  const links = await linksOpened(page);
+  expect(links).toHaveLength(1);
+  expect(links[0]).toContain(encodeURIComponent(await box.inputValue()));
+  await expect.poll(() => told.length).toBe(1);
 });
 
 test("words the rep has begun stay; the AI's are a tap away, and theirs come back", async ({ page }) => {

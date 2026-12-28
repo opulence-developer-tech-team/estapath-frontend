@@ -21,7 +21,10 @@ export const useMessageDraft = (buyerId: string, message: RowMessage, onRefused:
   const [answers, setAnswers] = useState<Record<string, DraftAnswer>>({});
   const asked = useRef(new Set<string>());
   const touched = useRef(new Set<string>());
-  const swappedAt = useRef(0);
+  // Counts the times the AI's words took the message's place by themselves,
+  // and how many of those the person has had time to see.
+  const [swaps, setSwaps] = useState(0);
+  const [seenSwaps, setSeenSwaps] = useState(0);
 
   useEffect(() => {
     if (asked.current.has(key)) return;
@@ -34,8 +37,9 @@ export const useMessageDraft = (buyerId: string, message: RowMessage, onRefused:
       successRes: (res) => {
         const { draft } = res.data.data as Pick<DraftAnswer, "draft">;
         const used = draft !== null && !touched.current.has(slot) && Date.now() - startedAt < DRAFT_WAIT_MS;
-        if (used) swappedAt.current = Date.now();
         settle(() => ({ draft, used, waited: false }));
+        // In the same render as the words: never new words with a live button.
+        if (used) setSwaps((count) => count + 1);
       },
       // The buyer asked not to be contacted, or the message no longer fits.
       errorRes: (response) => {
@@ -46,16 +50,22 @@ export const useMessageDraft = (buyerId: string, message: RowMessage, onRefused:
     }).finally(() => settle((current) => current ?? NONE));
   }, [sendHttpRequest, buyerId, key, slot, purpose, language, onRefused]);
 
+  useEffect(() => {
+    if (swaps === 0) return;
+    const timer = window.setTimeout(() => setSeenSwaps(swaps), SWAP_GUARD_MS);
+    return () => window.clearTimeout(timer);
+  }, [swaps]);
+
   const answer = answers[key];
   const use = useCallback((used: boolean) => setAnswers((current) => (current[key] ? { ...current, [key]: { ...current[key], used } } : current)), [key]);
   const touch = useCallback(() => void touched.current.add(slot), [slot]);
-  const justSwapped = useCallback(() => Date.now() - swappedAt.current < SWAP_GUARD_MS, []);
 
   const state = !answer ? DraftState.Asking : !answer.draft ? DraftState.None : answer.used ? DraftState.Used : DraftState.Offered;
-  return { state, draft: answer?.draft ?? null, use, touch, justSwapped };
+  return { state, draft: answer?.draft ?? null, use, touch, justSwapped: swaps !== seenSwaps };
 };
 
-// A finger already on its way must not send words nobody has read.
+// A finger already on its way must not send words nobody has read: Send and
+// Copy are off for this long, and look it.
 const SWAP_GUARD_MS = 600;
 
 /** The next row's wording, asked for while this one is being read (15 §10). */

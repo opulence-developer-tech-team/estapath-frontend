@@ -11,7 +11,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   [ButtonVariant.Danger]: "bg-cffffff text-cb42318 border border-ce2e8f0 hover:border-cb42318 hover:bg-cfdeceb",
 };
 
-export default function ButtonLink({ href, variant = ButtonVariant.Primary, className, external, children }: ButtonLinkProps) {
+export default function ButtonLink({ href, variant = ButtonVariant.Primary, className, external, disabled, children }: ButtonLinkProps) {
   const classes = cn(
     "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-c12 px-5 text-c16 font-inter-600 transition-colors",
     VARIANT_CLASSES[variant],
@@ -19,6 +19,15 @@ export default function ButtonLink({ href, variant = ButtonVariant.Primary, clas
   );
   if (external) {
     const web = href.startsWith("http");
+    // Without its address a link can't be opened in any way, a long press
+    // included. It stays the same element, so a keyboard's place is kept.
+    if (disabled) {
+      return (
+        <a role="link" aria-disabled="true" tabIndex={0} className={cn(classes, "cursor-not-allowed opacity-60")}>
+          {children}
+        </a>
+      );
+    }
     return (
       <a href={href} className={classes} {...(web && { target: "_blank", rel: "noopener noreferrer" })}>
         {children}
