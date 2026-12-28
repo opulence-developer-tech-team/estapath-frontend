@@ -14,8 +14,13 @@ export const receiptApi = (id: string) => `${PAYMENT_API.RECEIPTS}/${id}`;
 export const salePaymentsApi = (saleId: string) => `${saleApi(saleId)}/payments`;
 export const salePositionApi = (saleId: string) => `${saleApi(saleId)}/position`;
 
+// Receipts we give a buyer (17 Part A).
+export const issuedReceiptsApi = (paymentId: string) => `${paymentApi(paymentId)}/issued-receipts`;
+export const issuedReceiptFileApi = (id: string) => `/issued-receipts/${id}/file`;
+
 // Pages.
 export const paymentPage = (id: string) => `${ROUTES.PAYMENTS}/${id}`;
+export const paymentReceiptPage = (id: string) => `${ROUTES.PAYMENTS}/${id}/receipt`;
 export const paymentReversePage = (id: string) => `${ROUTES.PAYMENTS}/${id}/reverse`;
 export const paymentRefundPage = (id: string) => `${ROUTES.PAYMENTS}/${id}/refund`;
 export const saleRefundPage = (saleId: string) => `${ROUTES.SALES}/${saleId}/refund`;

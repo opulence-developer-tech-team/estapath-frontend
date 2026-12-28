@@ -49,6 +49,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Inspection, label: "Inspections" },
   { value: AuditEntity.Export, label: "Exports" },
   { value: AuditEntity.MetricBaseline, label: "Figures from before Estapath" },
+  { value: AuditEntity.IssuedReceipt, label: "Receipts for buyers" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -371,6 +372,8 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
       return `Rejected an Estapath AI suggestion from a WhatsApp chat (${chatKindLabel(details.kind)})`;
     case AuditAction.MetricBaselineSaved:
       return baselineEvent(details, event.subjectName, locale);
+    case AuditAction.IssuedReceiptMade:
+      return `Made receipt ${text(details.number)} for ${amount(details, details.amountMinor, locale)}${details.replaces ? `, in place of ${text(details.replaces)}` : ""}`;
     case AuditAction.BuyerOptedOut:
       return "Marked a buyer as asking not to be contacted";
     case AuditAction.BuyerOptOutUndone:

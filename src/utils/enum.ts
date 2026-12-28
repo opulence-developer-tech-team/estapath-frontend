@@ -153,6 +153,8 @@ export enum AuditEntity {
   // 5d: a WhatsApp chat imported onto a buyer.
   ChatImport = "chat_import",
   MetricBaseline = "metric_baseline",
+  // Phase 7b: a receipt made for a buyer.
+  IssuedReceipt = "issued_receipt",
 }
 
 // Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
@@ -272,6 +274,7 @@ export enum AuditAction {
   ChatImportRemoved = "chat_import.removed",
   ChatImportReviewed = "chat_import.reviewed",
   MetricBaselineSaved = "metric_baseline.saved",
+  IssuedReceiptMade = "issued_receipt.made",
   ChatSuggestionAccepted = "chat_import.suggestion_accepted",
   ChatSuggestionRejected = "chat_import.suggestion_rejected",
   BuyerOptedOut = "buyer.opted_out",
@@ -1341,4 +1344,17 @@ export enum ChangeTone {
   Good = "good",
   Bad = "bad",
   Neutral = "neutral",
+}
+
+// Mirrors ReceiptStanding in estapath-backend/src/issuedReceipt/enum.ts.
+export enum ReceiptStanding {
+  Valid = "valid",
+  Replaced = "replaced",
+  NotValid = "not_valid",
+}
+
+// Mirrors ReceiptReason: the two a person may ask for.
+export enum ReceiptReason {
+  NamesPlot = "names_plot",
+  NameCorrected = "name_corrected",
 }

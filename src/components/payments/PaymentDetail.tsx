@@ -21,7 +21,7 @@ import { useIsOwner, usePermission } from "@/hooks/usePermission";
 import { ROUTES } from "@/constants/auth";
 import { buyerPage } from "@/constants/buyer";
 import { salePage } from "@/constants/sale";
-import { paymentActionApi, paymentPage, paymentRefundPage, paymentReversePage } from "@/constants/payment";
+import { paymentActionApi, paymentPage, paymentReceiptPage, paymentRefundPage, paymentReversePage } from "@/constants/payment";
 import { PAYMENT_STATUS_DESCRIPTIONS, PAYMENT_STATUS_LABELS, methodLabel, paymentsContent } from "@/resources/payments";
 import { RootState } from "@/store/redux";
 import { PaymentDetailData, PublicPaymentEvent } from "@/types/payment";
@@ -119,6 +119,8 @@ export default function PaymentDetail() {
     }
   };
 
+  // Once confirmed there may be a receipt, even if it was taken back since.
+  const hasReceipt = payment.isMatched && events.some((event) => event.type === PaymentEventType.VerificationConfirmed);
   const canReturnMoney = isOwner && confirmed && payment.remainingMinor > 0;
   const backHref = payment.sale ? salePage(payment.sale.id) : ROUTES.PAYMENTS;
 
@@ -198,6 +200,12 @@ export default function PaymentDetail() {
               <Figure label={paymentsContent.refunded} value={money(payment.refundedMinor)} />
             </div>
           </section>
+        )}
+
+        {hasReceipt && (
+          <ButtonLink href={paymentReceiptPage(payment.id)} variant={ButtonVariant.Secondary} className="sm:self-start">
+            {paymentsContent.receiptForBuyer}
+          </ButtonLink>
         )}
 
         {canReturnMoney && (

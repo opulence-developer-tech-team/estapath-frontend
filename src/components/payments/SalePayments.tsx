@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import PaymentSummary from "@/components/payments/PaymentSummary";
 import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
 import { useHttp } from "@/hooks/useHttp";
 import { usePermission } from "@/hooks/usePermission";
-import { recordPaymentPage, salePaymentsApi } from "@/constants/payment";
+import { paymentReceiptPage, recordPaymentPage, salePaymentsApi } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
 import { PublicPayment } from "@/types/payment";
 import { SalePaymentsProps } from "@/types/sale";
-import { ButtonVariant, HttpMethod, Permission } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, Permission, VerificationStatus } from "@/utils/enum";
 
 // The sale's payments, newest first, each with its status badge. A payment
 // that has since moved to another sale says so.
@@ -54,6 +55,11 @@ export default function SalePayments({ sale, timezone, locale, version, initial 
           {payments.map((payment) => (
             <li key={payment.id} className="py-3 first:pt-0 last:pb-0">
               <PaymentSummary payment={payment} timezone={timezone} locale={locale} />
+              {payment.verificationStatus === VerificationStatus.Confirmed && payment.isMatched && (
+                <Link href={paymentReceiptPage(payment.id)} className="inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+                  {paymentsContent.receiptForBuyer}
+                </Link>
+              )}
               {payment.sale?.id !== sale.id && <p className="mt-1 text-c12 text-c5b6b80">{paymentsContent.movedAway}</p>}
             </li>
           ))}

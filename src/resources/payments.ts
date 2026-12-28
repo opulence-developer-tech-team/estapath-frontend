@@ -138,7 +138,9 @@ export const paymentsContent = {
   sender: "Sender",
   senderAnonymised: "Removed on request",
   recordedOn: (name: string, date: string) => `Recorded by ${name} on ${date}`,
-  receiptTitle: "Receipt",
+  // Two receipts, two names (17 §A1): what a buyer sends us, what we give them.
+  receiptTitle: "Receipt from the buyer",
+  receiptForBuyer: "Receipt for the buyer",
   duplicatesTitle: "Possible duplicates",
   duplicatesHint: "Same receipt, or the same amount on the same day. Check they aren't the same money.",
   historyTitle: "History",
