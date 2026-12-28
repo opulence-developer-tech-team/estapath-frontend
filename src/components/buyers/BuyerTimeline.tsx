@@ -16,7 +16,7 @@ import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_L
 import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
-import { formatDateInZone, formatInZone, fullName } from "@/utils/format";
+import { formatCalendarDate, formatDateInZone, formatInZone, fullName } from "@/utils/format";
 import { CHANNEL_NAMES, PURPOSE_LABELS, messageContent } from "@/resources/messages";
 import { messagesApi } from "@/constants/today";
 import { chatImportsContent } from "@/resources/chatImports";
@@ -40,11 +40,12 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     ];
   }
   if (entry.kind === TimelineKind.ConversationMessage && entry.message) {
-    const { channel, purpose, body, draftSource, edited, notSent, buyerAsked } = entry.message;
+    const { channel, purpose, body, draftSource, edited, notSent, buyerAsked, statementOn } = entry.message;
+    const which = entry.receipt?.number ?? (statementOn && formatCalendarDate(statementOn, zone?.locale));
     return [
       body,
-      entry.receipt
-        ? messageContent.aboutReceipt(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], entry.receipt.number)
+      which
+        ? messageContent.aboutReceipt(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], which)
         : messageContent.about(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], draftSource === DraftSource.Ai, edited),
       ...(buyerAsked ? [messageContent.buyerAsked] : []),
       ...(notSent ? [messageContent.notSentMark(notSent.by, formatDateInZone(notSent.at, zone?.timezone, zone?.locale))] : []),

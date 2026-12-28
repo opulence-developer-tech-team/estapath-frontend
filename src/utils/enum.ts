@@ -155,6 +155,8 @@ export enum AuditEntity {
   MetricBaseline = "metric_baseline",
   // Phase 7b: a receipt made for a buyer.
   IssuedReceipt = "issued_receipt",
+  // Phase 7b: a group inspection day.
+  InspectionDay = "inspection_day",
 }
 
 // Mirrors AuditAction in estapath-backend/src/auditEvent/enum.ts.
@@ -275,8 +277,13 @@ export enum AuditAction {
   ChatImportReviewed = "chat_import.reviewed",
   MetricBaselineSaved = "metric_baseline.saved",
   IssuedReceiptMade = "issued_receipt.made",
+  StatementMade = "statement.made",
+  StatementShared = "statement.shared",
   IssuedReceiptShared = "issued_receipt.shared",
   IssuedReceiptTold = "issued_receipt.told",
+  InspectionDayMade = "inspection_day.made",
+  InspectionDayChanged = "inspection_day.changed",
+  InspectionDayCancelled = "inspection_day.cancelled",
   ChatSuggestionAccepted = "chat_import.suggestion_accepted",
   ChatSuggestionRejected = "chat_import.suggestion_rejected",
   BuyerOptedOut = "buyer.opted_out",
@@ -1173,6 +1180,7 @@ export enum MessagePurpose {
 export enum PaperPurpose {
   PaymentReceipt = "payment_receipt",
   ReceiptNotValid = "receipt_not_valid",
+  BuyerStatement = "buyer_statement",
 }
 
 export enum DailySection {
@@ -1368,4 +1376,13 @@ export enum ReceiptStanding {
 export enum ReceiptReason {
   NamesPlot = "names_plot",
   NameCorrected = "name_corrected",
+}
+
+// Mirrors InstalmentStanding in estapath-backend/src/buyerStatement/enum.ts.
+export enum InstalmentStanding {
+  Paid = "paid",
+  PartPaid = "part_paid",
+  Overdue = "overdue",
+  DueThatDay = "due_that_day",
+  NotDueYet = "not_due_yet",
 }

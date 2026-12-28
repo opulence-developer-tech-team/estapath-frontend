@@ -9,13 +9,15 @@ import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
 import { issuedReceiptToldApi } from "@/constants/payment";
 import { issuedReceiptsContent } from "@/resources/issuedReceipts";
-import { PaperSendProps } from "@/types/issuedReceipt";
+import { IssuedReceipt, PaperSendProps } from "@/types/issuedReceipt";
+import { receiptToSend } from "@/utils/paper";
 import { ButtonVariant, HttpMethod } from "@/utils/enum";
 
 // A buyer holds a receipt that is no longer true: the message to send them,
 // or "I've told them" for a call or a visit (17 §A2, correction 4).
-export default function ReceiptTell({ hint, onTold, ...props }: PaperSendProps & { hint: string; onTold: () => void }) {
-  const { receipt, message } = props;
+export default function ReceiptTell({ receipt, hint, onTold, ...rest }: Omit<PaperSendProps, "paper"> & { receipt: IssuedReceipt; hint: string; onTold: () => void }) {
+  const { message } = rest;
+  const props = { ...rest, paper: receiptToSend(receipt) };
   const [buyerAsked, setBuyerAsked] = useState(false);
   const { sendHttpRequest, isLoading, error } = useHttp();
   const snackbar = useSnackbar();
@@ -35,7 +37,7 @@ export default function ReceiptTell({ hint, onTold, ...props }: PaperSendProps &
         <p className="text-c16 font-inter-600 tabular-nums wrap-break-word text-cb42318">{issuedReceiptsContent.holds(receipt.buyer.name, receipt.number)}</p>
         <p className="text-c14 text-c334155">{hint}</p>
       </div>
-      <PaperGate receipt={receipt} message={message} buyerAsked={buyerAsked} onBuyerAsked={setBuyerAsked} />
+      <PaperGate buyer={receipt.buyer} message={message} buyerAsked={buyerAsked} onBuyerAsked={setBuyerAsked} />
       <PaperText {...props} buyerAsked={buyerAsked} onSent={() => setBuyerAsked(false)} />
       <FormError message={error} />
       <Button variant={ButtonVariant.Secondary} className="w-full sm:w-auto sm:self-start" isLoading={isLoading} onClick={told}>

@@ -123,6 +123,7 @@ export interface KeptMessage extends SentQuestion {
   // A receipt sent: which, and that a buyer who asked not to be contacted
   // asked for it.
   issuedReceiptId?: string;
+  statementId?: string;
   buyerAsked?: boolean;
   answered?: { answer: MessageAnswer; followUp?: FollowUpInput };
 }

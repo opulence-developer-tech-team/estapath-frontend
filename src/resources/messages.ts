@@ -12,6 +12,7 @@ export const PURPOSE_LABELS: Record<MessagePurpose | PaperPurpose, string> = {
   [MessagePurpose.InstalmentOverdue]: "Instalment overdue",
   [PaperPurpose.PaymentReceipt]: "Receipt",
   [PaperPurpose.ReceiptNotValid]: "Receipt no longer valid",
+  [PaperPurpose.BuyerStatement]: "Statement as at",
 };
 
 export const CHANNEL_NAMES: Record<MessageChannel, string> = {
@@ -75,6 +76,7 @@ export const messageContent = {
   undo: "I didn't send this",
   confirmUndo: "Mark this message as not sent? It stays on the timeline with that mark.",
   corrected: "A message was marked as not sent",
+  // A receipt with its number, or a statement with its day.
   aboutReceipt: (channel: string, purpose: string, number: string) => `${channel} · ${purpose} ${number}`,
   buyerAsked: "The buyer had asked not to be contacted, and asked for this.",
   toldInvalid: (number: string) => `Told them that receipt ${number} is no longer valid`,

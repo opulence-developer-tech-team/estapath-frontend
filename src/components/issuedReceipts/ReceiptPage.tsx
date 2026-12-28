@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import BuyerCard from "@/components/buyers/BuyerCard";
-import ReceiptDownload from "@/components/issuedReceipts/ReceiptDownload";
+import PaperDownload from "@/components/issuedReceipts/PaperDownload";
 import ReceiptPaper from "@/components/issuedReceipts/ReceiptPaper";
-import ReceiptShare from "@/components/issuedReceipts/ReceiptShare";
+import PaperShare from "@/components/issuedReceipts/PaperShare";
 import ReceiptTell from "@/components/issuedReceipts/ReceiptTell";
 import SentSheet from "@/components/today/SentSheet";
 import Button from "@/components/shared/Button";
@@ -27,6 +27,7 @@ import { IssuedReceipt, PaymentReceiptsData } from "@/types/issuedReceipt";
 import { RootState } from "@/store/redux";
 import { SentQuestion } from "@/types/today";
 import { checkedLately } from "@/utils/message";
+import { receiptToSend } from "@/utils/paper";
 import { ServerScreenProps } from "@/types/serverData";
 import { ButtonVariant, HttpMethod, LoadingShape, ReceiptReason, ReceiptStanding } from "@/utils/enum";
 
@@ -163,9 +164,9 @@ export default function ReceiptPage({ initial, pending }: ServerScreenProps<[Pay
               <StatusBadge label={STANDING_LABELS[current.standing]} tone={STANDING_TONES[current.standing]} />
               <span className="text-c12 text-c5b6b80">{issuedReceiptsContent.madeBy(current.madeBy)}</span>
             </div>
-            {!isWrong && (current.message ? <ReceiptShare key={current.id} receipt={current} message={current.message} isFresh={isFresh} onAsk={setAsked} /> : <ReceiptDownload key={current.id} receipt={current} />)}
+            {!isWrong && (current.message ? <PaperShare key={current.id} paper={receiptToSend(current)} message={current.message} isFresh={isFresh} onAsk={setAsked} /> : <PaperDownload key={current.id} paper={receiptToSend(current)} />)}
             <ReceiptPaper paper={current.paper} />
-            {isWrong && <ReceiptDownload key={current.id} receipt={current} />}
+            {isWrong && <PaperDownload key={current.id} paper={receiptToSend(current)} />}
           </section>
         )}
 
@@ -220,7 +221,7 @@ function EarlierReceipt({ receipt }: { receipt: IssuedReceipt }) {
         <div className="flex flex-col gap-4 pt-2 pb-4">
           {receipt.replacedBy && <p className="text-c14 tabular-nums text-c334155">{issuedReceiptsContent.replacedBy(receipt.replacedBy)}</p>}
           <ReceiptPaper paper={receipt.paper} />
-          <ReceiptDownload receipt={receipt} />
+          <PaperDownload paper={receiptToSend(receipt)} />
         </div>
       )}
     </details>

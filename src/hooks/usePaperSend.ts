@@ -15,7 +15,7 @@ const NO_FOLLOW_UP = { current: null, chosen: FollowUpChoice.Keep, suggested: nu
 
 // A paper of ours leaving the person's own phone (17 §A6), kept and asked
 // about as any message is (15 §8): nothing counts as sent without a "Yes".
-export const usePaperSend = ({ receipt, message, onAsk }: Pick<PaperSendProps, "receipt" | "message" | "onAsk">) => {
+export const usePaperSend = ({ paper, message, onAsk }: Pick<PaperSendProps, "paper" | "message" | "onAsk">) => {
   const userId = useSelector((state: RootState) => state.auth.user?.id);
   const snackbar = useSnackbar();
   const { sendHttpRequest } = useHttp();
@@ -23,7 +23,7 @@ export const usePaperSend = ({ receipt, message, onAsk }: Pick<PaperSendProps, "
   // The last message first: one open question per buyer (15 §8.2). True when
   // it was asked instead.
   const askedLast = () => {
-    const last = userId && openMessages.of(userId).find((row) => row.buyer.id === receipt.buyer.id && !row.answered);
+    const last = userId && openMessages.of(userId).find((row) => row.buyer.id === paper.buyer.id && !row.answered);
     if (last) onAsk(last);
     return Boolean(last);
   };
@@ -32,8 +32,8 @@ export const usePaperSend = ({ receipt, message, onAsk }: Pick<PaperSendProps, "
   const keep = (channel: MessageChannel, words: string, buyerAsked: boolean): KeptMessage | null => {
     if (!userId) return null;
     const kept: KeptMessage = {
-      userId, buyer: receipt.buyer, key: newSendKey(), purpose: message.purpose, channel, openedAt: new Date().toISOString(), followUp: NO_FOLLOW_UP,
-      words, source: DraftSource.Template, edited: false, issuedReceiptId: receipt.id, ...(buyerAsked && { buyerAsked }),
+      userId, buyer: paper.buyer, key: newSendKey(), purpose: message.purpose, channel, openedAt: new Date().toISOString(), followUp: NO_FOLLOW_UP,
+      words, source: DraftSource.Template, edited: false, ...paper.ref, ...(buyerAsked && { buyerAsked }),
     };
     openMessages.keep(kept);
     return kept;
@@ -41,9 +41,9 @@ export const usePaperSend = ({ receipt, message, onAsk }: Pick<PaperSendProps, "
 
   // It has left the page: the server is told, and the question is asked.
   const opened = (kept: KeptMessage) => {
-    const { key, purpose, channel, words, source, edited, issuedReceiptId, buyerAsked } = kept;
+    const { key, purpose, channel, words, source, edited, issuedReceiptId, statementId, buyerAsked } = kept;
     const telling = sendHttpRequest({
-      requestConfig: { url: `${messagesApi(kept.buyer.id)}/opened`, method: HttpMethod.Post, body: { key, purpose, channel, words, source, edited, issuedReceiptId, buyerAsked } },
+      requestConfig: { url: `${messagesApi(kept.buyer.id)}/opened`, method: HttpMethod.Post, body: { key, purpose, channel, words, source, edited, issuedReceiptId, statementId, buyerAsked } },
       successRes: () => undefined,
       errorRes: (response) => {
         if (response.data?.description) snackbar.show({ message: response.data.description });

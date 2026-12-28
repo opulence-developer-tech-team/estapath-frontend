@@ -90,6 +90,7 @@ export const INTEREST_TYPE_LABELS: Record<UnitType, string> = {
 };
 
 export const buyersContent = {
+  statement: "Statement for the buyer",
   title: "Buyers",
   ownerDescription: "Everyone your team is selling to, from the first enquiry onwards.",
   repDescription: "The buyers assigned to you, from the first enquiry onwards.",

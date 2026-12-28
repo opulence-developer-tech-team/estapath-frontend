@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { APIRequestContext, expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { greeting, SEEDED, signIn, watchErrors } from "./helpers";
+import { shared, withoutLeaving, withShareSheet } from "./shareSheet";
 
 // Phase 7b (17 §A2, §A6): a receipt handed to the phone's share sheet or sent
 // as text, "Did you send it?", and telling a buyer who holds one that is no
@@ -33,33 +34,6 @@ const withReceipt = async ({ request }: Page) => {
   const { receipt } = await write(request, `/payments/${payment.id}/issued-receipts`, {});
   return { name, e164: `+234${phone.slice(1)}`, buyerId: buyer.id as string, paymentId: payment.id as string, number: receipt.number as string, receiptId: receipt.id as string };
 };
-
-// What the phone does with a file: takes it, or is closed without sending.
-const withShareSheet = (page: Page) =>
-  page.addInitScript(() => {
-    const phone = window as unknown as { shared: { name: string; type: string; size: number }[]; cancels: boolean };
-    phone.shared = [];
-    phone.cancels = false;
-    navigator.canShare = (data) => Boolean(data?.files?.length);
-    navigator.share = async (data) => {
-      if (phone.cancels) throw new DOMException("Share canceled", "AbortError");
-      phone.shared.push(...(data?.files ?? []).map(({ name, type, size }) => ({ name, type, size })));
-    };
-  });
-const shared = (page: Page) => page.evaluate(() => (window as unknown as { shared: { name: string; type: string; size: number }[] }).shared);
-
-// The links to WhatsApp are noted, not followed.
-const withoutLeaving = (page: Page) =>
-  page.addInitScript(() => {
-    const phone = window as unknown as { links: string[] };
-    phone.links = [];
-    window.addEventListener("click", (event) => {
-      const link = (event.target as HTMLElement).closest?.("a[href^='https://wa.me/'], a[href^='sms:']") as HTMLAnchorElement | null;
-      if (!link || event.defaultPrevented) return;
-      event.preventDefault();
-      phone.links.push(link.href);
-    });
-  });
 
 const sentMessages = async (page: Page, buyerId: string) => ((await read(page.request, `/buyers/${buyerId}/timeline`)).events as { kind: string }[]).filter((event) => event.kind === "conversation_message");
 const openReceipt = async (page: Page, paymentId: string) => {

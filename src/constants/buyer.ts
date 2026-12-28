@@ -10,6 +10,11 @@ export const buyerApi = (id: string) => `${BUYER_API.BUYERS}/${id}`;
 
 // Pages under one buyer.
 export const buyerPage = (id: string) => `${ROUTES.BUYERS}/${id}`;
+// The statement (17 §A5): the page, and its API.
+export const buyerStatementPage = (id: string) => `${ROUTES.BUYERS}/${id}/statement`;
+export const buyerStatementApi = (id: string) => `/buyers/${id}/statement`;
+export const buyerStatementsApi = (id: string) => `/buyers/${id}/statements`;
+export const statementFileApi = (id: string, statementId: string) => `${buyerStatementsApi(id)}/${statementId}/file`;
 export const buyerEditPage = (id: string) => `${ROUTES.BUYERS}/${id}/edit`;
 
 // The list's page size (the API's default).

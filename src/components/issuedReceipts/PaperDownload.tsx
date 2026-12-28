@@ -2,21 +2,20 @@
 
 import Button from "@/components/shared/Button";
 import { saveFile, useReceiptFile } from "@/hooks/useReceiptFile";
-import { issuedReceiptFileApi } from "@/constants/payment";
 import { issuedReceiptsContent } from "@/resources/issuedReceipts";
-import { IssuedReceipt } from "@/types/issuedReceipt";
+import { SendablePaper } from "@/types/issuedReceipt";
 import { ButtonVariant } from "@/utils/enum";
 
-interface ReceiptDownloadProps {
-  receipt: IssuedReceipt;
+interface PaperDownloadProps {
+  paper: SendablePaper;
   // The file, when the screen around it has it already.
   loaded?: ReturnType<typeof useReceiptFile>;
   variant?: ButtonVariant;
 }
 
 // Download, off until the file is on the phone.
-export default function ReceiptDownload({ receipt, loaded, variant = ButtonVariant.Secondary }: ReceiptDownloadProps) {
-  const own = useReceiptFile(loaded ? null : issuedReceiptFileApi(receipt.id), issuedReceiptsContent.fileName(receipt.number));
+export default function PaperDownload({ paper, loaded, variant = ButtonVariant.Secondary }: PaperDownloadProps) {
+  const own = useReceiptFile(loaded ? null : paper.fileUrl, paper.fileName);
   const { file, failed, retry } = loaded ?? own;
   if (failed) {
     return (
@@ -29,7 +28,7 @@ export default function ReceiptDownload({ receipt, loaded, variant = ButtonVaria
     );
   }
   return (
-    <Button variant={variant} className="sm:self-start" disabled={!file} aria-label={file ? issuedReceiptsContent.downloadNumber(receipt.number) : undefined} onClick={() => file && saveFile(file)}>
+    <Button variant={variant} className="sm:self-start" disabled={!file} aria-label={file ? paper.downloadLabel : undefined} onClick={() => file && saveFile(file)}>
       {file ? issuedReceiptsContent.download : issuedReceiptsContent.preparing}
     </Button>
   );

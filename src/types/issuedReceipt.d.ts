@@ -64,8 +64,21 @@ export interface ReceiptToTell {
   canReplace: boolean;
 }
 
+// A paper of ours on its way to a buyer: a receipt, or a statement.
+export interface SendablePaper {
+  buyer: { id: string; name: string };
+  // Which one, for the server.
+  ref: { issuedReceiptId?: string; statementId?: string };
+  // What the timeline says when the file itself was shared.
+  headline: string;
+  fileUrl: string;
+  fileName: string;
+  shareLabel: string;
+  downloadLabel: string;
+}
+
 export interface PaperSendProps {
-  receipt: ListedReceipt;
+  paper: SendablePaper;
   message: PaperMessage;
   // Read from the server less than a minute ago? Reads again when not.
   isFresh: () => boolean;

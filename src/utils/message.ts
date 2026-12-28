@@ -47,7 +47,7 @@ export const answerBody = (key: string, answer: MessageAnswer, followUp?: Follow
   key,
   answer,
   ...(answer === MessageAnswer.Sent && { followUp }),
-  ...(kept && { message: { purpose: kept.purpose, channel: kept.channel, words: kept.words, source: kept.source, edited: kept.edited, ...(kept.draftId && { draftId: kept.draftId }), ...(kept.issuedReceiptId && { issuedReceiptId: kept.issuedReceiptId, ...(kept.buyerAsked && { buyerAsked: true }) }), openedAt: kept.openedAt } }),
+  ...(kept && { message: { purpose: kept.purpose, channel: kept.channel, words: kept.words, source: kept.source, edited: kept.edited, ...(kept.draftId && { draftId: kept.draftId }), ...(kept.issuedReceiptId && { issuedReceiptId: kept.issuedReceiptId }), ...(kept.statementId && { statementId: kept.statementId }), ...(kept.buyerAsked && { buyerAsked: true }), openedAt: kept.openedAt } }),
 });
 
 /** A message that carries a paper of ours: no follow-up is asked with it. */

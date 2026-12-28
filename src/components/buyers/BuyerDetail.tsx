@@ -31,7 +31,7 @@ import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
 import { ESTATE_API } from "@/constants/estate";
-import { buyerApi, buyerEditPage } from "@/constants/buyer";
+import { buyerApi, buyerEditPage, buyerStatementPage } from "@/constants/buyer";
 import { newSalePage } from "@/constants/sale";
 import { campaignApi } from "@/constants/campaign";
 import { SALE_STAGES, buyersContent } from "@/resources/buyers";
@@ -183,6 +183,9 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
         <OptedOutBanner buyer={buyer} onChange={changed} />
         <StageCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} initial={first?.sales} initialMarket={first?.market} />
+        <Link href={buyerStatementPage(buyer.id)} className="inline-flex min-h-12 items-center self-start text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+          {buyersContent.statement}
+        </Link>
         <BuyerReceiptCard buyerId={buyer.id} />
         <BuyerChatCard buyerId={buyer.id} summary={buyer.aiSummary} />
         {!buyer.optedOut && <MessageCard buyer={buyer} onLogged={reread} />}

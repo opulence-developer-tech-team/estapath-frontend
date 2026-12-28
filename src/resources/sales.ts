@@ -1,6 +1,7 @@
 import { InstalmentState, SaleStatus } from "@/utils/enum";
 
 export const salesContent = {
+  statement: "Statement for the buyer",
   // After a save timed out (A1, 14 December 2026): is the sale there?
   recheckTitle: "This buyer's sales on this unit",
   recheckFound: (unit: string) => `A sale of ${unit} to this buyer is recorded.`,

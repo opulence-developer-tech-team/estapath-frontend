@@ -9,6 +9,7 @@ import { BaselineMetrics } from "@/types/metrics";
 import { PublicAuditEvent } from "@/types/user";
 import { ActorType, AuditAction, AuditEntity, ImportSourceKind, AuditLogKind, BaselineField, BuyerStage, CampaignStatus, InspectionStatus, InspectionType, PaymentEventType, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
 import { BASELINE_MONEY, duration, monthName } from "@/utils/metrics";
+import { formatCalendarDate } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 
 export const activityContent = {
@@ -50,6 +51,7 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.Export, label: "Exports" },
   { value: AuditEntity.MetricBaseline, label: "Figures from before Estapath" },
   { value: AuditEntity.IssuedReceipt, label: "Receipts for buyers" },
+  { value: AuditEntity.InspectionDay, label: "Group days" },
 ];
 
 export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
@@ -60,6 +62,7 @@ export const PLATFORM_LOG_FILTERS: ActivityFilterOption[] = [
 ];
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
+const day = (value: unknown, locale?: string) => (text(value) ? formatCalendarDate(text(value), locale) : "");
 const stageLabel = (value: unknown) => STAGE_LABELS[value as BuyerStage] ?? text(value);
 const roleLabel = (value: unknown) => ROLE_LABELS[value as Role] ?? text(value);
 const CHAT_KIND_LABELS: Record<string, string> = {
@@ -381,6 +384,16 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
       return `Shared receipt ${text(details.number)} with its buyer${details.buyerAsked ? ", who had asked for it" : ""}`;
     case AuditAction.IssuedReceiptTold:
       return `Told a buyer that receipt ${text(details.number)} is no longer valid`;
+    case AuditAction.InspectionDayMade:
+      return `Planned a group day${details.estateName ? ` at ${text(details.estateName)}` : ""}`;
+    case AuditAction.InspectionDayChanged:
+      return "Changed a group day";
+    case AuditAction.InspectionDayCancelled:
+      return "Cancelled a group day";
+    case AuditAction.StatementMade:
+      return `Made a buyer's statement as at ${day(details.asOf, locale)}`;
+    case AuditAction.StatementShared:
+      return `Shared a statement as at ${day(details.asOf, locale)} with its buyer${details.buyerAsked ? ", who had asked for it" : ""}`;
     case AuditAction.BuyerOptedOut:
       return "Marked a buyer as asking not to be contacted";
     case AuditAction.BuyerOptOutUndone:

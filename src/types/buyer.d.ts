@@ -81,7 +81,7 @@ export interface TimelineEntry {
   receipt?: { id: string; number: string; paymentId: string };
   call?: { direction: CallDirection; outcome: CallOutcome; startedAt: string; durationSeconds?: number; notes?: string };
   // A message someone said they sent from their own phone (15 §8.3).
-  message?: { channel: MessageChannel; purpose: MessagePurpose | PaperPurpose; body: string; draftSource: DraftSource; edited: boolean; buyerAsked?: boolean; notSent?: { at: string; by?: string } };
+  message?: { channel: MessageChannel; purpose: MessagePurpose | PaperPurpose; body: string; draftSource: DraftSource; edited: boolean; buyerAsked?: boolean; statementOn?: string; notSent?: { at: string; by?: string } };
   // Shown before the server has saved it (an optimistic note).
   pending?: boolean;
 }

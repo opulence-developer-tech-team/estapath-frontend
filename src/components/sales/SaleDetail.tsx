@@ -18,7 +18,7 @@ import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useMarket } from "@/hooks/useMarket";
 import { useSale } from "@/hooks/useSale";
-import { buyerPage } from "@/constants/buyer";
+import { buyerPage, buyerStatementPage } from "@/constants/buyer";
 import { saleApplyUnappliedApi, saleCancelPage, saleMoveMoneyPage, salePlanChangePage } from "@/constants/sale";
 import { saleRefundPage } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
@@ -176,6 +176,9 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
         <SalePayments sale={sale} timezone={timezone} locale={locale} version={version} initial={serverPayments} />
 
         <SaleAsOf sale={sale} timezone={timezone} locale={locale} now={server.readAt} />
+        <Link href={buyerStatementPage(sale.buyer.id)} className="inline-flex min-h-12 items-center self-start text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+          {salesContent.statement}
+        </Link>
 
         {sale.isActive &&
           (isOwner ? (

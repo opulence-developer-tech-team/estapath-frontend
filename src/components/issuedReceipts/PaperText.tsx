@@ -12,13 +12,13 @@ import { PaperSendProps } from "@/types/issuedReceipt";
 import { smsLink, smsParts, whatsappLink } from "@/utils/message";
 import { ButtonVariant, MessageChannel, MessageLanguage } from "@/utils/enum";
 
-// A receipt in words, or that one is no longer valid, sent from the person's
+// A receipt or statement in words, or that a receipt is no longer valid, sent from the person's
 // own phone. The words are the server's and can't be changed here: they are
-// the figures of a receipt.
-export default function PaperText({ receipt, message, isFresh, onAsk, buyerAsked, onSent }: PaperSendProps & { buyerAsked: boolean; onSent?: () => void }) {
+// a buyer's figures.
+export default function PaperText({ paper, message, isFresh, onAsk, buyerAsked, onSent }: PaperSendProps & { buyerAsked: boolean; onSent?: () => void }) {
   const [language, setLanguage] = useState(message.texts[0]?.code);
   const snackbar = useSnackbar();
-  const { askedLast, keep, opened } = usePaperSend({ receipt, message, onAsk });
+  const { askedLast, keep, opened } = usePaperSend({ paper, message, onAsk });
   const words = message.texts.find(({ code }) => code === language)?.text;
   if (!words) return null;
   const isOff = message.optedOut && !buyerAsked;
