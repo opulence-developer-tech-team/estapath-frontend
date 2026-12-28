@@ -21,7 +21,7 @@ test("the median of the three phone runs is within each limit", () => {
   const medians = usableMedians(runs);
   for (const screen of Object.keys(USABLE_LIMIT_MS)) {
     const times = runs.map((rows) => rows.find((row) => row.visit === FIRST_VISIT && row.screen === screen)?.usableMs ?? "never");
-    console.log(`${screen.padEnd(14)} runs ${times.join(" · ")} ms  median ${medians[screen] ?? "never"} ms  limit ${USABLE_LIMIT_MS[screen]} ms`);
+    console.log(`${screen.padEnd(24)} runs ${times.join(" · ")} ms  median ${medians[screen] ?? "never"} ms  limit ${USABLE_LIMIT_MS[screen]} ms`);
   }
   // Reported, never passed or failed.
   const again = revisits(runs);

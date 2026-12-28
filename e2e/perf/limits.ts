@@ -20,6 +20,16 @@ export const USABLE_LIMIT_MS: Record<string, number> = {
   // Decided by the owner on 27 December 2026 (doc 10 §8.16). A limit against
   // getting worse, not the goal: Phase 8 cuts the first visit's JavaScript.
   "Daily list": 7_500,
+  // Decided by the owner on 28 December 2026 with the approval of Phase 7,
+  // whose five checks had medians of 6,822 to 7,214 ms (doc 10 §8.17). Limits
+  // against getting worse, not the goal.
+  Performance: 7_500,
+  "Performance: Collections": 7_500,
+  "Performance: Reps": 7_500,
+  "Performance: Sources": 7_500,
+  "Performance: AI": 7_500,
+  "Behind a figure": 7_500,
+  "My figures": 7_500,
 };
 
 export const FIRST_VISIT = "first";
@@ -73,11 +83,7 @@ export const medianOverLimit = (runs: UsableRow[][], limits: Record<string, numb
 // HTML. Each must show its content within the budget on a first visit with a
 // fresh session (RUNBOOK §14), on every run.
 export const CONTENT_BUDGET_MS = 2_500;
-export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments", "A sale", "A buyer", "Daily list"];
-
-// Phase 7 (27 December 2026): built server-first too, so their content is held
-// to the same 2.5 s. They have no "usable" limit until the owner decides one.
-export const CONTENT_ONLY_SCREENS: string[] = ["Performance", "Performance: Collections", "Performance: Reps", "Performance: Sources", "Performance: AI", "Behind a figure", "My figures"];
+export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments", "A sale", "A buyer", "Daily list", "Performance", "Performance: Collections", "Performance: Reps", "Performance: Sources", "Performance: AI", "Behind a figure", "My figures"];
 
 export interface ContentRow extends UsableRow {
   mainContentMs: number;
@@ -93,7 +99,7 @@ export interface ContentMiss {
 export const contentMisses = (runs: ContentRow[][]): ContentMiss[] =>
   runs.flatMap((rows, index) =>
     rows
-      .filter((row) => row.visit === FIRST_VISIT && [...SERVER_FIRST_SCREENS, ...CONTENT_ONLY_SCREENS].includes(row.screen) && row.mainContentMs > CONTENT_BUDGET_MS)
+      .filter((row) => row.visit === FIRST_VISIT && SERVER_FIRST_SCREENS.includes(row.screen) && row.mainContentMs > CONTENT_BUDGET_MS)
       .map((row) => ({ screen: row.screen, run: index + 1, mainContentMs: row.mainContentMs }))
   );
 

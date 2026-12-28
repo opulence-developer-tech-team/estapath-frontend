@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTENT_ONLY_SCREENS, ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
+import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
 import { readVmStat } from "../../e2e/perf/machine";
 import { PHONE_4G, runFile } from "../../e2e/perf/perf.config";
 
@@ -16,9 +16,20 @@ const MEASURED: UsableRow[] = [
   { screen: "Payments", visit: "return", usableMs: 9999 },
 ];
 
+// Decided by the owner on 28 December 2026, with the approval of Phase 7.
+const PHASE_7 = {
+  Performance: 7500,
+  "Performance: Collections": 7500,
+  "Performance: Reps": 7500,
+  "Performance: Sources": 7500,
+  "Performance: AI": 7500,
+  "Behind a figure": 7500,
+  "My figures": 7500,
+};
+
 describe("first-visit usable limits (pageSpeed.spec)", () => {
-  it("covers the seven server-first screens: 7,300 ms, 7,600 ms for a buyer and 7,500 ms for the daily list", () => {
-    expect(USABLE_LIMIT_MS).toEqual({ Dashboard: 7300, Collections: 7300, "Buyers list": 7300, Payments: 7300, "A sale": 7300, "A buyer": 7600, "Daily list": 7500 });
+  it("covers the fourteen server-first screens: 7,300 ms, 7,600 ms for a buyer, 7,500 ms for the daily list and the seven Phase 7 screens", () => {
+    expect(USABLE_LIMIT_MS).toEqual({ Dashboard: 7300, Collections: 7300, "Buyers list": 7300, Payments: 7300, "A sale": 7300, "A buyer": 7600, "Daily list": 7500, ...PHASE_7 });
     expect(Object.keys(USABLE_LIMIT_MS).sort()).toEqual([...SERVER_FIRST_SCREENS].sort());
   });
 
@@ -64,9 +75,10 @@ describe("the median of three phone runs is held to the limit (decision 2.2)", (
     run({ Dashboard: 7174, Collections: 7025, "Buyers list": 7102, Payments: 7004, "A sale": 7063, "A buyer": 7691 }),
   ];
 
-  // Those runs were made before the daily list was built, so they are held to
-  // the limits of the six screens they measured.
-  const SIX = Object.fromEntries(Object.entries(USABLE_LIMIT_MS).filter(([screen]) => screen !== "Daily list"));
+  // Those runs were made before the daily list and the Phase 7 screens were
+  // built, so they are held to the limits of the six screens they measured.
+  const LATER = ["Daily list", ...Object.keys(PHASE_7)];
+  const SIX = Object.fromEntries(Object.entries(USABLE_LIMIT_MS).filter(([screen]) => !LATER.includes(screen)));
 
   it("is three runs", () => {
     expect(PHONE_RUNS).toBe(3);
@@ -91,8 +103,8 @@ describe("the median of three phone runs is held to the limit (decision 2.2)", (
     expect(medianOverLimit(never, SIX)).toEqual(["A sale: median usable never ms of 7460, never, never; limit 7300 ms"]);
   });
 
-  it("a check without the daily list fails now that it has a limit", () => {
-    expect(medianOverLimit(CLOSING)).toEqual(["Daily list: median usable never ms of never, never, never; limit 7500 ms"]);
+  it("a check without the daily list or a Phase 7 screen fails now that they have a limit", () => {
+    expect(medianOverLimit(CLOSING)).toEqual(LATER.map((screen) => `${screen}: median usable never ms of never, never, never; limit 7500 ms`));
   });
 
   it("needs exactly three runs", () => {
@@ -111,11 +123,12 @@ describe("a failed speed check", () => {
     expect(contentMisses(runs)).toEqual([saleMiss]);
   });
 
-  it("holds the Phase 7 screens to the content limit too, with no usable limit of their own yet", () => {
-    for (const screen of CONTENT_ONLY_SCREENS) {
+  it("holds the Phase 7 screens to the content limit too, and to a usable limit of 7,500 ms", () => {
+    for (const screen of Object.keys(PHASE_7)) {
       expect(contentMisses([[row(screen, "first", 2501)]])).toEqual([{ screen, run: 1, mainContentMs: 2501 }]);
       expect(contentMisses([[row(screen, "first", 2500)]])).toEqual([]);
-      expect(USABLE_LIMIT_MS[screen]).toBeUndefined();
+      expect(usableOverLimit([{ screen, visit: "first", usableMs: 7500 }])).toEqual([]);
+      expect(usableOverLimit([{ screen, visit: "first", usableMs: 7501 }])).toEqual([`${screen}: usable 7501 ms, limit 7500 ms`]);
     }
   });
 
