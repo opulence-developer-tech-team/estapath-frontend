@@ -14,6 +14,7 @@ import { useBottomChrome } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
 import { useHydrated } from "@/hooks/useHydrated";
 import { AUTH_API, ROUTES } from "@/constants/auth";
+import { WAITING_MARKS_KEY } from "@/constants/groupDay";
 import { navigationContent } from "@/resources/dashboard";
 import { sharedContent } from "@/resources/shared";
 import { ROLE_LABELS } from "@/resources/team";
@@ -50,16 +51,20 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
     if (user) document.cookie = `${SessionHintCookie.Home}=${homeFor(user) === ROUTES.TODAY ? HomeHint.Today : HomeHint.Main}; path=/; max-age=31536000; samesite=lax`;
   }, [user]);
 
-  const signOut = () =>
+  const signOut = () => {
+    // Marks kept at a group day's gate go with the session (17 §B4).
+    if (localStorage.getItem(WAITING_MARKS_KEY) && !window.confirm(sharedContent.marksWaiting)) return;
     sendHttpRequest({
       requestConfig: { url: AUTH_API.LOGOUT, method: HttpMethod.Post },
       successRes: () => {
         openMessages.clear();
+        localStorage.removeItem(WAITING_MARKS_KEY);
         setMoreOpen(false);
         dispatch(authActions.clear());
         router.replace(ROUTES.SIGN_IN);
       },
     });
+  };
 
   return (
     // UI-M is on every signed-in screen (data-ui-m: 48 px touch targets on

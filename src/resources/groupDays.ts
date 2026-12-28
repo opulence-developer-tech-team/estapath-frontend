@@ -1,4 +1,4 @@
-import { AddResult, BadgeTone, EarlierVisit, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
+import { AddResult, BadgeTone, DayMark, EarlierVisit, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
 
 // Group inspection days (17 Part B).
 const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);
@@ -25,6 +25,11 @@ export const ADD_RESULTS: Record<AddResult, { label: string; tone: BadgeTone }> 
   [AddResult.HasVisit]: { label: "Has another visit", tone: BadgeTone.Pending },
   [AddResult.NotYours]: { label: "Not your buyer any more", tone: BadgeTone.Bad },
   [AddResult.NoSeat]: { label: "No seat left", tone: BadgeTone.Bad },
+};
+
+export const MARK_LABELS: Record<DayMark, string> = {
+  [DayMark.Came]: "Came",
+  [DayMark.DidNotCome]: "Didn't come",
 };
 
 export const EARLIER_VISIT_LABELS: Record<EarlierVisit, string> = {
@@ -90,12 +95,76 @@ export const groupDaysContent = {
   search: "Find a buyer",
   noMatch: "No buyer on this list matches.",
   withThem: (guests: number) => `and ${guests} with them`,
-  rep: (name: string) => `With ${name}`,
+  withRep: (name: string) => `With ${name}`,
   notMarked: "Not marked",
   arrived: "Came without a booking",
   offList: "Taken off",
   edit: (name: string) => `Change ${name}`,
   editShort: "Change",
+
+  // At the gate
+  mark: (what: string, name: string) => `${what}: ${name}`,
+  undo: "Undo",
+  undoFor: (name: string) => `Undo the mark on ${name}`,
+  undone: "Mark undone.",
+  undoneArrival: (name: string) => `${name} is off the day. They stay in your list of buyers.`,
+  phoneEnd: (digits: string) => `Phone ends in ${digits}`,
+  waiting: (what: string) => `${what}. Waiting to be saved`,
+  waitingCount: (count: number) => `${count === 1 ? "1 mark is" : `${count} marks are`} waiting to be saved. Keep this page open, or come back to it when there is signal.`,
+  markSaved: (name: string) => `${name}: saved.`,
+  notSaved: "Not saved",
+  notSavedLine: (name: string, what: string, why: string) => `${name}, ${what}. ${why}`,
+  cannotOpen: "A buyer you can't open now",
+  haveRead: "OK, I have read this",
+  markedFirst: "Somebody marked them first",
+  changeTo: (what: string) => `Change to "${what}"`,
+  leaveIt: "Leave it as it is",
+
+  // Someone else came
+  arrival: "Someone else came",
+  arrivalHint: "Not on the list? Type their phone number.",
+  phone: "Phone number",
+  look: "Look them up",
+  known: (name: string) => `${name} is one of your company's buyers.`,
+  addKnown: (name: string) => `Add ${name} as Came`,
+  onTheList: (name: string) => `${name} is on the list already. Mark them there.`,
+  taken: (rep?: string) => (rep ? `This number belongs to one of ${rep}'s buyers. ${rep} can add them.` : "This number belongs to another buyer who has no rep. An Owner/Admin can add them."),
+  isNew: "This number is new. Add them as a buyer.",
+  name: "Full name",
+  heard: "How did they hear about us?",
+  rep: "Sales rep",
+  noRep: "Nobody yet",
+  addNew: "Add them as Came",
+  otherNumber: "Try another number",
+  arrivedSaved: (name: string) => `${name} is on the list, and came.`,
+
+  // Closing
+  close: "Close the day",
+  closeTitle: "Close this group day?",
+  closeAll: "Everyone is marked.",
+  closeLeft: (count: number) => `${count === 1 ? "1 buyer isn't" : `${count} buyers aren't`} marked.`,
+  closeOthers: (count: number) => `${count === 1 ? "1 buyer of another rep isn't" : `${count} buyers of other reps aren't`} marked. Their reps will be asked.`,
+  closeWaiting: "Your own marks are still waiting on this phone. Let them be saved before you mark the rest.",
+  closeMark: (count: number) => `Mark ${count === 1 ? "this 1" : `these ${count}`} as "Didn't come"`,
+  closeLeave: "Leave them for their reps",
+  closed: "Group day closed.",
+  reopen: "Open it again",
+  reopened: "The group day is open again.",
+
+  // Who can mark everyone
+  gate: "Who can mark everyone",
+  gateHint: "Reps mark their own buyers. One more person can mark everyone at the gate, on this day only. They see names, how many come with each, and the last 3 digits of the phone number.",
+  gateNobody: "Nobody else",
+  gateNow: (name: string) => `${name} can mark everyone`,
+  gateSave: "Save",
+  gateOn: "Saved. They can mark everyone on this day.",
+  gateOff: "Saved. Only reps mark their own buyers now.",
+
+  // The day's figures
+  figures: "This day in numbers",
+  yourFigures: "Your buyers in numbers",
+  figureLabels: { bookedBefore: "Booked", came: "Came", didNotCome: "Didn't come", notMarked: "Not marked", cancelled: "Cancelled", arrivedUnbooked: "Came without a booking", peopleWhoCame: "People who came, in all" },
+  bought: (came: number, bought: number) => `Of the ${came} who came, ${bought} ${bought === 1 ? "has" : "have"} bought since.`,
 
   // One buyer on the day
   guests: "How many come with them?",

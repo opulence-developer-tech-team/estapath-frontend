@@ -111,6 +111,7 @@ export const placeholders = {
   seats: eg("40"),
   groupDayNote: eg("Bus leaves the office at 9am"),
   groupDayCancelReason: eg("Heavy rain is expected"),
+  gateName: eg("Peju Balogun"),
   takeOffReason: eg("Travelling that week"),
   offer: eg("5% off for full payment by 31 December"),
   offerCode: eg("DEC5"),

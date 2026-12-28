@@ -1,4 +1,4 @@
-import { AddResult, EarlierVisit, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
+import { AddResult, DayMark, EarlierVisit, GateFound, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
 
 // Mirrors IPublicInspectionDay in estapath-backend/src/inspectionDay/interface.ts.
 export interface GroupDay {
@@ -15,23 +15,45 @@ export interface GroupDay {
   cancelReason?: string;
   closedAt?: string;
   stillToClose: boolean;
+  // Its date has come, and it is open.
+  isMarking: boolean;
   version: number;
 }
 
 export interface GroupDayBuyer {
   inspectionId: string;
-  buyer: { id: string; name: string; phoneE164?: string; optedOut: boolean };
+  // Another rep's buyer has only the last 3 digits of the number (17 §B3).
+  buyer: { id: string; name: string; phoneE164?: string; phoneEnd?: string; optedOut?: boolean };
+  isOwn: boolean;
   assignedTo?: string;
   status: InspectionStatus;
   isOnDay: boolean;
   guests: number;
   arrivedUnbooked: boolean;
+  mark?: { at: string; by?: string };
+  isWrittenDown: boolean;
+}
+
+export interface GroupDayFigures {
+  bookedBefore: number;
+  arrivedUnbooked: number;
+  came: number;
+  peopleWhoCame: number;
+  didNotCome: number;
+  notMarked: number;
+  cancelled: number;
+  boughtSince: number;
+  withoutOutcome: number;
 }
 
 export interface GroupDayData {
   day: GroupDay;
-  can: { canChange: boolean; canClose: boolean; canMarkAll: boolean };
+  can: { canChange: boolean; canClose: boolean; canMarkAll: boolean; canReopen: boolean };
   buyers: GroupDayBuyer[];
+  figures: GroupDayFigures;
+  // Other reps' buyers nobody has marked, for the person in charge.
+  othersNotMarked: number;
+  gate?: { id: string; name: string };
 }
 
 export interface GroupDaysData {
@@ -73,4 +95,54 @@ export interface DayBuyerSheetProps {
   row: GroupDayBuyer | null;
   onClose: () => void;
   onChanged: (message: string) => void;
+}
+
+// A tap kept on this phone: ids, the mark and the time by the phone's own
+// clock. No name and no number (17 §B4).
+export interface WaitingMark {
+  key: string;
+  userId: string;
+  dayId: string;
+  buyerId: string;
+  mark: DayMark;
+  seen: InspectionStatus;
+  tappedAt: number;
+  // It can't be saved, and why: shown until the person has read it.
+  refused?: string;
+}
+
+// Somebody else marked this buyer first: the question to the person.
+export interface MarkQuestion {
+  buyerId: string;
+  mark: DayMark;
+  seen: InspectionStatus;
+  text: string;
+}
+
+export interface FoundAtGate {
+  found: GateFound;
+  buyer?: { id: string; name: string };
+  assignedTo?: string;
+}
+
+export interface DayBuyerRowProps {
+  day: GroupDay;
+  row: GroupDayBuyer;
+  waiting?: WaitingMark;
+  showRep: boolean;
+  isUndoing: boolean;
+  onMark: (mark: DayMark) => void;
+  onUndo: () => void;
+  onEdit: () => void;
+}
+
+export interface DaySheetProps {
+  data: GroupDayData;
+  open: boolean;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}
+
+export interface CloseDaySheetProps extends DaySheetProps {
+  waiting: number;
 }

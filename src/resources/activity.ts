@@ -390,6 +390,14 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
       return "Changed a group day";
     case AuditAction.InspectionDayCancelled:
       return "Cancelled a group day";
+    case AuditAction.InspectionDayClosed:
+      return "Closed a group day";
+    case AuditAction.InspectionDayReopened:
+      return "Opened a group day again";
+    case AuditAction.InspectionDayGateOn:
+      return "Let someone mark everyone on a group day";
+    case AuditAction.InspectionDayGateOff:
+      return "Stopped someone marking everyone on a group day";
     case AuditAction.StatementMade:
       return `Made a buyer's statement as at ${day(details.asOf, locale)}`;
     case AuditAction.StatementShared:

@@ -57,7 +57,7 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     case SystemEventType.StageChanged:
       return [
         timelineContent.stageChanged(stage(data.from), stage(data.to)),
-        ...(data.via === "inspection" ? [timelineContent.byInspection] : []),
+        ...(data.via === "inspection" ? [timelineContent.byInspection] : data.via === "inspection_undone" ? [timelineContent.markUndone] : []),
         ...(data.lostReason ? [timelineContent.lostBecause(LOST_REASON_LABELS[data.lostReason as LostReason])] : []),
       ];
     case SystemEventType.Assigned:
@@ -82,8 +82,12 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
       ];
     }
     case SystemEventType.InspectionStatusChanged:
+      // A mark made by mistake at a group day (17 §B4).
+      if (data.undone) return [data.removed ? timelineContent.arrivalUndone : timelineContent.markUndone];
       return [
         timelineContent.inspectionStatus(INSPECTION_STATUS_LABELS[data.status as InspectionStatus]?.toLowerCase() ?? String(data.status)),
+        ...(data.arrived ? [timelineContent.arrived] : []),
+        ...(data.late ? [timelineContent.markedLate(formatInZone(String(data.tappedAt), zone?.timezone, zone?.locale))] : []),
         ...(data.interestLevel ? [inspectionsContent.interestLine(INTEREST_LABELS[data.interestLevel as InterestLevel])] : []),
       ];
     case SystemEventType.CampaignDetected:

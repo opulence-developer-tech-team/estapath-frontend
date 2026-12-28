@@ -25,6 +25,10 @@ export enum MessageResponse {
   FollowUpChanged = "follow_up_changed",
   // This visit is on a group day: moving it takes the buyer off (17 §B5).
   OnGroupDay = "on_group_day",
+  // 17 §B4: somebody else marked them first; a mark that can't be saved.
+  MarkedAlready = "marked_already",
+  MarkNotSaved = "mark_not_saved",
+  OnTheList = "on_the_list",
 }
 
 // Mirrors CookieName in estapath-backend/src/utils/enum.ts (the two
@@ -286,6 +290,10 @@ export enum AuditAction {
   InspectionDayMade = "inspection_day.made",
   InspectionDayChanged = "inspection_day.changed",
   InspectionDayCancelled = "inspection_day.cancelled",
+  InspectionDayClosed = "inspection_day.closed",
+  InspectionDayReopened = "inspection_day.reopened",
+  InspectionDayGateOn = "inspection_day.gate_on",
+  InspectionDayGateOff = "inspection_day.gate_off",
   ChatSuggestionAccepted = "chat_import.suggestion_accepted",
   ChatSuggestionRejected = "chat_import.suggestion_rejected",
   BuyerOptedOut = "buyer.opted_out",
@@ -1411,4 +1419,19 @@ export enum AddResult {
 export enum EarlierVisit {
   Move = "move",
   KeepBoth = "keep_both",
+}
+
+// What a person at the gate taps. Mirrors DayMark in
+// estapath-backend/src/inspectionDay/enum.ts.
+export enum DayMark {
+  Came = "came",
+  DidNotCome = "did_not_come",
+}
+
+// Whose number somebody at the gate gave. Mirrors GateFound, same file.
+export enum GateFound {
+  Known = "known",
+  Taken = "taken",
+  New = "new",
+  OnTheList = "on_the_list",
 }

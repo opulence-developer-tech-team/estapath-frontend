@@ -4,6 +4,8 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSelector } from "react-redux";
+import DayBuyerRow from "@/components/groupDays/DayBuyerRow";
+import DayFigures from "@/components/groupDays/DayFigures";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import EmptyState from "@/components/shared/EmptyState";
@@ -11,22 +13,36 @@ import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
+import Sheet from "@/components/shared/Sheet";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
+import { useGateMarks } from "@/hooks/useGateMarks";
 import { useGroupDay } from "@/hooks/useGroupDay";
+import { useHttp } from "@/hooks/useHttp";
 import { useHydrated } from "@/hooks/useHydrated";
-import { GROUP_DAYS_PAGE, groupDayAddPage, groupDayChangePage } from "@/constants/groupDay";
-import { DAY_STATUS, groupDaysContent, VISIT_STATUS } from "@/resources/groupDays";
+import { GROUP_DAYS_PAGE, groupDayAddPage, groupDayApi, groupDayBuyerApi, groupDayChangePage } from "@/constants/groupDay";
+import { DAY_STATUS, groupDaysContent, MARK_LABELS } from "@/resources/groupDays";
 import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
 import { GroupDayBuyer, GroupDayData } from "@/types/groupDay";
 import { ServerScreenProps } from "@/types/serverData";
-import { BadgeTone, ButtonVariant, InspectionDayStatus, InspectionStatus, LoadingShape, Role } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, HttpMethod, InspectionDayStatus, LoadingShape, Role } from "@/utils/enum";
 import { formatInZone } from "@/utils/format";
 
 // Opened by a tap, so loaded then: the page itself stays light at the gate.
 const DayBuyerSheet = dynamic(() => import("@/components/groupDays/DayBuyerSheet"), { ssr: false });
+const ArrivalSheet = dynamic(() => import("@/components/groupDays/ArrivalSheet"), { ssr: false });
+const CloseDaySheet = dynamic(() => import("@/components/groupDays/CloseDaySheet"), { ssr: false });
+const GateSheet = dynamic(() => import("@/components/groupDays/GateSheet"), { ssr: false });
 const CancelDaySheet = dynamic(() => import("@/components/groupDays/CancelDaySheet"), { ssr: false });
+
+enum DaySheet {
+  Buyer = "buyer",
+  Cancel = "cancel",
+  Arrival = "arrival",
+  Close = "close",
+  Gate = "gate",
+}
 
 // A list this long needs its own search.
 const SEARCH_FROM = 8;
@@ -42,9 +58,22 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
   const hydrated = useHydrated();
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<GroupDayBuyer | null>(null);
-  const [cancelling, setCancelling] = useState(false);
+  const [sheet, setSheet] = useState<DaySheet | null>(null);
   // Kept once opened, so closing one plays its own way out.
-  const [opened, setOpened] = useState({ buyer: false, cancel: false });
+  const [opened, setOpened] = useState<DaySheet[]>([]);
+  const openSheet = (which: DaySheet) => {
+    setOpened((was) => [...was, which]);
+    setSheet(which);
+  };
+  const undo = useHttp();
+  const reopen = useHttp();
+  const [undoing, setUndoing] = useState<string | null>(null);
+  const nameOf = (buyerId: string) => data?.buyers.find((row) => row.buyer.id === buyerId)?.buyer.name ?? groupDaysContent.cannotOpen;
+  // The latest for the hook below, which answers whenever a mark is saved.
+  const gate = useGateMarks(id, (buyerIds) => {
+    if (buyerIds.length) snackbar.show({ message: buyerIds.map((buyerId) => groupDaysContent.markSaved(nameOf(buyerId))).join(" ") });
+    void load();
+  });
 
   const back = (
     <Link href={GROUP_DAYS_PAGE} className="mb-2 inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
@@ -66,11 +95,25 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
   const state = day.stillToClose ? { label: groupDaysContent.stillToClose, tone: BadgeTone.Overdue } : DAY_STATUS[day.status];
   const text = search.trim().toLowerCase();
   const shown = text ? buyers.filter((row) => row.buyer.name.toLowerCase().includes(text)) : buyers;
-  const changed = (message: string) => {
+  const title = isOwner || can.canMarkAll ? groupDaysContent.buyersTitle : groupDaysContent.yourBuyersTitle;
+  const close = () => {
+    setSheet(null);
     setEditing(null);
-    setCancelling(false);
+  };
+  const has = (which: DaySheet) => opened.includes(which);
+  const changed = (message: string) => {
+    close();
     snackbar.show({ message });
     void load();
+  };
+  const undoMark = (row: GroupDayBuyer) => {
+    const waiting = gate.waiting.find((mark) => mark.buyerId === row.buyer.id);
+    if (waiting) return gate.forget(waiting.key);
+    setUndoing(row.buyer.id);
+    undo.sendHttpRequest({
+      requestConfig: { url: `${groupDayBuyerApi(id, row.buyer.id)}/undo`, method: HttpMethod.Post, body: { seen: row.status } },
+      successRes: (res) => changed(res.data.data.removed ? groupDaysContent.undoneArrival(row.buyer.name) : groupDaysContent.undone),
+    });
   };
 
   return (
@@ -78,7 +121,21 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
       {back}
       <PageHeader title={groupDaysContent.dayTitle(day.estate.name)} description={formatInZone(day.startsAt, day.timezone, locale)} />
       <div className="flex max-w-3xl flex-col gap-4">
-        <FormError message={error} />
+        <FormError message={error ?? undo.error ?? reopen.error} />
+        {gate.waiting.length > 0 && (
+          <p role="status" className="rounded-c12 border border-cf3d58a bg-cfff6df px-4 py-3 text-c16 font-inter-500 text-c7a4a04">
+            {groupDaysContent.waitingCount(gate.waiting.length)}
+          </p>
+        )}
+        {gate.refused.map((mark) => (
+          <div key={mark.key} role="alert" className="flex flex-col gap-3 rounded-c12 border border-cb42318 bg-cfdeceb px-4 py-3">
+            <h2 className="text-c16 font-inter-700 text-cb42318">{groupDaysContent.notSaved}</h2>
+            <p className="text-c16 wrap-break-word text-c0f172a">{groupDaysContent.notSavedLine(mark.dayId === id ? nameOf(mark.buyerId) : groupDaysContent.cannotOpen, MARK_LABELS[mark.mark], mark.refused!)}</p>
+            <Button variant={ButtonVariant.Secondary} className="self-start" onClick={() => gate.forget(mark.key)}>
+              {groupDaysContent.haveRead}
+            </Button>
+          </div>
+        ))}
         <section aria-label={groupDaysContent.title} className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <p className="text-c18 font-inter-700 tabular-nums text-c0f172a">{day.status === InspectionDayStatus.Cancelled ? DAY_STATUS[day.status].label : groupDaysContent.seats(day.seatsTaken, day.seats)}</p>
@@ -102,71 +159,85 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
               <ButtonLink href={groupDayChangePage(id)} variant={ButtonVariant.Secondary}>
                 {groupDaysContent.change}
               </ButtonLink>
-              <Button
-                variant={ButtonVariant.Danger}
-                onClick={() => {
-                  setOpened((was) => ({ ...was, cancel: true }));
-                  setCancelling(true);
-                }}
-              >
+              <Button variant={ButtonVariant.Secondary} onClick={() => openSheet(DaySheet.Gate)}>
+                {groupDaysContent.gate}
+              </Button>
+              <Button variant={ButtonVariant.Danger} onClick={() => openSheet(DaySheet.Cancel)}>
                 {groupDaysContent.cancelDay}
               </Button>
             </div>
           )}
+          {data.gate && <p className="text-c14 wrap-break-word text-c334155">{groupDaysContent.gateNow(data.gate.name)}</p>}
+          {can.canClose && day.isMarking && (
+            <Button className="self-start" onClick={() => openSheet(DaySheet.Close)}>
+              {groupDaysContent.close}
+            </Button>
+          )}
+          {can.canReopen && (
+            <Button variant={ButtonVariant.Secondary} className="self-start" isLoading={reopen.isLoading} onClick={() => reopen.sendHttpRequest({ requestConfig: { url: `${groupDayApi(id)}/reopen`, method: HttpMethod.Post }, successRes: () => changed(groupDaysContent.reopened) })}>
+              {groupDaysContent.reopen}
+            </Button>
+          )}
         </section>
 
-        <section aria-label={isOwner ? groupDaysContent.buyersTitle : groupDaysContent.yourBuyersTitle} className="flex flex-col gap-3">
+        {day.isMarking || day.status === InspectionDayStatus.Closed ? <DayFigures figures={data.figures} isOwner={isOwner} /> : null}
+
+        <section aria-label={title} className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-c18 font-inter-700 text-c0f172a">
-              {isOwner ? groupDaysContent.buyersTitle : groupDaysContent.yourBuyersTitle} <span className="tabular-nums text-c5b6b80">{buyers.filter((row) => row.isOnDay).length}</span>
+              {title} <span className="tabular-nums text-c5b6b80">{buyers.filter((row) => row.isOnDay).length}</span>
             </h2>
             {isOpen && <ButtonLink href={groupDayAddPage(id)}>{groupDaysContent.addBuyers}</ButtonLink>}
           </div>
-          {!isOwner && <p className="text-c14 text-c5b6b80">{groupDaysContent.others}</p>}
+          {!isOwner && !can.canMarkAll && <p className="text-c14 text-c5b6b80">{groupDaysContent.others}</p>}
+          {day.isMarking && (
+            <Button variant={ButtonVariant.Secondary} onClick={() => openSheet(DaySheet.Arrival)}>
+              {groupDaysContent.arrival}
+            </Button>
+          )}
           {buyers.length >= SEARCH_FROM && (
             <Input label={groupDaysContent.search} type="search" inputMode="search" autoComplete="off" placeholder={placeholders.buyerSearch()} value={search} disabled={!hydrated} onChange={(event) => setSearch(event.target.value)} />
           )}
           {!buyers.length && <EmptyState message={isOwner ? groupDaysContent.noBuyers : groupDaysContent.noBuyersOfYours} />}
           {buyers.length > 0 && !shown.length && <EmptyState message={groupDaysContent.noMatch} />}
           {shown.length > 0 && (
-            <ul className="divide-y divide-cf1f5f9 overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
-              {shown.map((row) => {
-                const isNotMarked = row.status === InspectionStatus.Scheduled && (day.stillToClose || day.status === InspectionDayStatus.Closed);
-                const badge = isNotMarked ? { label: groupDaysContent.notMarked, tone: BadgeTone.Overdue } : VISIT_STATUS[row.status];
-                return (
-                  <li key={row.inspectionId} className="flex items-center gap-3 px-4 py-3">
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="text-c16 font-inter-700 wrap-break-word text-c0f172a">
-                        {row.buyer.name} {row.guests > 0 && <span className="text-c14 font-inter-500 text-c5b6b80">{groupDaysContent.withThem(row.guests)}</span>}
-                      </span>
-                      <span className="flex flex-wrap items-center gap-2">
-                        <StatusBadge label={row.isOnDay || row.status !== InspectionStatus.Cancelled ? badge.label : groupDaysContent.offList} tone={badge.tone} />
-                        {row.buyer.optedOut && <span className="text-c14 text-cb42318">{groupDaysContent.optedOut}</span>}
-                        {isOwner && row.assignedTo && <span className="text-c14 text-c5b6b80">{groupDaysContent.rep(row.assignedTo)}</span>}
-                      </span>
-                    </span>
-                    {isOpen && row.isOnDay && (
-                      <Button
-                        variant={ButtonVariant.Secondary}
-                        className="shrink-0 px-4"
-                        aria-label={groupDaysContent.edit(row.buyer.name)}
-                        onClick={() => {
-                          setOpened((was) => ({ ...was, buyer: true }));
-                          setEditing(row);
-                        }}
-                      >
-                        {groupDaysContent.editShort}
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
+            <ul aria-label={title} className="divide-y divide-cf1f5f9 overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
+              {shown.map((row) => (
+                <DayBuyerRow
+                  key={row.inspectionId}
+                  day={day}
+                  row={row}
+                  waiting={gate.waiting.find((mark) => mark.buyerId === row.buyer.id)}
+                  showRep={isOwner}
+                  isUndoing={undo.isLoading && undoing === row.buyer.id}
+                  onMark={(mark) => gate.tap(row.buyer.id, mark, row.status)}
+                  onUndo={() => undoMark(row)}
+                  onEdit={() => {
+                    setEditing(row);
+                    openSheet(DaySheet.Buyer);
+                  }}
+                />
+              ))}
             </ul>
           )}
         </section>
       </div>
-      {opened.buyer && <DayBuyerSheet dayId={id} row={editing} onClose={() => setEditing(null)} onChanged={changed} />}
-      {opened.cancel && <CancelDaySheet dayId={id} open={cancelling} coming={buyers.filter((row) => row.isOnDay).length} onClose={() => setCancelling(false)} onCancelled={() => changed(groupDaysContent.cancelled)} />}
+      {has(DaySheet.Buyer) && <DayBuyerSheet dayId={id} row={editing} onClose={close} onChanged={changed} />}
+      {has(DaySheet.Cancel) && <CancelDaySheet dayId={id} open={sheet === DaySheet.Cancel} coming={buyers.filter((row) => row.isOnDay).length} onClose={close} onCancelled={() => changed(groupDaysContent.cancelled)} />}
+      {has(DaySheet.Arrival) && <ArrivalSheet data={data} open={sheet === DaySheet.Arrival} onClose={close} onDone={changed} />}
+      {has(DaySheet.Close) && <CloseDaySheet data={data} open={sheet === DaySheet.Close} waiting={gate.waiting.length} onClose={close} onDone={changed} />}
+      {has(DaySheet.Gate) && <GateSheet data={data} open={sheet === DaySheet.Gate} onClose={close} onDone={changed} />}
+      <Sheet title={groupDaysContent.markedFirst} open={Boolean(gate.question)} onClose={() => gate.question && gate.answer(false)}>
+        {gate.question && (
+          <>
+            <p className="text-c16 wrap-break-word text-c334155">{gate.question.text}</p>
+            <Button onClick={() => gate.answer(true)}>{groupDaysContent.changeTo(MARK_LABELS[gate.question.mark])}</Button>
+            <Button variant={ButtonVariant.Secondary} onClick={() => gate.answer(false)}>
+              {groupDaysContent.leaveIt}
+            </Button>
+          </>
+        )}
+      </Sheet>
     </div>
   );
 }
