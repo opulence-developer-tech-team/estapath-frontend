@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
@@ -9,6 +10,7 @@ import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import { useHttp } from "@/hooks/useHttp";
 import { activityContent, actorLabel, describeEvent } from "@/resources/activity";
+import { RootState } from "@/store/redux";
 import { ActivityLogProps } from "@/types/activity";
 import { AuditEventPage } from "@/types/user";
 import { formatDateTime } from "@/utils/format";
@@ -21,6 +23,8 @@ const PAGE_SIZE = 25;
 // go back.
 export default function ActivityLog({ kind, url, title, description, filters }: ActivityLogProps) {
   const { sendHttpRequest, isLoading, error } = useHttp();
+  // Amounts read as they do on every other screen: "₦", whatever the phone's language.
+  const locale = useSelector((state: RootState) => state.auth.organization?.locale);
   const [entity, setEntity] = useState("");
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   // The answer, with the filter and page it answers.
@@ -73,7 +77,7 @@ export default function ActivityLog({ kind, url, title, description, filters }: 
           <ol aria-label={title} aria-busy={isLoading} className="divide-y divide-cf1f5f9 rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
             {events.map((event) => (
               <li key={event.id} className="flex flex-col gap-1 p-4 sm:px-6">
-                <p className="text-c14 font-inter-500 wrap-break-word text-c0f172a">{describeEvent(event, kind)}</p>
+                <p className="text-c14 font-inter-500 wrap-break-word text-c0f172a">{describeEvent(event, kind, locale)}</p>
                 <p className="text-c12 text-c5b6b80">
                   {actorLabel(event, kind)} · <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
                 </p>

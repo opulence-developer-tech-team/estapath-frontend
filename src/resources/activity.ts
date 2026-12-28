@@ -7,7 +7,7 @@ import { UNIT_STATUS_LABELS } from "@/resources/units";
 import { ActivityFilterOption } from "@/types/activity";
 import { BaselineMetrics } from "@/types/metrics";
 import { PublicAuditEvent } from "@/types/user";
-import { ActorType, AuditAction, AuditEntity, ImportSourceKind, AuditLogKind, BaselineField, BuyerStage, CampaignStatus, InspectionStatus, InspectionType, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
+import { ActorType, AuditAction, AuditEntity, ImportSourceKind, AuditLogKind, BaselineField, BuyerStage, CampaignStatus, InspectionStatus, InspectionType, PaymentEventType, Role, TrackedLinkStatus, UnitStatus, UnverifiedRemovalReason } from "@/utils/enum";
 import { BASELINE_MONEY, duration, monthName } from "@/utils/metrics";
 import { formatMoney } from "@/utils/money";
 
@@ -40,6 +40,8 @@ export const ORGANIZATION_LOG_FILTERS: ActivityFilterOption[] = [
   { value: AuditEntity.PaymentPlan, label: "Payment plans" },
   { value: AuditEntity.PropertyInfo, label: "Property information" },
   { value: AuditEntity.Buyer, label: "Buyers" },
+  { value: AuditEntity.Sale, label: "Sales" },
+  { value: AuditEntity.Payment, label: "Payments" },
   { value: AuditEntity.Campaign, label: "Campaigns" },
   { value: AuditEntity.ImportBatch, label: "Imports" },
   { value: AuditEntity.ChatImport, label: "WhatsApp chats" },
@@ -79,10 +81,10 @@ export const actorLabel = (event: PublicAuditEvent, kind: AuditLogKind) => {
 };
 
 // Every figure that changed, old and new; "not known" is never shown as 0.
-const baselineEvent = (details: Record<string, unknown>, person?: string) => {
+const baselineEvent = (details: Record<string, unknown>, person?: string, locale?: string) => {
   const [from, to] = [details.from, details.to].map((side) => (side ?? {}) as BaselineMetrics);
   const write = (value: number | undefined, field: BaselineField, currency: string) =>
-    value === undefined ? "not known" : BASELINE_MONEY.includes(field) ? formatMoney(value, currency) : field === BaselineField.AvgFirstContactMinutes ? duration(value) : value.toLocaleString("en");
+    value === undefined ? "not known" : BASELINE_MONEY.includes(field) ? formatMoney(value, currency, locale) : field === BaselineField.AvgFirstContactMinutes ? duration(value) : value.toLocaleString("en");
   const currency = text(details.currency) || "NGN";
   const changes = Object.values(BaselineField)
     .filter((field) => from[field] !== to[field])
@@ -91,9 +93,29 @@ const baselineEvent = (details: Record<string, unknown>, person?: string) => {
   return changes.length ? `${what}. ${changes.join("; ")}` : what;
 };
 
+// An amount the event holds. One it doesn't hold is left out, never 0.
+const amount = (details: Record<string, unknown>, value: unknown, locale?: string) =>
+  typeof value === "number" && text(details.currency) ? formatMoney(value, text(details.currency), locale) : "";
+
+const rows = (value: unknown, one: string, many: string) => `${Number(value ?? 0).toLocaleString("en")} ${Number(value ?? 0) === 1 ? one : many}`;
+
+const planEvent = (details: Record<string, unknown>, locale?: string) => {
+  const [from, to] = [details.from, details.to].map((side) => ((side ?? {}) as { priceMinor?: number }).priceMinor);
+  const [was, is] = [amount(details, from, locale), amount(details, to, locale)];
+  return withReason(`Changed a sale's payment plan${was && is && was !== is ? `, and its price from ${was} to ${is}` : ""}`, details.reason);
+};
+
+const settingsEvent = (details: Record<string, unknown>) => {
+  const changes = [
+    typeof details.requireDifferentVerifier === "boolean" && (details.requireDifferentVerifier ? "payments must now be confirmed by a different person" : "the person who records a payment may now confirm it"),
+    "salesPhone" in details && (text(details.salesPhone) ? `the sales phone is now ${text(details.salesPhone)}` : "the sales phone was removed"),
+  ].filter(Boolean);
+  return `Changed the company settings${changes.length ? `: ${changes.join("; ")}` : ""}`;
+};
+
 // What happened, in words. Platform events name the organisation from their
 // details; organisation events name the person or invitation they were about.
-export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): string => {
+export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, locale?: string): string => {
   const details = event.details ?? {};
   const subject = event.subjectName ?? "someone";
   const company = kind === AuditLogKind.Platform ? text(details.organizationName) || "an organisation" : "the company account";
@@ -103,6 +125,8 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return kind === AuditLogKind.Platform ? `Created ${company}` : "Created the company account";
     case AuditAction.OrganizationUpdated:
       return `Updated company details (${Object.keys(details).join(", ") || "no changes"})`;
+    case AuditAction.OrganizationSettingsUpdated:
+      return settingsEvent(details);
     case AuditAction.OrganizationSuspended:
       return withReason(`Suspended ${company}`, details.reason);
     case AuditAction.OrganizationReactivated:
@@ -224,6 +248,54 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       const stage = details.stage ? ` at ${STAGE_LABELS[details.stage as BuyerStage]?.toLowerCase() ?? text(details.stage)}` : "";
       return `Exported ${rows.toLocaleString("en")} ${rows === 1 ? "buyer" : "buyers"}${stage} to CSV${details.searched ? " (from a search)" : ""}`;
     }
+    case AuditAction.ExportPayments: {
+      const [from, to] = [text(details.from), text(details.to)];
+      return `Exported ${rows(details.rows, "payment", "payments")}${from ? ` from ${from}` : ""}${to ? ` to ${to}` : ""} to CSV`;
+    }
+    case AuditAction.ExportSales:
+      return `Exported ${rows(details.rows, "sale", "sales")} to CSV`;
+    // Phase 4: money. The amount is shown where the event holds one.
+    case AuditAction.SaleCreated: {
+      const price = amount(details, details.priceMinor, locale);
+      return `Recorded the sale of ${text(details.unitLabel) || "a plot"}${price ? ` for ${price}` : ""}`;
+    }
+    case AuditAction.SalePlanChanged:
+      return planEvent(details, locale);
+    case AuditAction.SaleCancelled: {
+      const paid = amount(details, details.paidMinor, locale);
+      return withReason(`Cancelled a sale${paid ? ` with ${paid} paid` : ""}`, details.reason);
+    }
+    case AuditAction.SaleReallocated:
+      return withReason(`Moved ${amount(details, details.amountMinor, locale) || "money"} between two instalments of a sale`, details.reason);
+    case AuditAction.SaleUnappliedApplied:
+      return `Put ${amount(details, details.appliedMinor, locale) || "money"} the buyer had already paid towards a sale`;
+    case AuditAction.PaymentRecorded: {
+      const paid = amount(details, details.amountMinor, locale);
+      return `Recorded a payment${paid ? ` of ${paid}` : ""}${details.matched === false ? " with no buyer yet" : ""}, not yet confirmed`;
+    }
+    case AuditAction.PaymentMatched:
+      return "Matched a payment to a buyer";
+    case AuditAction.PaymentRematched:
+      return withReason("Moved a payment to another buyer or sale", details.reason);
+    case AuditAction.PaymentConfirmed:
+      return "Confirmed a payment";
+    case AuditAction.PaymentRejected:
+      return withReason("Rejected a payment", details.reason);
+    case AuditAction.PaymentVerificationCorrected:
+      return withReason(
+        details.outcome === PaymentEventType.VerificationConfirmed
+          ? "Changed a rejected payment to confirmed"
+          : details.outcome === PaymentEventType.VerificationRejected
+            ? "Changed a confirmed payment to rejected"
+            : "Corrected whether a payment is confirmed",
+        details.reason
+      );
+    case AuditAction.PaymentReversed: {
+      const reversed = amount(details, details.amountMinor, locale);
+      return withReason(reversed ? `Reversed ${reversed} of a payment` : "Reversed a payment", details.reason);
+    }
+    case AuditAction.PaymentRefunded:
+      return withReason(`Refunded ${amount(details, details.amountMinor, locale) || "money"} to a buyer`, details.reason);
     case AuditAction.CampaignCreated:
       return `Added the campaign ${text(details.name)} (${text(details.refCode)})`;
     case AuditAction.CampaignUpdated:
@@ -236,6 +308,16 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
       return `Added the link ${text(details.label)} to ${text(details.campaignName)}`;
     case AuditAction.TrackedLinkStatusChanged:
       return `Turned ${details.to === TrackedLinkStatus.Active ? "on" : "off"} the link ${text(details.label)} in ${text(details.campaignName)}`;
+    case AuditAction.EstatePhotoUploaded:
+      return `Added a photo to ${text(details.estateName) || "an estate"}`;
+    case AuditAction.EstatePagePublished:
+      return `Published the estate page of ${text(details.name) || "an estate"}`;
+    case AuditAction.EstatePageUnpublished:
+      return `Took down the estate page of ${text(details.name) || "an estate"}`;
+    case AuditAction.EstatePageSearchEnginesChanged:
+      return `${details.searchEngines ? "Let search engines show" : "Hid from search engines"} the estate page of ${text(details.name) || "an estate"}`;
+    case AuditAction.InspectionOutcomeDrafted:
+      return "Estapath AI filled in an inspection's outcome from a note";
     case AuditAction.EstateAiEnabled:
       return `Switched Estapath AI on for ${text(details.name)}`;
     case AuditAction.EstateAiDisabled:
@@ -288,7 +370,7 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
     case AuditAction.ChatSuggestionRejected:
       return `Rejected an Estapath AI suggestion from a WhatsApp chat (${chatKindLabel(details.kind)})`;
     case AuditAction.MetricBaselineSaved:
-      return baselineEvent(details, event.subjectName);
+      return baselineEvent(details, event.subjectName, locale);
     case AuditAction.BuyerOptedOut:
       return "Marked a buyer as asking not to be contacted";
     case AuditAction.BuyerOptOutUndone:
@@ -298,6 +380,9 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind): stri
     case AuditAction.AiUsageLimitReached:
       return `Estapath AI stopped: ${kind === AuditLogKind.Platform ? "the platform cap" : "this month's allowance"} is used up`;
     default:
-      return event.action;
+      // Every action has a case above, or this line doesn't compile. An API
+      // newer than this page could still send one.
+      event.action satisfies never;
+      return "Made a change";
   }
 };
