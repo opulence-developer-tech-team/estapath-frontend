@@ -7,6 +7,7 @@ import { groupDaysContent, MARK_LABELS, VISIT_STATUS } from "@/resources/groupDa
 import { DayBuyerRowProps } from "@/types/groupDay";
 import { BadgeTone, ButtonVariant, IconName, InspectionStatus } from "@/utils/enum";
 import { DayMark, InspectionDayStatus } from "@/utils/paperEnum";
+import { dayState } from "@/utils/groupDay";
 
 const MARKS = [
   { mark: DayMark.Came, icon: IconName.Check, classes: "border-c047857 text-c047857" },
@@ -24,7 +25,7 @@ export default function DayBuyerRow({ day, row, waiting, showRep, isUndoing, onM
     : !isOnDay && status === InspectionStatus.Cancelled
       ? { label: groupDaysContent.offList, tone: BadgeTone.Neutral }
       : isLeft
-        ? { label: groupDaysContent.notMarked, tone: BadgeTone.Overdue }
+        ? { label: groupDaysContent.notMarked, tone: day.status === InspectionDayStatus.Closed || dayState(day).isOverdue ? BadgeTone.Overdue : BadgeTone.Pending }
         : VISIT_STATUS[status];
   const isMarking = day.isMarking && isOnDay;
   const canUndo = isMarking && (waiting || (!isComing && !row.isWrittenDown));

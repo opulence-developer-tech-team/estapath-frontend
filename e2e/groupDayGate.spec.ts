@@ -51,6 +51,9 @@ test("one tap marks, undo puts it back, and closing asks about the rest", async 
   const run = Date.now();
   const [kola, lami, sani] = ["Kola", "Lami", "Sani"].map((name) => `${name} Gate ${run}`);
   await dayWith(page, [kola, lami, sani]);
+  // On the day itself nothing is late.
+  await expect(seen(page, "Today").first()).toBeVisible();
+  await expect(seen(page, "Still to close")).toHaveCount(0);
 
   await page.getByRole("button", { name: `Came: ${kola}` }).click();
   await expect(seen(page, `${kola}: saved.`)).toBeVisible();

@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useSelector } from "react-redux";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { groupDayPage } from "@/constants/groupDay";
-import { DAY_STATUS, groupDaysContent } from "@/resources/groupDays";
+import { groupDaysContent } from "@/resources/groupDays";
 import { RootState } from "@/store/redux";
 import { GroupDayRowProps } from "@/types/groupDay";
-import { BadgeTone } from "@/utils/enum";
 import { InspectionDayStatus } from "@/utils/paperEnum";
 import { formatInZone } from "@/utils/format";
+import { dayState } from "@/utils/groupDay";
 
 // One group day in a list: when, where, how full, and its state.
 export default function GroupDayRow({ day }: GroupDayRowProps) {
   const locale = useSelector((state: RootState) => state.auth.organization?.locale);
-  const { label, tone } = day.stillToClose ? { label: groupDaysContent.stillToClose, tone: BadgeTone.Overdue } : DAY_STATUS[day.status];
+  const { label, tone } = dayState(day);
   return (
     <li>
       <Link

@@ -28,9 +28,10 @@ import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
 import { DayPerson, GroupDayBuyer, GroupDayData } from "@/types/groupDay";
 import { ServerScreenProps } from "@/types/serverData";
-import { BadgeTone, ButtonVariant, HttpMethod, LoadingShape, Role } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, LoadingShape, Role } from "@/utils/enum";
 import { InspectionDayStatus } from "@/utils/paperEnum";
 import { formatInZone } from "@/utils/format";
+import { dayState } from "@/utils/groupDay";
 
 // After the page itself, so it opens fast at the gate; and before anybody taps,
 // because there may be no network there by then.
@@ -103,7 +104,7 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
 
   const { day, can, buyers } = data;
   const isOpen = day.status === InspectionDayStatus.Open;
-  const state = day.stillToClose ? { label: groupDaysContent.stillToClose, tone: BadgeTone.Overdue } : DAY_STATUS[day.status];
+  const state = dayState(day);
   const text = search.trim().toLowerCase();
   const shown = text ? buyers.filter((row) => row.buyer.name.toLowerCase().includes(text)) : buyers;
   const title = isOwner || can.canMarkAll ? groupDaysContent.buyersTitle : groupDaysContent.yourBuyersTitle;

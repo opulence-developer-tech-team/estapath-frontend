@@ -11,6 +11,7 @@ import Icon from "@/components/shared/Icon";
 import Input from "@/components/shared/Input";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
+import PhoneText from "@/components/shared/PhoneText";
 import Select from "@/components/shared/Select";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { BUYERS_SHOWN, useBuyerSearch } from "@/hooks/useBuyerSearch";
@@ -144,7 +145,14 @@ export default function AddBuyers() {
                     <span className="flex min-w-0 flex-col">
                       <span className="text-c16 font-inter-600 wrap-break-word text-c0f172a">{buyer.name}</span>
                       <span className="text-c14 tabular-nums text-c5b6b80">
-                        {here.has(buyer.id) ? ADD_RESULTS[AddResult.AlreadyOn].label : [buyer.phoneE164, buyer.optedOut && groupDaysContent.optedOut].filter(Boolean).join(" · ")}
+                        {here.has(buyer.id) ? (
+                          ADD_RESULTS[AddResult.AlreadyOn].label
+                        ) : (
+                          <>
+                            <PhoneText e164={buyer.phoneE164} />
+                            {buyer.optedOut && ` · ${groupDaysContent.optedOut}`}
+                          </>
+                        )}
                       </span>
                     </span>
                   </label>

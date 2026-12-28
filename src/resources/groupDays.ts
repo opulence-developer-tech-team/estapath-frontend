@@ -51,6 +51,7 @@ export const groupDaysContent = {
   back: "Back to group days",
   backToDay: "Back to the day",
   stillToClose: "Still to close",
+  today: "Today",
   seats: (taken: number, seats?: number) => (seats === undefined ? people(taken) : taken > seats ? `${people(taken)} for ${seats} seats` : `${taken} of ${seats} seats taken`),
 
   // Planning and changing
@@ -176,13 +177,14 @@ export const groupDaysContent = {
   inviteDescription: "Ask buyers one by one from your own phone. Asking someone doesn't take a seat: tap \"Said yes\" on the day's page when they agree.",
   inviteShort: "Invite",
   inviteFor: (name: string) => `Invite ${name}`,
+  // A button's name starts with the words on it, so a speech user can say what they see (WCAG 2.5.3).
   askAgain: "Ask again",
-  askAgainFor: (name: string) => `Ask ${name} again`,
+  askAgainFor: (name: string) => `Ask again: ${name}`,
   asked: "Asked",
   askedTitle: "Asked, not on the list yet",
   askedOn: (when: string) => `Asked on ${when}`,
   saidYes: "Said yes",
-  saidYesFor: (name: string) => `${name} said yes`,
+  saidYesFor: (name: string) => `Said yes: ${name}`,
   nowComing: (name: string) => `${name} is on the list.`,
   noSeat: (name: string) => `There is no seat left for ${name}. An Owner/Admin can raise the number of seats.`,
   notAdded: (name: string, why: string) => `${name} wasn't added: ${why}.`,
@@ -192,7 +194,7 @@ export const groupDaysContent = {
   toTellHint: "They were coming, or were asked, before the day changed. Each one leaves this list when a message is sent, or when you say you have told them.",
   toTellOffHint: "They were coming, or were asked. Each one leaves this list when a message is sent, or when you say you have told them.",
   tell: "Tell them",
-  tellFor: (name: string) => `Tell ${name}`,
+  tellFor: (name: string) => `Tell them: ${name}`,
   wasComing: "Coming",
   noNumber: "No number to message",
   messageTitle: (name: string) => `Message to ${name}`,

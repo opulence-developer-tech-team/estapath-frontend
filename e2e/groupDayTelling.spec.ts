@@ -63,13 +63,13 @@ test("asked, then said yes: asking takes no seat, and one tap puts them on the l
   // The next follow-up isn't asked about: the day keeps its own lists.
   await expect(question(page, buyer.name).getByText("Wrong chat? Delete it there for everyone, then choose Not sent.")).toBeVisible();
   await question(page, buyer.name).getByRole("button", { name: "Yes, I sent it" }).click();
-  await expect(page.getByRole("button", { name: `Ask ${buyer.name} again` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Ask again: ${buyer.name}` })).toBeVisible();
 
   await page.goto(day.path);
   await expect(seen(page, "0 of 5 seats taken")).toBeVisible();
   const asked = list(page, "Asked, not on the list yet");
   await expect(asked.getByRole("listitem").filter({ hasText: buyer.name })).toBeVisible();
-  await page.getByRole("button", { name: `${buyer.name} said yes` }).click();
+  await page.getByRole("button", { name: `Said yes: ${buyer.name}` }).click();
   await expect(seen(page, `${buyer.name} is on the list.`)).toBeVisible();
   await expect(seen(page, "1 of 5 seats taken")).toBeVisible();
   await expect(asked).toHaveCount(0);
@@ -94,19 +94,19 @@ test("a changed day: everyone is listed until they are told, by a message or som
   const toTell = list(page, "To be told again");
   await expect(toTell.getByRole("listitem")).toHaveCount(2);
 
-  await page.getByRole("button", { name: `Tell ${bola.name}` }).click();
+  await page.getByRole("button", { name: `Tell them: ${bola.name}` }).click();
   const sheet = page.getByRole("dialog", { name: `Message to ${bola.name}` });
   await expect(sheet.getByLabel("The words that will be sent")).toContainText("Meet at: QA second gate");
   await sheet.getByRole("link", { name: "Send in WhatsApp" }).click();
   // Not sent: still to be told. Then sent.
   await question(page, bola.name).getByRole("button", { name: "Not sent" }).click();
   await expect(toTell.getByRole("listitem")).toHaveCount(2);
-  await page.getByRole("button", { name: `Tell ${bola.name}` }).click();
+  await page.getByRole("button", { name: `Tell them: ${bola.name}` }).click();
   await sheet.getByRole("link", { name: "Send in WhatsApp" }).click();
   await question(page, bola.name).getByRole("button", { name: "Yes, I sent it" }).click();
   await expect(toTell.getByRole("listitem")).toHaveCount(1);
 
-  await page.getByRole("button", { name: `Tell ${chidi.name}` }).click();
+  await page.getByRole("button", { name: `Tell them: ${chidi.name}` }).click();
   await page.getByRole("dialog", { name: `Message to ${chidi.name}` }).getByRole("button", { name: "I've told them" }).click();
   await expect(toTell).toHaveCount(0);
   await page.goto(`/buyers/${chidi.id}`);
@@ -118,7 +118,7 @@ test("a changed day: everyone is listed until they are told, by a message or som
   await expect(page.getByRole("link").filter({ hasText: "Check who must be told that it is cancelled." }).first()).toBeVisible();
   await page.goto(day.path);
   await expect(list(page, "To be told it is cancelled").getByRole("listitem")).toHaveCount(2);
-  await page.getByRole("button", { name: `Tell ${bola.name}` }).click();
+  await page.getByRole("button", { name: `Tell them: ${bola.name}` }).click();
   await expect(sheet.getByLabel("The words that will be sent")).toContainText("is cancelled");
 });
 

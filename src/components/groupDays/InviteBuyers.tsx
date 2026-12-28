@@ -9,6 +9,7 @@ import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
+import PhoneText from "@/components/shared/PhoneText";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { BUYERS_SHOWN, useBuyerSearch } from "@/hooks/useBuyerSearch";
 import { useGroupDay } from "@/hooks/useGroupDay";
@@ -62,7 +63,10 @@ export default function InviteBuyers() {
                 <li key={buyer.id} className="flex min-h-16 items-center justify-between gap-3 px-4 py-2">
                   <span className="flex min-w-0 flex-col">
                     <span className="text-c16 font-inter-600 wrap-break-word text-c0f172a">{buyer.name}</span>
-                    <span className="text-c14 tabular-nums text-c5b6b80">{[buyer.phoneE164, state].filter(Boolean).join(" · ")}</span>
+                    <span className="text-c14 tabular-nums text-c5b6b80">
+                      <PhoneText e164={buyer.phoneE164} />
+                      {state && ` · ${state}`}
+                    </span>
                   </span>
                   {!here.has(buyer.id) && !buyer.optedOut && (
                     <Button variant={ButtonVariant.Secondary} className="shrink-0 px-4" aria-label={isAsked ? groupDaysContent.askAgainFor(buyer.name) : groupDaysContent.inviteFor(buyer.name)} onClick={() => setPerson({ id: buyer.id, name: buyer.name })}>

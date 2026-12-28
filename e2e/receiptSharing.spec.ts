@@ -128,7 +128,7 @@ test("no longer true: said on the payment, the buyer and Today, until the buyer 
   await expect(warning).toContainText(holds);
   await page.goto("/today");
   await expect(warning).toContainText(holds);
-  await warning.getByRole("link", { name: `Open receipt ${number} for ${name}` }).click();
+  await warning.getByRole("link", { name: `Open the receipt: ${number}, for ${name}` }).click();
 
   // A new receipt isn't enough until it is shared.
   const tell = page.getByRole("region", { name: "Tell the buyer" }).filter(visible);

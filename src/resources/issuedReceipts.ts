@@ -67,7 +67,7 @@ export const issuedReceiptsContent = {
   toldSaved: "Saved on the buyer's timeline.",
   warnings: "Receipts no longer true",
   open: "Open the receipt",
-  openFor: (buyer: string, number: string) => `Open receipt ${number} for ${buyer}`,
+  openFor: (buyer: string, number: string) => `Open the receipt: ${number}, for ${buyer}`,
   // Older ones
   earlier: "Earlier receipts",
   earlierLine: (number: string, buyer: string) => `${number}, for ${buyer}`,
