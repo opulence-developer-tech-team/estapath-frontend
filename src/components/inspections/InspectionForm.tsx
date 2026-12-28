@@ -17,7 +17,8 @@ import { PublicEstate } from "@/types/estate";
 import { InspectionFormProps, PublicInspection } from "@/types/inspection";
 import { PublicUnit } from "@/types/unit";
 import { formText } from "@/utils/auth";
-import { fromZonedInput, toZonedInput } from "@/utils/format";
+import { withSaved } from "@/utils/options";
+import { fromZonedInput, fullName, toZonedInput } from "@/utils/format";
 import { ButtonVariant, EstateStatus, HttpMethod, InspectionType, MessageResponse, Role } from "@/utils/enum";
 
 // Book an inspection, or change one still to come: estate, optional plot,
@@ -32,6 +33,10 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
   const { options: team } = useTeamOptions(isOwner);
   const [estates, setEstates] = useState<PublicEstate[]>([]);
   const [estateId, setEstateId] = useState(inspection?.estate.id ?? "");
+  // Kept here, not only in the dropdowns: their lists come later, and a list
+  // that comes later would show, and save, somebody or something else.
+  const [unitId, setUnitId] = useState(inspection?.unit?.id ?? "");
+  const [handledBy, setHandledBy] = useState(inspection?.handledBy?.id ?? buyer.assignedUser?.id ?? user?.id ?? "");
   const [units, setUnits] = useState<PublicUnit[]>([]);
 
   useEffect(() => {
@@ -62,10 +67,10 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
     const body = {
       ...(!inspection && { buyerId: buyer.id }),
       estateId,
-      unitId: formText(form, "unitId") || null,
+      unitId: unitId || null,
       type: formText(form, "type"),
       scheduledAt: local ? fromZonedInput(local, timezone) : undefined,
-      ...(isOwner && { handledByUserId: formText(form, "handledByUserId") || null }),
+      ...(isOwner && { handledByUserId: handledBy || null }),
     };
     // A visit on a group day leaves it when its time or place changes: the
     // server asks first (17 §B5).
@@ -83,6 +88,11 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
   };
 
   const estateUnits = estateId ? units.filter((unit) => unit.estateId === estateId) : [];
+  const unitOptions = withSaved(
+    estateUnits.map((unit) => ({ value: unit.id, label: unit.label })),
+    estateId === inspection?.estate.id && inspection?.unit ? { value: inspection.unit.id, label: inspection.unit.label } : undefined
+  );
+  const chosen = inspection?.handledBy ?? buyer.assignedUser ?? (user && { id: user.id, name: fullName(user) });
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
@@ -92,16 +102,19 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
           label={inspectionsContent.estate}
           name="estateId"
           value={estateId}
-          onChange={(event) => setEstateId(event.target.value)}
+          onChange={(event) => {
+            setEstateId(event.target.value);
+            setUnitId("");
+          }}
           options={[{ value: "", label: inspectionsContent.chooseEstate }, ...estates.map((estate) => ({ value: estate.id, label: estate.name }))]}
         />
         <Select
           label={inspectionsContent.unit}
           name="unitId"
-          defaultValue={inspection?.unit?.id ?? ""}
-          key={estateId}
+          value={unitId}
+          onChange={(event) => setUnitId(event.target.value)}
           disabled={!estateId}
-          options={[{ value: "", label: inspectionsContent.anyUnit }, ...estateUnits.map((unit) => ({ value: unit.id, label: unit.label }))]}
+          options={[{ value: "", label: inspectionsContent.anyUnit }, ...unitOptions]}
         />
         <Select
           label={inspectionsContent.type}
@@ -121,8 +134,9 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
           <Select
             label={inspectionsContent.handledBy}
             name="handledByUserId"
-            defaultValue={inspection?.handledBy?.id ?? buyer.assignedUser?.id ?? user?.id ?? ""}
-            options={team ?? []}
+            value={handledBy}
+            onChange={(event) => setHandledBy(event.target.value)}
+            options={withSaved(team ?? [], chosen ? { value: chosen.id, label: chosen.name } : undefined)}
           />
         )}
       </div>

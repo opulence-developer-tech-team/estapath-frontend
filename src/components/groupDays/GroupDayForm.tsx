@@ -19,6 +19,7 @@ import { GroupDay, GroupDayFormProps } from "@/types/groupDay";
 import { formText } from "@/utils/auth";
 import { EstateStatus, HttpMethod } from "@/utils/enum";
 import { fromZonedInput, toZonedInput } from "@/utils/format";
+import { withSaved } from "@/utils/options";
 
 // Plan a group day, or change one: when, where to meet, who is in charge and
 // how many seats. The estate never changes: that is another day.
@@ -28,6 +29,8 @@ export default function GroupDayForm({ day, onSaved }: GroupDayFormProps) {
   const save = useHttp();
   const { sendHttpRequest: readEstates, error: estatesError } = useHttp();
   const { options: team, error: teamError } = useTeamOptions(true);
+  // Kept here: the team comes later than the form.
+  const [inCharge, setInCharge] = useState(day?.inCharge.id ?? "");
   const [estates, setEstates] = useState<PublicEstate[]>([]);
 
   useEffect(() => {
@@ -50,7 +53,7 @@ export default function GroupDayForm({ day, onSaved }: GroupDayFormProps) {
           ...(day ? { version: day.version } : { estateId: formText(form, "estateId") || undefined }),
           startsAt: (local && fromZonedInput(local, timezone)) || undefined,
           meetingPoint: formText(form, "meetingPoint"),
-          inChargeUserId: formText(form, "inChargeUserId") || undefined,
+          inChargeUserId: inCharge || undefined,
           seats: seats ? Number(seats) : null,
           note: formText(form, "note"),
         },
@@ -66,7 +69,13 @@ export default function GroupDayForm({ day, onSaved }: GroupDayFormProps) {
       {!day && <Select label={groupDaysContent.estate} name="estateId" options={[choose, ...estates.map((estate) => ({ value: estate.id, label: estate.name }))]} />}
       <Input label={groupDaysContent.when} hint={groupDaysContent.whenHint(timezone)} name="startsAt" type="datetime-local" defaultValue={day ? toZonedInput(day.startsAt, timezone) : ""} required />
       <Input label={groupDaysContent.meetingPoint} placeholder={placeholders.meetingPoint} name="meetingPoint" maxLength={GROUP_DAY_LIMITS.meetingPoint} defaultValue={day?.meetingPoint} autoComplete="off" required />
-      <Select key={team ? "team" : "waiting"} label={groupDaysContent.inCharge} name="inChargeUserId" defaultValue={day?.inCharge.id ?? ""} options={[choose, ...(team ?? [])]} />
+      <Select
+        label={groupDaysContent.inCharge}
+        name="inChargeUserId"
+        value={inCharge}
+        onChange={(event) => setInCharge(event.target.value)}
+        options={[choose, ...withSaved(team ?? [], day && { value: day.inCharge.id, label: day.inCharge.name })]}
+      />
       <Input
         label={groupDaysContent.seatsLabel}
         hint={groupDaysContent.seatsHint}

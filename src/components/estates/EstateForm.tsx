@@ -19,13 +19,18 @@ import { EstateFormProps, PublicEstate } from "@/types/estate";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { withSaved } from "@/utils/options";
 
 // Add an estate, or edit one (when `estate` is given).
 export default function EstateForm({ estate }: EstateFormProps) {
   const router = useRouter();
   const { market } = useMarket();
   const { sendHttpRequest, isLoading, error } = useHttp();
-  const regions = [{ value: "", label: estatesContent.chooseRegion }, ...(market?.regions ?? []).map((region) => ({ value: region, label: region }))];
+  const saved = estate?.location.region;
+  const regions = [
+    { value: "", label: estatesContent.chooseRegion },
+    ...withSaved((market?.regions ?? []).map((region) => ({ value: region, label: region })), saved ? { value: saved, label: saved } : undefined),
+  ];
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
