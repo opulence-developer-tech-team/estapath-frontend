@@ -47,7 +47,7 @@ export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh
   // Tapped "Send a message" on a row whose main action is something else.
   const [writing, setWriting] = useState(false);
   // The visit was just recorded: the message about it, at once (3.3).
-  const [visited, setVisited] = useState<string | null>(null);
+  const [visited, setVisited] = useState<{ said: string; at: number } | null>(null);
 
   if (!data) {
     return (
@@ -67,11 +67,28 @@ export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh
   const { row, contact, message } = data;
   const panel = message && <MessagePanel buyer={{ id: buyerId, name: listed.buyer.name }} message={message} state={reader} onAsk={onAsk} />;
   if (visited !== null) {
+    // What was read before the visit was recorded holds the old words, which
+    // no longer fit: nothing to send until the new ones are here.
+    const fresh = reader.checkedAt >= visited.at;
     return (
       <div className="flex flex-col gap-4 px-4 pb-4">
         <p className="text-c16 font-inter-600 text-c0f172a">{messageContent.afterVisit(listed.buyer.name)}</p>
-        {panel}
-        <Button variant={ButtonVariant.Secondary} className="w-full sm:w-auto sm:self-start" onClick={() => onCleared(visited)}>
+        {fresh && panel}
+        {!fresh && !reader.error && (
+          <p role="status" className="flex min-h-12 items-center gap-3 text-c14 text-c5b6b80">
+            <Spinner />
+            {todayContent.opening}
+          </p>
+        )}
+        {!fresh && reader.error && (
+          <>
+            <FormError message={reader.error} />
+            <Button isLoading={reader.isLoading} className="w-full sm:w-auto sm:self-start" onClick={() => load()}>
+              {messageContent.checkAgain}
+            </Button>
+          </>
+        )}
+        <Button variant={ButtonVariant.Secondary} className="w-full sm:w-auto sm:self-start" onClick={() => onCleared(visited.said)}>
           {messageContent.skip}
         </Button>
       </div>
@@ -108,7 +125,7 @@ export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh
   const recorded = (said: string, purpose: MessagePurpose) => {
     if (!message) return done(said);
     setSheet(null);
-    setVisited(said);
+    setVisited({ said, at: Date.now() });
     load({ purpose });
   };
   const turnOn = () =>

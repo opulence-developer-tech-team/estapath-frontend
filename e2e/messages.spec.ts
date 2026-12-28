@@ -271,6 +271,39 @@ test("a no-show offers its message at once; Not now goes on", async ({ page }) =
   expect((await messagesOf(page, id))[0].message.purpose).toBe("after_no_show");
 });
 
+test("after a no-show the words from before the visit can't be sent while the new ones are on their way", async ({ page }) => {
+  const { name, id } = await buyerWithCall(page, "Halima", { nextAction: undefined, nextActionAt: undefined });
+  await plainOnly(page);
+  const { estates } = (await (await page.request.get(api("/estates"))).json()).data;
+  const estate = estates.find((one: { name: string }) => one.name === "Palm Grove Estate");
+  await write(page.request, "post", "/inspections", { buyerId: id, estateId: estate.id, type: "physical", scheduledAt: new Date(Date.now() - 2 * DAY_MS).toISOString() });
+  // A slow phone: the message about the no-show is held until it is let go.
+  let letGo = () => {};
+  const waiting = new Promise<void>((resolve) => (letGo = resolve));
+  await page.route(/\/daily-list\/buyers\/.+purpose=after_no_show/, async (route) => {
+    await waiting;
+    await route.continue().catch(() => undefined);
+  });
+  await today(page);
+  await openRow(page, name);
+  const row = rowOf(page, name);
+  await row.getByRole("button", { name: "How did it go?", exact: true }).click();
+  await sheet(page).getByRole("button", { name: "No-show" }).click();
+  await expect(row.getByText(`Send ${name} a message about it?`)).toBeVisible();
+  await expect(row.getByLabel("Message", { exact: true })).toHaveCount(0);
+  await expect(row.getByRole("link", { name: "Send in WhatsApp" })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "Not now" })).toBeVisible();
+  // The network fails instead: said, with a way to try again; still no old words.
+  await page.context().setOffline(true);
+  letGo();
+  await expect(row.getByRole("button", { name: "Check again" })).toBeVisible();
+  await expect(row.getByRole("link", { name: "Send in WhatsApp" })).toHaveCount(0);
+  await page.context().setOffline(false);
+  await row.getByRole("button", { name: "Check again" }).click();
+  await expect(row.getByLabel("Message", { exact: true })).toHaveValue(/We missed you at the inspection of /);
+  await expect(row.getByRole("link", { name: "Send in WhatsApp" })).toBeVisible();
+});
+
 test("from the buyer's page: send, see on the timeline whose words they were, and take it back", async ({ page }) => {
   const { id, name } = await buyerWithCall(page, "Bola");
   await page.goto(`/buyers/${id}`);

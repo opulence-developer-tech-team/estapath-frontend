@@ -283,6 +283,8 @@ test("83. Clear a row of every kind", async ({ browser }, testInfo) => {
     await button(rowOf(page, b.visited.name), "How did it go?").click();
     await button(sheet(page), "No-show").click();
     await seeText(rowOf(page, b.visited.name), `Send ${b.visited.name} a message about it?`);
+    // The words come after the question: only then is there something to wait for.
+    await expect(messageBox(page, b.visited.name)).toBeVisible();
     await worded(page);
     return messageBox(page, b.visited.name).inputValue();
   });
