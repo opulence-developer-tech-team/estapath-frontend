@@ -10,9 +10,9 @@ import Button from "@/components/shared/Button";
 // come with a Try again button that sends the failed request again (P2-FIX).
 const RETRYABLE = [sharedContent.serviceUnavailable, sharedContent.networkError];
 
-export default function FormError({ message }: FormErrorProps) {
+export default function FormError({ message, hasOwnRetry }: FormErrorProps) {
   if (!message) return null;
-  const retryable = RETRYABLE.includes(message);
+  const retryable = !hasOwnRetry && RETRYABLE.includes(message);
 
   return (
     <p

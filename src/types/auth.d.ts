@@ -13,6 +13,8 @@ export interface AuthCardProps {
 
 export interface FormErrorProps {
   message: string | null;
+  // The screen has its own button to ask again: no second one here.
+  hasOwnRetry?: boolean;
 }
 
 export interface AuthFormContent {

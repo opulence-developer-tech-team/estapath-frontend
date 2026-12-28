@@ -297,6 +297,9 @@ test("after a no-show the words from before the visit can't be sent while the ne
   await page.context().setOffline(true);
   letGo();
   await expect(row.getByRole("button", { name: "Check again" })).toBeVisible();
+  // One button for it, not two that do the same (28 December 2026).
+  await expect(row.getByRole("alert")).toBeVisible();
+  await expect(row.getByRole("button", { name: /again/i })).toHaveCount(1);
   await expect(row.getByRole("link", { name: "Send in WhatsApp" })).toHaveCount(0);
   await page.context().setOffline(false);
   await row.getByRole("button", { name: "Check again" }).click();

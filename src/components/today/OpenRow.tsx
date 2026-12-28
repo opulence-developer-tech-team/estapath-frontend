@@ -82,7 +82,7 @@ export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh
         )}
         {!fresh && reader.error && (
           <>
-            <FormError message={reader.error} />
+            <FormError message={reader.error} hasOwnRetry />
             <Button isLoading={reader.isLoading} className="w-full sm:w-auto sm:self-start" onClick={() => load()}>
               {messageContent.checkAgain}
             </Button>
