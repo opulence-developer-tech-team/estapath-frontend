@@ -19,7 +19,7 @@ export default function PaperDownload({ paper, loaded, variant = ButtonVariant.S
   const { file, failed, retry } = loaded ?? own;
   if (failed) {
     return (
-      <div role="alert" className="flex flex-col gap-2">
+      <div role="alert" className="flex w-full flex-col gap-2">
         <p className="text-c14 text-cb42318">{issuedReceiptsContent.fileFailed}</p>
         <Button variant={ButtonVariant.Secondary} className="sm:self-start" onClick={retry}>
           {issuedReceiptsContent.tryAgain}
