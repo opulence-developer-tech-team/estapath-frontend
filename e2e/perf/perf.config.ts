@@ -53,6 +53,8 @@ export default defineConfig({
     { name: "daily-api", testMatch: /dailyApi\.spec\.ts/ },
     // Doc 17 §C3: receipts, statements and group days, the same way.
     { name: "papers-api", testMatch: /papersApi\.spec\.ts/ },
+    // Doc 17 §C3: how long until the file can be shared, on slow 3G.
+    { name: "phone-papers", testMatch: /papersReady\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 17 §C3: the size of each screen's first-visit JavaScript.
     { name: "js-size", testMatch: /jsSize\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 10 §8.14: what is kept of a slow first visit.

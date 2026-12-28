@@ -2,9 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { SEEDED, seedPassword } from "../walkthrough/support";
-import { lagosAt, lagosDay, letters, qaRecords, readApi } from "../walkthrough/today";
+import { lagosAt, lagosDay, qaRecords, readApi } from "../walkthrough/today";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { ApiTimes, timed } from "./apiTimes";
+import { largestBuyer } from "./largestBuyer";
 import { PERF } from "./perf.config";
 
 // Doc 17 §C3, the API's own time on the local database, from its request log:
@@ -24,18 +25,7 @@ test("receipts, the largest statement and a day of 200 people", async ({ playwri
   const get = async (route: string) => expect((await request.get(`${WALKTHROUGH.apiUrl}/api/v1${route}`)).status(), route).toBe(200);
   const rows: ApiTimes[] = [];
 
-  // The largest statement.
-  const estateId = await make.estate(`perf papers ${letters()}`, 0);
-  const { unit } = await make.write("post", "/units", { estateId, label: "P1", type: "plot", size: { value: 500, unit: "sqm" }, priceMinor: 6_000_000_000 });
-  const buyer = await make.buyer("Largest");
-  const terms = { depositType: "fixed", depositMinor: 100_000_000, instalmentCount: 60, instalmentAmountRule: "equal_split" };
-  const { sale } = await make.write("post", "/sales", { buyerId: buyer.id, unitId: unit.id, saleDate: lagosDay(-300), firstDueDate: lagosDay(-290), terms });
-  let paymentId = "";
-  for (let at = 0; at < 100; at++) {
-    const { payment } = await make.write("post", "/payments", { saleId: sale.id, amountMinor: 10_000_000 + at * 100, paidAt: lagosDay(-200 + at), method: "bank_transfer", reference: `QA P ${letters()}`, confirmDuplicate: true });
-    await make.write("post", `/payments/${payment.id}/confirm`, {});
-    paymentId = payment.id;
-  }
+  const { estateId, buyer, paymentId } = await largestBuyer(make);
   const { receipt } = await make.write("post", `/payments/${paymentId}/issued-receipts`, {});
   rows.push(await timed("A receipt's file", "GET", `/issued-receipts/${ID}/file`, 200, 300, 30, () => get(`/issued-receipts/${receipt.id}/file`)));
   rows.push(await timed("The largest statement", "GET", `/buyers/${ID}/statement`, 200, 300, 30, () => get(`/buyers/${buyer.id}/statement`)));
