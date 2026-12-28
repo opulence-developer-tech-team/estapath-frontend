@@ -51,6 +51,10 @@ export default defineConfig({
     { name: "phone-4g-report", testMatch: /report4g\.spec\.ts/, dependencies: [PHONE_4G] },
     // Doc 15 §12: the daily list's own time, from the API's request log.
     { name: "daily-api", testMatch: /dailyApi\.spec\.ts/ },
+    // Doc 17 §C3: receipts, statements and group days, the same way.
+    { name: "papers-api", testMatch: /papersApi\.spec\.ts/ },
+    // Doc 17 §C3: the size of each screen's first-visit JavaScript.
+    { name: "js-size", testMatch: /jsSize\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 10 §8.14: what is kept of a slow first visit.
     { name: "kept-visit", testMatch: /keptVisit\.spec\.ts/ },
     // After the three phone runs: each screen's median against its limit.

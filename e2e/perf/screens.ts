@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { APIRequestContext, expect, Page } from "@playwright/test";
 import { SEEDED, seedPassword } from "../walkthrough/support";
-import { qaRecords, readApi } from "../walkthrough/today";
+import { lagosAt, lagosDay, letters, qaRecords, readApi } from "../walkthrough/today";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
 // The screens whose speed is checked (11 December, Part B), found in the
@@ -96,6 +96,25 @@ const repWithWork = async (page: Page) => {
   return SEEDED.rep;
 };
 
+// Phase 7b: a QA buyer's receipt, and a group day with this many people on it,
+// each of them the Owner's own buyer. The statement is a seeded buyer's: read
+// only.
+const DAY_PEOPLE = 30;
+const papersAndDay = async (request: APIRequestContext) => {
+  const { user } = await readApi(request, "/auth/me");
+  const make = qaRecords(request, user.id);
+  const buyer = await make.buyer("Perf");
+  const { payment } = await make.write("post", "/payments", { buyerId: buyer.id, amountMinor: 200_000_000, paidAt: lagosDay(), method: "bank_transfer", reference: `QA ${letters()}` });
+  await make.write("post", `/payments/${payment.id}/confirm`, {});
+  await make.write("post", `/payments/${payment.id}/issued-receipts`, {});
+  const estateId = await make.estate(`perf ${letters()}`, 0);
+  const { day } = await make.write("post", "/inspection-days", { estateId, startsAt: lagosAt(3, "11:00"), meetingPoint: "QA estate gate", inChargeUserId: user.id });
+  const people = [];
+  for (let at = 0; at < DAY_PEOPLE; at++) people.push(await make.buyer("Visitor"));
+  await make.write("post", `/inspection-days/${day.id}/buyers`, { buyers: people.map(({ id }) => ({ buyerId: id, guests: 0 })) });
+  return { paymentId: payment.id as string, dayId: day.id as string };
+};
+
 // The signed-in screens and the public estate page, in the order checked.
 export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
   const call = api(page.context().request);
@@ -112,6 +131,7 @@ export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
   }
   if (!buyerId || !saleId) throw new Error("No seeded buyer with a sale to time.");
   const rep = await repWithWork(page);
+  const { paymentId, dayId } = await papersAndDay(page.context().request);
   return [
     { screen: "Dashboard", path: "/dashboard" },
     { screen: "Buyers list", path: "/buyers" },
@@ -128,6 +148,11 @@ export const perfScreens = async (page: Page): Promise<PerfScreen[]> => {
     { screen: "Performance: AI", path: "/performance?section=ai" },
     { screen: "Behind a figure", path: "/performance/list?metric=outstanding" },
     { screen: "My figures", path: "/performance", email: rep },
+    // Phase 7b (17 §C3).
+    { screen: "Receipt for the buyer", path: `/payments/${paymentId}/receipt` },
+    { screen: "A statement", path: `/buyers/${buyerId}/statement` },
+    { screen: "Group days", path: "/inspections/days" },
+    { screen: "A group day", path: `/inspections/days/${dayId}` },
     // 5d: measured, not under the 2.5 s budget (they are not built server-first).
     ...(await chatBuyer(page.context().request).then(({ buyerId, importId }) => [
       { screen: "Chat review", path: `/buyers/${buyerId}/chat-import/${importId}` },

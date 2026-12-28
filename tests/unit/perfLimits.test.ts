@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
+import { ContentRow, contentMisses, medianOverLimit, NO_USABLE_LIMIT_YET, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
 import { readVmStat } from "../../e2e/perf/machine";
 import { PHONE_4G, runFile } from "../../e2e/perf/perf.config";
 
@@ -30,7 +30,7 @@ const PHASE_7 = {
 describe("first-visit usable limits (pageSpeed.spec)", () => {
   it("covers the fourteen server-first screens: 7,300 ms, 7,600 ms for a buyer, 7,500 ms for the daily list and the seven Phase 7 screens", () => {
     expect(USABLE_LIMIT_MS).toEqual({ Dashboard: 7300, Collections: 7300, "Buyers list": 7300, Payments: 7300, "A sale": 7300, "A buyer": 7600, "Daily list": 7500, ...PHASE_7 });
-    expect(Object.keys(USABLE_LIMIT_MS).sort()).toEqual([...SERVER_FIRST_SCREENS].sort());
+    expect([...Object.keys(USABLE_LIMIT_MS), ...NO_USABLE_LIMIT_YET].sort()).toEqual([...SERVER_FIRST_SCREENS].sort());
   });
 
   // The daily list's medians in Phase 6's three checks were 7,166, 7,173 and
