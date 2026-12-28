@@ -18,6 +18,7 @@ export default function DayFigures({ figures, isOwner }: { figures: GroupDayFigu
           </div>
         ))}
       </dl>
+      {figures.withoutOutcome > 0 && <p className="text-c16 text-c334155">{groupDaysContent.withoutOutcome(figures.withoutOutcome)}</p>}
       {figures.came > 0 && <p className="text-c16 text-c334155">{groupDaysContent.bought(figures.came, figures.boughtSince)}</p>}
     </section>
   );

@@ -232,6 +232,7 @@ export enum AuditAction {
   InspectionScheduled = "inspection.scheduled",
   InspectionRescheduled = "inspection.rescheduled",
   InspectionStatusChanged = "inspection.status_changed",
+  InspectionOutcomeAdded = "inspection.outcome_added",
   InspectionOutcomeDrafted = "inspection.outcome_drafted",
   ExportBuyers = "export.buyers",
   ExportPayments = "export.payments",
@@ -552,6 +553,7 @@ export enum SystemEventType {
   MessageMarkedNotSent = "message_marked_not_sent",
   ToldReceiptInvalid = "told_receipt_invalid",
   ToldDayChanged = "told_day_changed",
+  InspectionOutcomeAdded = "inspection_outcome_added",
 }
 
 // Mirrors CallDirection in estapath-backend/src/timeline/enum.ts.

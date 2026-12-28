@@ -37,6 +37,7 @@ const ArrivalSheet = dynamic(() => import("@/components/groupDays/ArrivalSheet")
 const CloseDaySheet = dynamic(() => import("@/components/groupDays/CloseDaySheet"), { ssr: false });
 const GateSheet = dynamic(() => import("@/components/groupDays/GateSheet"), { ssr: false });
 const CancelDaySheet = dynamic(() => import("@/components/groupDays/CancelDaySheet"), { ssr: false });
+const OutcomeForm = dynamic(() => import("@/components/inspections/OutcomeForm"), { ssr: false });
 
 enum DaySheet {
   Buyer = "buyer",
@@ -60,6 +61,8 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
   const hydrated = useHydrated();
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<GroupDayBuyer | null>(null);
+  // Came, and how it went is being written.
+  const [came, setCame] = useState<GroupDayBuyer | null>(null);
   const [person, setPerson] = useState<DayPerson["buyer"] | null>(null);
   const [sheet, setSheet] = useState<DaySheet | null>(null);
   // Kept once opened, so closing one plays its own way out.
@@ -103,6 +106,7 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
     setSheet(null);
     setEditing(null);
     setPerson(null);
+    setCame(null);
   };
   const has = (which: DaySheet) => opened.includes(which);
   const changed = (message: string) => {
@@ -228,6 +232,7 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
                     setEditing(row);
                     openSheet(DaySheet.Buyer);
                   }}
+                  onOutcome={() => setCame(row)}
                 />
               ))}
             </ul>
@@ -243,6 +248,9 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
       {has(DaySheet.Arrival) && <ArrivalSheet data={data} open={sheet === DaySheet.Arrival} onClose={close} onDone={changed} />}
       {has(DaySheet.Close) && <CloseDaySheet data={data} open={sheet === DaySheet.Close} waiting={gate.waiting.length} onClose={close} onDone={changed} />}
       {has(DaySheet.Gate) && <GateSheet data={data} open={sheet === DaySheet.Gate} onClose={close} onDone={changed} />}
+      <Sheet title={came ? groupDaysContent.outcomeFor(came.buyer.name) : ""} open={Boolean(came)} onClose={close}>
+        {came && <OutcomeForm key={came.inspectionId} inspection={{ id: came.inspectionId }} hasCame onSaved={() => changed(groupDaysContent.outcomeSaved(came.buyer.name))} onClose={close} />}
+      </Sheet>
       <Sheet title={groupDaysContent.markedFirst} open={Boolean(gate.question)} onClose={() => gate.question && gate.answer(false)}>
         {gate.question && (
           <>

@@ -109,9 +109,15 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
           </button>
         </span>
       )}
+      {inspection.needsOutcome && !panel && (
+        <Button variant={ButtonVariant.Secondary} className="self-start" onClick={() => setPanel(Panel.Outcome)}>
+          {inspectionsContent.outcomeTitle}
+        </Button>
+      )}
       {panel === Panel.Outcome && (
         <OutcomeForm
           inspection={inspection}
+          hasCame={inspection.needsOutcome}
           onSaved={(next, nextBuyer) => {
             setPanel(null);
             onChange(next, nextBuyer);

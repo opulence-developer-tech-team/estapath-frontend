@@ -13,6 +13,8 @@ export interface PublicInspection {
   status: InspectionStatus;
   statusChangedAt: string;
   cancelReason?: string;
+  // Marked as Came at a group day, and nobody was asked how it went yet.
+  needsOutcome: boolean;
   outcome?: {
     interestLevel?: InterestLevel;
     objections: string[];
@@ -71,6 +73,8 @@ export interface OutcomeFormProps {
   inspection: Pick<PublicInspection, "id">;
   // Phase 6 (3.4): a follow-up already set for a later day, said above the field.
   planned?: string;
+  // Marked as Came at a group day: only how it went is saved (17 §B4).
+  hasCame?: boolean;
   onSaved: (inspection: PublicInspection, buyer?: PublicBuyer) => void;
   onClose: () => void;
 }

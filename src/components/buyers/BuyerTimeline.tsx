@@ -92,6 +92,8 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
         ...(data.late ? [timelineContent.markedLate(formatInZone(String(data.tappedAt), zone?.timezone, zone?.locale))] : []),
         ...(data.interestLevel ? [inspectionsContent.interestLine(INTEREST_LABELS[data.interestLevel as InterestLevel])] : []),
       ];
+    case SystemEventType.InspectionOutcomeAdded:
+      return [timelineContent.outcomeAdded, ...(data.interestLevel ? [inspectionsContent.interestLine(INTEREST_LABELS[data.interestLevel as InterestLevel])] : [])];
     case SystemEventType.CampaignDetected:
       return [
         timelineContent.campaignFound(String(data.campaignName ?? ""), String(data.refCode ?? "")),

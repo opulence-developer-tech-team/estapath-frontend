@@ -14,7 +14,7 @@ const MARKS = [
 
 // One person on a group day (17 §B4): the name, how many are with them, and
 // on the day itself Came or Didn't come, in words and with an icon.
-export default function DayBuyerRow({ day, row, waiting, showRep, isUndoing, onMark, onUndo, onEdit }: DayBuyerRowProps) {
+export default function DayBuyerRow({ day, row, waiting, showRep, isUndoing, onMark, onUndo, onEdit, onOutcome }: DayBuyerRowProps) {
   const { buyer, status, isOnDay } = row;
   const isComing = status === InspectionStatus.Scheduled;
   const isLeft = isComing && (day.stillToClose || day.status === InspectionDayStatus.Closed);
@@ -26,6 +26,7 @@ export default function DayBuyerRow({ day, row, waiting, showRep, isUndoing, onM
         ? { label: groupDaysContent.notMarked, tone: BadgeTone.Overdue }
         : VISIT_STATUS[status];
   const isMarking = day.isMarking && isOnDay;
+  const canUndo = isMarking && (waiting || (!isComing && !row.isWrittenDown));
 
   return (
     <li className="flex flex-col gap-3 px-4 py-3">
@@ -64,10 +65,19 @@ export default function DayBuyerRow({ day, row, waiting, showRep, isUndoing, onM
           ))}
         </span>
       )}
-      {isMarking && (waiting || (!isComing && !row.isWrittenDown)) && (
-        <Button variant={ButtonVariant.Secondary} className="self-start" isLoading={isUndoing} aria-label={groupDaysContent.undoFor(buyer.name)} onClick={onUndo}>
-          {groupDaysContent.undo}
-        </Button>
+      {(canUndo || (row.needsOutcome && !waiting)) && (
+        <span className="flex flex-wrap gap-2">
+          {row.needsOutcome && !waiting && (
+            <Button variant={ButtonVariant.Secondary} aria-label={groupDaysContent.outcomeFor(buyer.name)} onClick={onOutcome}>
+              {groupDaysContent.outcome}
+            </Button>
+          )}
+          {canUndo && (
+            <Button variant={ButtonVariant.Secondary} isLoading={isUndoing} aria-label={groupDaysContent.undoFor(buyer.name)} onClick={onUndo}>
+              {groupDaysContent.undo}
+            </Button>
+          )}
+        </span>
       )}
     </li>
   );

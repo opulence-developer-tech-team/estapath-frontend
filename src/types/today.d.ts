@@ -14,6 +14,8 @@ export interface DailyRowData {
   timezone?: string;
   movedTimes?: number;
   inspectionId?: string;
+  // Marked as Came at a group day: only how it went is asked.
+  hasCame?: boolean;
   saleId?: string;
 }
 
@@ -257,6 +259,7 @@ export interface RowSheetProps {
 
 export interface OutcomeSheetProps extends RowSheetProps {
   onRecorded: (message: string, purpose: MessagePurpose) => void;
+  onClose: () => void;
 }
 
 export interface RepSheetProps {

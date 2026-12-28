@@ -249,7 +249,7 @@ export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh
         <CallSheet row={row} data={data} onDone={done} onStale={load} />
       </Sheet>
       <Sheet title={todayContent.outcomeTitle(row.buyer.name)} open={sheet === RowSheet.Outcome} onClose={() => setSheet(null)}>
-        <OutcomeSheet row={row} data={data} onDone={done} onStale={load} onRecorded={recorded} />
+        <OutcomeSheet row={row} data={data} onDone={done} onStale={load} onRecorded={recorded} onClose={() => setSheet(null)} />
       </Sheet>
       {team && (
         <Sheet title={todayContent.repTitle(row.buyer.name)} open={sheet === RowSheet.Rep} onClose={() => setSheet(null)}>

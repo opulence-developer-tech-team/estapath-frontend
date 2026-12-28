@@ -37,7 +37,7 @@ const AiTag = () => (
 // same as before and always work by hand. The AI only fills them in: the rep
 // checks them and saves with the existing route, which records which draft
 // the outcome came from.
-export default function OutcomeForm({ inspection, planned, onSaved, onClose }: OutcomeFormProps) {
+export default function OutcomeForm({ inspection, planned, hasCame, onSaved, onClose }: OutcomeFormProps) {
   const organization = useSelector((state: RootState) => state.auth.organization);
   const timezone = organization?.timezone ?? "UTC";
   const save = useHttp();
@@ -106,10 +106,10 @@ export default function OutcomeForm({ inspection, planned, onSaved, onClose }: O
     }
     save.sendHttpRequest({
       requestConfig: {
-        url: `${inspectionApi(inspection.id)}/status`,
+        url: `${inspectionApi(inspection.id)}/${hasCame ? "outcome" : "status"}`,
         method: HttpMethod.Patch,
         body: {
-          status: InspectionStatus.Completed,
+          ...(!hasCame && { status: InspectionStatus.Completed }),
           outcome: {
             ...(interestLevel && { interestLevel }),
             objections: lines(objections),

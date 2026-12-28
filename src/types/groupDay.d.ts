@@ -35,6 +35,7 @@ export interface GroupDayBuyer {
   arrivedUnbooked: boolean;
   mark?: { at: string; by?: string };
   isWrittenDown: boolean;
+  needsOutcome: boolean;
 }
 
 export interface GroupDayFigures {
@@ -175,6 +176,7 @@ export interface DayBuyerRowProps {
   onMark: (mark: DayMark) => void;
   onUndo: () => void;
   onEdit: () => void;
+  onOutcome: () => void;
 }
 
 export interface DaySheetProps {

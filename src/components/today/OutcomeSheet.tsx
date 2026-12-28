@@ -19,7 +19,7 @@ import { ButtonVariant, FollowUpChoice, HttpMethod, InspectionStatus, MessagePur
 
 // "How did it go?" from the list. A no-show has tomorrow's follow-up chosen
 // already, so it is the second tap (correction 3.3).
-export default function OutcomeSheet({ row, data, onStale, onRecorded }: OutcomeSheetProps) {
+export default function OutcomeSheet({ row, data, onStale, onRecorded, onClose }: OutcomeSheetProps) {
   const organization = useSelector((state: RootState) => state.auth.organization);
   const { sendHttpRequest, isLoading, error } = useHttp();
   const noShow = data.afterNoShow ?? data.followUp;
@@ -40,9 +40,10 @@ export default function OutcomeSheet({ row, data, onStale, onRecorded }: Outcome
     });
   };
 
-  if (came) {
+  // Marked as Came at a group day: only how it went is missing (17 §B4).
+  if (came || row.hasCame) {
     const planned = noShow.chosen === FollowUpChoice.Keep && current?.nextActionAt ? todayContent.alreadyPlanned(formatShortDay(todayInZone(organization?.timezone ?? "UTC", new Date(current.nextActionAt)), organization?.locale), current.nextAction) : undefined;
-    return <OutcomeForm inspection={{ id }} planned={planned} onSaved={() => onRecorded(todayContent.outcomeSaved, MessagePurpose.AfterInspection)} onClose={() => setCame(false)} />;
+    return <OutcomeForm inspection={{ id }} planned={planned} hasCame={row.hasCame} onSaved={() => onRecorded(todayContent.outcomeSaved, MessagePurpose.AfterInspection)} onClose={() => (row.hasCame ? onClose() : setCame(false))} />;
   }
   return (
     <div className="flex flex-col gap-4">

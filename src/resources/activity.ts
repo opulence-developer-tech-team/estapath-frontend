@@ -323,6 +323,8 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
       return `Took down the estate page of ${text(details.name) || "an estate"}`;
     case AuditAction.EstatePageSearchEnginesChanged:
       return `${details.searchEngines ? "Let search engines show" : "Hid from search engines"} the estate page of ${text(details.name) || "an estate"}`;
+    case AuditAction.InspectionOutcomeAdded:
+      return "Wrote how an inspection went";
     case AuditAction.InspectionOutcomeDrafted:
       return "Estapath AI filled in an inspection's outcome from a note";
     case AuditAction.EstateAiEnabled:

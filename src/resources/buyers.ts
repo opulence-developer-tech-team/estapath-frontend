@@ -300,6 +300,7 @@ export const timelineContent = {
   inspectionRebooked: (kind: string, estate: string) => `${kind} changed: ${estate}`,
   inspectionFor: (when: string) => `For ${when}`,
   inspectionStatus: (status: string) => `Inspection: ${status}`,
+  outcomeAdded: "How the inspection went was written down",
   markUndone: "A group day mark was undone",
   arrivalUndone: "Taken off a group day: added by mistake",
   arrived: "Came to a group day without a booking",

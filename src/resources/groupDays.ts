@@ -164,6 +164,10 @@ export const groupDaysContent = {
   figures: "This day in numbers",
   yourFigures: "Your buyers in numbers",
   figureLabels: { bookedBefore: "Booked", came: "Came", didNotCome: "Didn't come", notMarked: "Not marked", cancelled: "Cancelled", arrivedUnbooked: "Came without a booking", peopleWhoCame: "People who came, in all" },
+  withoutOutcome: (count: number) => `${count} who came ${count === 1 ? "has" : "have"} nothing written yet about how it went.`,
+  outcome: "How did it go?",
+  outcomeFor: (name: string) => `How did it go with ${name}?`,
+  outcomeSaved: (name: string) => `Saved how it went with ${name}.`,
   bought: (came: number, bought: number) => `Of the ${came} who came, ${bought} ${bought === 1 ? "has" : "have"} bought since.`,
 
   // Asked, and to be told again
