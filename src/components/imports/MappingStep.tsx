@@ -6,9 +6,11 @@ import FormError from "@/components/shared/FormError";
 import Select from "@/components/shared/Select";
 import { useHttp } from "@/hooks/useHttp";
 import { importActionApi } from "@/constants/import";
-import { DATE_ORDER_LABELS, IMPORT_FIELD_LABELS, MAPPING_SOURCE_NOTES, importsContent } from "@/resources/imports";
+import { DATE_ORDER_LABELS } from "@/resources/dateOrder";
+import { IMPORT_FIELD_LABELS, MAPPING_SOURCE_NOTES, importsContent } from "@/resources/imports";
 import { ImportBlockMapping, ImportPartProps, PublicImport } from "@/types/import";
-import { DateOrder, HttpMethod, ImportField } from "@/utils/enum";
+import { DateOrder, HttpMethod } from "@/utils/enum";
+import { ImportField } from "@/utils/importEnum";
 
 const FIELD_OPTIONS = Object.values(ImportField).map((field) => ({ value: field, label: IMPORT_FIELD_LABELS[field] }));
 // Fields a table may use more than once.

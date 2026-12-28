@@ -14,7 +14,8 @@ import { CONFIDENCE_LABELS, CONFIDENCE_TONES, IMPORT_FIELD_LABELS, ISSUE_LABELS,
 import { ImportRow, PublicImport } from "@/types/import";
 import { formatCalendarDate } from "@/utils/format";
 import { formatMoney, fromMinorUnits } from "@/utils/money";
-import { BadgeTone, ButtonVariant, HttpMethod, ImportField, ImportRowDecision, ImportSkipReason, ImportValueSource } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, HttpMethod } from "@/utils/enum";
+import { ImportField, ImportRowDecision, ImportSkipReason, ImportValueSource } from "@/utils/importEnum";
 
 // The fields a person can type, in the order a ledger has them.
 const EDITABLE = [

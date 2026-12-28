@@ -4,7 +4,8 @@ import appConfig from "@/lib/config";
 import { visitorAddress } from "@/lib/serverRead";
 import { publicPageApi } from "@/constants/estate";
 import { EstatePageView } from "@/types/estate";
-import { CallerAgent, PhotoSize } from "@/utils/enum";
+import { PhotoSize } from "@/utils/enum";
+import { CallerAgent } from "@/utils/serverEnum";
 
 // The public estate page's data, read on the web server (metadata and page
 // share one request per visit). null: not available (404, or an address

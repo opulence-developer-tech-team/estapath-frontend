@@ -1,5 +1,6 @@
 import { SentQuestion } from "@/types/today";
-import { DayPurpose, MessageLanguage, PaperPurpose, ReceiptStanding } from "@/utils/enum";
+import { DayPurpose, MessageLanguage, PaperPurpose } from "@/utils/enum";
+import { ReceiptStanding } from "@/utils/paperEnum";
 
 // Mirrors src/issuedReceipt/interface.ts in the backend: the receipt in
 // words, the same the file prints.

@@ -3,9 +3,9 @@
 import { SubmitEvent, useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
-import InspectionForm from "@/components/inspections/InspectionForm";
+import InspectionForm from "@/components/inspections/LazyInspectionForm";
 import InspectionStatusBadge from "@/components/inspections/InspectionStatusBadge";
-import OutcomeForm from "@/components/inspections/OutcomeForm";
+import OutcomeForm from "@/components/inspections/LazyOutcomeForm";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";

@@ -13,7 +13,7 @@ import CallSheet from "@/components/today/CallSheet";
 import LaterSheet from "@/components/today/LaterSheet";
 import MessagePanel from "@/components/today/MessagePanel";
 import OutcomeSheet from "@/components/today/OutcomeSheet";
-import RepSheet from "@/components/today/RepSheet";
+import RepSheet from "@/components/today/LazyRepSheet";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useHttp } from "@/hooks/useHttp";
 import { useDraftAhead } from "@/hooks/useMessageDraft";

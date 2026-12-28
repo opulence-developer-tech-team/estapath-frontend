@@ -20,7 +20,8 @@ import { ROUTES } from "@/constants/auth";
 import { importActionApi } from "@/constants/import";
 import { IMPORT_STATUS_LABELS, IMPORT_STATUS_TONES, importsContent } from "@/resources/imports";
 import { PublicImport } from "@/types/import";
-import { ButtonVariant, HttpMethod, ImportBatchStatus, ImportJobKind, ImportStep, LoadingShape } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, LoadingShape } from "@/utils/enum";
+import { ImportBatchStatus, ImportJobKind, ImportStep } from "@/utils/importEnum";
 
 // Before Confirm a person can still abandon the import (nothing else was saved).
 const OPEN = [ImportBatchStatus.Uploaded, ImportBatchStatus.Mapping, ImportBatchStatus.Review, ImportBatchStatus.DryRun];

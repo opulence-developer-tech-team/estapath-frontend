@@ -4,7 +4,8 @@ import { METRICS } from "@/resources/metrics";
 import { changeWords, choiceFor, datesFor, duration, earlierNames, hoursToMinutes, isPartMonth, minutesToHours, periodName } from "@/utils/metrics";
 import { describeEvent } from "@/resources/activity";
 import { PublicAuditEvent } from "@/types/user";
-import { AuditAction, AuditEntity, AuditLogKind, ChangeTone, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, PeriodChoice } from "@/utils/enum";
+import { AuditAction, AuditEntity } from "@/utils/auditEnum";
+import { AuditLogKind, ChangeTone, ComparisonBasis, FigureUnit, MetricKey, PerformanceSection, PeriodChoice } from "@/utils/enum";
 
 // Phase 7 (16 §2.1, §3, §9.2).
 const TODAY = "2026-08-20";

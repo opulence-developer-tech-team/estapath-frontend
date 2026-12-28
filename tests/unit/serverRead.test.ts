@@ -2,7 +2,8 @@ import http from "node:http";
 import { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pathShape, readAll, readInTwo, serverReadLine, visitorAddress } from "@/lib/serverRead";
-import { CallerAgent, FallbackReason, SessionCookie } from "@/utils/enum";
+import { SessionCookie } from "@/utils/enum";
+import { CallerAgent, FallbackReason } from "@/utils/serverEnum";
 
 // Doc 10 §8.5 and §8.6: the web server's read of a screen's data, against
 // real HTTP servers on this machine (not a fake fetch).

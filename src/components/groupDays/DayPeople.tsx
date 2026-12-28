@@ -12,7 +12,8 @@ import { groupDayBuyersApi } from "@/constants/groupDay";
 import { ADD_RESULTS, EARLIER_VISIT_LABELS, groupDaysContent } from "@/resources/groupDays";
 import { RootState } from "@/store/redux";
 import { AddedBuyer, DayPeopleProps, DayPerson } from "@/types/groupDay";
-import { AddResult, BadgeTone, ButtonVariant, ContactStop, EarlierVisit, HttpMethod, InspectionDayStatus } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, ContactStop, HttpMethod } from "@/utils/enum";
+import { AddResult, EarlierVisit, InspectionDayStatus } from "@/utils/paperEnum";
 import { formatInZone } from "@/utils/format";
 
 const LIST = "divide-y divide-cf1f5f9 overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card";

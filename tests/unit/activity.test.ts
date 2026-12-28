@@ -3,7 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { describeEvent, ORGANIZATION_LOG_FILTERS } from "@/resources/activity";
 import { PublicAuditEvent } from "@/types/user";
-import { AuditAction, AuditEntity, AuditLogKind } from "@/utils/enum";
+import { AuditAction, AuditEntity } from "@/utils/auditEnum";
+import { AuditLogKind } from "@/utils/enum";
 
 // 28 December 2026: 21 actions had no words, every sale and payment action
 // among them, so an Owner checking who confirmed or reversed a payment saw

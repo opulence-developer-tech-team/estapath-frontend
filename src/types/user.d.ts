@@ -1,4 +1,5 @@
-import { ActorType, AiLimitLevel, AuditAction, AuditEntity, InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
+import { AuditAction, AuditEntity } from "@/utils/auditEnum";
+import { ActorType, AiLimitLevel, InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
 
 // Mirrors IPublicUser in estapath-backend/src/user/interface.ts.
 export interface PublicUser {

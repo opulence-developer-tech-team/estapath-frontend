@@ -1,19 +1,5 @@
-import {
-  DateOrder,
-  DepositType,
-  ImportBatchStatus,
-  ImportConfidence,
-  ImportField,
-  ImportIssue,
-  ImportJobKind,
-  ImportRowDecision,
-  ImportSkipReason,
-  ImportSourceKind,
-  ImportValueSource,
-  InstalmentAmountRule,
-  MappingSource,
-  UndoBlock,
-} from "@/utils/enum";
+import { DateOrder, DepositType, InstalmentAmountRule } from "@/utils/enum";
+import { ImportBatchStatus, ImportConfidence, ImportField, ImportIssue, ImportJobKind, ImportRowDecision, ImportSkipReason, ImportSourceKind, ImportValueSource, MappingSource, UndoBlock } from "@/utils/importEnum";
 
 // Mirrors importPresenter in estapath-backend/src/importBatch/present.ts.
 

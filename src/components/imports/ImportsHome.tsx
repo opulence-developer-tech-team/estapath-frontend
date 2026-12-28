@@ -13,7 +13,8 @@ import { IMPORT_API, importPage, newImportPage } from "@/constants/import";
 import { IMPORT_STATUS_LABELS, IMPORT_STATUS_TONES, importsContent } from "@/resources/imports";
 import { ImportSummary } from "@/types/import";
 import { formatDateTime } from "@/utils/format";
-import { HttpMethod, ImportSourceKind, LoadingShape } from "@/utils/enum";
+import { HttpMethod, LoadingShape } from "@/utils/enum";
+import { ImportSourceKind } from "@/utils/importEnum";
 
 // /imports: the organisation's imports, newest first (Owner/Admin, D10).
 export default function ImportsHome() {

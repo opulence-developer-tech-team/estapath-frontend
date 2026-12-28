@@ -15,7 +15,8 @@ import { importsContent } from "@/resources/imports";
 import { ImportPartProps, ImportUndoCheck, PublicImport } from "@/types/import";
 import { formText } from "@/utils/auth";
 import { formatDateTime } from "@/utils/format";
-import { ButtonVariant, HttpMethod, ImportBatchStatus } from "@/utils/enum";
+import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { ImportBatchStatus } from "@/utils/importEnum";
 
 // Done (09 §4 step 8): what was created, the AI cost, the rows not imported,
 // and Undo with its limits (§8, D6). Also the undone and stopped states.

@@ -1,17 +1,5 @@
-import {
-  BadgeTone,
-  DateOrder,
-  ImportBatchStatus,
-  ImportConfidence,
-  ImportField,
-  ImportIssue,
-  ImportJobKind,
-  ImportSkipReason,
-  ImportSourceKind,
-  ImportStep,
-  ImportValueSource,
-  MappingSource,
-} from "@/utils/enum";
+import { BadgeTone } from "@/utils/enum";
+import { ImportBatchStatus, ImportConfidence, ImportField, ImportIssue, ImportJobKind, ImportSkipReason, ImportSourceKind, ImportStep, ImportValueSource, MappingSource } from "@/utils/importEnum";
 
 // Phase 5b: importing a developer's existing records (09-import-design.md).
 
@@ -120,11 +108,6 @@ export const SOURCE_LABELS: Record<ImportValueSource, string> = {
   [ImportValueSource.Reader]: "read by Estapath AI",
   [ImportValueSource.Photo]: "read from the photo by Estapath AI",
   [ImportValueSource.Person]: "typed by you",
-};
-
-export const DATE_ORDER_LABELS: Record<DateOrder, string> = {
-  [DateOrder.DayFirst]: "Day first (05/07/2026 is 5 July)",
-  [DateOrder.MonthFirst]: "Month first (05/07/2026 is 7 May)",
 };
 
 export const KIND_LABELS: Record<ImportSourceKind, string> = {

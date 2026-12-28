@@ -10,7 +10,8 @@ import { useMarket } from "@/hooks/useMarket";
 import { IMPORT_ROWS_PAGE, importActionApi } from "@/constants/import";
 import { CONFIDENCE_SECTIONS, ISSUE_LABELS, importsContent } from "@/resources/imports";
 import { ImportPartProps, ImportRow, PublicImport } from "@/types/import";
-import { BulkRowAction, ButtonVariant, HttpMethod, ImportConfidence, ImportIssue, ImportRowDecision } from "@/utils/enum";
+import { ButtonVariant, HttpMethod } from "@/utils/enum";
+import { BulkRowAction, ImportConfidence, ImportIssue, ImportRowDecision } from "@/utils/importEnum";
 
 // Issues a whole group of rows can be skipped for at once (09 §5).
 const SKIPPABLE = [ImportIssue.DuplicatePayment, ImportIssue.NeedsPerson, ImportIssue.UnreadableAmount, ImportIssue.LowConfidence, ImportIssue.NotARecord];

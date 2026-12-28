@@ -29,7 +29,8 @@ import { SentQuestion } from "@/types/today";
 import { checkedLately } from "@/utils/message";
 import { receiptToSend } from "@/utils/paper";
 import { ServerScreenProps } from "@/types/serverData";
-import { ButtonVariant, HttpMethod, LoadingShape, ReceiptReason, ReceiptStanding } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, LoadingShape } from "@/utils/enum";
+import { ReceiptReason, ReceiptStanding } from "@/utils/paperEnum";
 
 const Notice = ({ children }: { children: React.ReactNode }) => <p className="text-c16 text-c334155">{children}</p>;
 

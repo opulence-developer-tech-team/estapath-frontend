@@ -1,5 +1,11 @@
 import { BadgeTone, ButtonVariant, IconName, LoadingShape, NavLayout, NavTheme } from "@/utils/enum";
 
+// A part whose scripts come when it is opened: itself once they are here.
+export interface LaterPart<P> {
+  ready: () => React.ComponentType<P> | null;
+  load: () => Promise<React.ComponentType<P>>;
+}
+
 export interface ClientProviderProps {
   children: React.ReactNode;
 }

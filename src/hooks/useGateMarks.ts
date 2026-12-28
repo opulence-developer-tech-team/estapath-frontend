@@ -9,7 +9,8 @@ import { sharedContent } from "@/resources/shared";
 import { RootState } from "@/store/redux";
 import { MarkQuestion, WaitingMark } from "@/types/groupDay";
 import { ApiErrorBody } from "@/types/http";
-import { DayMark, HttpMethod, InspectionStatus, MessageResponse } from "@/utils/enum";
+import { HttpMethod, InspectionStatus, MessageResponse } from "@/utils/enum";
+import { DayMark } from "@/utils/paperEnum";
 import { newIdempotencyKey } from "@/utils/idempotency";
 
 const TRY_AGAIN_MS = 15_000;

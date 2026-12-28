@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
-import OutcomeForm from "@/components/inspections/OutcomeForm";
+import OutcomeForm from "@/components/inspections/LazyOutcomeForm";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import FollowUpPicker from "@/components/today/FollowUpPicker";

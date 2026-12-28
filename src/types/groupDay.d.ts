@@ -1,5 +1,6 @@
 import { PaperMessage } from "@/types/issuedReceipt";
-import { AddResult, ContactStop, DayMark, EarlierVisit, GateFound, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
+import { ContactStop, InspectionStatus } from "@/utils/enum";
+import { AddResult, DayMark, EarlierVisit, GateFound, InspectionDayStatus } from "@/utils/paperEnum";
 
 // Mirrors IPublicInspectionDay in estapath-backend/src/inspectionDay/interface.ts.
 export interface GroupDay {

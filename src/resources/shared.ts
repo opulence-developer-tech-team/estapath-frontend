@@ -15,6 +15,7 @@ export const sharedContent = {
   maybeSavedPhoto: "No answer in time; it may have been saved. Choose the same photo again: it will not be added twice.",
   sessionExpired: "Your session has ended. Please sign in again.",
   loading: "Loading…",
+  couldNotOpen: "This couldn't be opened",
   showPassword: "Show",
   hidePassword: "Hide",
   signOut: "Sign out",

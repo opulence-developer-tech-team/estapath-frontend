@@ -7,7 +7,8 @@ import { groupDayPage } from "@/constants/groupDay";
 import { DAY_STATUS, groupDaysContent } from "@/resources/groupDays";
 import { RootState } from "@/store/redux";
 import { GroupDayRowProps } from "@/types/groupDay";
-import { BadgeTone, InspectionDayStatus } from "@/utils/enum";
+import { BadgeTone } from "@/utils/enum";
+import { InspectionDayStatus } from "@/utils/paperEnum";
 import { formatInZone } from "@/utils/format";
 
 // One group day in a list: when, where, how full, and its state.

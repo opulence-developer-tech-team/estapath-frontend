@@ -1,4 +1,5 @@
-import { AuditEntity, AuditLogKind } from "@/utils/enum";
+import { AuditEntity } from "@/utils/auditEnum";
+import { AuditLogKind } from "@/utils/enum";
 
 export interface ActivityLogProps {
   kind: AuditLogKind;

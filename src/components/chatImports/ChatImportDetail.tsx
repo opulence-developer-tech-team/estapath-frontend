@@ -17,7 +17,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { buyerPage } from "@/constants/buyer";
 import { CHAT_TIMEZONES, chatImportActionApi, importedMessagesPage } from "@/constants/chatImport";
 import { chatImportsContent, ROLE_LABELS } from "@/resources/chatImports";
-import { DATE_ORDER_LABELS } from "@/resources/imports";
+import { DATE_ORDER_LABELS } from "@/resources/dateOrder";
 import { RootState } from "@/store/redux";
 import { ChatImportAnswer, PublicChatImport } from "@/types/chatImport";
 import { formatDateInZone } from "@/utils/format";

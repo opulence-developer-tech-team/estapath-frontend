@@ -1,4 +1,5 @@
-import { AddResult, BadgeTone, DayMark, EarlierVisit, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
+import { BadgeTone, InspectionStatus } from "@/utils/enum";
+import { AddResult, DayMark, EarlierVisit, InspectionDayStatus } from "@/utils/paperEnum";
 
 // Group inspection days (17 Part B).
 const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);

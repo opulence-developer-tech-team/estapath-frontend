@@ -124,12 +124,15 @@ test("no signal: the tap is kept, survives the page closing, says saved only aft
   expect(await page.evaluate(() => localStorage.getItem("estapath.waitingMarks"))).toBeNull();
 });
 
-test("somebody else marked first: the question; and a mark that can't be saved stays until it is read", async ({ page, context }) => {
+test("somebody else marked first: the question; and a mark that can't be saved stays until it is read", async ({ page, browser }) => {
   test.setTimeout(150_000);
   await enter(page, SEEDED.owner);
   const name = `Kola First ${Date.now()}`;
   const day = await dayWith(page, [name]);
-  const other = await context.newPage();
+  // Another phone: a second tab would share this one's waiting marks.
+  const phone = await browser.newContext();
+  const other = await phone.newPage();
+  await enter(other, SEEDED.owner);
   await other.goto(day);
   await other.getByRole("button", { name: `Came: ${name}` }).click();
   await expect(seen(other, `${name}: saved.`)).toBeVisible();
@@ -142,7 +145,7 @@ test("somebody else marked first: the question; and a mark that can't be saved s
   await page.getByRole("button", { name: `Undo the mark on ${name}` }).click();
 
   // A tap the server refuses: kept on the phone for over 48 hours.
-  await other.close();
+  await phone.close();
   await page.route("**/marks", (route) => route.abort());
   await page.getByRole("button", { name: `Came: ${name}` }).click();
   await expect(row(page, name)).toContainText("Waiting to be saved");

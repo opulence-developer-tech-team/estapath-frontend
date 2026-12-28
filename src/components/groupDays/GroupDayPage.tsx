@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import DayBuyerRow from "@/components/groupDays/DayBuyerRow";
 import DayFigures from "@/components/groupDays/DayFigures";
 import { DayAsked, DayToTell } from "@/components/groupDays/DayPeople";
+import OutcomeForm from "@/components/inspections/LazyOutcomeForm";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import EmptyState from "@/components/shared/EmptyState";
@@ -14,6 +14,7 @@ import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
+import { sheetLater } from "@/components/shared/sheetLater";
 import Sheet from "@/components/shared/Sheet";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
@@ -27,17 +28,19 @@ import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
 import { DayPerson, GroupDayBuyer, GroupDayData } from "@/types/groupDay";
 import { ServerScreenProps } from "@/types/serverData";
-import { BadgeTone, ButtonVariant, HttpMethod, InspectionDayStatus, LoadingShape, Role } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, HttpMethod, LoadingShape, Role } from "@/utils/enum";
+import { InspectionDayStatus } from "@/utils/paperEnum";
 import { formatInZone } from "@/utils/format";
 
-// Opened by a tap, so loaded then: the page itself stays light at the gate.
-const DayBuyerSheet = dynamic(() => import("@/components/groupDays/DayBuyerSheet"), { ssr: false });
-const DayMessages = dynamic(() => import("@/components/groupDays/DayMessages"), { ssr: false });
-const ArrivalSheet = dynamic(() => import("@/components/groupDays/ArrivalSheet"), { ssr: false });
-const CloseDaySheet = dynamic(() => import("@/components/groupDays/CloseDaySheet"), { ssr: false });
-const GateSheet = dynamic(() => import("@/components/groupDays/GateSheet"), { ssr: false });
-const CancelDaySheet = dynamic(() => import("@/components/groupDays/CancelDaySheet"), { ssr: false });
-const OutcomeForm = dynamic(() => import("@/components/inspections/OutcomeForm"), { ssr: false });
+// After the page itself, so it opens fast at the gate; and before anybody taps,
+// because there may be no network there by then.
+const DayBuyerSheet = sheetLater(() => import("@/components/groupDays/DayBuyerSheet"), ({ row }) => Boolean(row));
+const DayMessages = sheetLater(() => import("@/components/groupDays/DayMessages"), ({ person }) => Boolean(person));
+const ArrivalSheet = sheetLater(() => import("@/components/groupDays/ArrivalSheet"), ({ open }) => open);
+const CloseDaySheet = sheetLater(() => import("@/components/groupDays/CloseDaySheet"), ({ open }) => open);
+const GateSheet = sheetLater(() => import("@/components/groupDays/GateSheet"), ({ open }) => open);
+const CancelDaySheet = sheetLater(() => import("@/components/groupDays/CancelDaySheet"), ({ open }) => open);
+const SHEETS = [DayBuyerSheet, ArrivalSheet, CloseDaySheet, GateSheet, CancelDaySheet];
 
 enum DaySheet {
   Buyer = "buyer",
@@ -80,6 +83,8 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
     if (buyerIds.length) snackbar.show({ message: buyerIds.map((buyerId) => groupDaysContent.markSaved(nameOf(buyerId))).join(" ") });
     void load();
   });
+
+  useEffect(() => SHEETS.forEach((part) => part.ahead()), []);
 
   const back = (
     <Link href={GROUP_DAYS_PAGE} className="mb-2 inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">

@@ -18,7 +18,8 @@ import { RootState } from "@/store/redux";
 import { GroupDay, GroupDaysData } from "@/types/groupDay";
 import { PublicInspection } from "@/types/inspection";
 import { formatInZone, toZonedInput } from "@/utils/format";
-import { HttpMethod, InspectionDayStatus, InspectionStatus, Role } from "@/utils/enum";
+import { HttpMethod, InspectionStatus, Role } from "@/utils/enum";
+import { InspectionDayStatus } from "@/utils/paperEnum";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

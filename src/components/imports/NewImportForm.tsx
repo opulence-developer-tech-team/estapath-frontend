@@ -25,11 +25,13 @@ import {
   importPage,
 } from "@/constants/import";
 import { formatUsd } from "@/resources/ai";
-import { DATE_ORDER_LABELS, KIND_LABELS, importsContent } from "@/resources/imports";
+import { DATE_ORDER_LABELS } from "@/resources/dateOrder";
+import { KIND_LABELS, importsContent } from "@/resources/imports";
 import { PublicEstate } from "@/types/estate";
 import { ImportSummary, PublicImport } from "@/types/import";
 import { ApiErrorBody } from "@/types/http";
-import { DateOrder, EstateStatus, HttpMethod, ImportSourceKind, ImportStep, LoadingShape } from "@/utils/enum";
+import { DateOrder, EstateStatus, HttpMethod, LoadingShape } from "@/utils/enum";
+import { ImportSourceKind, ImportStep } from "@/utils/importEnum";
 
 const MB = 1024 * 1024;
 const OCTET = { "Content-Type": "application/octet-stream" };

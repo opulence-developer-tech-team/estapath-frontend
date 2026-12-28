@@ -1,4 +1,4 @@
-import { FallbackReason } from "@/utils/enum";
+import { FallbackReason } from "@/utils/serverEnum";
 
 // Doc 10 §8: a screen's data as the web server read it, for the first paint
 // only. `token` is new for every read: the browser uses the data only if it

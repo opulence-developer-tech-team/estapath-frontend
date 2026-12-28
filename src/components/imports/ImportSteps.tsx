@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { IMPORT_STEP_LABELS, importsContent } from "@/resources/imports";
-import { ImportStep } from "@/utils/enum";
+import { ImportStep } from "@/utils/importEnum";
 
 const STEPS = Object.values(ImportStep);
 

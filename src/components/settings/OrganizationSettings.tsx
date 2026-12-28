@@ -1,12 +1,12 @@
 "use client";
 
 import { SubmitEvent, useMemo } from "react";
-import dynamic from "next/dynamic";
 import { useDispatch, useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import PageHeader from "@/components/shared/PageHeader";
+import { openedLater } from "@/components/shared/openedLater";
 import Select from "@/components/shared/Select";
 import VerificationSetting from "@/components/settings/VerificationSetting";
 import WhatsAppNumberSetting from "@/components/settings/WhatsAppNumberSetting";
@@ -23,7 +23,7 @@ import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 // Loaded after the rest, and last on the page so nothing moves when it comes.
-const ReceiptDetailsSetting = dynamic(() => import("@/components/settings/ReceiptDetailsSetting"), { ssr: false });
+const ReceiptDetailsSetting = openedLater(() => import("@/components/settings/ReceiptDetailsSetting"));
 
 export default function OrganizationSettings() {
   const dispatch = useDispatch<AppDispatch>();

@@ -8,7 +8,8 @@ import { readAll, readInTwo, serverReadLine, visitorAddress } from "@/lib/server
 import { AUTH_API } from "@/constants/auth";
 import { ServerData, ServerReadOutcome } from "@/types/serverData";
 import { SignedInAccount } from "@/types/user";
-import { FallbackReason, SessionCookie } from "@/utils/enum";
+import { SessionCookie } from "@/utils/enum";
+import { FallbackReason } from "@/utils/serverEnum";
 
 // Doc 10 §8: a screen's data read on the web server, as the signed-in
 // visitor, for the first paint only.

@@ -1,7 +1,7 @@
 import StatusBadge from "@/components/shared/StatusBadge";
 import { STANDING_BADGES, statementsContent } from "@/resources/statements";
 import { StatementInstalment, StatementPaper as Paper } from "@/types/statement";
-import { InstalmentStanding } from "@/utils/enum";
+import { InstalmentStanding } from "@/utils/paperEnum";
 
 const Rows = ({ rows }: { rows: { label: string; value: string }[] }) => (
   <dl className="flex flex-col gap-3">

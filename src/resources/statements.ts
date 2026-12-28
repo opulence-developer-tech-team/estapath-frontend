@@ -1,4 +1,5 @@
-import { BadgeTone, InstalmentStanding } from "@/utils/enum";
+import { BadgeTone } from "@/utils/enum";
+import { InstalmentStanding } from "@/utils/paperEnum";
 
 // A buyer's statement (17 §A5). The statement's own words come from the
 // server, so the screen, the file and the message can't differ.

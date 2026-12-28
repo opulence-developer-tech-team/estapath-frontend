@@ -5,7 +5,8 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { buyerPage } from "@/constants/buyer";
 import { groupDaysContent, MARK_LABELS, VISIT_STATUS } from "@/resources/groupDays";
 import { DayBuyerRowProps } from "@/types/groupDay";
-import { BadgeTone, ButtonVariant, DayMark, IconName, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
+import { BadgeTone, ButtonVariant, IconName, InspectionStatus } from "@/utils/enum";
+import { DayMark, InspectionDayStatus } from "@/utils/paperEnum";
 
 const MARKS = [
   { mark: DayMark.Came, icon: IconName.Check, classes: "border-c047857 text-c047857" },

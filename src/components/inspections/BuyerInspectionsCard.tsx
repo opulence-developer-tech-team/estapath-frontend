@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import BuyerCard from "@/components/buyers/BuyerCard";
-import InspectionForm from "@/components/inspections/InspectionForm";
+import InspectionForm from "@/components/inspections/LazyInspectionForm";
 import InspectionRow from "@/components/inspections/InspectionRow";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";

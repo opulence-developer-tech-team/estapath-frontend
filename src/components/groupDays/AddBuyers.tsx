@@ -24,7 +24,8 @@ import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
 import { BuyerSummary } from "@/types/buyer";
 import { AddedBuyer, AddedLine, ChosenBuyer } from "@/types/groupDay";
-import { AddResult, ButtonVariant, EarlierVisit, HttpMethod, IconName } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, IconName } from "@/utils/enum";
+import { AddResult, EarlierVisit } from "@/utils/paperEnum";
 import { formatInZone } from "@/utils/format";
 
 const GUESTS = Array.from({ length: GROUP_DAY_LIMITS.guests + 1 }, (_, count) => ({ value: String(count), label: String(count) }));

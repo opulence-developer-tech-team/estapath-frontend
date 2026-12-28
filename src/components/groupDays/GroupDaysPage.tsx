@@ -17,7 +17,8 @@ import { groupDaysContent } from "@/resources/groupDays";
 import { RootState } from "@/store/redux";
 import { GroupDay, GroupDaysData } from "@/types/groupDay";
 import { ServerScreenProps } from "@/types/serverData";
-import { HttpMethod, InspectionDayStatus, Role } from "@/utils/enum";
+import { HttpMethod, Role } from "@/utils/enum";
+import { InspectionDayStatus } from "@/utils/paperEnum";
 
 // /inspections/days: every open group day, the soonest first, then the latest
 // that ended (17 §C1). From an estate, only that estate's.

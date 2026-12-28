@@ -1,4 +1,5 @@
-import { BadgeTone, ReceiptStanding } from "@/utils/enum";
+import { BadgeTone } from "@/utils/enum";
+import { ReceiptStanding } from "@/utils/paperEnum";
 
 // Receipts we give a buyer (17 Part A). The receipt's own words come from
 // the server, so the screen, the file and the message can't differ.

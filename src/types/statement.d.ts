@@ -1,5 +1,5 @@
 import { PaperMessage } from "@/types/issuedReceipt";
-import { InstalmentStanding } from "@/utils/enum";
+import { InstalmentStanding } from "@/utils/paperEnum";
 
 // Mirrors src/buyerStatement/interface.ts in the backend: the statement in
 // words, the same the file prints.

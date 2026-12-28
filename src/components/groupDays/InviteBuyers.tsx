@@ -18,7 +18,8 @@ import { groupDayPage } from "@/constants/groupDay";
 import { ADD_RESULTS, groupDaysContent } from "@/resources/groupDays";
 import { placeholders } from "@/resources/placeholders";
 import { DayPerson } from "@/types/groupDay";
-import { AddResult, ButtonVariant } from "@/utils/enum";
+import { ButtonVariant } from "@/utils/enum";
+import { AddResult } from "@/utils/paperEnum";
 
 // /inspections/days/[id]/invite: ask buyers one by one, each from the
 // person's own phone (17 §B6). Asking books nothing.

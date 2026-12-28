@@ -17,7 +17,8 @@ import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
 import { DaySheetProps, FoundAtGate } from "@/types/groupDay";
 import { formText } from "@/utils/auth";
-import { BuyerSource, ButtonVariant, GateFound, HttpMethod, Role } from "@/utils/enum";
+import { BuyerSource, ButtonVariant, HttpMethod, Role } from "@/utils/enum";
+import { GateFound } from "@/utils/paperEnum";
 
 const GUESTS = Array.from({ length: GROUP_DAY_LIMITS.guests + 1 }, (_, count) => ({ value: String(count), label: String(count) }));
 

@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import { ServerReadOptions, ServerReadOutcome } from "@/types/serverData";
-import { CallerAgent, FallbackReason, ServerReadResult, SessionCookie } from "@/utils/enum";
+import { ServerReadResult, SessionCookie } from "@/utils/enum";
+import { CallerAgent, FallbackReason } from "@/utils/serverEnum";
 
 // Doc 10 §8: the web server reading a screen's data from the API as the
 // signed-in visitor. Plain functions with no Next imports, so the unit tests
