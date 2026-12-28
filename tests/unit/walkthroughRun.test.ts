@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFullRun, screenshotsDir, staleResults } from "../../e2e/walkthrough/runKind.mjs";
+import { isFullRun, phasesIn, screenshotsDir, staleResults } from "../../e2e/walkthrough/runKind.mjs";
 
 // Doc 10 §8 testing rules: a partial walkthrough run (one scenario, a grep)
 // must not overwrite a full pass's results, and a full run leaves no stale
@@ -23,6 +23,11 @@ describe("walkthrough run kind", () => {
     expect(staleResults(names, ["phone", "desktop"], ["--project=phone"])).toEqual(["phone-phase-1.json", "phone-phase-5.json"]);
     expect(staleResults(names, ["phone", "desktop"], [])).toEqual(["phone-phase-1.json", "phone-phase-5.json", "desktop-phase-5.json"]);
     expect(staleResults(names, ["phone-production", "desktop-production"], [])).toEqual(["phone-production-phase-5.json"]);
+  });
+
+  it("runs a lettered phase after its number, and clears its old results too", () => {
+    expect(phasesIn(["phase-8.spec.ts", "phase-7b.spec.ts", "phase-10.spec.ts", "phase-7.spec.ts", "support.ts"])).toEqual(["7", "7b", "8", "10"]);
+    expect(staleResults(["phone-phase-7.json", "phone-phase-7b.json"], ["phone"], [])).toEqual(["phone-phase-7.json", "phone-phase-7b.json"]);
   });
 
   // 24 December: the Atlas check, a partial run, replaced the production

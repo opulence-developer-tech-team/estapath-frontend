@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { StepRecord, StepStatus } from "./types";
+import { Phase, StepRecord, StepStatus } from "./types";
 
 // Writes the step tables of docs/qa/phase-<N>-walkthrough.md from the run's
 // results, one file per phase, between the results markers. Everything else
@@ -19,7 +19,7 @@ const ICON: Record<StepStatus, string> = { [StepStatus.Pass]: "✅ pass", [StepS
 
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
 
-const resultsPath = (options: ReportOptions, project: string, phase: number) =>
+const resultsPath = (options: ReportOptions, project: string, phase: Phase) =>
   path.join(options.resultsDir, `${project}-phase-${phase}.json`);
 
 const readRecords = (file: string): StepRecord[] => {
@@ -34,10 +34,10 @@ const readRecords = (file: string): StepRecord[] => {
 export const phasesWithResults = (options: ReportOptions) => {
   const names = fs.existsSync(options.resultsDir) ? fs.readdirSync(options.resultsDir) : [];
   const phases = names.flatMap((name) => {
-    const match = name.match(/^(.+)-phase-(\d+)\.json$/);
-    return match && options.projects.includes(match[1]) ? [Number(match[2])] : [];
+    const match = name.match(/^(.+)-phase-(\d+[a-z]?)\.json$/);
+    return match && options.projects.includes(match[1]) ? [match[2]] : [];
   });
-  return [...new Set(phases)].sort((a, b) => a - b);
+  return [...new Set(phases)].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 };
 
 const tableFor = (project: string, records: StepRecord[], production: boolean) => {
@@ -65,7 +65,7 @@ const tableFor = (project: string, records: StepRecord[], production: boolean) =
   return lines.join("\n");
 };
 
-export const writePhaseReport = (phase: number, options: ReportOptions) => {
+export const writePhaseReport = (phase: Phase, options: ReportOptions) => {
   const section = options.production ? "results-production" : "results";
   const START = `<!-- ${section}:start -->`;
   const END = `<!-- ${section}:end -->`;

@@ -9,15 +9,10 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isFullRun, staleResults } from "./runKind.mjs";
+import { isFullRun, phasesIn, staleResults } from "./runKind.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const phases = fs
-  .readdirSync(dir)
-  .map((name) => name.match(/^phase-(\d+)\.spec\.ts$/)?.[1])
-  .filter(Boolean)
-  .map(Number)
-  .sort((a, b) => a - b);
+const phases = phasesIn(fs.readdirSync(dir));
 
 const backend = path.resolve(dir, "../..", process.env.BACKEND_PATH || "../estapath-backend");
 // A run takes over an hour per device. On a Mac, idle sleep froze the whole

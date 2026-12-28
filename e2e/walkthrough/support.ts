@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Browser, BrowserContext, CDPSession, expect, Locator, Page, Request, TestInfo } from "@playwright/test";
 import { WALKTHROUGH } from "./walkthrough.config";
-import { A11yReport, StepRecord, StepStatus } from "./types";
+import { A11yReport, Phase, StepRecord, StepStatus } from "./types";
 import { saveShot } from "../shotFile";
 
 // ── Accounts ────────────────────────────────────────────────────────────────
@@ -299,9 +299,9 @@ export const apiAs = (person: Person) => ({
 
 // One results file per project and phase, so each phase's spec starts its
 // own afresh and the report writes each phase's document.
-export const resultsFile = (project: string, phase: number) => path.join(WALKTHROUGH.resultsDir, `${project}-phase-${phase}.json`);
+export const resultsFile = (project: string, phase: Phase) => path.join(WALKTHROUGH.resultsDir, `${project}-phase-${phase}.json`);
 
-export const readResults = (project: string, phase: number): StepRecord[] => {
+export const readResults = (project: string, phase: Phase): StepRecord[] => {
   try {
     return JSON.parse(fs.readFileSync(resultsFile(project, phase), "utf8")) as StepRecord[];
   } catch {
@@ -309,7 +309,7 @@ export const readResults = (project: string, phase: number): StepRecord[] => {
   }
 };
 
-export const resetResults = (project: string, phase = 1) => {
+export const resetResults = (project: string, phase: Phase = 1) => {
   fs.mkdirSync(WALKTHROUGH.resultsDir, { recursive: true });
   fs.writeFileSync(resultsFile(project, phase), "[]");
 };
@@ -340,7 +340,7 @@ export class Scenario {
     private readonly testInfo: TestInfo,
     private readonly id: string,
     private readonly title: string,
-    private readonly phase = 1
+    private readonly phase: Phase = 1
   ) {}
 
   private get project() {

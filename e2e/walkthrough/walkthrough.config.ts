@@ -48,7 +48,7 @@ export const WALKTHROUGH = {
 
 export default defineConfig({
   testDir: ".",
-  testMatch: /phase-\d+\.spec\.ts/,
+  testMatch: /phase-\d+[a-z]?\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
   retries: 0,

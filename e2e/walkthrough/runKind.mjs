@@ -22,12 +22,19 @@ const chosenProjects = (projects, args) => {
   return chosen.length ? projects.filter((project) => chosen.includes(project)) : projects;
 };
 
+// The phases with a script here, in order: 7, 7b, 8 …
+export const phasesIn = (names) =>
+  names
+    .map((name) => name.match(/^phase-(\d+[a-z]?)\.spec\.ts$/)?.[1])
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+
 // The results files an earlier run left for the projects this run covers:
 // a full run removes them first, so no phase's old results stay behind.
 export const staleResults = (names, projects, args) => {
   const covered = chosenProjects(projects, args);
   return names.filter((name) => {
-    const match = name.match(/^(.+)-phase-\d+\.json$/);
+    const match = name.match(/^(.+)-phase-\d+[a-z]?\.json$/);
     return Boolean(match && covered.includes(match[1]));
   });
 };

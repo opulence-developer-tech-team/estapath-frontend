@@ -5,8 +5,11 @@ export enum StepStatus {
   Gap = "gap",
 }
 
+// 1 to 7, and "7b".
+export type Phase = number | string;
+
 export interface StepRecord {
-  phase: number;
+  phase: Phase;
   project: string;
   scenario: string;
   scenarioTitle: string;
