@@ -2,7 +2,7 @@ import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Browser, expect, Page, test } from "@playwright/test";
-import { axeViolations, clippedChoices, clippedFigures, fieldPlaceholders, smallTargets, textUnderFab } from "./checks";
+import { noChecks, shotOf } from "./shot";
 import { DESIGN } from "./design.config";
 import { saveShot } from "../shotFile";
 import { holdLinks, lagosAt, letters, messageBox, openRow, openToday, qaRecords, QaBuyer, readApi, rowOf, sendLink, sheet, shown, summary, worded } from "../walkthrough/today";
@@ -17,34 +17,8 @@ import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 //
 //   DESIGN_SET=6 DESIGN_SHOTS=after npm run design:shots
 
-type Check = "axe" | "touchTargets" | "underFab" | "placeholders" | "clipped";
-const checks: Record<Check, Record<string, string[]>> = { axe: {}, touchTargets: {}, underFab: {}, placeholders: {}, clipped: {} };
-
-const shot = async (page: Page, project: string, name: string) => {
-  await page.waitForLoadState("networkidle");
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByTestId("skeleton").filter(shown)).toHaveCount(0);
-  const file = (suffix = "") => path.join(DESIGN.outDir, project, `${name}${suffix}.webp`);
-  // A sheet is looked at as it covers the screen; a page from its top, in full.
-  const open = await sheet(page).count();
-  if (open) {
-    await page.waitForTimeout(400);
-    await saveShot(await page.screenshot(), file());
-  } else {
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const fixed = '[data-nav-bar], [data-testid="fab"]';
-    if (project === "phone") await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "hidden")), fixed);
-    await saveShot(await page.screenshot({ fullPage: true }), file());
-    if (project === "phone") await page.evaluate((selector) => document.querySelectorAll<HTMLElement>(selector).forEach((element) => (element.style.visibility = "")), fixed);
-  }
-  checks.axe[name] = await axeViolations(page);
-  checks.placeholders[name] = await fieldPlaceholders(page);
-  checks.clipped[name] = [...(await clippedFigures(page)), ...(await clippedChoices(page))];
-  if (project === "phone") {
-    checks.touchTargets[name] = await smallTargets(page);
-    if (!open) checks.underFab[name] = await textUnderFab(page);
-  }
-};
+const checks = noChecks();
+const shot = shotOf(checks);
 
 const button = (scope: Page | ReturnType<typeof sheet>, name: string | RegExp) => scope.getByRole("button", { name, ...(typeof name === "string" && { exact: true }) }).filter(shown).first();
 const signIn = async (page: Page, email: string, password: string) => {
