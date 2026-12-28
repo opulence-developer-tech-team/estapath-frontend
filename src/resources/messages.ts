@@ -1,6 +1,6 @@
-import { MessageChannel, MessagePurpose } from "@/utils/enum";
+import { MessageChannel, MessagePurpose, PaperPurpose } from "@/utils/enum";
 
-export const PURPOSE_LABELS: Record<MessagePurpose, string> = {
+export const PURPOSE_LABELS: Record<MessagePurpose | PaperPurpose, string> = {
   [MessagePurpose.FirstContact]: "First message",
   [MessagePurpose.FollowUp]: "Follow-up",
   [MessagePurpose.InspectionConfirm]: "Inspection today",
@@ -10,6 +10,8 @@ export const PURPOSE_LABELS: Record<MessagePurpose, string> = {
   [MessagePurpose.InstalmentDueSoon]: "Instalment due soon",
   [MessagePurpose.InstalmentDueToday]: "Instalment due today",
   [MessagePurpose.InstalmentOverdue]: "Instalment overdue",
+  [PaperPurpose.PaymentReceipt]: "Receipt",
+  [PaperPurpose.ReceiptNotValid]: "Receipt no longer valid",
 };
 
 export const CHANNEL_NAMES: Record<MessageChannel, string> = {
@@ -18,6 +20,7 @@ export const CHANNEL_NAMES: Record<MessageChannel, string> = {
   [MessageChannel.Messenger]: "Messenger",
   [MessageChannel.Instagram]: "Instagram",
   [MessageChannel.Copied]: "Copied words",
+  [MessageChannel.Shared]: "Shared as a file",
 };
 
 export const messageContent = {
@@ -64,6 +67,7 @@ export const messageContent = {
   waiting: "Messages to answer for",
   waitingLine: (name: string, when: string) => `Did you send your message to ${name}? Opened ${when}.`,
   answer: "Answer",
+  wrongChat: "Wrong chat? Delete it there for everyone, then choose Not sent.",
   // On the timeline.
   badge: "Message",
   about: (channel: string, purpose: string, byAi: boolean, edited: boolean) => `${channel} · ${purpose} · ${byAi ? "Estapath AI's wording" : "plain message"}${edited ? ", changed" : ""}`,
@@ -71,4 +75,7 @@ export const messageContent = {
   undo: "I didn't send this",
   confirmUndo: "Mark this message as not sent? It stays on the timeline with that mark.",
   corrected: "A message was marked as not sent",
+  aboutReceipt: (channel: string, purpose: string, number: string) => `${channel} · ${purpose} ${number}`,
+  buyerAsked: "The buyer had asked not to be contacted, and asked for this.",
+  toldInvalid: (number: string) => `Told them that receipt ${number} is no longer valid`,
 };

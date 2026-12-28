@@ -40,10 +40,13 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     ];
   }
   if (entry.kind === TimelineKind.ConversationMessage && entry.message) {
-    const { channel, purpose, body, draftSource, edited, notSent } = entry.message;
+    const { channel, purpose, body, draftSource, edited, notSent, buyerAsked } = entry.message;
     return [
       body,
-      messageContent.about(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], draftSource === DraftSource.Ai, edited),
+      entry.receipt
+        ? messageContent.aboutReceipt(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], entry.receipt.number)
+        : messageContent.about(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], draftSource === DraftSource.Ai, edited),
+      ...(buyerAsked ? [messageContent.buyerAsked] : []),
       ...(notSent ? [messageContent.notSentMark(notSent.by, formatDateInZone(notSent.at, zone?.timezone, zone?.locale))] : []),
     ];
   }
@@ -65,6 +68,8 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
       return [timelineContent.switchChanged(SWITCH_LABELS[String(data.switch)] ?? String(data.switch), Boolean(data.on))];
     case SystemEventType.MessageMarkedNotSent:
       return [messageContent.corrected];
+    case SystemEventType.ToldReceiptInvalid:
+      return [messageContent.toldInvalid(entry.receipt?.number ?? "")];
     case SystemEventType.NoteHidden:
       return [timelineContent.noteHidden];
     case SystemEventType.InspectionScheduled: {

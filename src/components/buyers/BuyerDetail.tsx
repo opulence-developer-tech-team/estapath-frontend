@@ -18,6 +18,7 @@ import StageCard from "@/components/buyers/StageCard";
 import BuyerReceiptCard from "@/components/payments/BuyerReceiptCard";
 import BuyerChatCard from "@/components/chatImports/BuyerChatCard";
 import OptedOutBanner from "@/components/chatImports/OptedOutBanner";
+import ReceiptWarnings from "@/components/issuedReceipts/LazyReceiptWarnings";
 import SwitchesCard from "@/components/buyers/SwitchesCard";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -59,7 +60,7 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
   // The server's answers for the cards' first render; gone once hidden, so
   // coming back reads everything in the browser as before.
   const [first, setFirst] = useState(server.first?.[0] ?? null);
-  const { buyer, setBuyer, error, refresh } = useBuyer(first?.buyer, server.takeServer, pending);
+  const { buyer, setBuyer, error, refresh, toTell } = useBuyer(first?.buyer, server.takeServer, pending, first?.receiptsToTell);
   useClearOnHide(() => {
     setBuyer(null);
     setFirst(null);
@@ -178,6 +179,7 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
       <fieldset disabled={!hydrated} className="contents">
       <div className="flex flex-col gap-4">
         <FormError message={remove.error} />
+        {toTell.length > 0 && <ReceiptWarnings receipts={toTell} />}
         <OptedOutBanner buyer={buyer} onChange={changed} />
         <StageCard buyer={buyer} onChange={changed} onPreview={preview} />
         <BuyerSalesCard buyerId={buyer.id} version={version} offerRecordSale={!canRecordSale} initial={first?.sales} initialMarket={first?.market} />

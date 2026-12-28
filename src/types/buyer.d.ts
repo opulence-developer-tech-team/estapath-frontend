@@ -5,7 +5,8 @@ import { PublicInspection } from "@/types/inspection";
 import { BuyerSalesData } from "@/types/sale";
 import { SentQuestion, SentSheetProps } from "@/types/today";
 import { PublicUser } from "@/types/user";
-import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, DraftSource, LostReason, MessageChannel, MessagePurpose, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
+import { ReceiptToTell } from "@/types/issuedReceipt";
+import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, DraftSource, LostReason, MessageChannel, MessagePurpose, PaperPurpose, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
 
 // Mirrors IPublicBuyerSummary in estapath-backend/src/buyer/interface.ts.
 export interface BuyerSummary {
@@ -76,9 +77,11 @@ export interface TimelineEntry {
   relatedEntity?: string;
   relatedEntityId?: string;
   body?: string;
+  // The receipt of ours it is about; its number, whatever the words say.
+  receipt?: { id: string; number: string; paymentId: string };
   call?: { direction: CallDirection; outcome: CallOutcome; startedAt: string; durationSeconds?: number; notes?: string };
   // A message someone said they sent from their own phone (15 §8.3).
-  message?: { channel: MessageChannel; purpose: MessagePurpose; body: string; draftSource: DraftSource; edited: boolean; notSent?: { at: string; by?: string } };
+  message?: { channel: MessageChannel; purpose: MessagePurpose | PaperPurpose; body: string; draftSource: DraftSource; edited: boolean; buyerAsked?: boolean; notSent?: { at: string; by?: string } };
   // Shown before the server has saved it (an optimistic note).
   pending?: boolean;
 }
@@ -212,6 +215,7 @@ export interface BuyerWho {
 // only when the buyer has them.
 export interface BuyerPageData {
   buyer: PublicBuyer;
+  receiptsToTell: ReceiptToTell[];
   sales: BuyerSalesData;
   inspections: PublicInspection[];
   timeline: TimelinePage;

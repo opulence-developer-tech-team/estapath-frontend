@@ -1,3 +1,4 @@
+import { ReceiptToTell } from "@/types/issuedReceipt";
 import { HistoryView, PaymentEventType, PaymentList, PaymentStatus, VerificationStatus } from "@/utils/enum";
 import { SaleInstalment } from "@/types/sale";
 
@@ -87,6 +88,7 @@ export interface PublicPaymentEvent {
 export interface PaymentDetailData {
   payment: PublicPayment;
   events: PublicPaymentEvent[];
+  receiptsToTell: ReceiptToTell[];
 }
 
 // Mirrors ISalePosition in estapath-backend/src/ledger/interface.ts.

@@ -7,6 +7,7 @@ import BuyerCard from "@/components/buyers/BuyerCard";
 import MatchForm from "@/components/payments/MatchForm";
 import PaymentStatusBadge from "@/components/payments/PaymentStatusBadge";
 import ReceiptImage from "@/components/payments/ReceiptImage";
+import ReceiptWarnings from "@/components/issuedReceipts/LazyReceiptWarnings";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
@@ -144,6 +145,7 @@ export default function PaymentDetail() {
       </header>
 
       <div className="flex flex-col gap-4">
+        {data.receiptsToTell.length > 0 && <ReceiptWarnings receipts={data.receiptsToTell} />}
         {/* The decisions, first on a phone. */}
         {pending && payment.isMatched && canVerify && (
           <section aria-label={paymentsContent.confirm} className="flex flex-col gap-4 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card">

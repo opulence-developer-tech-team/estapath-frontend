@@ -21,6 +21,7 @@ export const issuedReceiptFileApi = (id: string) => `/issued-receipts/${id}/file
 // Pages.
 export const paymentPage = (id: string) => `${ROUTES.PAYMENTS}/${id}`;
 export const paymentReceiptPage = (id: string) => `${ROUTES.PAYMENTS}/${id}/receipt`;
+export const issuedReceiptToldApi = (id: string) => `/issued-receipts/${id}/told`;
 export const paymentReversePage = (id: string) => `${ROUTES.PAYMENTS}/${id}/reverse`;
 export const paymentRefundPage = (id: string) => `${ROUTES.PAYMENTS}/${id}/refund`;
 export const saleRefundPage = (saleId: string) => `${ROUTES.SALES}/${saleId}/refund`;

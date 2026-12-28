@@ -275,6 +275,8 @@ export enum AuditAction {
   ChatImportReviewed = "chat_import.reviewed",
   MetricBaselineSaved = "metric_baseline.saved",
   IssuedReceiptMade = "issued_receipt.made",
+  IssuedReceiptShared = "issued_receipt.shared",
+  IssuedReceiptTold = "issued_receipt.told",
   ChatSuggestionAccepted = "chat_import.suggestion_accepted",
   ChatSuggestionRejected = "chat_import.suggestion_rejected",
   BuyerOptedOut = "buyer.opted_out",
@@ -530,6 +532,7 @@ export enum SystemEventType {
   OptedOut = "opted_out",
   OptOutUndone = "opt_out_undone",
   MessageMarkedNotSent = "message_marked_not_sent",
+  ToldReceiptInvalid = "told_receipt_invalid",
 }
 
 // Mirrors CallDirection in estapath-backend/src/timeline/enum.ts.
@@ -1165,6 +1168,13 @@ export enum MessagePurpose {
   InstalmentOverdue = "instalment_overdue",
 }
 
+// Mirrors PaperPurpose in estapath-backend/src/timeline/enum.ts: messages
+// that carry a paper of ours. No AI words them, and no follow-up is asked.
+export enum PaperPurpose {
+  PaymentReceipt = "payment_receipt",
+  ReceiptNotValid = "receipt_not_valid",
+}
+
 export enum DailySection {
   Due = "due",
   LaterToday = "later_today",
@@ -1213,6 +1223,7 @@ export enum MessageChannel {
   Messenger = "messenger",
   Instagram = "instagram",
   Copied = "copied",
+  Shared = "shared",
 }
 
 export enum MessageLanguage {

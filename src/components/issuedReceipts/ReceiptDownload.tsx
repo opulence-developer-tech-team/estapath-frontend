@@ -7,9 +7,17 @@ import { issuedReceiptsContent } from "@/resources/issuedReceipts";
 import { IssuedReceipt } from "@/types/issuedReceipt";
 import { ButtonVariant } from "@/utils/enum";
 
+interface ReceiptDownloadProps {
+  receipt: IssuedReceipt;
+  // The file, when the screen around it has it already.
+  loaded?: ReturnType<typeof useReceiptFile>;
+  variant?: ButtonVariant;
+}
+
 // Download, off until the file is on the phone.
-export default function ReceiptDownload({ receipt }: { receipt: IssuedReceipt }) {
-  const { file, failed, retry } = useReceiptFile(issuedReceiptFileApi(receipt.id), issuedReceiptsContent.fileName(receipt.number));
+export default function ReceiptDownload({ receipt, loaded, variant = ButtonVariant.Secondary }: ReceiptDownloadProps) {
+  const own = useReceiptFile(loaded ? null : issuedReceiptFileApi(receipt.id), issuedReceiptsContent.fileName(receipt.number));
+  const { file, failed, retry } = loaded ?? own;
   if (failed) {
     return (
       <div role="alert" className="flex flex-col gap-2">
@@ -21,7 +29,7 @@ export default function ReceiptDownload({ receipt }: { receipt: IssuedReceipt })
     );
   }
   return (
-    <Button variant={ButtonVariant.Secondary} className="sm:self-start" disabled={!file} aria-label={file ? issuedReceiptsContent.downloadNumber(receipt.number) : undefined} onClick={() => file && saveFile(file)}>
+    <Button variant={variant} className="sm:self-start" disabled={!file} aria-label={file ? issuedReceiptsContent.downloadNumber(receipt.number) : undefined} onClick={() => file && saveFile(file)}>
       {file ? issuedReceiptsContent.download : issuedReceiptsContent.preparing}
     </Button>
   );

@@ -374,6 +374,10 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
       return baselineEvent(details, event.subjectName, locale);
     case AuditAction.IssuedReceiptMade:
       return `Made receipt ${text(details.number)} for ${amount(details, details.amountMinor, locale)}${details.replaces ? `, in place of ${text(details.replaces)}` : ""}`;
+    case AuditAction.IssuedReceiptShared:
+      return `Shared receipt ${text(details.number)} with its buyer${details.buyerAsked ? ", who had asked for it" : ""}`;
+    case AuditAction.IssuedReceiptTold:
+      return `Told a buyer that receipt ${text(details.number)} is no longer valid`;
     case AuditAction.BuyerOptedOut:
       return "Marked a buyer as asking not to be contacted";
     case AuditAction.BuyerOptOutUndone:

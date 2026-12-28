@@ -10,6 +10,7 @@ import { SALE_API } from "@/constants/sale";
 import { TEAM_API } from "@/constants/team";
 import { BuyerPageData, PublicBuyer, TimelinePage } from "@/types/buyer";
 import { MarketAnswer, PublicEstate } from "@/types/estate";
+import { ReceiptToTell } from "@/types/issuedReceipt";
 import { PublicCampaign } from "@/types/campaign";
 import { PublicInspection } from "@/types/inspection";
 import { BuyerSalesData } from "@/types/sale";
@@ -74,6 +75,7 @@ const readBuyerPage = async (id: string) => {
   const campaign = theBuyer.campaignId ? (rest.shift() as { campaign: PublicCampaign }).campaign : null;
   const data: BuyerPageData = {
     buyer: theBuyer,
+    receiptsToTell: (buyer as { receiptsToTell: ReceiptToTell[] }).receiptsToTell,
     sales: sales as BuyerSalesData,
     inspections: (inspections as { inspections: PublicInspection[] }).inspections,
     timeline: timeline as TimelinePage,

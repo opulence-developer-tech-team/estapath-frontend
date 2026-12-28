@@ -1,4 +1,5 @@
-import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, DraftState, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose } from "@/utils/enum";
+import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, DraftState, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose, PaperPurpose } from "@/utils/enum";
+import { ReceiptToTell } from "@/types/issuedReceipt";
 
 // Mirrors IPublicDailyList in estapath-backend/src/dailyList/interface.ts.
 export interface DailyRowData {
@@ -41,6 +42,7 @@ export interface DailyList {
   noNextStep: { count: number; rows: DailyRowData[] };
   buyers: number;
   questions: SentQuestion[];
+  receiptsToTell: ReceiptToTell[];
   team?: DailyTeam;
 }
 
@@ -103,7 +105,7 @@ export interface RowMessage {
 export interface SentQuestion {
   buyer: { id: string; name: string };
   key: string;
-  purpose: MessagePurpose;
+  purpose: MessagePurpose | PaperPurpose;
   channel: MessageChannel;
   openedAt: string;
   followUp: FollowUp;
@@ -118,6 +120,10 @@ export interface KeptMessage extends SentQuestion {
   edited: boolean;
   // The AI's draft that was on the page, if there was one.
   draftId?: string;
+  // A receipt sent: which, and that a buyer who asked not to be contacted
+  // asked for it.
+  issuedReceiptId?: string;
+  buyerAsked?: boolean;
   answered?: { answer: MessageAnswer; followUp?: FollowUpInput };
 }
 

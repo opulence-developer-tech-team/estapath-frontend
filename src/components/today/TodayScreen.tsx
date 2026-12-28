@@ -9,6 +9,7 @@ import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import DailyRow from "@/components/today/DailyRow";
+import ReceiptWarnings from "@/components/issuedReceipts/LazyReceiptWarnings";
 import PersonPicker from "@/components/today/PersonPicker";
 import SentSheet from "@/components/today/SentSheet";
 import TeamLines from "@/components/today/TeamLines";
@@ -27,6 +28,7 @@ import { ServerScreenProps } from "@/types/serverData";
 import { DailyList, DailyRowData, SentQuestion } from "@/types/today";
 import { openMessages } from "@/lib/openMessages";
 import { messageContent } from "@/resources/messages";
+import { isPaper } from "@/utils/message";
 import { dayPart, formatInZone, formatLongDay, hourInZone, todayInZone } from "@/utils/format";
 import { ButtonVariant, DailyAction, HttpMethod, LoadingShape, Role } from "@/utils/enum";
 
@@ -152,7 +154,8 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
   const onAnswered = (question: SentQuestion, sent: boolean, message: string) => {
     setAsked(null);
     setAnswered((keys) => [...keys, question.key]);
-    if (sent) return clear(question.buyer.id, message);
+    // A receipt settles no row: only the list is read again.
+    if (sent && !isPaper(question.purpose)) return clear(question.buyer.id, message);
     snackbar.show({ message });
     load();
   };
@@ -217,6 +220,7 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
         </section>
       )}
       <SentSheet question={asked} onAnswered={onAnswered} onClose={() => { setAsked(null); load(); }} />
+      {list.receiptsToTell.length > 0 && <ReceiptWarnings receipts={list.receiptsToTell} />}
       {list.team && <PersonPicker team={list.team} repId={repId} />}
       <FormError message={error} />
       {list.team && !list.person && <TeamLines team={list.team} locale={locale} />}
