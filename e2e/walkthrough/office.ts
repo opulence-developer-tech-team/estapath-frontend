@@ -103,7 +103,10 @@ export const addBuyer = async (page: Page, name: string) => {
 export const assignTo = async (page: Page, rep: QaRep) => {
   const assignment = region(page, "Assigned to");
   await field(assignment, "Assign to").selectOption({ label: `${rep.firstName} ${rep.lastName}` });
+  // The rep's name is in the list before it is saved, so wait for the answer.
+  const saved = page.waitForResponse((res) => res.request().method() === "PATCH" && res.url().endsWith("/assignment"));
   await button(assignment, "Assign").click();
+  expect((await saved).status()).toBe(200);
   await expect(assignment).toContainText(`${rep.firstName} ${rep.lastName}`);
 };
 export const moveStage = async (page: Page, to: string) => {

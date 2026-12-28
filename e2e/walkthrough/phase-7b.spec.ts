@@ -544,6 +544,8 @@ test("102. A person in charge closes the day, a mark arrives late, and how it we
   await s.step("Bayo's network comes back", "The mark is saved, as tapped before the close; the timeline says it was saved later", async () => {
     await setOnline(bayo, true);
     await expect(row(bayo.page, lami.name)).not.toContainText("Waiting to be saved", { timeout: 60_000 });
+    // Refused, it would also stop waiting: the day would say why.
+    await expect(bayo.page.getByText(/when this was tapped|Their mark stands/).filter(shown)).toHaveCount(0);
     await expect(row(bayo.page, lami.name)).toContainText("Came");
     await bayo.page.goto(`/buyers/${lami.id}`);
     await seeText(bayo.page, /^Tapped .+, saved later$/);
