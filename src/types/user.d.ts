@@ -30,6 +30,10 @@ export interface PublicOrganization {
   requireDifferentVerifier: boolean;
   // The company's WhatsApp number (estate pages, WhatsApp campaigns).
   salesPhoneE164: string | null;
+  // For receipts and statements (17 §A4); each is optional.
+  address: string | null;
+  registrationNumber: string | null;
+  logoId: string | null;
   createdAt: string;
 }
 

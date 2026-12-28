@@ -18,6 +18,8 @@ export const placeholders = {
   lastName: eg("Okafor"),
   fullName: eg("Amaka Okafor"),
   companyName: eg("Palm Homes Ltd"),
+  companyAddress: eg("12 Admiralty Way, Lekki Phase 1, Lagos"),
+  registrationNumber: eg("RC 1234567"),
   phone: (example?: string) => (example ? eg(example) : undefined),
   // A name or the start of a phone number, for the buyer searches.
   buyerSearch: (phoneExample?: string) => eg(phoneExample ? `Amaka or ${phoneExample.slice(0, 4)}` : "Amaka"),

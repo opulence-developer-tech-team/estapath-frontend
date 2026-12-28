@@ -6,6 +6,7 @@ export const PAYMENT_API = {
   PAYMENTS: "/payments",
   RECEIPTS: "/files/receipts",
   SETTINGS: "/organizations/current/settings",
+  LOGO: "/organizations/current/logo",
 } as const;
 
 export const paymentApi = (id: string) => `${PAYMENT_API.PAYMENTS}/${id}`;

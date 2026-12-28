@@ -110,6 +110,9 @@ const settingsEvent = (details: Record<string, unknown>) => {
   const changes = [
     typeof details.requireDifferentVerifier === "boolean" && (details.requireDifferentVerifier ? "payments must now be confirmed by a different person" : "the person who records a payment may now confirm it"),
     "salesPhone" in details && (text(details.salesPhone) ? `the sales phone is now ${text(details.salesPhone)}` : "the sales phone was removed"),
+    "address" in details && (text(details.address) ? `the address on receipts is now ${text(details.address)}` : "the address was taken off receipts"),
+    "registrationNumber" in details && (text(details.registrationNumber) ? `the registration number on receipts is now ${text(details.registrationNumber)}` : "the registration number was taken off receipts"),
+    typeof details.hasLogo === "boolean" && (details.hasLogo ? "a new logo on receipts" : "the logo was taken off receipts"),
   ].filter(Boolean);
   return `Changed the company settings${changes.length ? `: ${changes.join("; ")}` : ""}`;
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { SubmitEvent, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useDispatch, useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -20,6 +21,9 @@ import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
+
+// Loaded after the rest, and last on the page so nothing moves when it comes.
+const ReceiptDetailsSetting = dynamic(() => import("@/components/settings/ReceiptDetailsSetting"), { ssr: false });
 
 export default function OrganizationSettings() {
   const dispatch = useDispatch<AppDispatch>();
@@ -76,6 +80,7 @@ export default function OrganizationSettings() {
       </form>
       <WhatsAppNumberSetting />
       <VerificationSetting />
+      <ReceiptDetailsSetting />
     </>
   );
 }
