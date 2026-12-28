@@ -1864,8 +1864,13 @@ const expectServerOnly = (screen: DcScreen, logged: string[], browser: string[],
     expect(count(browser, read), `${read} from the browser`).toBe(0);
   }
 };
+// Each payment is ₦1 more than the last, so no two are the same: a repeated
+// amount for one buyer on one day is refused as a possible duplicate, and
+// would let a screen that still shows the earlier payment pass.
+let nextQaAmountMinor = 1_000_000 + Math.floor(Math.random() * 900) * 100;
 const qaPayment = async (person: Person) => {
-  const amountMinor = 1_000_000 + Math.floor(Math.random() * 1_000) * 100;
+  const amountMinor = nextQaAmountMinor;
+  nextQaAmountMinor += 100;
   const res = await apiAs(person).write("post", "/payments", { amountMinor, paidAt: new Date().toISOString().slice(0, 10), method: "bank_transfer", saleId: dc.saleId });
   expect(res.status(), await res.text()).toBe(201);
   return `₦${(amountMinor / 100).toLocaleString("en-NG")}`;
