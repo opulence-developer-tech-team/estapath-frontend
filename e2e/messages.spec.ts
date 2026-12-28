@@ -372,8 +372,11 @@ test("signing out takes the phone's copy away", async ({ page }) => {
   const { name } = await buyerWithCall(page, "Uche");
   await today(page);
   await openRow(page, name);
+  // The sheet opens before the server has noted the question.
+  const noted = page.waitForResponse((res) => res.url().endsWith("/messages/opened") && res.request().method() === "POST");
   await rowOf(page, name).getByRole("link", { name: "Send in WhatsApp" }).click();
   await expect(sheet(page)).toBeVisible();
+  await noted;
   expect(await page.evaluate(() => localStorage.getItem("estapath_open_messages"))).toContain(name);
   // Answered from another device: the server has nothing left to ask, the
   // phone still has its copy.
