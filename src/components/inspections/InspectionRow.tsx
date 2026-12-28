@@ -1,6 +1,7 @@
 "use client";
 
 import { SubmitEvent, useState } from "react";
+import Link from "next/link";
 import { useSelector } from "react-redux";
 import InspectionForm from "@/components/inspections/InspectionForm";
 import InspectionStatusBadge from "@/components/inspections/InspectionStatusBadge";
@@ -9,6 +10,7 @@ import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import { useHttp } from "@/hooks/useHttp";
+import { groupDayPage } from "@/constants/groupDay";
 import { inspectionApi } from "@/constants/inspection";
 import { INSPECTION_TYPE_LABELS, INTEREST_LABELS, inspectionsContent } from "@/resources/inspections";
 import { RootState } from "@/store/redux";
@@ -70,6 +72,11 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
         </span>
         <InspectionStatusBadge status={inspection.status} />
       </span>
+      {inspection.day && (
+        <Link href={groupDayPage(inspection.day.id)} className="inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+          {inspectionsContent.groupDay}
+        </Link>
+      )}
       {outcome && (
         <span className="flex flex-col gap-1 text-c14 text-c334155">
           {outcome.interestLevel && <span>{inspectionsContent.interestLine(INTEREST_LABELS[outcome.interestLevel])}</span>}

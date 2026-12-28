@@ -23,6 +23,8 @@ export enum MessageResponse {
   PossibleDuplicate = "possible_duplicate",
   // The buyer's next follow-up isn't the one the person saw (Phase 6).
   FollowUpChanged = "follow_up_changed",
+  // This visit is on a group day: moving it takes the buyer off (17 §B5).
+  OnGroupDay = "on_group_day",
 }
 
 // Mirrors CookieName in estapath-backend/src/utils/enum.ts (the two
@@ -1385,4 +1387,28 @@ export enum InstalmentStanding {
   Overdue = "overdue",
   DueThatDay = "due_that_day",
   NotDueYet = "not_due_yet",
+}
+
+// Mirrors InspectionDayStatus in estapath-backend/src/inspectionDay/enum.ts.
+export enum InspectionDayStatus {
+  Open = "open",
+  Closed = "closed",
+  Cancelled = "cancelled",
+}
+
+// Mirrors AddResult in estapath-backend/src/inspectionDay/enum.ts: what
+// happened to each buyer someone asked to add to a group day.
+export enum AddResult {
+  Added = "added",
+  Moved = "moved",
+  AlreadyOn = "already_on",
+  HasVisit = "has_visit",
+  NotYours = "not_yours",
+  NoSeat = "no_seat",
+}
+
+// Mirrors EarlierVisit in estapath-backend/src/inspectionDay/enum.ts.
+export enum EarlierVisit {
+  Move = "move",
+  KeepBoth = "keep_both",
 }

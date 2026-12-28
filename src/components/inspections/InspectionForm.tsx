@@ -18,7 +18,7 @@ import { InspectionFormProps, PublicInspection } from "@/types/inspection";
 import { PublicUnit } from "@/types/unit";
 import { formText } from "@/utils/auth";
 import { fromZonedInput, toZonedInput } from "@/utils/format";
-import { ButtonVariant, EstateStatus, HttpMethod, InspectionType, Role } from "@/utils/enum";
+import { ButtonVariant, EstateStatus, HttpMethod, InspectionType, MessageResponse, Role } from "@/utils/enum";
 
 // Book an inspection, or change one still to come: estate, optional plot,
 // site visit or video tour, and when (in the company's time zone).
@@ -67,10 +67,19 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
       scheduledAt: local ? fromZonedInput(local, timezone) : undefined,
       ...(isOwner && { handledByUserId: formText(form, "handledByUserId") || null }),
     };
-    sendHttpRequest({
-      requestConfig: { url: inspection ? inspectionApi(inspection.id) : INSPECTION_API.INSPECTIONS, method: inspection ? HttpMethod.Patch : HttpMethod.Post, body },
-      successRes: (res) => onDone(res.data.data.inspection as PublicInspection, res.data.data.buyer as PublicBuyer | undefined),
-    });
+    // A visit on a group day leaves it when its time or place changes: the
+    // server asks first (17 §B5).
+    const send = (leaveDay?: boolean) =>
+      sendHttpRequest({
+        requestConfig: { url: inspection ? inspectionApi(inspection.id) : INSPECTION_API.INSPECTIONS, method: inspection ? HttpMethod.Patch : HttpMethod.Post, body: { ...body, ...(leaveDay && { leaveDay }) } },
+        successRes: (res) => onDone(res.data.data.inspection as PublicInspection, res.data.data.buyer as PublicBuyer | undefined),
+        errorRes: (res) => {
+          if (res.data?.message !== MessageResponse.OnGroupDay) return;
+          if (window.confirm(inspectionsContent.leaveDay)) window.setTimeout(() => send(true));
+          return false;
+        },
+      });
+    send();
   };
 
   const estateUnits = estateId ? units.filter((unit) => unit.estateId === estateId) : [];

@@ -13,6 +13,7 @@ import AiBadge from "@/components/ai/AiBadge";
 import { useEstate } from "@/hooks/useEstate";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
+import { GROUP_DAYS_PAGE } from "@/constants/groupDay";
 import { estateAboutPage, estateAiPage, estateApi, estateEditPage, estateInfoPage, estatePage, estatePageTab, estatePlansPage } from "@/constants/estate";
 import { estatePageContent } from "@/resources/estatePage";
 import { aiContent } from "@/resources/ai";
@@ -57,6 +58,9 @@ export default function EstateShell({ children }: EstateShellProps) {
             {archived && <StatusBadge label={ESTATE_STATUS_LABELS[estate.status]} tone={BadgeTone.Neutral} />}
             {estate.summary && <AiBadge ai={estate.summary.ai} />}
           </div>
+          <Link href={`${GROUP_DAYS_PAGE}?estateId=${estate.id}`} className="inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+            {estatesContent.groupDays}
+          </Link>
           {placeLine(estate.location) && <p className="mt-1 text-c16 text-c5b6b80">{placeLine(estate.location)}</p>}
         </div>
         {isOwner && (

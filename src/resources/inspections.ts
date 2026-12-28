@@ -20,16 +20,7 @@ export const INTEREST_LABELS: Record<InterestLevel, string> = {
 };
 
 export const inspectionsContent = {
-  title: "Inspections",
-  ownerDescription: "Site visits and video tours booked with buyers, soonest first.",
-  repDescription: "Site visits and video tours with your buyers, soonest first.",
-  loading: "Loading inspections…",
-  empty: "No inspections booked. Book one from a buyer's page.",
   listLabel: "Inspections",
-  today: "Today",
-  tomorrow: "Tomorrow",
-  later: "Later",
-  earlier: "Still to close",
   cardTitle: "Inspections",
   none: "No inspections yet.",
   book: "Book inspection",
@@ -63,6 +54,8 @@ export const inspectionsContent = {
   saveOutcome: "Save outcome",
   handledByLine: (name: string) => `With ${name}`,
   interestLine: (label: string) => `Interest: ${label}`,
+  groupDay: "On a group day. Open the day",
+  leaveDay: "This visit is on a group day. Changing it takes the buyer off that day and frees their seats. Change it?",
   concernsLine: (list: string) => `Concerns: ${list}`,
   cancelledBecause: (reason: string) => `Cancelled: ${reason}`,
   openBuyer: (name: string) => `Open ${name}`,

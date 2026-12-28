@@ -25,6 +25,8 @@ export interface PublicInspection {
     aiSuggestionId?: string;
   };
   handledBy?: { id: string; name: string };
+  // The group day this visit is on, and how many come with the buyer (17 §B).
+  day?: { id: string; guests: number };
   createdAt: string;
 }
 

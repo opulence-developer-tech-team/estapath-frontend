@@ -32,6 +32,7 @@ export const estatesContent = {
   descriptionHint: "For your team. What buyers and the AI may be told goes in the property information.",
   create: "Add estate",
   back: "Back to estates",
+  groupDays: "Group days",
   // Detail
   edit: "Edit",
   importRecords: "Import records",
