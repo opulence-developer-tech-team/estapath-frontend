@@ -66,15 +66,21 @@ test("on the day's page: one at a time, open or closed, with a count of what is 
 });
 
 test("on Today: straight to the form, and the row goes when it is saved", async ({ page }) => {
+  test.setTimeout(120_000);
   const name = `Idris After ${Date.now()}`;
   const { ids } = await dayWhereCame(page, [name]);
   await page.goto("/today");
   const row = page.getByRole("listitem").filter({ hasText: name }).filter(visible);
-  await expect(async () => {
-    const more = page.getByRole("button", { name: "Show 20 more" }).filter(visible);
-    if (!(await row.count()) && (await more.count())) await more.click();
-    await expect(row).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
+  // However long the Owner's list is by now: other tests leave their buyers on it.
+  const rows = page.getByRole("listitem").filter(visible);
+  const more = page.getByRole("button", { name: "Show 20 more" }).filter(visible);
+  await expect(rows.first()).toBeVisible();
+  while (!(await row.count()) && (await more.count())) {
+    const before = await rows.count();
+    await more.click();
+    await expect.poll(() => rows.count()).toBeGreaterThan(before);
+  }
+  await expect(row).toBeVisible();
   await expect(row).toContainText(/Came on .+\. How did it go\?/);
   const closed = row.getByRole("button", { expanded: false }).first();
   if (await closed.count()) await closed.click();
