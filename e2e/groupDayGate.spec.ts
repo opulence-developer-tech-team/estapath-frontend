@@ -215,3 +215,27 @@ test("someone else came: a new person, and another rep's buyer named only with t
   await expect(seen(rep, `${listed}: saved.`)).toBeVisible();
   await context.close();
 });
+
+test("undo while the mark is still on its way takes it back at the server too", async ({ page }) => {
+  await enter(page, SEEDED.owner);
+  const name = `Musa Quick ${Date.now()}`;
+  await dayWith(page, [name]);
+  // The server saves the mark, and its answer is slow to come back.
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+  let isSaved = false;
+  await page.route("**/marks", async (route) => {
+    const answer = await route.fetch();
+    isSaved = true;
+    await held;
+    await route.fulfill({ response: answer });
+  });
+  await page.getByRole("button", { name: `Came: ${name}` }).click();
+  await expect.poll(() => isSaved).toBe(true);
+  await page.getByRole("button", { name: `Undo the mark on ${name}` }).click();
+  const read = page.waitForResponse((res) => res.request().method() === "GET" && /\/api\/v1\/inspection-days\/[a-f0-9]{24}$/.test(new URL(res.url()).pathname));
+  letGo();
+  const { data } = await (await read).json();
+  expect(data.buyers.map((buyer: { status: string }) => buyer.status)).toEqual(["scheduled"]);
+  await expect(page.getByRole("button", { name: `Came: ${name}` })).toBeVisible();
+});
