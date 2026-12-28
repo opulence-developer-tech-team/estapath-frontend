@@ -183,6 +183,9 @@ test("a page asleep for 10 minutes: the link doesn't open, a new check runs, the
   await rowOf(page, name).getByRole("link", { name: "Send in WhatsApp" }).click();
   await expect(sheet(page)).toBeVisible();
   expect(await linksOpened(page)).toHaveLength(1);
+  // Answered here: "opened" may still be on its way when the clean-up looks.
+  await sheet(page).getByRole("button", { name: "Not sent" }).click();
+  await expect(sheet(page)).toHaveCount(0);
 });
 
 test("marked not to be contacted while the row is open: said at once, and the question stays", async ({ page }) => {

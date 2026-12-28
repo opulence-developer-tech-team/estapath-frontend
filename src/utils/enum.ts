@@ -290,6 +290,7 @@ export enum AuditAction {
   InspectionDayMade = "inspection_day.made",
   InspectionDayChanged = "inspection_day.changed",
   InspectionDayCancelled = "inspection_day.cancelled",
+  InspectionDayTold = "inspection_day.told",
   InspectionDayClosed = "inspection_day.closed",
   InspectionDayReopened = "inspection_day.reopened",
   InspectionDayGateOn = "inspection_day.gate_on",
@@ -550,6 +551,7 @@ export enum SystemEventType {
   OptOutUndone = "opt_out_undone",
   MessageMarkedNotSent = "message_marked_not_sent",
   ToldReceiptInvalid = "told_receipt_invalid",
+  ToldDayChanged = "told_day_changed",
 }
 
 // Mirrors CallDirection in estapath-backend/src/timeline/enum.ts.
@@ -1191,6 +1193,14 @@ export enum PaperPurpose {
   PaymentReceipt = "payment_receipt",
   ReceiptNotValid = "receipt_not_valid",
   BuyerStatement = "buyer_statement",
+}
+
+// Mirrors DayPurpose in estapath-backend/src/timeline/enum.ts: messages about
+// a group day. The same rules.
+export enum DayPurpose {
+  Invitation = "day_invitation",
+  Changed = "day_changed",
+  Cancelled = "day_cancelled",
 }
 
 export enum DailySection {

@@ -28,7 +28,7 @@ import { ServerScreenProps } from "@/types/serverData";
 import { DailyList, DailyRowData, SentQuestion } from "@/types/today";
 import { openMessages } from "@/lib/openMessages";
 import { messageContent } from "@/resources/messages";
-import { isPaper } from "@/utils/message";
+import { leavesFollowUp } from "@/utils/message";
 import { dayPart, formatInZone, formatLongDay, hourInZone, todayInZone } from "@/utils/format";
 import { ButtonVariant, DailyAction, HttpMethod, LoadingShape, Role } from "@/utils/enum";
 
@@ -155,7 +155,7 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
     setAsked(null);
     setAnswered((keys) => [...keys, question.key]);
     // A receipt settles no row: only the list is read again.
-    if (sent && !isPaper(question.purpose)) return clear(question.buyer.id, message);
+    if (sent && !leavesFollowUp(question.purpose)) return clear(question.buyer.id, message);
     snackbar.show({ message });
     load();
   };

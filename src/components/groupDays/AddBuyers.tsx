@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
@@ -13,22 +13,20 @@ import LoadingState from "@/components/shared/LoadingState";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import StatusBadge from "@/components/shared/StatusBadge";
+import { BUYERS_SHOWN, useBuyerSearch } from "@/hooks/useBuyerSearch";
 import { useGroupDay } from "@/hooks/useGroupDay";
 import { useHttp } from "@/hooks/useHttp";
 import { useHydrated } from "@/hooks/useHydrated";
 import { usePhoneExample } from "@/hooks/usePhoneExample";
-import { BUYER_API } from "@/constants/buyer";
 import { GROUP_DAY_LIMITS, groupDayBuyersApi, groupDayPage } from "@/constants/groupDay";
 import { ADD_RESULTS, EARLIER_VISIT_LABELS, groupDaysContent } from "@/resources/groupDays";
 import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
-import { BuyerPage, BuyerSummary } from "@/types/buyer";
+import { BuyerSummary } from "@/types/buyer";
 import { AddedBuyer, AddedLine, ChosenBuyer } from "@/types/groupDay";
 import { AddResult, ButtonVariant, EarlierVisit, HttpMethod, IconName } from "@/utils/enum";
 import { formatInZone } from "@/utils/format";
 
-const SEARCH_DELAY_MS = 300;
-const PAGE_SIZE = 20;
 const GUESTS = Array.from({ length: GROUP_DAY_LIMITS.guests + 1 }, (_, count) => ({ value: String(count), label: String(count) }));
 
 // /inspections/days/[id]/add: search, tick, "Add 12 buyers" (17 §B2). One
@@ -38,27 +36,10 @@ export default function AddBuyers() {
   const locale = useSelector((state: RootState) => state.auth.organization?.locale);
   const phoneExample = usePhoneExample();
   const hydrated = useHydrated();
-  const { sendHttpRequest, error } = useHttp();
+  const { search, setSearch, found, error } = useBuyerSearch();
   const adding = useHttp();
-  const [search, setSearch] = useState("");
-  const [found, setFound] = useState<BuyerSummary[] | null>(null);
   const [chosen, setChosen] = useState<ChosenBuyer[]>([]);
   const [lines, setLines] = useState<AddedLine[] | null>(null);
-
-  // Only the latest search's answer is shown.
-  const latest = useRef(0);
-  useEffect(() => {
-    const request = ++latest.current;
-    const timer = window.setTimeout(
-      () =>
-        sendHttpRequest({
-          requestConfig: { url: BUYER_API.BUYERS, method: HttpMethod.Get, params: { limit: PAGE_SIZE, ...(search.trim() && { search: search.trim() }) } },
-          successRes: (res) => request === latest.current && setFound((res.data.data as BuyerPage).buyers),
-        }),
-      search ? SEARCH_DELAY_MS : 0
-    );
-    return () => window.clearTimeout(timer);
-  }, [sendHttpRequest, search]);
 
   const here = new Set((data?.buyers ?? []).filter((row) => row.isOnDay).map((row) => row.buyer.id));
   const isFull = chosen.length >= GROUP_DAY_LIMITS.addAtOnce;
@@ -171,7 +152,7 @@ export default function AddBuyers() {
             })}
           </ul>
         )}
-        {found?.length === PAGE_SIZE && <p className="text-c14 text-c5b6b80">{groupDaysContent.more}</p>}
+        {found?.length === BUYERS_SHOWN && <p className="text-c14 text-c5b6b80">{groupDaysContent.more}</p>}
         {chosen.length > 0 && (
           <section aria-label={groupDaysContent.chosen(chosen.length)} className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6">
             <h2 className="text-c18 font-inter-700 text-c0f172a">{groupDaysContent.chosen(chosen.length)}</h2>

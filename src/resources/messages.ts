@@ -1,6 +1,6 @@
-import { MessageChannel, MessagePurpose, PaperPurpose } from "@/utils/enum";
+import { DayPurpose, MessageChannel, MessagePurpose, PaperPurpose } from "@/utils/enum";
 
-export const PURPOSE_LABELS: Record<MessagePurpose | PaperPurpose, string> = {
+export const PURPOSE_LABELS: Record<MessagePurpose | PaperPurpose | DayPurpose, string> = {
   [MessagePurpose.FirstContact]: "First message",
   [MessagePurpose.FollowUp]: "Follow-up",
   [MessagePurpose.InspectionConfirm]: "Inspection today",
@@ -13,6 +13,9 @@ export const PURPOSE_LABELS: Record<MessagePurpose | PaperPurpose, string> = {
   [PaperPurpose.PaymentReceipt]: "Receipt",
   [PaperPurpose.ReceiptNotValid]: "Receipt no longer valid",
   [PaperPurpose.BuyerStatement]: "Statement as at",
+  [DayPurpose.Invitation]: "Invitation to a group day",
+  [DayPurpose.Changed]: "Group day changed",
+  [DayPurpose.Cancelled]: "Group day cancelled",
 };
 
 export const CHANNEL_NAMES: Record<MessageChannel, string> = {
@@ -79,5 +82,6 @@ export const messageContent = {
   // A receipt with its number, or a statement with its day.
   aboutReceipt: (channel: string, purpose: string, number: string) => `${channel} · ${purpose} ${number}`,
   buyerAsked: "The buyer had asked not to be contacted, and asked for this.",
+  toldDay: "Told them that the group day changed or is cancelled",
   toldInvalid: (number: string) => `Told them that receipt ${number} is no longer valid`,
 };

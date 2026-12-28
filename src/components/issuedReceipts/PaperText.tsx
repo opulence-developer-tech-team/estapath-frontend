@@ -8,14 +8,14 @@ import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { usePaperSend } from "@/hooks/usePaperSend";
 import { issuedReceiptsContent } from "@/resources/issuedReceipts";
 import { messageContent } from "@/resources/messages";
-import { PaperSendProps } from "@/types/issuedReceipt";
+import { PaperTextProps } from "@/types/issuedReceipt";
 import { smsLink, smsParts, whatsappLink } from "@/utils/message";
 import { ButtonVariant, MessageChannel, MessageLanguage } from "@/utils/enum";
 
 // A receipt or statement in words, or that a receipt is no longer valid, sent from the person's
 // own phone. The words are the server's and can't be changed here: they are
 // a buyer's figures.
-export default function PaperText({ paper, message, isFresh, onAsk, buyerAsked, onSent }: PaperSendProps & { buyerAsked: boolean; onSent?: () => void }) {
+export default function PaperText({ paper, message, isFresh, onAsk, buyerAsked, onSent }: PaperTextProps) {
   const [language, setLanguage] = useState(message.texts[0]?.code);
   const snackbar = useSnackbar();
   const { askedLast, keep, opened } = usePaperSend({ paper, message, onAsk });

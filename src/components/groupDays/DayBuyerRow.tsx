@@ -1,6 +1,8 @@
 import Button from "@/components/shared/Button";
+import ButtonLink from "@/components/shared/ButtonLink";
 import Icon from "@/components/shared/Icon";
 import StatusBadge from "@/components/shared/StatusBadge";
+import { buyerPage } from "@/constants/buyer";
 import { groupDaysContent, MARK_LABELS, VISIT_STATUS } from "@/resources/groupDays";
 import { DayBuyerRowProps } from "@/types/groupDay";
 import { BadgeTone, ButtonVariant, DayMark, IconName, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
@@ -44,6 +46,12 @@ export default function DayBuyerRow({ day, row, waiting, showRep, isUndoing, onM
           <Button variant={ButtonVariant.Secondary} className="shrink-0 px-4" aria-label={groupDaysContent.edit(buyer.name)} onClick={onEdit}>
             {groupDaysContent.editShort}
           </Button>
+        )}
+        {!isOnDay && row.isOwn && (
+          <ButtonLink variant={ButtonVariant.Secondary} className="shrink-0 px-4" href={buyerPage(buyer.id)}>
+            {groupDaysContent.sendMessage}
+            <span className="sr-only"> {groupDaysContent.toName(buyer.name)}</span>
+          </ButtonLink>
         )}
       </span>
       {isMarking && isComing && !waiting && (

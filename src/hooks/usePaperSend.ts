@@ -6,7 +6,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { openMessages } from "@/lib/openMessages";
 import { messagesApi } from "@/constants/today";
 import { RootState } from "@/store/redux";
-import { PaperSendProps } from "@/types/issuedReceipt";
+import { PaperTextProps } from "@/types/issuedReceipt";
 import { KeptMessage } from "@/types/today";
 import { newSendKey } from "@/utils/message";
 import { DraftSource, FollowUpChoice, HttpMethod, MessageChannel } from "@/utils/enum";
@@ -15,7 +15,7 @@ const NO_FOLLOW_UP = { current: null, chosen: FollowUpChoice.Keep, suggested: nu
 
 // A paper of ours leaving the person's own phone (17 §A6), kept and asked
 // about as any message is (15 §8): nothing counts as sent without a "Yes".
-export const usePaperSend = ({ paper, message, onAsk }: Pick<PaperSendProps, "paper" | "message" | "onAsk">) => {
+export const usePaperSend = ({ paper, message, onAsk }: Pick<PaperTextProps, "paper" | "message" | "onAsk">) => {
   const userId = useSelector((state: RootState) => state.auth.user?.id);
   const snackbar = useSnackbar();
   const { sendHttpRequest } = useHttp();
@@ -41,9 +41,9 @@ export const usePaperSend = ({ paper, message, onAsk }: Pick<PaperSendProps, "pa
 
   // It has left the page: the server is told, and the question is asked.
   const opened = (kept: KeptMessage) => {
-    const { key, purpose, channel, words, source, edited, issuedReceiptId, statementId, buyerAsked } = kept;
+    const { key, purpose, channel, words, source, edited, issuedReceiptId, statementId, inspectionDayId, dayVersion, buyerAsked } = kept;
     const telling = sendHttpRequest({
-      requestConfig: { url: `${messagesApi(kept.buyer.id)}/opened`, method: HttpMethod.Post, body: { key, purpose, channel, words, source, edited, issuedReceiptId, statementId, buyerAsked } },
+      requestConfig: { url: `${messagesApi(kept.buyer.id)}/opened`, method: HttpMethod.Post, body: { key, purpose, channel, words, source, edited, issuedReceiptId, statementId, inspectionDayId, dayVersion, buyerAsked } },
       successRes: () => undefined,
       errorRes: (response) => {
         if (response.data?.description) snackbar.show({ message: response.data.description });

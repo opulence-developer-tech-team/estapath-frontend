@@ -1,5 +1,5 @@
 import { SentQuestion } from "@/types/today";
-import { MessageLanguage, PaperPurpose, ReceiptStanding } from "@/utils/enum";
+import { DayPurpose, MessageLanguage, PaperPurpose, ReceiptStanding } from "@/utils/enum";
 
 // Mirrors src/issuedReceipt/interface.ts in the backend: the receipt in
 // words, the same the file prints.
@@ -40,7 +40,7 @@ export interface PaymentReceiptsData {
 
 // Mirrors IPaperMessage: what a person needs to send it from their phone.
 export interface PaperMessage {
-  purpose: PaperPurpose;
+  purpose: PaperPurpose | DayPurpose;
   optedOut: boolean;
   texts: { code: MessageLanguage; label: string; text: string }[];
   phoneE164?: string;
@@ -64,17 +64,27 @@ export interface ReceiptToTell {
   canReplace: boolean;
 }
 
-// A paper of ours on its way to a buyer: a receipt, or a statement.
-export interface SendablePaper {
+// What a message from the person's own phone is about, and to whom.
+export interface SentAbout {
   buyer: { id: string; name: string };
   // Which one, for the server.
-  ref: { issuedReceiptId?: string; statementId?: string };
+  ref: { issuedReceiptId?: string; statementId?: string; inspectionDayId?: string; dayVersion?: number };
+}
+
+// A paper of ours on its way to a buyer: a receipt, or a statement.
+export interface SendablePaper extends SentAbout {
   // What the timeline says when the file itself was shared.
   headline: string;
   fileUrl: string;
   fileName: string;
   shareLabel: string;
   downloadLabel: string;
+}
+
+export interface PaperTextProps extends Omit<PaperSendProps, "paper"> {
+  paper: SentAbout;
+  buyerAsked: boolean;
+  onSent?: () => void;
 }
 
 export interface PaperSendProps {

@@ -1,4 +1,5 @@
-import { AddResult, DayMark, EarlierVisit, GateFound, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
+import { PaperMessage } from "@/types/issuedReceipt";
+import { AddResult, ContactStop, DayMark, EarlierVisit, GateFound, InspectionDayStatus, InspectionStatus } from "@/utils/enum";
 
 // Mirrors IPublicInspectionDay in estapath-backend/src/inspectionDay/interface.ts.
 export interface GroupDay {
@@ -14,6 +15,8 @@ export interface GroupDay {
   status: InspectionDayStatus;
   cancelReason?: string;
   closedAt?: string;
+  // Changed or cancelled, and still to come.
+  changedAt?: string;
   stillToClose: boolean;
   // Its date has come, and it is open.
   isMarking: boolean;
@@ -50,10 +53,48 @@ export interface GroupDayData {
   day: GroupDay;
   can: { canChange: boolean; canClose: boolean; canMarkAll: boolean; canReopen: boolean };
   buyers: GroupDayBuyer[];
+  asked: DayPerson[];
+  toTell: DayPersonToTell[];
   figures: GroupDayFigures;
   // Other reps' buyers nobody has marked, for the person in charge.
   othersNotMarked: number;
   gate?: { id: string; name: string };
+}
+
+// Asked, and not on the list (17 §B2).
+export interface DayPerson {
+  buyer: { id: string; name: string };
+  assignedTo?: string;
+  askedAt?: string;
+}
+
+// Coming or Asked when the day last changed, and not told yet (17 §B5).
+export interface DayPersonToTell extends DayPerson {
+  isComing: boolean;
+  stop?: ContactStop;
+}
+
+// Mirrors IPublicDayMessage.
+export interface DayMessageData {
+  dayVersion: number;
+  isToTell: boolean;
+  message: PaperMessage;
+}
+
+export interface DayMessagesProps {
+  dayId: string;
+  // Whose message is open; none when it is closed.
+  person: DayPerson["buyer"] | null;
+  onClose: () => void;
+  // Said to have been sent, or told some other way.
+  onChanged: (message: string) => void;
+}
+
+export interface DayPeopleProps {
+  data: GroupDayData;
+  showRep: boolean;
+  onMessage: (buyer: DayPerson["buyer"]) => void;
+  onChanged: (message: string) => void;
 }
 
 export interface GroupDaysData {

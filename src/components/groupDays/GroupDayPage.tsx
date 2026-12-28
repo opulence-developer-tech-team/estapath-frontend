@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSelector } from "react-redux";
 import DayBuyerRow from "@/components/groupDays/DayBuyerRow";
 import DayFigures from "@/components/groupDays/DayFigures";
+import { DayAsked, DayToTell } from "@/components/groupDays/DayPeople";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import EmptyState from "@/components/shared/EmptyState";
@@ -20,17 +21,18 @@ import { useGateMarks } from "@/hooks/useGateMarks";
 import { useGroupDay } from "@/hooks/useGroupDay";
 import { useHttp } from "@/hooks/useHttp";
 import { useHydrated } from "@/hooks/useHydrated";
-import { GROUP_DAYS_PAGE, groupDayAddPage, groupDayApi, groupDayBuyerApi, groupDayChangePage } from "@/constants/groupDay";
+import { GROUP_DAYS_PAGE, groupDayAddPage, groupDayApi, groupDayBuyerApi, groupDayChangePage, groupDayInvitePage } from "@/constants/groupDay";
 import { DAY_STATUS, groupDaysContent, MARK_LABELS } from "@/resources/groupDays";
 import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
-import { GroupDayBuyer, GroupDayData } from "@/types/groupDay";
+import { DayPerson, GroupDayBuyer, GroupDayData } from "@/types/groupDay";
 import { ServerScreenProps } from "@/types/serverData";
 import { BadgeTone, ButtonVariant, HttpMethod, InspectionDayStatus, LoadingShape, Role } from "@/utils/enum";
 import { formatInZone } from "@/utils/format";
 
 // Opened by a tap, so loaded then: the page itself stays light at the gate.
 const DayBuyerSheet = dynamic(() => import("@/components/groupDays/DayBuyerSheet"), { ssr: false });
+const DayMessages = dynamic(() => import("@/components/groupDays/DayMessages"), { ssr: false });
 const ArrivalSheet = dynamic(() => import("@/components/groupDays/ArrivalSheet"), { ssr: false });
 const CloseDaySheet = dynamic(() => import("@/components/groupDays/CloseDaySheet"), { ssr: false });
 const GateSheet = dynamic(() => import("@/components/groupDays/GateSheet"), { ssr: false });
@@ -58,6 +60,7 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
   const hydrated = useHydrated();
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<GroupDayBuyer | null>(null);
+  const [person, setPerson] = useState<DayPerson["buyer"] | null>(null);
   const [sheet, setSheet] = useState<DaySheet | null>(null);
   // Kept once opened, so closing one plays its own way out.
   const [opened, setOpened] = useState<DaySheet[]>([]);
@@ -99,6 +102,7 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
   const close = () => {
     setSheet(null);
     setEditing(null);
+    setPerson(null);
   };
   const has = (which: DaySheet) => opened.includes(which);
   const changed = (message: string) => {
@@ -106,6 +110,7 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
     snackbar.show({ message });
     void load();
   };
+  const people = { data, showRep: isOwner, onMessage: setPerson, onChanged: changed };
   const undoMark = (row: GroupDayBuyer) => {
     const waiting = gate.waiting.find((mark) => mark.buyerId === row.buyer.id);
     if (waiting) return gate.forget(waiting.key);
@@ -180,6 +185,8 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
           )}
         </section>
 
+        <DayToTell {...people} />
+
         {day.isMarking || day.status === InspectionDayStatus.Closed ? <DayFigures figures={data.figures} isOwner={isOwner} /> : null}
 
         <section aria-label={title} className="flex flex-col gap-3">
@@ -189,6 +196,11 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
             </h2>
             {isOpen && <ButtonLink href={groupDayAddPage(id)}>{groupDaysContent.addBuyers}</ButtonLink>}
           </div>
+          {isOpen && !day.stillToClose && (
+            <ButtonLink href={groupDayInvitePage(id)} variant={ButtonVariant.Secondary} className="self-start">
+              {groupDaysContent.invite}
+            </ButtonLink>
+          )}
           {!isOwner && !can.canMarkAll && <p className="text-c14 text-c5b6b80">{groupDaysContent.others}</p>}
           {day.isMarking && (
             <Button variant={ButtonVariant.Secondary} onClick={() => openSheet(DaySheet.Arrival)}>
@@ -221,7 +233,11 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
             </ul>
           )}
         </section>
+
+        <DayAsked {...people} />
       </div>
+      {/* After the page itself: it also asks again about a message sent before. */}
+      {hydrated && <DayMessages dayId={id} person={person} onClose={close} onChanged={changed} />}
       {has(DaySheet.Buyer) && <DayBuyerSheet dayId={id} row={editing} onClose={close} onChanged={changed} />}
       {has(DaySheet.Cancel) && <CancelDaySheet dayId={id} open={sheet === DaySheet.Cancel} coming={buyers.filter((row) => row.isOnDay).length} onClose={close} onCancelled={() => changed(groupDaysContent.cancelled)} />}
       {has(DaySheet.Arrival) && <ArrivalSheet data={data} open={sheet === DaySheet.Arrival} onClose={close} onDone={changed} />}

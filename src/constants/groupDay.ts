@@ -16,6 +16,7 @@ export const GROUP_DAYS_PAGE = `${ROUTES.INSPECTIONS}/days`;
 export const GROUP_DAY_NEW_PAGE = `${GROUP_DAYS_PAGE}/new`;
 export const groupDayPage = (id: string) => `${GROUP_DAYS_PAGE}/${id}`;
 export const groupDayAddPage = (id: string) => `${groupDayPage(id)}/add`;
+export const groupDayInvitePage = (id: string) => `${groupDayPage(id)}/invite`;
 export const groupDayChangePage = (id: string) => `${groupDayPage(id)}/change`;
 
 // The server's limits (estapath-backend/src/inspectionDay/constants.ts).

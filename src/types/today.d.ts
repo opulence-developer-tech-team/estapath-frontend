@@ -1,4 +1,4 @@
-import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, DraftState, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose, PaperPurpose } from "@/utils/enum";
+import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, DraftState, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose, DayPurpose, PaperPurpose } from "@/utils/enum";
 import { ReceiptToTell } from "@/types/issuedReceipt";
 
 // Mirrors IPublicDailyList in estapath-backend/src/dailyList/interface.ts.
@@ -105,7 +105,7 @@ export interface RowMessage {
 export interface SentQuestion {
   buyer: { id: string; name: string };
   key: string;
-  purpose: MessagePurpose | PaperPurpose;
+  purpose: MessagePurpose | PaperPurpose | DayPurpose;
   channel: MessageChannel;
   openedAt: string;
   followUp: FollowUp;
@@ -124,6 +124,9 @@ export interface KeptMessage extends SentQuestion {
   // asked for it.
   issuedReceiptId?: string;
   statementId?: string;
+  // A message about a group day: which, and its version as they were told it.
+  inspectionDayId?: string;
+  dayVersion?: number;
   buyerAsked?: boolean;
   answered?: { answer: MessageAnswer; followUp?: FollowUpInput };
 }

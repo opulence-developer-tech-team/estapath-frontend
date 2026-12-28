@@ -390,6 +390,8 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
       return "Changed a group day";
     case AuditAction.InspectionDayCancelled:
       return "Cancelled a group day";
+    case AuditAction.InspectionDayTold:
+      return "Told a buyer that a group day changed or is cancelled";
     case AuditAction.InspectionDayClosed:
       return "Closed a group day";
     case AuditAction.InspectionDayReopened:

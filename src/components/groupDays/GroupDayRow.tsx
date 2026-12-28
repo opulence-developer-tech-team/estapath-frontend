@@ -7,7 +7,7 @@ import { groupDayPage } from "@/constants/groupDay";
 import { DAY_STATUS, groupDaysContent } from "@/resources/groupDays";
 import { RootState } from "@/store/redux";
 import { GroupDayRowProps } from "@/types/groupDay";
-import { BadgeTone } from "@/utils/enum";
+import { BadgeTone, InspectionDayStatus } from "@/utils/enum";
 import { formatInZone } from "@/utils/format";
 
 // One group day in a list: when, where, how full, and its state.
@@ -29,6 +29,7 @@ export default function GroupDayRow({ day }: GroupDayRowProps) {
         <span className="text-c14 tabular-nums text-c334155">
           {formatInZone(day.startsAt, day.timezone, locale)} · {groupDaysContent.seats(day.seatsTaken, day.seats)}
         </span>
+        {day.changedAt && <span className="text-c14 font-inter-600 text-c7a4a04">{day.status === InspectionDayStatus.Cancelled ? groupDaysContent.cancelledSince : groupDaysContent.changedSince}</span>}
       </Link>
     </li>
   );

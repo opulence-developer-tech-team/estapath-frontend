@@ -1,6 +1,6 @@
 import { FollowUpInput, KeptMessage } from "@/types/today";
 import { CHECK_MAX_AGE_MS } from "@/constants/today";
-import { MessageAnswer, MessagePurpose, PaperPurpose } from "@/utils/enum";
+import { DayPurpose, MessageAnswer, MessagePurpose, PaperPurpose } from "@/utils/enum";
 
 // What goes into the links to WhatsApp and SMS (15 §7).
 
@@ -47,11 +47,11 @@ export const answerBody = (key: string, answer: MessageAnswer, followUp?: Follow
   key,
   answer,
   ...(answer === MessageAnswer.Sent && { followUp }),
-  ...(kept && { message: { purpose: kept.purpose, channel: kept.channel, words: kept.words, source: kept.source, edited: kept.edited, ...(kept.draftId && { draftId: kept.draftId }), ...(kept.issuedReceiptId && { issuedReceiptId: kept.issuedReceiptId }), ...(kept.statementId && { statementId: kept.statementId }), ...(kept.buyerAsked && { buyerAsked: true }), openedAt: kept.openedAt } }),
+  ...(kept && { message: { purpose: kept.purpose, channel: kept.channel, words: kept.words, source: kept.source, edited: kept.edited, ...(kept.draftId && { draftId: kept.draftId }), ...(kept.issuedReceiptId && { issuedReceiptId: kept.issuedReceiptId }), ...(kept.statementId && { statementId: kept.statementId }), ...(kept.inspectionDayId && { inspectionDayId: kept.inspectionDayId, dayVersion: kept.dayVersion }), ...(kept.buyerAsked && { buyerAsked: true }), openedAt: kept.openedAt } }),
 });
 
-/** A message that carries a paper of ours: no follow-up is asked with it. */
-export const isPaper = (purpose: MessagePurpose | PaperPurpose) => (Object.values(PaperPurpose) as string[]).includes(purpose);
+/** A message that carries a paper of ours, or is about a group day: no follow-up is asked with it. */
+export const leavesFollowUp = (purpose: MessagePurpose | PaperPurpose | DayPurpose) => ([...Object.values(PaperPurpose), ...Object.values(DayPurpose)] as string[]).includes(purpose);
 
 /** Asked at the tap, from the clock: phones pause timers (correction 3.6). */
 export const checkedLately = (checkedAt: number) => Date.now() - checkedAt <= CHECK_MAX_AGE_MS;

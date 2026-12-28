@@ -14,7 +14,7 @@ import { CHANNEL_NAMES, messageContent } from "@/resources/messages";
 import { RootState } from "@/store/redux";
 import { FollowUp, FollowUpInput, OpenRowData, SentQuestion, SentSheetProps } from "@/types/today";
 import { formatInZone } from "@/utils/format";
-import { answerBody, isPaper } from "@/utils/message";
+import { answerBody, leavesFollowUp } from "@/utils/message";
 import { ButtonVariant, FollowUpChoice, HttpMethod, MessageAnswer, MessageResponse } from "@/utils/enum";
 
 const Answer = ({ question, followUp, onStale, onAnswered }: { question: SentQuestion; followUp: FollowUp; onStale: () => void; onAnswered: SentSheetProps["onAnswered"] }) => {
@@ -53,9 +53,9 @@ const Answer = ({ question, followUp, onStale, onAnswered }: { question: SentQue
     }
   };
 
-  const paper = isPaper(question.purpose);
+  const keepsNext = leavesFollowUp(question.purpose);
   const yes = () => {
-    const chosen = paper ? { choice: FollowUpChoice.Keep } : next.read();
+    const chosen = keepsNext ? { choice: FollowUpChoice.Keep } : next.read();
     if (chosen) void send(MessageAnswer.Sent, chosen);
   };
 
@@ -71,7 +71,7 @@ const Answer = ({ question, followUp, onStale, onAnswered }: { question: SentQue
         </Button>
       </div>
       <FormError message={error} />
-      {paper ? <p className="text-c14 text-c334155">{messageContent.wrongChat}</p> : <FollowUpPicker state={next} />}
+      {keepsNext ? <p className="text-c14 text-c334155">{messageContent.wrongChat}</p> : <FollowUpPicker state={next} />}
     </div>
   );
 };

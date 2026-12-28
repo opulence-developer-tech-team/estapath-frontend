@@ -71,6 +71,8 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
       return [messageContent.corrected];
     case SystemEventType.ToldReceiptInvalid:
       return [messageContent.toldInvalid(entry.receipt?.number ?? "")];
+    case SystemEventType.ToldDayChanged:
+      return [messageContent.toldDay];
     case SystemEventType.NoteHidden:
       return [timelineContent.noteHidden];
     case SystemEventType.InspectionScheduled: {
