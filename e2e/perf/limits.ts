@@ -30,6 +30,13 @@ export const USABLE_LIMIT_MS: Record<string, number> = {
   "Performance: AI": 7_500,
   "Behind a figure": 7_500,
   "My figures": 7_500,
+  // Decided by the owner on 29 December 2026 with the approval of Phase 7b,
+  // whose check had medians of 6,804 to 7,043 ms (doc 10 §8.18). Limits
+  // against getting worse, not the goal.
+  "Receipt for the buyer": 7_500,
+  "A statement": 7_500,
+  "Group days": 7_500,
+  "A group day": 7_500,
 };
 
 export const FIRST_VISIT = "first";
@@ -84,9 +91,6 @@ export const medianOverLimit = (runs: UsableRow[][], limits: Record<string, numb
 // fresh session (RUNBOOK §14), on every run.
 export const CONTENT_BUDGET_MS = 2_500;
 export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments", "A sale", "A buyer", "Daily list", "Performance", "Performance: Collections", "Performance: Reps", "Performance: Sources", "Performance: AI", "Behind a figure", "My figures", "Receipt for the buyer", "A statement", "Group days", "A group day"];
-// Phase 7b (17 §C3): held to the content limit; their "usable" limits are
-// proposed to the owner with the phase's report, and reported until then.
-export const NO_USABLE_LIMIT_YET: string[] = ["Receipt for the buyer", "A statement", "Group days", "A group day"];
 
 export interface ContentRow extends UsableRow {
   mainContentMs: number;
