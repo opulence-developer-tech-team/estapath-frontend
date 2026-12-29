@@ -1,5 +1,7 @@
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn, greeting, openMenu } from "./helpers";
+import { dropReadsAtEnd, SEEDED, signIn, greeting, openMenu } from "./helpers";
+
+dropReadsAtEnd(test);
 
 // Visited pages stay mounted but hidden, so fields and messages are looked
 // up among the visible ones only.

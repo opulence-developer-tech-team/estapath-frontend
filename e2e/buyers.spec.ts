@@ -1,7 +1,9 @@
 import crypto from "crypto";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, signIn, greeting, openMenu, clearServerFaults, setServerFaults } from "./helpers";
+import { dropReadsAtEnd, SEEDED, signIn, greeting, openMenu, clearServerFaults, setServerFaults } from "./helpers";
+
+dropReadsAtEnd(test);
 
 // Phase 3 "done when" (§13, with Q32 followed strictly): a sales rep adds a
 // buyer on a phone and moves them through every stage set by hand, Enquiry

@@ -28,7 +28,7 @@ import { placeholders } from "@/resources/placeholders";
 import { RootState } from "@/store/redux";
 import { DayPerson, GroupDayBuyer, GroupDayData } from "@/types/groupDay";
 import { ServerScreenProps } from "@/types/serverData";
-import { ButtonVariant, HttpMethod, LoadingShape, Role } from "@/utils/enum";
+import { ButtonVariant, HttpMethod, InspectionStatus, LoadingShape, Role } from "@/utils/enum";
 import { InspectionDayStatus } from "@/utils/paperEnum";
 import { formatInZone } from "@/utils/format";
 import { dayState } from "@/utils/groupDay";
@@ -131,6 +131,92 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
     });
   };
 
+  const details = (
+    <section aria-label={groupDaysContent.title} className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-c18 font-inter-700 tabular-nums text-c0f172a">{day.status === InspectionDayStatus.Cancelled ? DAY_STATUS[day.status].label : groupDaysContent.seats(day.seatsTaken, day.seats)}</p>
+        <StatusBadge label={state.label} tone={state.tone} />
+      </div>
+      <dl className="grid gap-x-6 gap-y-2 text-c16 sm:grid-cols-2">
+        {[
+          [groupDaysContent.meetAt, day.meetingPoint],
+          [groupDaysContent.inCharge, day.inCharge.name],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-c14 text-c5b6b80">{label}</dt>
+            <dd className="wrap-break-word text-c0f172a">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {day.note && <p className="whitespace-pre-line wrap-break-word text-c14 text-c334155">{day.note}</p>}
+      {day.cancelReason && <p className="wrap-break-word text-c16 text-c334155">{groupDaysContent.cancelledBecause(day.cancelReason)}</p>}
+      {can.canChange && (
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href={groupDayChangePage(id)} variant={ButtonVariant.Secondary}>
+            {groupDaysContent.change}
+          </ButtonLink>
+          <Button variant={ButtonVariant.Secondary} onClick={() => openSheet(DaySheet.Gate)}>
+            {groupDaysContent.gate}
+          </Button>
+          <Button variant={ButtonVariant.Danger} onClick={() => openSheet(DaySheet.Cancel)}>
+            {groupDaysContent.cancelDay}
+          </Button>
+        </div>
+      )}
+      {data.gate && <p className="text-c14 wrap-break-word text-c334155">{groupDaysContent.gateNow(data.gate.name)}</p>}
+      {can.canClose && day.isMarking && (
+        <Button className="self-start" onClick={() => openSheet(DaySheet.Close)}>
+          {groupDaysContent.close}
+        </Button>
+      )}
+      {can.canReopen && (
+        <Button variant={ButtonVariant.Secondary} className="self-start" isLoading={reopen.isLoading} onClick={() => reopen.sendHttpRequest({ requestConfig: { url: `${groupDayApi(id)}/reopen`, method: HttpMethod.Post }, successRes: () => changed(groupDaysContent.reopened) })}>
+          {groupDaysContent.reopen}
+        </Button>
+      )}
+    </section>
+  );
+  const add = isOpen && <ButtonLink href={groupDayAddPage(id)}>{groupDaysContent.addBuyers}</ButtonLink>;
+  const invite = isOpen && !day.stillToClose && (
+    <ButtonLink href={groupDayInvitePage(id)} variant={ButtonVariant.Secondary} className="self-start">
+      {groupDaysContent.invite}
+    </ButtonLink>
+  );
+  const others = !isOwner && !can.canMarkAll && <p className="text-c14 text-c5b6b80">{groupDaysContent.others}</p>;
+  const figures = (day.isMarking || day.status === InspectionDayStatus.Closed) && <DayFigures figures={data.figures} isOwner={isOwner} />;
+  const onDay = buyers.filter((row) => row.isOnDay);
+  const marked = (status: InspectionStatus) => onDay.filter((row) => row.status === status).length;
+  const list = (
+    <>
+      {buyers.length >= SEARCH_FROM && (
+        <Input label={groupDaysContent.search} type="search" inputMode="search" autoComplete="off" placeholder={placeholders.buyerSearch()} value={search} disabled={!hydrated} onChange={(event) => setSearch(event.target.value)} />
+      )}
+      {!buyers.length && <EmptyState message={isOwner ? groupDaysContent.noBuyers : groupDaysContent.noBuyersOfYours} />}
+      {buyers.length > 0 && !shown.length && <EmptyState message={groupDaysContent.noMatch} />}
+      {shown.length > 0 && (
+        <ul aria-label={title} className="divide-y divide-cf1f5f9 overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
+          {shown.map((row) => (
+            <DayBuyerRow
+              key={row.inspectionId}
+              day={day}
+              row={row}
+              waiting={gate.waiting.find((mark) => mark.buyerId === row.buyer.id)}
+              showRep={isOwner}
+              isUndoing={undo.isLoading && undoing === row.buyer.id}
+              onMark={(mark) => gate.tap(row.buyer.id, mark, row.status)}
+              onUndo={() => undoMark(row)}
+              onEdit={() => {
+                setEditing(row);
+                openSheet(DaySheet.Buyer);
+              }}
+              onOutcome={() => setCame(row)}
+            />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+
   return (
     <div data-ui-m>
       {back}
@@ -151,99 +237,44 @@ export default function GroupDayPage(props: ServerScreenProps<[GroupDayData]>) {
             </Button>
           </div>
         ))}
-        <section aria-label={groupDaysContent.title} className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-c18 font-inter-700 tabular-nums text-c0f172a">{day.status === InspectionDayStatus.Cancelled ? DAY_STATUS[day.status].label : groupDaysContent.seats(day.seatsTaken, day.seats)}</p>
-            <StatusBadge label={state.label} tone={state.tone} />
-          </div>
-          <dl className="grid gap-x-6 gap-y-2 text-c16 sm:grid-cols-2">
-            {[
-              [groupDaysContent.meetAt, day.meetingPoint],
-              [groupDaysContent.inCharge, day.inCharge.name],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-c14 text-c5b6b80">{label}</dt>
-                <dd className="wrap-break-word text-c0f172a">{value}</dd>
+        {day.isMarking ? (
+          // At the gate a queue is waiting: the list first, the rest under it.
+          <>
+            <section aria-label={title} className="flex flex-col gap-3">
+              <h2 className="sr-only">{title}</h2>
+              <p className="text-c16 font-inter-600 tabular-nums text-c0f172a">{groupDaysContent.counts(marked(InspectionStatus.Completed), marked(InspectionStatus.NoShow), marked(InspectionStatus.Scheduled))}</p>
+              <Button variant={ButtonVariant.Secondary} onClick={() => openSheet(DaySheet.Arrival)}>
+                {groupDaysContent.arrival}
+              </Button>
+              {list}
+              {others}
+              <div className="flex flex-wrap gap-2">
+                {add}
+                {invite}
               </div>
-            ))}
-          </dl>
-          {day.note && <p className="whitespace-pre-line wrap-break-word text-c14 text-c334155">{day.note}</p>}
-          {day.cancelReason && <p className="wrap-break-word text-c16 text-c334155">{groupDaysContent.cancelledBecause(day.cancelReason)}</p>}
-          {can.canChange && (
-            <div className="flex flex-wrap gap-2">
-              <ButtonLink href={groupDayChangePage(id)} variant={ButtonVariant.Secondary}>
-                {groupDaysContent.change}
-              </ButtonLink>
-              <Button variant={ButtonVariant.Secondary} onClick={() => openSheet(DaySheet.Gate)}>
-                {groupDaysContent.gate}
-              </Button>
-              <Button variant={ButtonVariant.Danger} onClick={() => openSheet(DaySheet.Cancel)}>
-                {groupDaysContent.cancelDay}
-              </Button>
-            </div>
-          )}
-          {data.gate && <p className="text-c14 wrap-break-word text-c334155">{groupDaysContent.gateNow(data.gate.name)}</p>}
-          {can.canClose && day.isMarking && (
-            <Button className="self-start" onClick={() => openSheet(DaySheet.Close)}>
-              {groupDaysContent.close}
-            </Button>
-          )}
-          {can.canReopen && (
-            <Button variant={ButtonVariant.Secondary} className="self-start" isLoading={reopen.isLoading} onClick={() => reopen.sendHttpRequest({ requestConfig: { url: `${groupDayApi(id)}/reopen`, method: HttpMethod.Post }, successRes: () => changed(groupDaysContent.reopened) })}>
-              {groupDaysContent.reopen}
-            </Button>
-          )}
-        </section>
-
-        <DayToTell {...people} />
-
-        {day.isMarking || day.status === InspectionDayStatus.Closed ? <DayFigures figures={data.figures} isOwner={isOwner} /> : null}
-
-        <section aria-label={title} className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-c18 font-inter-700 text-c0f172a">
-              {title} <span className="tabular-nums text-c5b6b80">{buyers.filter((row) => row.isOnDay).length}</span>
-            </h2>
-            {isOpen && <ButtonLink href={groupDayAddPage(id)}>{groupDaysContent.addBuyers}</ButtonLink>}
-          </div>
-          {isOpen && !day.stillToClose && (
-            <ButtonLink href={groupDayInvitePage(id)} variant={ButtonVariant.Secondary} className="self-start">
-              {groupDaysContent.invite}
-            </ButtonLink>
-          )}
-          {!isOwner && !can.canMarkAll && <p className="text-c14 text-c5b6b80">{groupDaysContent.others}</p>}
-          {day.isMarking && (
-            <Button variant={ButtonVariant.Secondary} onClick={() => openSheet(DaySheet.Arrival)}>
-              {groupDaysContent.arrival}
-            </Button>
-          )}
-          {buyers.length >= SEARCH_FROM && (
-            <Input label={groupDaysContent.search} type="search" inputMode="search" autoComplete="off" placeholder={placeholders.buyerSearch()} value={search} disabled={!hydrated} onChange={(event) => setSearch(event.target.value)} />
-          )}
-          {!buyers.length && <EmptyState message={isOwner ? groupDaysContent.noBuyers : groupDaysContent.noBuyersOfYours} />}
-          {buyers.length > 0 && !shown.length && <EmptyState message={groupDaysContent.noMatch} />}
-          {shown.length > 0 && (
-            <ul aria-label={title} className="divide-y divide-cf1f5f9 overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
-              {shown.map((row) => (
-                <DayBuyerRow
-                  key={row.inspectionId}
-                  day={day}
-                  row={row}
-                  waiting={gate.waiting.find((mark) => mark.buyerId === row.buyer.id)}
-                  showRep={isOwner}
-                  isUndoing={undo.isLoading && undoing === row.buyer.id}
-                  onMark={(mark) => gate.tap(row.buyer.id, mark, row.status)}
-                  onUndo={() => undoMark(row)}
-                  onEdit={() => {
-                    setEditing(row);
-                    openSheet(DaySheet.Buyer);
-                  }}
-                  onOutcome={() => setCame(row)}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
+            </section>
+            {details}
+            <DayToTell {...people} />
+            {figures}
+          </>
+        ) : (
+          <>
+            {details}
+            <DayToTell {...people} />
+            {figures}
+            <section aria-label={title} className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-c18 font-inter-700 text-c0f172a">
+                  {title} <span className="tabular-nums text-c5b6b80">{onDay.length}</span>
+                </h2>
+                {add}
+              </div>
+              {invite}
+              {others}
+              {list}
+            </section>
+          </>
+        )}
 
         <DayAsked {...people} />
       </div>

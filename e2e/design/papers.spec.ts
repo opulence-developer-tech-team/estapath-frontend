@@ -9,6 +9,9 @@ import { saveShot } from "../shotFile";
 import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
 import { lagosAt, lagosDay, letters, qaRecords, readApi, sheet, shown } from "../walkthrough/today";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
+import { dropReadsAtEnd } from "../helpers";
+
+dropReadsAtEnd(test);
 
 // Phase 7b (doc 17): the receipt and the statement for the buyer, on screen
 // and as files on A4 and across a phone; the company's logo and address; and

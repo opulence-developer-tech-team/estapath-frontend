@@ -1,5 +1,7 @@
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn, greeting, openMenu } from "./helpers";
+import { dropReadsAtEnd, SEEDED, signIn, greeting, openMenu } from "./helpers";
+
+dropReadsAtEnd(test);
 
 // Phase 5a: Estapath AI on a phone, against the fake AI provider.
 

@@ -3,7 +3,9 @@ import fs from "fs";
 import path from "path";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, greeting, signIn } from "./helpers";
+import { dropReadsAtEnd, SEEDED, greeting, signIn } from "./helpers";
+
+dropReadsAtEnd(test);
 
 // Phase 5b on a phone: importing the clean sample ledger into a QA estate
 // (its own, with the two plans of 09 §11 and plots A1 and A2), through

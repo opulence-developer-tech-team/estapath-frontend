@@ -95,7 +95,13 @@ test("on Today: straight to the form, and the row goes when it is saved", async 
   await sheet(page).getByLabel("Interest").selectOption({ label: "Interested" });
   await sheet(page).getByRole("button", { name: "Save outcome" }).click();
   await page.getByRole("button", { name: "Not now" }).filter(visible).click();
-  await expect(row).toHaveCount(0);
+  // Off the day's list. With nothing planned they are under "No next step" now
+  // (15 §2.3), so their name may well be on the page again.
+  await expect(rows.filter({ hasText: name })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "How did it go?", exact: true })).toHaveCount(0);
+  const after = await read(page.request, `/daily-list/buyers/${ids[0]}`);
+  expect([after.section, after.row.reason]).toEqual(["no_next_step", "no_next_step"]);
+  expect(after.row.line).toMatch(/^No next step\. Came on \d+ \w{3}$/);
   const { inspections } = await read(page.request, `/inspections?buyerId=${ids[0]}`);
   expect(inspections[0]).toMatchObject({ status: "completed", needsOutcome: false, outcome: { interestLevel: "medium" } });
 });

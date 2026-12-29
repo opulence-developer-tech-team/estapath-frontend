@@ -1,6 +1,10 @@
-import { expect, Page, test } from "@playwright/test";
-import { greeting, SEEDED, signIn } from "./helpers";
+import crypto from "crypto";
+import { expect, Locator, Page, test } from "@playwright/test";
+import { E2E } from "../playwright.config";
+import { dropReadsAtEnd, greeting, SEEDED, signIn } from "./helpers";
 import { clickSignOut } from "./signOut";
+
+dropReadsAtEnd(test);
 
 // 17 §B4, slice 7b.7: at the gate. Marks, undo, no signal, somebody who isn't
 // on the list, who can mark everyone, and closing.
@@ -244,4 +248,70 @@ test("undo while the mark is still on its way takes it back at the server too", 
   const { data } = await (await read).json();
   expect(data.buyers.map((buyer: { status: string }) => buyer.status)).toEqual(["scheduled"]);
   await expect(page.getByRole("button", { name: `Came: ${name}` })).toBeVisible();
+});
+
+// 29 December 2026: on a phone the first "Came" was about 1,300 px down, under
+// the day's details and its figures. A queue is waiting while the page is read.
+test("while marking is open the list comes first: Came is on the screen without scrolling; before and after, the page is as it was", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enter(page, SEEDED.owner);
+  const { request } = page;
+  const write = async (route: string, data: unknown) => {
+    const res = await request.post(`${E2E.apiUrl}/api/v1${route}`, { headers: { Origin: E2E.appUrl, "Idempotency-Key": crypto.randomUUID() }, data });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    return (await res.json()).data;
+  };
+  const read = async (route: string) => (await (await request.get(`${E2E.apiUrl}/api/v1${route}`)).json()).data;
+  const estateId = (await read("/estates")).estates[0].id;
+  const inChargeUserId = (await read("/auth/me")).user.id;
+  const dayAt = async (startsAt: Date) => (await write("/inspection-days", { estateId, startsAt: startsAt.toISOString(), meetingPoint: "QA estate gate", inChargeUserId, seats: 60, note: "Bring the layout plan and two umbrellas." })).day.id as string;
+
+  // Eight, so that the list has its own search too.
+  const run = Date.now();
+  const buyers: { buyerId: string }[] = [];
+  for (let n = 1; n <= 8; n++) {
+    const { buyer } = await write("/buyers", { name: `Queue ${n} Gate ${run}`, phone: `0809${String(crypto.randomInt(10_000_000)).padStart(7, "0")}`, source: "whatsapp", confirmSimilar: true, assignedUserId: inChargeUserId });
+    buyers.push({ buyerId: buyer.id });
+  }
+  const today = await dayAt(new Date());
+  await write(`/inspection-days/${today}/buyers`, { buyers });
+  const later = await dayAt(new Date(Date.now() + 5 * 86_400_000));
+
+  const list = page.getByRole("list", { name: "Buyers", exact: true });
+  const details = page.getByRole("region", { name: "Group days", exact: true });
+  const top = async (part: Locator) => (await part.filter({ visible: true }).first().boundingBox())!.y;
+  const inOrder = async (...parts: Locator[]) => {
+    const tops: number[] = [];
+    for (const part of parts) tops.push(await top(part));
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  };
+
+  await page.goto(`/inspections/days/${today}`);
+  const first = page.getByRole("button", { name: /^Came: Queue/ }).first();
+  await expect(first).toBeEnabled();
+  const box = (await first.boundingBox())!;
+  const bar = (await page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).boundingBox())!;
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  const counts = page.getByText("0 came · 0 didn't come · 8 not marked");
+  const arrival = page.getByRole("button", { name: "Someone else came" });
+  const figures = page.getByRole("region", { name: "This day in numbers" });
+  await inOrder(counts, arrival, page.getByRole("searchbox", { name: "Find a buyer" }), list, page.getByRole("link", { name: "Add buyers" }), details, figures);
+
+  // One waiting: said first, above everything else.
+  await page.route("**/marks", (route) => route.abort());
+  await first.click();
+  await inOrder(page.getByText(/^1 mark is waiting to be saved\./), counts, arrival, list);
+  await page.unroute("**/marks");
+  await page.reload();
+  await expect(page.getByText("1 came · 0 didn't come · 7 not marked")).toBeVisible();
+
+  await page.getByRole("button", { name: "Close the day" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Mark these 7/ }).click();
+  await expect(page.getByRole("button", { name: "Open it again" })).toBeVisible();
+  await inOrder(details, figures, list);
+  await expect(page.getByText(/came · .+ not marked/)).toHaveCount(0);
+  await page.goto(`/inspections/days/${later}`);
+  await inOrder(details, page.getByRole("link", { name: "Add buyers" }), page.getByText("Nobody is on the list yet."));
+  await expect(arrival).toHaveCount(0);
 });

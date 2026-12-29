@@ -19,6 +19,9 @@ let phone = Date.now() % 10_000_000;
 const newBuyer = async (page: Page, name: string, assignedUserId?: string) =>
   (await api(page, "POST", "/buyers", { name, phone: `0810${String(++phone % 10_000_000).padStart(7, "0")}`, source: "facebook", assignedUserId, confirmSimilar: true })).buyer as { id: string };
 const card = (page: Page, metric: string) => page.locator(`[data-metric="${metric}"]`).filter({ visible: true });
+// The form's own box, by its whole name: a page just left is still there for a
+// moment, and its lists and charts have the same words in their names.
+const figureBox = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });
 const figure = async (page: Page, metric: string, label: string) => {
   const link = card(page, metric).getByRole("link", { name: new RegExp(`^${label}: `) });
   await expect(card(page, metric)).toBeVisible();
@@ -425,12 +428,12 @@ test("the Owner types a month from before Estapath, and the next month is compar
   const save = page.getByRole("button", { name: "Save these figures" });
   await save.click();
   await expect(page.getByRole("alert").filter({ hasText: "at least one" }).filter({ visible: true })).toBeVisible();
-  await page.getByLabel("Enquiries").fill("five");
+  await figureBox(page, "Enquiries").fill("five");
   await save.click();
   await expect(page.getByRole("alert").filter({ hasText: "Enquiries: type a whole number" }).filter({ visible: true })).toBeVisible();
-  await page.getByLabel("Enquiries").fill("5");
-  await page.getByLabel("Average hours to first contact").fill("10");
-  await page.getByLabel("Collected in the month").fill("4,000,000");
+  await figureBox(page, "Enquiries").fill("5");
+  await figureBox(page, "Average hours to first contact").fill("10");
+  await figureBox(page, "Collected in the month").fill("4,000,000");
   await save.click();
 
   await expect(page).toHaveURL(/\/performance\?from=2026-03-01&to=2026-03-31/);
@@ -442,10 +445,10 @@ test("the Owner types a month from before Estapath, and the next month is compar
 
   // Corrected: what was typed is there, and emptying a box takes it away.
   await page.getByRole("link", { name: "Change them" }).click();
-  await expect(page.getByLabel("Enquiries")).toHaveValue("5");
-  await expect(page.getByLabel("Average hours to first contact")).toHaveValue("10");
-  await expect(page.getByLabel("Collected in the month")).toHaveValue("4000000");
-  await page.getByLabel("Collected in the month").fill("");
+  await expect(figureBox(page, "Enquiries")).toHaveValue("5");
+  await expect(figureBox(page, "Average hours to first contact")).toHaveValue("10");
+  await expect(figureBox(page, "Collected in the month")).toHaveValue("4000000");
+  await figureBox(page, "Collected in the month").fill("");
   await save.click();
   await expect(page).toHaveURL(/section=collections/);
   await expect(card(page, "collected")).toBeVisible();
@@ -460,8 +463,8 @@ test("part of a month beside a whole typed one, for one person; a rep sees it bu
   await page.goto(`/performance?person=${rep.id}`);
   await page.getByRole("link", { name: "Add them to compare" }).click();
   await expect(page.getByRole("combobox", { name: "Whose figures" }).filter({ visible: true })).toHaveValue(rep.id);
-  await page.getByLabel("Enquiries").fill("24");
-  await page.getByLabel("Overdue follow-ups at the end of the month").fill("7");
+  await figureBox(page, "Enquiries").fill("24");
+  await figureBox(page, "Overdue follow-ups at the end of the month").fill("7");
   await page.getByRole("button", { name: "Save these figures" }).click();
   await expect(page).toHaveURL(new RegExp(`/performance\\?person=${rep.id}`));
   await expect(card(page, "enquiries")).toContainText(/\w+ \d{4}, whole month: 24/);
@@ -483,12 +486,12 @@ test("a month Estapath has can't be typed, and two people at once don't undo eac
   await page.goto("/performance/earlier?month=2030-01");
   await expect(page.getByText(/^Estapath already has January 2030\. The latest month you can type is/).filter({ visible: true })).toBeVisible();
   await page.getByRole("combobox", { name: "Month" }).selectOption({ label: "January 2026" });
-  await page.getByLabel("Purchases").fill("3");
+  await figureBox(page, "Purchases").fill("3");
   await api(page, "PUT", "/metrics/baselines/2026-01", { version: 0, metrics: { purchases: 9 } });
   await page.getByRole("button", { name: "Save these figures" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Someone else changed these figures" }).filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "Show the latest figures" }).click();
-  await expect(page.getByLabel("Purchases")).toHaveValue("9");
+  await expect(figureBox(page, "Purchases")).toHaveValue("9");
   await expect(page.getByRole("combobox", { name: "Month" }).filter({ visible: true })).toHaveValue("2026-01");
 });
 

@@ -105,6 +105,7 @@ export const groupDaysContent = {
   editShort: "Change",
 
   // At the gate
+  counts: (came: number, didNotCome: number, notMarked: number) => `${came} came · ${didNotCome} didn't come · ${notMarked} not marked`,
   mark: (what: string, name: string) => `${what}: ${name}`,
   undo: "Undo",
   undoFor: (name: string) => `Undo the mark on ${name}`,

@@ -1,8 +1,10 @@
 import crypto from "crypto";
 import { APIRequestContext, expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { greeting, SEEDED, signIn, watchErrors } from "./helpers";
+import { dropReadsAtEnd, greeting, SEEDED, signIn, watchErrors } from "./helpers";
 import { shared, withoutLeaving, withShareSheet } from "./shareSheet";
+
+dropReadsAtEnd(test);
 
 // Phase 7b (17 §A2, §A6): a receipt handed to the phone's share sheet or sent
 // as text, "Did you send it?", and telling a buyer who holds one that is no

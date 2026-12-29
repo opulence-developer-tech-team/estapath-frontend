@@ -1,6 +1,8 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, greeting, latestEmail, openMainAction, signIn, uniqueEmail } from "./helpers";
+import { dropReadsAtEnd, SEEDED, greeting, latestEmail, openMainAction, signIn, uniqueEmail } from "./helpers";
+
+dropReadsAtEnd(test);
 
 // A1 (14 December 2026): the server saves, but its answer reaches the phone
 // after the browser stopped waiting (15 s; 30 s for money). The person sees

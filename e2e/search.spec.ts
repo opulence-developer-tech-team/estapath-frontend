@@ -1,5 +1,7 @@
 import { expect, Page, test } from "@playwright/test";
-import { SEEDED, signIn } from "./helpers";
+import { dropReadsAtEnd, SEEDED, signIn } from "./helpers";
+
+dropReadsAtEnd(test);
 
 // UI-M F: one search in the header (a full-screen search on phones) finds
 // buyers, sales and payments, scoped like each list; only the latest

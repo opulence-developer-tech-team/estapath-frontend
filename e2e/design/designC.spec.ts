@@ -7,6 +7,9 @@ import { DESIGN } from "./design.config";
 import { SEEDED, seedPassword } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { saveShot } from "../shotFile";
+import { dropReadsAtEnd } from "../helpers";
+
+dropReadsAtEnd(test);
 
 // Doc 10 §8 design C: the six screens whose content comes with the page,
 // each in three states, with every design check (axe WCAG 2.1 A/AA, "e.g."

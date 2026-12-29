@@ -1,4 +1,4 @@
-import { APIRequestContext, expect, Page } from "@playwright/test";
+import { APIRequestContext, expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 
 export const SEEDED = {
@@ -9,6 +9,11 @@ export const SEEDED = {
 };
 
 export const uniqueEmail = (prefix: string) => `${prefix}.${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`;
+
+// For a file that answers through the real API (route.fetch): what is still
+// being read when a test ends is dropped, not read from a closed page
+// (tests/unit/browserTestRoutes.test.ts).
+export const dropReadsAtEnd = (on: typeof test) => on.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 
 // The latest code or link emailed to an address (test-support outbox).
 export const latestEmail = async (request: APIRequestContext, email: string) => {
