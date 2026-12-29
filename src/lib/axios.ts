@@ -90,4 +90,6 @@ axios.interceptors.response.use(undefined, async (error: AxiosError) => {
   return axios.request(config);
 });
 
+export { isAxiosError };
+
 export default axios;

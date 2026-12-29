@@ -1,7 +1,6 @@
-import { isAxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSelector } from "react-redux";
-import axios from "@/lib/axios";
+import axios, { isAxiosError } from "@/lib/axios";
 import { waitingMarks } from "@/lib/waitingMarks";
 import { groupDayBuyerApi, groupDayMarksApi } from "@/constants/groupDay";
 import { IDEMPOTENCY_HEADER } from "@/constants/sale";

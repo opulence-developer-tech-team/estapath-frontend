@@ -1,8 +1,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isAxiosError } from "axios";
 
-import axios, { isTimeout, isUnavailable, MONEY_WRITE_TIMEOUT_MS } from "@/lib/axios";
+import axios, { isAxiosError, isTimeout, isUnavailable, MONEY_WRITE_TIMEOUT_MS } from "@/lib/axios";
 import { IDEMPOTENCY_HEADER } from "@/constants/sale";
 import { newIdempotencyKey, requestSignature } from "@/utils/idempotency";
 import { HttpMethod } from "@/utils/enum";

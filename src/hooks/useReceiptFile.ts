@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { isAxiosError } from "axios";
-import axios from "@/lib/axios";
+import axios, { isAxiosError } from "@/lib/axios";
 
 // A made PDF, fetched with the session and kept in memory. It is on the
 // phone before the button works: a share sheet opens only straight after a
