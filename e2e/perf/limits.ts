@@ -94,6 +94,8 @@ export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buye
 
 export interface ContentRow extends UsableRow {
   mainContentMs: number;
+  // Noted by the page in the frame itself; reported beside mainContentMs.
+  shownMs?: number | null;
 }
 
 export interface ContentMiss {

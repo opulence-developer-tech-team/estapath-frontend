@@ -9,7 +9,8 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY package.json package-lock.json ./
-RUN npm ci
+# The download cache stays on this computer: a dropped connection continues where it was.
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 COPY . .
 # NEXT_PUBLIC_ values are inlined into the bundle, so the API address is a

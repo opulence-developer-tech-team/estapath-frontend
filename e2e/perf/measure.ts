@@ -2,6 +2,7 @@ import { expect, Locator, Page, Request, Response } from "@playwright/test";
 import { apiCallsDuring } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { Machine, machineNow } from "./machine";
+import { noteFrames, shownSince, watchTap } from "./shown";
 
 // Page speed (11 December, Part B; doc 10 §8 on 14 December): how long a
 // screen takes, from asking for it to
@@ -30,6 +31,9 @@ export interface ScreenTiming {
   // Content visible, in milliseconds: the heading is shown and no skeleton
   // or busy list is left. It says nothing about the scripts having run.
   mainContentMs: number;
+  // The same moment, noted by the page in the frame it happened (shown.ts):
+  // mainContentMs is found by looking now and then, so it can be later.
+  shownMs: number | null;
   // Usable, in milliseconds: the scripts have run and a button responds
   // (More on a phone, the search field on a desktop). Not measured for an
   // in-app tap, where the scripts are already running.
@@ -138,9 +142,10 @@ export const usable = async (page: Page, timeoutMs = 90_000) => {
 };
 
 // Records what one screen load asks for, then measures it.
+// `open` answers when it began, on the browser's own clock.
 // `signedIn`: a screen inside the app, with its menu (not the public estate
 // page), so its usable moment can be measured.
-const record = async (page: Page, screen: string, visit: Visit, signedIn: boolean, open: () => Promise<void>, settleMs = 1_500): Promise<ScreenTiming> => {
+const record = async (page: Page, screen: string, visit: Visit, signedIn: boolean, open: () => Promise<number>, settleMs = 1_500): Promise<ScreenTiming> => {
   const calls: { shape: string; exact: string }[] = [];
   const sizes: Promise<void>[] = [];
   let jsBytes = 0;
@@ -169,18 +174,21 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
     );
   };
   let mainContentMs = 0;
+  let shownMs: number | null = null;
   let usableMs: number | null = null;
   let latinExtChars: string[] = [];
   const machine = await machineNow();
+  await noteFrames(page);
   const logged = await apiCallsDuring(async () => {
     page.on("request", onRequest);
     page.on("response", onResponse);
     const started = Date.now();
-    await open();
+    const from = await open();
     await Promise.all([
       mainContent(page).then(() => void (mainContentMs = Date.now() - started)),
       !signedIn || visit === Visit.InApp ? Promise.resolve() : usable(page).then(() => void (usableMs = Date.now() - started)),
     ]);
+    shownMs = await shownSince(page, from);
     // A second fetch of the same data just after the content counts too.
     await page.waitForTimeout(settleMs);
     latinExtChars = await latinExtCharsOnPage(page).catch(() => []);
@@ -209,6 +217,7 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
     screen,
     visit,
     mainContentMs,
+    shownMs,
     usableMs,
     apiCalls: calls.map((call) => call.shape),
     loggedCalls,
@@ -227,13 +236,18 @@ const record = async (page: Page, screen: string, visit: Visit, signedIn: boolea
 export const measureLoad = async (page: Page, screen: string, path: string, visit: Visit.First | Visit.ExpiredCookie | Visit.Return) => {
   // A blank page first, so the timing starts from nothing on screen.
   await page.goto("about:blank");
-  return record(page, screen, visit, !path.startsWith("/e/"), async () => void (await page.goto(path, { waitUntil: "commit" })));
+  return record(page, screen, visit, !path.startsWith("/e/"), async () => {
+    await page.goto(path, { waitUntil: "commit" });
+    return 0;
+  });
 };
 
 // Going to `path` from inside the app, as a menu tap or a link does.
 export const measureInApp = async (page: Page, screen: string, path: string) =>
   record(page, screen, Visit.InApp, true, async () => {
+    const from = await watchTap(page, path);
     await page.evaluate((target) => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push(target), path);
     // With its query when it has one: two sections of Performance share a path.
     await page.waitForURL((url) => (path.includes("?") ? `${url.pathname}${url.search}` : url.pathname) === path, { timeout: 90_000 });
+    return from;
   });

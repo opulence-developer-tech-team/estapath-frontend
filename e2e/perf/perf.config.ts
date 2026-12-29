@@ -55,6 +55,12 @@ export default defineConfig({
     { name: "papers-api", testMatch: /papersApi\.spec\.ts/ },
     // Doc 18 §D: ten statement files at once.
     { name: "papers-at-once", testMatch: /papersAtOnce\.spec\.ts/ },
+    // Doc 18 §F, correction 9: photos and the largest files through the API.
+    { name: "files-at-once", testMatch: /filesAtOnce\.spec\.ts/ },
+    // Doc 18 §D, correction 10: the drawing thread in the built image.
+    { name: "papers-thread", testMatch: /papersThread\.spec\.ts/ },
+    // Doc 18 §A3, correction 8: what the proxy must keep.
+    { name: "proxy", testMatch: /proxy\.spec\.ts/ },
     // Doc 17 §C3: how long until the file can be shared, on slow 3G.
     { name: "phone-papers", testMatch: /papersReady\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 17 §C3: the size of each screen's first-visit JavaScript.

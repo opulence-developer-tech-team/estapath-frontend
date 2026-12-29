@@ -26,7 +26,8 @@ test("the median of the three phone runs is within each limit", () => {
   // Reported, never passed or failed.
   const again = revisits(runs);
   for (const row of again) {
-    console.log(`${row.visit.padEnd(8)} ${row.screen.padEnd(40)} runs ${row.runs.join(" · ")} ms  median ${row.medianMs} ms${row.needsCause ? "  SLOW: name the cause, or say it isn't known" : ""}`);
+    const frames = runs.flatMap((rows) => rows.filter((one) => one.visit === row.visit && one.screen === row.screen).map((one) => one.shownMs ?? Infinity)).sort((a, b) => a - b);
+    console.log(`${row.visit.padEnd(8)} ${row.screen.padEnd(40)} runs ${row.runs.join(" · ")} ms  median ${row.medianMs} ms (the frame itself ${frames[Math.floor(frames.length / 2)] ?? "-"} ms)${row.needsCause ? "  SLOW: name the cause, or say it isn't known" : ""}`);
   }
   const misses = contentMisses(runs);
   const over = medianOverLimit(runs);
