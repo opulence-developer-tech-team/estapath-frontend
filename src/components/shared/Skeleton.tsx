@@ -5,12 +5,12 @@ import { SkeletonFrameProps, SkeletonProps } from "@/types/shared";
 // page doesn't jump when it arrives. They pulse gently; not at all when the
 // device asks for reduced motion.
 export function Skeleton({ className }: SkeletonProps) {
-  return <span aria-hidden className={cn("block rounded-c10 bg-ce2e8f0 motion-safe:animate-pulse", className)} />;
+  return <span aria-hidden className={cn("ui-skeleton block bg-ce2e8f0 motion-safe:animate-pulse", className)} />;
 }
 
 // A line of text: as tall as the text's line, a little shorter than a full line.
 export function SkeletonText({ className }: SkeletonProps) {
-  return <Skeleton className={cn("h-4 w-3/4 rounded-full", className)} />;
+  return <Skeleton className={cn("ui-text-line rounded-full", className)} />;
 }
 
 // Wraps a page's shapes: one status message for screen readers (the shapes

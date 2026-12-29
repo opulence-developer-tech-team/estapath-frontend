@@ -1,3 +1,4 @@
+import type { LinkProps } from "next/link";
 import { BadgeTone, ButtonVariant, IconName, LoadingShape, NavLayout, NavTheme } from "@/utils/enum";
 
 // A part whose scripts come when it is opened: itself once they are here.
@@ -103,6 +104,19 @@ export interface SecurityHeaderOptions {
   nonce: string;
   // The page was requested over HTTPS (directly or behind a proxy).
   https: boolean;
+}
+
+// Next's Link; `prefetch` is decided for it (doc 18 §B).
+export interface PageLinkProps extends Omit<LinkProps<string>, "prefetch">, Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps<string>> {
+  ref?: React.Ref<HTMLAnchorElement>;
+  // One of the menu's own screens: fetched ahead before anything else.
+  menu?: boolean;
+}
+
+export interface FetchAheadProviderProps {
+  // The menu's screens that aren't on the screen yet (More's), in order.
+  screens: string[];
+  children: React.ReactNode;
 }
 
 export interface ButtonLinkProps {

@@ -25,7 +25,7 @@ export default function Input({ label, hint, className, type = "text", id, ...pr
           type={isPassword && revealed ? "text" : type}
           aria-describedby={hint ? `${inputId}-hint` : undefined}
           className={cn(
-            "h-12 w-full rounded-c12 border border-c7c8ba1 bg-cffffff px-4 text-c16 text-c0f172a outline-none transition-colors placeholder:text-c5b6b80 focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-within:border-c1a5c48 focus-within:ring-4 focus-within:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf8fafc disabled:text-c5b6b80",
+            "h-12 w-full rounded-c12 border border-c7c8ba1 ui-input bg-cffffff px-4 text-c0f172a outline-none transition-colors placeholder:text-c5b6b80 focus:border-c1a5c48 focus:ring-4 focus:ring-ce6f0ec focus-within:border-c1a5c48 focus-within:ring-4 focus-within:ring-ce6f0ec focus-visible:outline-none disabled:bg-cf8fafc disabled:text-c5b6b80",
             isPassword && "pr-20",
             className
           )}

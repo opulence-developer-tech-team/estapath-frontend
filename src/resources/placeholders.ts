@@ -1,16 +1,18 @@
+import { eg } from "@/utils/words";
+import { buyerPlaceholders } from "@/resources/placeholdersBuyer";
+
 // UI-M B4: every text, number, email, phone and search field shows an
 // example of what to type, starting "e.g.". The label above the field stays
 // visible: a placeholder only shows an example, never the field's name.
 // Password fields have none. The colour (c5b6b80 on white, 5.6:1) passes
 // WCAG's 4.5:1. Phone examples come from the organisation's market file
 // (estapath-backend/config/markets), never a fixed country.
-const eg = (example: string) => `e.g. ${example}`;
 
 export const placeholders = {
+  ...buyerPlaceholders,
   // Today: the next follow-up
   nextStep: eg("Ask if they spoke to their spouse"),
   message: eg("Good day Amaka, would Saturday suit you for a visit?"),
-  pauseReason: eg("Travelling until the 13th"),
   confirmName: (name: string) => eg(name),
   openRecordReason: eg("The bank took back a payment"),
 
@@ -66,16 +68,9 @@ export const placeholders = {
   reference: eg("TRF-2291-0045"),
   payoutReference: eg("RFD-0012"),
   senderName: eg("Amaka Okafor"),
-  // 5c: a pasted bank alert.
-  bankAlert: eg("Credit Alert: NGN250,000.00 from AMAKA OKAFOR, Ref: TRF-2291-0045, 02/12/2026"),
   senderBank: eg("First Bank"),
-
-  // Buyers and follow-ups
-  nextAction: eg("Call back after 5pm"),
   interest: eg("500 sqm, dry land, near the gate"),
-  lostNote: eg("Bought from another developer"),
   followUp: eg("Send the payment plan breakdown"),
-  cancelReason: eg("The buyer was ill"),
   note: eg("Prefers WhatsApp to calls"),
   callNotes: eg("Asked about the 12-month plan"),
   objections: eg("Worried about the road in the rainy season"),
@@ -103,7 +98,6 @@ export const placeholders = {
   utmSource: eg("tiktok"),
   utmMedium: eg("video"),
   campaignMessage: eg("Hello, I saw your Palm Grove video. Is a 500 sqm plot still available?"),
-  pastedMessage: eg("Hi, I saw your TikTok about Palm Grove (TK-01). How much is a plot?"),
 
   // Property information
   propertySummary: eg("Dry land, 10 minutes from the Lekki toll gate"),
@@ -145,5 +139,4 @@ export const placeholders = {
   chatLostNote: eg("Bought elsewhere"),
   chatCity: eg("Ibadan"),
   chatInterest: eg("Wants to pay in instalments over 12 months"),
-  optOutUndoReason: eg("The buyer asked us to call again"),
 } as const;

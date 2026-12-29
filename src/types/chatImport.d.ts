@@ -1,3 +1,4 @@
+import { PublicBuyer } from "@/types/buyer";
 import { AiSuggestionStatus, BuyerStage, ChatDetailField, ChatFlagSource, ChatFlagType, ChatImportSource, ChatImportStatus, ChatMarker, ChatReadProblem, ChatSenderRole, ChatSuggestionKind, DateOrder, DateOrderFrom, LostReason } from "@/utils/enum";
 
 // 5d: a WhatsApp chat imported onto a buyer (GET /chat-imports/:id).
@@ -145,3 +146,6 @@ export interface ImportedMessagesPage {
   messages: ImportedMessage[];
   nextCursor: string | null;
 }
+
+// What the web server reads for the imported messages (18 Part C).
+export type ImportedMessagesData = [{ buyer: PublicBuyer }, ImportedMessagesPage, { imports: PublicChatImport[] }];

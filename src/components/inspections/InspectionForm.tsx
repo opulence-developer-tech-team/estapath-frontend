@@ -10,7 +10,8 @@ import { useHttp } from "@/hooks/useHttp";
 import { useTeamOptions } from "@/hooks/useTeamOptions";
 import { ESTATE_API } from "@/constants/estate";
 import { INSPECTION_API, inspectionApi } from "@/constants/inspection";
-import { INSPECTION_TYPE_LABELS, inspectionsContent } from "@/resources/inspections";
+import { inspectionsContent } from "@/resources/inspections";
+import { INSPECTION_TYPE_LABELS, inspectionCardContent } from "@/resources/inspectionsCard";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { PublicEstate } from "@/types/estate";
@@ -145,7 +146,7 @@ export default function InspectionForm({ buyer, inspection, onDone, onCancel }: 
           {inspection ? inspectionsContent.saveChange : inspectionsContent.save}
         </Button>
         <Button type="button" variant={ButtonVariant.Secondary} onClick={onCancel}>
-          {inspectionsContent.cancel}
+          {inspectionCardContent.cancel}
         </Button>
       </div>
     </form>

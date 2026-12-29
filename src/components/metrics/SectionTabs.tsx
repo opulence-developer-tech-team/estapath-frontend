@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { performancePage } from "@/constants/metrics";
 import { metricsContent } from "@/resources/metrics";
 import { SectionTabsProps } from "@/types/metrics";

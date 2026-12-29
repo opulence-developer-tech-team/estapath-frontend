@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useRouter } from "next/navigation";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -21,6 +21,7 @@ import { formText } from "@/utils/auth";
 import { formatMoney } from "@/utils/money";
 import { BuyerStage, ButtonVariant, CancelBuyerStage, HttpMethod, LostReason, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { salesCardContent } from "@/resources/salesCard";
 
 const STAGE_CHOICES = [
   { value: CancelBuyerStage.Negotiation, label: STAGE_LABELS[BuyerStage.Negotiation] },
@@ -78,13 +79,13 @@ export default function CancelSaleForm() {
   return (
     <>
       <Link href={salePage(sale.id)} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
-        {salesContent.back(salesContent.saleTitle(sale.unit.label))}
+        {salesContent.back(salesCardContent.saleTitle(sale.unit.label))}
       </Link>
       <PageHeader title={salesContent.cancelTitle} description={salesContent.cancelDescription} />
       <form onSubmit={handleSubmit} aria-label={salesContent.cancelTitle} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <FormError message={formError ?? cancel.error} />
         <p className="text-c16 text-c0f172a">
-          {salesContent.saleTitle(sale.unit.label)} · {sale.estate.name} · {sale.buyer.name}
+          {salesCardContent.saleTitle(sale.unit.label)} · {sale.estate.name} · {sale.buyer.name}
         </p>
         {sale.figures.paidMinor > 0 && <p className="text-c14 tabular-nums text-c334155">{salesContent.moneyOnCancelled(formatMoney(sale.figures.paidMinor, sale.currency, market.locale))}</p>}
         <TextArea label={salesContent.cancelReason} placeholder={placeholders.cancelSaleReason} name="reason" maxLength={500} rows={3} required />

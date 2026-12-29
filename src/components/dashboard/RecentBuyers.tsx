@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import BuyerListHeader from "@/components/buyers/BuyerListHeader";
 import BuyerRow from "@/components/buyers/BuyerRow";
 import { ROUTES } from "@/constants/auth";

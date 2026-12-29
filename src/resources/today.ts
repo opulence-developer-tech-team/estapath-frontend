@@ -1,5 +1,6 @@
 import { BriefLine, DailyReason, FollowUpWhen } from "@/utils/enum";
 import { joinList } from "@/utils/format";
+import { messageOpening } from "@/resources/messagesCard";
 
 const count = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
 
@@ -30,6 +31,7 @@ export const WHEN_LABELS: Record<FollowUpWhen, string> = {
 };
 
 export const todayContent = {
+  ...messageOpening,
   title: "Today",
   // Owner/Admins: their own list, and someone else's by name.
   ownList: "My list for today",
@@ -68,7 +70,6 @@ export const todayContent = {
   openToday: "Today's list",
   // An open row.
   stage: "Stage",
-  opening: "Reading this buyer…",
   brief: "What to know",
   gone: "Nothing is due for this buyer any more.",
   next: "Go on",

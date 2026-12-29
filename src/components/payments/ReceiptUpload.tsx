@@ -1,13 +1,14 @@
 "use client";
 
 import { ChangeEvent, useEffect, useId, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import ReceiptImage from "@/components/payments/ReceiptImage";
 import { useHttp } from "@/hooks/useHttp";
 import { PAYMENT_API, RECEIPT_ACCEPT, RECEIPT_MAX_BYTES, paymentPage } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
+import { receiptFileContent } from "@/resources/receiptReader";
 import { ReceiptUploadData } from "@/types/payment";
 import { formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
@@ -42,7 +43,7 @@ export default function ReceiptUpload({
     event.target.value = "";
     setProblem(null);
     if (!file) return;
-    if (file.size > RECEIPT_MAX_BYTES) return setProblem(paymentsContent.receiptTooBig);
+    if (file.size > RECEIPT_MAX_BYTES) return setProblem(receiptFileContent.receiptTooBig);
     setLocal(URL.createObjectURL(file));
     onUploading?.(true);
     void upload

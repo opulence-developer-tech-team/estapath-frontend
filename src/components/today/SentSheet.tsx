@@ -10,7 +10,8 @@ import { useFollowUp } from "@/hooks/useFollowUp";
 import { useHttp } from "@/hooks/useHttp";
 import { openMessages } from "@/lib/openMessages";
 import { messagesApi, openRowApi } from "@/constants/today";
-import { CHANNEL_NAMES, messageContent } from "@/resources/messages";
+import { messageContent } from "@/resources/messages";
+import { CHANNEL_NAMES, messageCardContent } from "@/resources/messagesCard";
 import { RootState } from "@/store/redux";
 import { FollowUp, FollowUpInput, OpenRowData, SentQuestion, SentSheetProps } from "@/types/today";
 import { formatInZone } from "@/utils/format";
@@ -96,7 +97,7 @@ export default function SentSheet({ question, onAnswered, onClose }: SentSheetPr
   };
 
   return (
-    <Sheet title={question ? messageContent.question(question.buyer.name) : ""} open={question !== null} onClose={onClose}>
+    <Sheet title={question ? messageCardContent.question(question.buyer.name) : ""} open={question !== null} onClose={onClose}>
       {question && followUp && <Answer key={`${question.key}:${JSON.stringify(followUp.current)}`} question={question} followUp={followUp} onStale={readAgain} onAnswered={onAnswered} />}
     </Sheet>
   );

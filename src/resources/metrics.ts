@@ -1,8 +1,8 @@
 import { SOURCE_LABELS } from "@/resources/buyers";
 import { AiAnswers, MetricWords } from "@/types/metrics";
 import { AiSuggestionKind, BaselineField, BuyerSource, MetricKey, PerformanceSection, PeriodChoice, RateStep, UpIs } from "@/utils/enum";
+import { plural } from "@/utils/words";
 
-const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
 // Every figure's name and what it means, in the words of 16 §2.
 export const METRICS: Record<MetricKey, MetricWords> = {

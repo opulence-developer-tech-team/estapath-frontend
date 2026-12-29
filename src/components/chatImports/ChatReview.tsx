@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -19,6 +19,7 @@ import { CHANNEL_LABELS, LOST_REASON_LABELS, STAGE_LABELS } from "@/resources/bu
 import { chatImportsContent, DETAIL_LABELS, FLAG_TITLES, LANGUAGE_LABELS } from "@/resources/chatImports";
 import { placeholders } from "@/resources/placeholders";
 import { UNIT_TYPE_LABELS } from "@/resources/units";
+import { chatCardContent } from "@/resources/chatImportsCard";
 import { RootState } from "@/store/redux";
 import { ChatImportAnswer, ChatQuote, ChatSuggestion, PublicChatImport } from "@/types/chatImport";
 import { formatCalendarDate, formatDateInZone, formatInZone, fromZonedInput } from "@/utils/format";
@@ -117,7 +118,7 @@ export default function ChatReview({ chatImport, buyerId, onAnswer, onRefresh }:
             <div className="grid grid-cols-1 gap-2 sm:flex">
               <ButtonLink href={buyerPage(buyerId)}>{chatImportsContent.backToBuyer}</ButtonLink>
               <ButtonLink href={importedMessagesPage(buyerId)} variant={ButtonVariant.Secondary}>
-                {chatImportsContent.viewMessages}
+                {chatCardContent.viewMessages}
               </ButtonLink>
             </div>
           </section>
@@ -132,7 +133,7 @@ export default function ChatReview({ chatImport, buyerId, onAnswer, onRefresh }:
           {chatImport.counts.others > 0 && <p className="text-c14 text-c334155">{chatImportsContent.othersLeftOut(chatImport.counts.others)}</p>}
           {!reviewed && (
             <Link href={importedMessagesPage(buyerId)} className="inline-flex min-h-12 items-center self-start text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
-              {chatImportsContent.viewMessages}
+              {chatCardContent.viewMessages}
             </Link>
           )}
           {read && read.messages > 0 && read.fromAt && read.toAt && (
@@ -188,7 +189,7 @@ function ChatCard({ card, buyerId, decide, busy }: { card: ChatSuggestion; buyer
   const stop = card.kind === ChatSuggestionKind.ChatFlag && card.proposal.flagType === ChatFlagType.StopContact;
 
   if (card.status !== AiSuggestionStatus.Pending) {
-    const who = card.decidedBy?.id === user?.id ? chatImportsContent.you : (card.decidedBy?.name ?? chatImportsContent.someone);
+    const who = card.decidedBy?.id === user?.id ? chatImportsContent.you : (card.decidedBy?.name ?? chatCardContent.someone);
     return (
       <li className="flex min-h-12 flex-wrap items-center gap-x-2 rounded-c12 border border-ce2e8f0 bg-cf8fafc px-4 py-3 text-c14 text-c334155">
         <span className="font-inter-600 text-c0f172a">{title}</span>

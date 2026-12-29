@@ -1,29 +1,8 @@
-import { InspectionStatus, InspectionType, InterestLevel, OutcomeField } from "@/utils/enum";
-
-export const INSPECTION_TYPE_LABELS: Record<InspectionType, string> = {
-  [InspectionType.Physical]: "Site visit",
-  [InspectionType.Video]: "Video tour",
-};
-
-export const INSPECTION_STATUS_LABELS: Record<InspectionStatus, string> = {
-  [InspectionStatus.Scheduled]: "Booked",
-  [InspectionStatus.Completed]: "Completed",
-  [InspectionStatus.NoShow]: "No-show",
-  [InspectionStatus.Cancelled]: "Cancelled",
-};
-
-export const INTEREST_LABELS: Record<InterestLevel, string> = {
-  [InterestLevel.High]: "Very interested",
-  [InterestLevel.Medium]: "Interested",
-  [InterestLevel.Low]: "Not very interested",
-  [InterestLevel.None]: "Not interested",
-};
+import { OutcomeField } from "@/utils/enum";
+import { inspectionCardContent } from "@/resources/inspectionsCard";
 
 export const inspectionsContent = {
-  listLabel: "Inspections",
-  cardTitle: "Inspections",
-  none: "No inspections yet.",
-  book: "Book inspection",
+  ...inspectionCardContent,
   estate: "Estate",
   chooseEstate: "Choose…",
   unit: "Plot or unit (optional)",
@@ -34,15 +13,6 @@ export const inspectionsContent = {
   handledBy: "Handled by",
   save: "Book",
   saveChange: "Save change",
-  cancel: "Close",
-  change: "Change",
-  done: "Completed",
-  noShow: "No-show",
-  cancelInspection: "Cancel it",
-  confirmNoShow: "Mark this inspection as a no-show?",
-  cancelReason: "Why was it cancelled?",
-  confirmCancel: "Cancel inspection",
-  outcomeTitle: "How did it go?",
   interest: "Interest",
   chooseInterest: "Choose…",
   objections: "Concerns raised (optional)",
@@ -52,12 +22,7 @@ export const inspectionsContent = {
   followUpHint: "Becomes the buyer's next action.",
   followUpAt: "Follow-up date",
   saveOutcome: "Save outcome",
-  handledByLine: (name: string) => `With ${name}`,
-  interestLine: (label: string) => `Interest: ${label}`,
-  groupDay: "On a group day. Open the day",
   leaveDay: "This visit is on a group day. Changing it takes the buyer off that day and frees their seats. Change it?",
-  concernsLine: (list: string) => `Concerns: ${list}`,
-  cancelledBecause: (reason: string) => `Cancelled: ${reason}`,
   openBuyer: (name: string) => `Open ${name}`,
   // A follow-up becomes the buyer's next action, which needs its date.
   followUpNeedsDate: "Choose the follow-up date, or clear the follow-up.",
@@ -73,8 +38,6 @@ export const inspectionsContent = {
   stillByHand: "You can still fill in the form yourself and save it.",
   unitsLiked: "Plots or units they liked",
   unitsNotFound: (list: string) => `Not found in this estate: ${list}`,
-  yourNoteLine: "Your note",
-  filledWithAiLine: "Filled in with Estapath AI from the rep's note",
 };
 
 // 5d: why Fill in with AI left a field empty.

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { paymentPage } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
 import { PublicPayment } from "@/types/payment";

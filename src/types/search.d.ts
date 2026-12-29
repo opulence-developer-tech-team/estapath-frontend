@@ -53,3 +53,9 @@ export interface SearchPanelProps {
   // field shows them in a popover.
   inDialog?: boolean;
 }
+
+// The results under the field, for what is typed in it.
+export interface SearchFoundProps {
+  text: string;
+  onChoose: () => void;
+}

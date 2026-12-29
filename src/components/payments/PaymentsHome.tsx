@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import PaymentSummary from "@/components/payments/PaymentSummary";
@@ -111,8 +111,8 @@ export default function PaymentsHome({ initial, pending }: ServerScreenProps<[Pa
               href={`${ROUTES.PAYMENTS}?list=${value}`}
               aria-current={value === list ? "page" : undefined}
               className={cn(
-                "inline-flex h-11 items-center border-b-2 border-transparent px-3 text-c14 font-inter-500 text-c5b6b80 hover:text-c0f172a",
-                value === list && "border-c1a5c48 font-inter-600 text-c1a5c48"
+                "inline-flex h-11 items-center border-b-2 px-3 text-c14 hover:text-c0f172a",
+                value === list ? "border-c1a5c48 font-inter-600 text-c1a5c48" : "border-transparent font-inter-500 text-c5b6b80"
               )}
             >
               {PAYMENT_LIST_LABELS[value]}

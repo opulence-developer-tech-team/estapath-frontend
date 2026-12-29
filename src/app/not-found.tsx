@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import AuthFrame from "@/components/auth/AuthFrame";
-import AppShell from "@/components/dashboard/AppShell";
-import SessionGate from "@/components/dashboard/SessionGate";
-import NotFoundMessage from "@/components/shared/NotFoundMessage";
-import ClientProvider from "@/components/shared/ClientProvider";
+import NotFoundFrame from "@/components/shared/NotFoundFrame";
 import { sharedContent } from "@/resources/shared";
 import { SessionHintCookie } from "@/utils/enum";
 
@@ -16,22 +12,5 @@ export const metadata: Metadata = { title: sharedContent.notFoundTitle };
 // exist keeps its own message on its own page.
 export default async function NotFound() {
   const signedIn = (await cookies()).has(SessionHintCookie.User);
-  if (!signedIn) {
-    return (
-      <ClientProvider>
-        <AuthFrame>
-          <NotFoundMessage />
-        </AuthFrame>
-      </ClientProvider>
-    );
-  }
-  return (
-    <ClientProvider>
-      <SessionGate>
-        <AppShell>
-          <NotFoundMessage />
-        </AppShell>
-      </SessionGate>
-    </ClientProvider>
-  );
+  return <NotFoundFrame signedIn={signedIn} />;
 }

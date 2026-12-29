@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useRouter } from "next/navigation";
 import TermsFields from "@/components/sales/TermsFields";
 import SchedulePreview from "@/components/sales/SchedulePreview";
@@ -23,6 +23,7 @@ import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { readTerms } from "@/utils/terms";
 import { ButtonVariant, HttpMethod, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { salesCardContent } from "@/resources/salesCard";
 
 // /sales/[id]/change-plan: an Owner/Admin changes the price and terms with a
 // reason (Q26). The preview shows the instalments kept (money already on
@@ -80,14 +81,14 @@ export default function PlanChangeForm() {
     ? [
         ...preview.result.kept.map((row) => ({
           key: `kept-${row.sequence}`,
-          label: row.sequence === 0 ? salesContent.deposit : salesContent.instalment(row.sequence),
+          label: row.sequence === 0 ? salesCardContent.deposit : salesCardContent.instalment(row.sequence),
           dueDate: row.dueDate,
           amountMinor: row.amountDueMinor,
           note: salesContent.kept,
         })),
         ...preview.result.instalments.map((line) => ({
           key: String(line.sequence),
-          label: line.sequence === 0 ? salesContent.deposit : salesContent.instalment(line.sequence),
+          label: line.sequence === 0 ? salesCardContent.deposit : salesCardContent.instalment(line.sequence),
           dueDate: line.dueDate,
           amountMinor: line.amountDueMinor,
         })),
@@ -97,7 +98,7 @@ export default function PlanChangeForm() {
   return (
     <>
       <Link href={salePage(sale.id)} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
-        {salesContent.back(salesContent.saleTitle(sale.unit.label))}
+        {salesContent.back(salesCardContent.saleTitle(sale.unit.label))}
       </Link>
       <PageHeader title={salesContent.planChangeTitle} description={salesContent.planChangeDescription} />
       <form

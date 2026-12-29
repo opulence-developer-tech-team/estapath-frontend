@@ -6,7 +6,7 @@ import { AUTH_API } from "@/constants/auth";
 import SessionGate from "@/components/dashboard/SessionGate";
 import ClientProvider from "@/components/shared/ClientProvider";
 import { PageSkeleton } from "@/components/shell/PageSkeletons";
-import { dashboardContent } from "@/resources/dashboard";
+import { accountContent } from "@/resources/account";
 import { ServerData } from "@/types/serverData";
 import { ChildrenProps } from "@/types/dashboard";
 import { SignedInAccount } from "@/types/user";
@@ -25,7 +25,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
       <Suspense
         fallback={
           <AppShell pending>
-            <PageSkeleton label={dashboardContent.loadingAccount} />
+            <PageSkeleton label={accountContent.loadingAccount} />
           </AppShell>
         }
       >

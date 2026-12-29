@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import PaperDownload from "@/components/issuedReceipts/PaperDownload";

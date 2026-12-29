@@ -1,3 +1,5 @@
+import { salesCardAbout } from "@/resources/salesCard";
+
 // UI-M B3: the one-line supporting text under every card whose figure isn't
 // obvious from its title. Each says exactly what is counted, in plain words,
 // and matches how the API counts it (estapath-backend/src/dashboard,
@@ -5,6 +7,7 @@
 // a buyer's details, a receipt) have none. Listed in
 // estapath-backend/docs/design/ui-m/README.md.
 export const cardDescriptions = {
+  ...salesCardAbout,
   // Home dashboard: key numbers. "You" figures cover a rep's assigned buyers.
   newThisMonth: (since: string, isOwner: boolean) =>
     `${isOwner ? "Buyers" : "Your buyers"} whose first enquiry was on or after ${since}, whatever their stage now.`,
@@ -33,9 +36,6 @@ export const cardDescriptions = {
   saleBalance: "The price less what is paid.",
   saleOverdue: "Unpaid instalments whose due date has passed.",
   asOf: "The sale's figures at the end of a past day: as the books said then, or with the corrections made since.",
-
-  // The buyer page: money held on the buyer.
-  heldOnBuyer: "Confirmed money from this buyer that isn't on any sale yet. Payments waiting to be verified aren't counted.",
 
   // The payment page.
   paymentFigures: "Where this payment's confirmed money went: instalments, credit on the sale, held on the buyer, or returned.",

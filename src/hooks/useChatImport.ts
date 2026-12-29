@@ -11,10 +11,13 @@ import { HttpMethod } from "@/utils/enum";
 // While its messages are saved or read it is read again every CHAT_POLL_MS;
 // a failed check waits longer each time (as useImport) and says
 // "Reconnecting…". Only "not found" or "not allowed" stops it.
-export const useChatImport = () => {
+// Doc 10 §8 (18 Part C): `initial` is what the web server read, for the first
+// paint only (`take()`: true once, when it is used); `waiting`: the server's
+// read is still on its way.
+export const useChatImport = (initial?: ChatImportAnswer | null, take?: () => boolean, waiting = false) => {
   const { id: buyerId, importId } = useParams<{ id: string; importId: string }>();
   const { sendHttpRequest, error } = useHttp();
-  const [answer, setAnswer] = useState<ChatImportAnswer | null>(null);
+  const [answer, setAnswer] = useState<ChatImportAnswer | null>(initial ?? null);
   const [failures, setFailures] = useState(0);
   const [stopped, setStopped] = useState(false);
 
@@ -33,8 +36,11 @@ export const useChatImport = () => {
   }, [sendHttpRequest, importId]);
 
   useEffect(() => {
+    if (waiting || take?.()) return;
     void refresh();
-  }, [refresh]);
+    // take is the screen's own; it never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refresh, waiting]);
 
   const working = Boolean(answer?.chatImport.working);
   useEffect(() => {

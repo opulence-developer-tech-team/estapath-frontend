@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { groupDayPage } from "@/constants/groupDay";

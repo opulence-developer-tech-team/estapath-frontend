@@ -163,6 +163,12 @@ const get = (url: string, more: Config = {}) => send({ url, method: "GET", ...mo
 const post = (url: string, more: Config = {}) => send({ url, method: "POST", ...more });
 
 describe("a request and its answer", () => {
+  it("adds to what an address already asks, and leaves out what isn't set", async () => {
+    await send({ url: "/query/both?repId=ada", params: { after: "3_a b+c&d", empty: undefined } });
+    expect(asked("/query/both")[0].query).toEqual({ repId: "ada", after: "3_a b+c&d" });
+    await send({ url: "/query/none", params: {} });
+    expect(asked("/query/none")[0].query).toEqual({});
+  });
   it("reads JSON, with the parameters that have a value, and asks for JSON", async () => {
     expect(await get("/api/v1/read", { params: { search: "Ada & Co +234", limit: 25, stage: undefined, none: null, isOpen: false }, headers: { "Content-Type": "application/json" } })).toMatchObject({ ok: true, status: 200, data: { data: { name: "Ada" } } });
     const [request] = asked("/api/v1/read");

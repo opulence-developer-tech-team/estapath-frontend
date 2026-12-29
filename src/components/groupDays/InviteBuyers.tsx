@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import DayMessages from "@/components/groupDays/DayMessages";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";

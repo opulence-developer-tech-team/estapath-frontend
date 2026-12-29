@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import AssignmentCard from "@/components/buyers/AssignmentCard";
@@ -36,8 +36,8 @@ import { removeDetailsPage } from "@/constants/removal";
 import { newSalePage } from "@/constants/sale";
 import { campaignApi } from "@/constants/campaign";
 import { SALE_STAGES, buyersContent } from "@/resources/buyers";
-import { removalsContent } from "@/resources/removals";
-import { salesContent } from "@/resources/sales";
+import { removalsCardContent } from "@/resources/removalsCard";
+import { salesCardContent } from "@/resources/salesCard";
 import { RootState } from "@/store/redux";
 import { BuyerPageData, PublicBuyer } from "@/types/buyer";
 import { ServerScreenProps } from "@/types/serverData";
@@ -173,7 +173,7 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
           {/* UI-M: the main action, in the header from 640 px (a FAB on phones). */}
           {canRecordSale && (
             <ButtonLink href={newSalePage(buyer.id)} className="hidden sm:inline-flex">
-              {salesContent.recordSale}
+              {salesCardContent.recordSale}
             </ButtonLink>
           )}
         </div>
@@ -205,20 +205,20 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
         <DetailsCard buyer={buyer} estateNames={estateNames} />
         <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} onUndone={reread} initial={first?.timeline} />
         {isOwner && (
-          <BuyerCard id="buyer-remove" title={removalsContent.sectionTitle}>
-            <p className="text-c14 text-c334155">{removalsContent.hideHint}</p>
+          <BuyerCard id="buyer-remove" title={removalsCardContent.sectionTitle}>
+            <p className="text-c14 text-c334155">{removalsCardContent.hideHint}</p>
             <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>
               {buyersContent.remove}
             </Button>
-            <p className="border-t border-cf1f5f9 pt-4 text-c14 text-c334155">{removalsContent.forGoodHint}</p>
+            <p className="border-t border-cf1f5f9 pt-4 text-c14 text-c334155">{removalsCardContent.forGoodHint}</p>
             <Link href={removeDetailsPage(buyer.id)} className="inline-flex min-h-12 items-center self-start text-c14 font-inter-600 text-cb42318 underline underline-offset-4">
-              {removalsContent.forGood}
+              {removalsCardContent.forGood}
             </Link>
           </BuyerCard>
         )}
       </div>
       </fieldset>
-      {canRecordSale && <Fab href={newSalePage(buyer.id)} label={salesContent.recordSale} icon={IconName.Money} />}
+      {canRecordSale && <Fab href={newSalePage(buyer.id)} label={salesCardContent.recordSale} icon={IconName.Money} />}
     </div>
   );
 }

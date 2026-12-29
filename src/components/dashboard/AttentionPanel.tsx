@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import Icon from "@/components/shared/Icon";
 import { ROUTES } from "@/constants/auth";
 import { buyerPage } from "@/constants/buyer";
@@ -7,7 +7,7 @@ import { collectionsContent } from "@/resources/collections";
 import { formatMoney } from "@/utils/money";
 import { dashboardContent } from "@/resources/dashboard";
 import { cardDescriptions } from "@/resources/cards";
-import { INSPECTION_TYPE_LABELS } from "@/resources/inspections";
+import { INSPECTION_TYPE_LABELS } from "@/resources/inspectionsCard";
 import { AttentionPanelProps } from "@/types/dashboard";
 import { formatInZone } from "@/utils/format";
 import { IconName } from "@/utils/enum";

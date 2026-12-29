@@ -9,7 +9,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
 import { useHttp } from "@/hooks/useHttp";
 import { INSPECTION_API } from "@/constants/inspection";
-import { inspectionsContent } from "@/resources/inspections";
+import { inspectionCardContent } from "@/resources/inspectionsCard";
 import { PublicBuyer } from "@/types/buyer";
 import { BuyerInspectionsProps, PublicInspection } from "@/types/inspection";
 import { ButtonVariant, HttpMethod } from "@/utils/enum";
@@ -49,11 +49,11 @@ export default function BuyerInspectionsCard({ buyer, onChange, initial }: Buyer
   };
 
   return (
-    <BuyerCard id="buyer-inspections" title={inspectionsContent.cardTitle}>
+    <BuyerCard id="buyer-inspections" title={inspectionCardContent.cardTitle}>
       <FormError message={error} />
-      {inspections && inspections.length === 0 && !booking && <EmptyState message={inspectionsContent.none} />}
+      {inspections && inspections.length === 0 && !booking && <EmptyState message={inspectionCardContent.none} />}
       {inspections && inspections.length > 0 && (
-        <ul aria-label={inspectionsContent.listLabel} className="flex flex-col divide-y divide-cf1f5f9">
+        <ul aria-label={inspectionCardContent.listLabel} className="flex flex-col divide-y divide-cf1f5f9">
           {inspections.map((inspection) => (
             <InspectionRow key={inspection.id} inspection={inspection} buyer={buyer} onChange={changed} />
           ))}
@@ -70,7 +70,7 @@ export default function BuyerInspectionsCard({ buyer, onChange, initial }: Buyer
         />
       ) : (
         <Button variant={ButtonVariant.Secondary} className="self-start" onClick={() => setBooking(true)}>
-          {inspectionsContent.book}
+          {inspectionCardContent.book}
         </Button>
       )}
     </BuyerCard>

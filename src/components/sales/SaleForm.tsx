@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import TermsFields from "@/components/sales/TermsFields";
@@ -32,6 +32,7 @@ import { formatMoney, fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { readTerms } from "@/utils/terms";
 import { ButtonVariant, EstateStatus, HttpMethod, UnitStatus, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { salesCardContent } from "@/resources/salesCard";
 
 // /buyers/[id]/sales/new: an Owner/Admin records a sale on a phone. Estate,
 // then an available unit, the agreed price, how they pay and the dates;
@@ -157,7 +158,7 @@ export default function SaleForm() {
   const lines =
     preview?.result.instalments.map((line) => ({
       key: String(line.sequence),
-      label: line.sequence === 0 ? salesContent.deposit : salesContent.instalment(line.sequence),
+      label: line.sequence === 0 ? salesCardContent.deposit : salesCardContent.instalment(line.sequence),
       dueDate: line.dueDate,
       amountMinor: line.amountDueMinor,
     })) ?? [];

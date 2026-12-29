@@ -8,8 +8,8 @@ import Icon from "@/components/shared/Icon";
 import Input from "@/components/shared/Input";
 import { useHttp } from "@/hooks/useHttp";
 import { OPT_OUT_UNDO_REASON_MAX, optOutUndoApi } from "@/constants/chatImport";
-import { chatImportsContent } from "@/resources/chatImports";
-import { placeholders } from "@/resources/placeholders";
+import { chatCardContent } from "@/resources/chatImportsCard";
+import { buyerPlaceholders } from "@/resources/placeholdersBuyer";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { formatDateInZone } from "@/utils/format";
@@ -31,7 +31,7 @@ export default function OptedOutBanner({ buyer, onChange }: { buyer: PublicBuyer
   const when = buyer.optedOutAt ? formatDateInZone(buyer.optedOutAt, organization?.timezone, organization?.locale) : "";
   const submit = () => {
     setProblem(null);
-    if (reason.trim().length < 3) return setProblem(chatImportsContent.undoReasonShort);
+    if (reason.trim().length < 3) return setProblem(chatCardContent.undoReasonShort);
     void undo.sendHttpRequest({
       requestConfig: { url: optOutUndoApi(buyer.id), method: HttpMethod.Post, body: { reason: reason.trim() } },
       successRes: (res) => {
@@ -43,22 +43,22 @@ export default function OptedOutBanner({ buyer, onChange }: { buyer: PublicBuyer
   };
 
   return (
-    <section role="note" aria-label={chatImportsContent.doNotContact} className="flex flex-col gap-3 rounded-c12 border border-cf3d58a bg-cfff6df p-4">
+    <section role="note" aria-label={chatCardContent.doNotContact} className="flex flex-col gap-3 rounded-c12 border border-cf3d58a bg-cfff6df p-4">
       <p className="inline-flex items-start gap-2 text-c16 font-inter-700 text-c7a4a04">
         <Icon name={IconName.Alert} className="mt-0.5 size-5 shrink-0" />
-        {chatImportsContent.optedOutBanner(buyer.optedOutBy?.name ?? chatImportsContent.someone, when)}
+        {chatCardContent.optedOutBanner(buyer.optedOutBy?.name ?? chatCardContent.someone, when)}
       </p>
-      <p className="text-c14 text-c7a4a04">{chatImportsContent.optedOutHint}</p>
+      <p className="text-c14 text-c7a4a04">{chatCardContent.optedOutHint}</p>
       {canUndo && !open && (
         <div>
           <Button variant={ButtonVariant.Secondary} onClick={() => setOpen(true)}>
-            {chatImportsContent.undo}
+            {chatCardContent.undo}
           </Button>
         </div>
       )}
       {open && (
         <form
-          aria-label={chatImportsContent.undoTitle}
+          aria-label={chatCardContent.undoTitle}
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
@@ -66,12 +66,12 @@ export default function OptedOutBanner({ buyer, onChange }: { buyer: PublicBuyer
           }}
           noValidate
         >
-          <p className="text-c16 font-inter-600 text-c0f172a">{chatImportsContent.undoTitle}</p>
+          <p className="text-c16 font-inter-600 text-c0f172a">{chatCardContent.undoTitle}</p>
           <FormError message={problem ?? undo.error} />
           <Input
-            label={chatImportsContent.undoReason}
-            hint={chatImportsContent.undoReasonHint}
-            placeholder={placeholders.optOutUndoReason}
+            label={chatCardContent.undoReason}
+            hint={chatCardContent.undoReasonHint}
+            placeholder={buyerPlaceholders.optOutUndoReason}
             value={reason}
             maxLength={OPT_OUT_UNDO_REASON_MAX}
             onChange={(event) => setReason(event.target.value)}
@@ -79,10 +79,10 @@ export default function OptedOutBanner({ buyer, onChange }: { buyer: PublicBuyer
           />
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <Button type="submit" isLoading={undo.isLoading}>
-              {chatImportsContent.undoConfirm}
+              {chatCardContent.undoConfirm}
             </Button>
             <Button type="button" variant={ButtonVariant.Secondary} onClick={() => setOpen(false)}>
-              {chatImportsContent.cancel}
+              {chatCardContent.cancel}
             </Button>
           </div>
         </form>

@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
-import { SEEDED, greeting, signIn } from "./helpers";
+import { SEEDED, clearServerFaults, greeting, setServerFaults, signIn, watchApiCalls, watchErrors } from "./helpers";
 
 // Phase 5d slice 3 on a phone (13-chat-notes-design.md §6, §10): Estapath
 // AI reads the saved chat (the fake provider in tests) and suggests; a
@@ -259,4 +259,54 @@ test("layout: on a desktop the summary uses the card's full width when there is 
   const list = await summary.locator("dl").boundingBox();
   const value = await summary.locator("dl > div").first().boundingBox();
   expect(value!.width, "the summary is squeezed into one of two columns").toBeGreaterThan(list!.width * 0.95);
+});
+
+// 18 Part C: both screens come from the web server with their content.
+test.describe("read on the web server", () => {
+  const SCRIPTS = "**/_next/static/**/*.js";
+  test.afterEach(({ request }) => clearServerFaults(request));
+
+  test("the review and the messages are in the page before the scripts run, and the browser asks for neither again", async ({ page }) => {
+    await signedIn(page);
+    const buyerPath = await qaBuyer(page, `QA Server Chat ${Date.now()}`);
+    const review = await reviewOf(page, buyerPath, "01-iphone-clean.txt", { "Chidinma Eze": "The buyer", "Ada Okafor": "Our team" });
+    const messages = `${buyerPath}/messages`;
+
+    await page.route(SCRIPTS, (route) => route.abort());
+    await page.goto(review);
+    await expect(page.getByRole("heading", { level: 1, name: "Check what Estapath AI found" })).toBeVisible();
+    await expect(cards(page).first()).toBeVisible();
+    // What needs the scripts waits for them.
+    await expect(cards(page).getByRole("button").first()).toBeDisabled();
+    await page.goto(messages);
+    await expect(page.getByRole("heading", { level: 1, name: "Imported WhatsApp messages" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Imported WhatsApp messages" }).getByRole("listitem").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove this import" })).toBeDisabled();
+    await page.unroute(SCRIPTS);
+
+    const errors = watchErrors(page);
+    const calls = watchApiCalls(page);
+    await page.goto(review);
+    await expect(cards(page).getByRole("button").first()).toBeEnabled();
+    await page.goto(messages);
+    await expect(page.getByRole("button", { name: "Remove this import" })).toBeEnabled();
+    await page.waitForTimeout(1_000);
+    expect(calls.filter((call) => /chat-imports|imported-messages|^GET \/buyers\/[a-f0-9]{24}$/.test(call))).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test("one read failing on the web server: the browser reads them all, as before", async ({ page, request }) => {
+    await signedIn(page);
+    const buyerPath = await qaBuyer(page, `QA Server Chat Down ${Date.now()}`);
+    const review = await reviewOf(page, buyerPath, "01-iphone-clean.txt", { "Chidinma Eze": "The buyer", "Ada Okafor": "Our team" });
+    await setServerFaults(request, [{ path: `/chat-imports/${review.split("/").pop()}`, status: 500 }]);
+    await page.goto(review);
+    await expect(cards(page).first()).toBeVisible();
+    for (const path of [buyerPath, `${buyerPath}/imported-messages`, `${buyerPath}/chat-imports`]) {
+      await setServerFaults(request, [{ path, status: 500 }]);
+      await page.goto(`${buyerPath}/messages`);
+      await expect(page.getByRole("region", { name: "Imported WhatsApp messages" }).getByRole("listitem").first()).toBeVisible();
+      await expect(page.getByRole("button", { name: "Remove this import" })).toBeEnabled();
+    }
+  });
 });

@@ -2,6 +2,7 @@
 # standalone Docker setup. Built by estapath-backend/docker-compose.yml.
 
 ARG NODE_IMAGE=node:24-slim
+ARG PROXY_IMAGE=caddy:2.11-alpine
 
 FROM ${NODE_IMAGE} AS builder
 WORKDIR /app
@@ -16,6 +17,15 @@ COPY . .
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 RUN npm run build
+
+# The proxy in front of the web server and the API (its settings are in
+# estapath-backend/config/proxy). It holds the built files, compressed once
+# here, and sends them itself: docker build --target proxy.
+FROM builder AS compressed
+RUN node scripts/precompress.mjs .next/static
+
+FROM ${PROXY_IMAGE} AS proxy
+COPY --from=compressed /app/.next/static /srv/_next/static
 
 FROM ${NODE_IMAGE}
 WORKDIR /app

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import Icon from "@/components/shared/Icon";
 import { ROUTES } from "@/constants/auth";
 import { BUYERS_IMPORTED_NO_REP, buyersOfRep } from "@/constants/buyer";

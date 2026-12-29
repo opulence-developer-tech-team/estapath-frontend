@@ -10,7 +10,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { useHttp } from "@/hooks/useHttp";
 import { salePositionApi } from "@/constants/payment";
 import { HISTORY_VIEW_HINTS, HISTORY_VIEW_LABELS, paymentsContent } from "@/resources/payments";
-import { INSTALMENT_STATE_LABELS, salesContent } from "@/resources/sales";
+import { salesContent } from "@/resources/sales";
 import { PublicSale } from "@/types/sale";
 import { SalePosition } from "@/types/payment";
 import { formText } from "@/utils/auth";
@@ -18,6 +18,7 @@ import { addMonthsToDate, formatCalendarDate, todayInZone } from "@/utils/format
 import { formatMoney } from "@/utils/money";
 import { BadgeTone, ButtonVariant, HistoryView, HttpMethod, InstalmentState } from "@/utils/enum";
 import { cardDescriptions } from "@/resources/cards";
+import { INSTALMENT_STATE_LABELS, salesCardContent } from "@/resources/salesCard";
 
 // "View as of a date": where the sale stood at the end of a past day, as
 // corrected since (the true position) or as recorded then (what the books
@@ -74,7 +75,7 @@ export default function SaleAsOf({ sale, timezone, locale, now }: { sale: Public
           <dl className="grid grid-cols-2 gap-2 text-c14 sm:grid-cols-4">
             {[
               [salesContent.paid, money(position.paidMinor)],
-              [salesContent.balance, money(position.balanceMinor)],
+              [salesCardContent.balance, money(position.balanceMinor)],
               [salesContent.overdue, money(position.overdueMinor)],
               [salesContent.credit, money(position.creditMinor)],
             ].map(([label, value]) => (
@@ -88,7 +89,7 @@ export default function SaleAsOf({ sale, timezone, locale, now }: { sale: Public
             {position.instalments.map((row) => (
               <li key={row.instalmentId} className="flex flex-wrap items-center justify-between gap-2 py-2 text-c14">
                 <span className="text-c0f172a">
-                  {row.sequence === 0 ? salesContent.deposit : salesContent.instalment(row.sequence)} · <span className="tabular-nums text-c5b6b80">{formatCalendarDate(row.dueDate, locale)}</span>
+                  {row.sequence === 0 ? salesCardContent.deposit : salesCardContent.instalment(row.sequence)} · <span className="tabular-nums text-c5b6b80">{formatCalendarDate(row.dueDate, locale)}</span>
                 </span>
                 <span className="flex items-center gap-2 tabular-nums">
                   {salesContent.paidOf(money(row.paidMinor), money(row.amountDueMinor))}

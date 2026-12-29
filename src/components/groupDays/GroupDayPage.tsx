@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import DayBuyerRow from "@/components/groupDays/DayBuyerRow";
 import DayFigures from "@/components/groupDays/DayFigures";

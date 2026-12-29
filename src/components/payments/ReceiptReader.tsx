@@ -8,9 +8,8 @@ import { useHttp } from "@/hooks/useHttp";
 import { PAYMENT_API, RECEIPT_ACCEPT, RECEIPT_MAX_BYTES } from "@/constants/payment";
 import { AI_REQUEST_TIMEOUT_MS } from "@/constants/estate";
 import { RECEIPT_API, RECEIPT_TEXT_MAX } from "@/constants/receipt";
-import { paymentsContent } from "@/resources/payments";
-import { receiptsContent } from "@/resources/receipts";
-import { placeholders } from "@/resources/placeholders";
+import { receiptFileContent, receiptReaderContent } from "@/resources/receiptReader";
+import { buyerPlaceholders } from "@/resources/placeholdersBuyer";
 import { ReceiptUploadData } from "@/types/payment";
 import { ReceiptRead } from "@/types/receipt";
 import { ButtonVariant, HttpMethod, IconName } from "@/utils/enum";
@@ -52,7 +51,7 @@ export default function ReceiptReader({
     event.target.value = "";
     setProblem(null);
     if (!file) return;
-    if (file.size > RECEIPT_MAX_BYTES) return setProblem(paymentsContent.receiptTooBig);
+    if (file.size > RECEIPT_MAX_BYTES) return setProblem(receiptFileContent.receiptTooBig);
     void upload.sendHttpRequest({
       requestConfig: {
         url: PAYMENT_API.RECEIPTS,
@@ -70,7 +69,7 @@ export default function ReceiptReader({
 
   const readAlert = () => {
     setProblem(null);
-    if (text.trim().length < 10) return setProblem(receiptsContent.alertTooShort);
+    if (text.trim().length < 10) return setProblem(receiptReaderContent.alertTooShort);
     void read({ text: text.trim() }, null);
   };
 
@@ -79,9 +78,9 @@ export default function ReceiptReader({
       <div className="flex flex-col gap-1">
         <h2 id={`${inputId}-title`} className="inline-flex items-center gap-2 text-c16 font-inter-700 text-c5b21b6">
           <Icon name={IconName.Sparkle} className="size-5" />
-          {compact ? receiptsContent.buyerCardTitle : receiptsContent.title}
+          {compact ? receiptReaderContent.buyerCardTitle : receiptReaderContent.title}
         </h2>
-        <p className="text-c14 text-c334155">{compact ? receiptsContent.buyerCardHint : receiptsContent.intro}</p>
+        <p className="text-c14 text-c334155">{compact ? receiptReaderContent.buyerCardHint : receiptReaderContent.intro}</p>
       </div>
       {!pasting && (
         <div className="grid grid-cols-1 gap-2 sm:flex">
@@ -91,23 +90,23 @@ export default function ReceiptReader({
             className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-c12 bg-c5b21b6 px-5 text-c16 font-inter-600 text-cffffff focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-c5b21b6 aria-disabled:cursor-wait aria-disabled:opacity-70 has-disabled:cursor-not-allowed has-disabled:bg-c5b6b80"
           >
             <Icon name={IconName.Upload} className="size-5" />
-            {receiptsContent.readPhoto}
+            {receiptReaderContent.readPhoto}
             <input id={inputId} type="file" accept={RECEIPT_ACCEPT} onChange={choose} disabled={busy} aria-describedby={`${inputId}-hint`} className="sr-only" />
           </label>
           <Button variant={ButtonVariant.Secondary} onClick={() => setPasting(true)} disabled={busy} className="border-c5b21b6/40 text-c5b21b6">
-            {receiptsContent.pasteAlert}
+            {receiptReaderContent.pasteAlert}
           </Button>
         </div>
       )}
       {!pasting && (
         <p id={`${inputId}-hint`} className="text-c14 text-c5b6b80">
-          {receiptsContent.readPhotoHint} {receiptsContent.privacyNote}
+          {receiptReaderContent.readPhotoHint} {receiptReaderContent.privacyNote}
         </p>
       )}
       {pasting && (
         <div className="flex flex-col gap-2">
           <label htmlFor={alertId} className="text-c14 font-inter-500 text-c0f172a">
-            {receiptsContent.alertLabel}
+            {receiptReaderContent.alertLabel}
           </label>
           <textarea
             id={alertId}
@@ -115,24 +114,24 @@ export default function ReceiptReader({
             onChange={(event) => setText(event.target.value)}
             maxLength={RECEIPT_TEXT_MAX}
             rows={5}
-            placeholder={placeholders.bankAlert}
+            placeholder={buyerPlaceholders.bankAlert}
             autoFocus
             className="w-full rounded-c8 border border-c7c8ba1 bg-cffffff px-4 py-3 text-c16 text-c0f172a placeholder:text-c5b6b80"
           />
-          <p className="text-c14 text-c5b6b80">{receiptsContent.privacyNote}</p>
+          <p className="text-c14 text-c5b6b80">{receiptReaderContent.privacyNote}</p>
           <div className="grid grid-cols-1 gap-2 sm:flex">
             <Button type="button" onClick={readAlert} isLoading={reader.isLoading} className="bg-c5b21b6 hover:bg-c5b21b6/90">
-              {receiptsContent.readAlert}
+              {receiptReaderContent.readAlert}
             </Button>
             <Button variant={ButtonVariant.Secondary} onClick={() => setPasting(false)} disabled={busy}>
-              {receiptsContent.cancelPaste}
+              {receiptReaderContent.cancelPaste}
             </Button>
           </div>
         </div>
       )}
       {busy && (
         <p role="status" className="text-c14 font-inter-500 text-c5b21b6">
-          {upload.isLoading ? receiptsContent.uploading : receiptsContent.reading}
+          {upload.isLoading ? receiptReaderContent.uploading : receiptReaderContent.reading}
         </p>
       )}
       <FormError message={problem ?? upload.error ?? reader.error} />

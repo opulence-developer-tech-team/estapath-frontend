@@ -1,6 +1,6 @@
 import StatusBadge from "@/components/shared/StatusBadge";
-import { INSPECTION_STATUS_LABELS } from "@/resources/inspections";
 import { BadgeTone, InspectionStatus } from "@/utils/enum";
+import { INSPECTION_STATUS_LABELS } from "@/resources/inspectionsCard";
 
 const TONES: Record<InspectionStatus, BadgeTone> = {
   [InspectionStatus.Scheduled]: BadgeTone.Pending,

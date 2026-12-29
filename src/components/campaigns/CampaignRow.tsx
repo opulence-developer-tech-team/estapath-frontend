@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import CampaignStatusBadge from "@/components/campaigns/CampaignStatusBadge";
 import { campaignPage } from "@/constants/campaign";
 import { PLATFORM_LABELS, campaignsContent } from "@/resources/campaigns";

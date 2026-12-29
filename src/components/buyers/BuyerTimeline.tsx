@@ -11,18 +11,18 @@ import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
 import { useHttp } from "@/hooks/useHttp";
 import { buyerApi } from "@/constants/buyer";
-import { INSPECTION_STATUS_LABELS, INSPECTION_TYPE_LABELS, INTEREST_LABELS, inspectionsContent } from "@/resources/inspections";
 import { CALL_DIRECTION_LABELS, CALL_OUTCOME_LABELS, LOST_REASON_LABELS, STAGE_LABELS, SWITCH_LABELS, buyersContent, timelineContent } from "@/resources/buyers";
-import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { BuyerTimelineProps, TimelineEntry, TimelinePage } from "@/types/buyer";
 import { formatCalendarDate, formatDateInZone, formatInZone, fullName } from "@/utils/format";
-import { CHANNEL_NAMES, PURPOSE_LABELS, messageContent } from "@/resources/messages";
 import { messagesApi } from "@/constants/today";
-import { chatImportsContent } from "@/resources/chatImports";
 import { importedMessagesPage } from "@/constants/chatImport";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { sharedContent } from "@/resources/shared";
+import { chatCardContent } from "@/resources/chatImportsCard";
+import { salesCardContent } from "@/resources/salesCard";
+import { CHANNEL_NAMES, PURPOSE_LABELS, messageCardContent } from "@/resources/messagesCard";
+import { INSPECTION_STATUS_LABELS, INSPECTION_TYPE_LABELS, INTEREST_LABELS, inspectionCardContent } from "@/resources/inspectionsCard";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/utils/money";
 import { BadgeTone, BuyerStage, ButtonVariant, CapturedVia, DraftSource, InspectionStatus, InspectionType, InterestLevel, HttpMethod, LostReason, Role, SystemEventType, TimelineKind } from "@/utils/enum";
@@ -45,10 +45,10 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     return [
       body,
       which
-        ? messageContent.aboutReceipt(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], which)
-        : messageContent.about(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], draftSource === DraftSource.Ai, edited),
-      ...(buyerAsked ? [messageContent.buyerAsked] : []),
-      ...(notSent ? [messageContent.notSentMark(notSent.by, formatDateInZone(notSent.at, zone?.timezone, zone?.locale))] : []),
+        ? messageCardContent.aboutReceipt(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], which)
+        : messageCardContent.about(CHANNEL_NAMES[channel], PURPOSE_LABELS[purpose], draftSource === DraftSource.Ai, edited),
+      ...(buyerAsked ? [messageCardContent.buyerAsked] : []),
+      ...(notSent ? [messageCardContent.notSentMark(notSent.by, formatDateInZone(notSent.at, zone?.timezone, zone?.locale))] : []),
     ];
   }
   switch (entry.eventType) {
@@ -68,11 +68,11 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     case SystemEventType.SwitchChanged:
       return [timelineContent.switchChanged(SWITCH_LABELS[String(data.switch)] ?? String(data.switch), Boolean(data.on))];
     case SystemEventType.MessageMarkedNotSent:
-      return [messageContent.corrected];
+      return [messageCardContent.corrected];
     case SystemEventType.ToldReceiptInvalid:
-      return [messageContent.toldInvalid(entry.receipt?.number ?? "")];
+      return [messageCardContent.toldInvalid(entry.receipt?.number ?? "")];
     case SystemEventType.ToldDayChanged:
-      return [messageContent.toldDay];
+      return [messageCardContent.toldDay];
     case SystemEventType.NoteHidden:
       return [timelineContent.noteHidden];
     case SystemEventType.InspectionScheduled: {
@@ -90,10 +90,10 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
         timelineContent.inspectionStatus(INSPECTION_STATUS_LABELS[data.status as InspectionStatus]?.toLowerCase() ?? String(data.status)),
         ...(data.arrived ? [timelineContent.arrived] : []),
         ...(data.late ? [timelineContent.markedLate(formatInZone(String(data.tappedAt), zone?.timezone, zone?.locale))] : []),
-        ...(data.interestLevel ? [inspectionsContent.interestLine(INTEREST_LABELS[data.interestLevel as InterestLevel])] : []),
+        ...(data.interestLevel ? [inspectionCardContent.interestLine(INTEREST_LABELS[data.interestLevel as InterestLevel])] : []),
       ];
     case SystemEventType.InspectionOutcomeAdded:
-      return [timelineContent.outcomeAdded, ...(data.interestLevel ? [inspectionsContent.interestLine(INTEREST_LABELS[data.interestLevel as InterestLevel])] : [])];
+      return [timelineContent.outcomeAdded, ...(data.interestLevel ? [inspectionCardContent.interestLine(INTEREST_LABELS[data.interestLevel as InterestLevel])] : [])];
     case SystemEventType.CampaignDetected:
       return [
         timelineContent.campaignFound(String(data.campaignName ?? ""), String(data.refCode ?? "")),
@@ -119,7 +119,7 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     }
     case SystemEventType.SaleReallocated: {
       const money = (minor: unknown) => formatMoney(Number(minor), String(data.currency), zone?.locale);
-      const name = (sequence: unknown) => (Number(sequence) === 0 ? salesContent.deposit.toLowerCase() : salesContent.instalment(Number(sequence)).toLowerCase());
+      const name = (sequence: unknown) => (Number(sequence) === 0 ? salesCardContent.deposit.toLowerCase() : salesCardContent.instalment(Number(sequence)).toLowerCase());
       return [timelineContent.saleReallocated(money(data.amountMinor), name(data.fromSequence), name(data.toSequence)), ...(data.reason ? [timelineContent.reason(String(data.reason))] : [])];
     }
     case SystemEventType.SaleCancelled: {
@@ -132,16 +132,16 @@ const describe = (entry: TimelineEntry, zone?: { timezone?: string; locale?: str
     }
     case SystemEventType.ChatImported: {
       const day = (value: unknown) => (value ? formatDateInZone(String(value), zone?.timezone, zone?.locale) : "");
-      return [chatImportsContent.timelineImported(Number(data.added ?? 0)), ...(data.from && data.to ? [chatImportsContent.timelineDates(day(data.from), day(data.to))] : [])];
+      return [chatCardContent.timelineImported(Number(data.added ?? 0)), ...(data.from && data.to ? [chatCardContent.timelineDates(day(data.from), day(data.to))] : [])];
     }
     case SystemEventType.ChatImportRemoved:
-      return [chatImportsContent.timelineRemoved(String(data.reason ?? ""))];
+      return [chatCardContent.timelineRemoved(String(data.reason ?? ""))];
     case SystemEventType.SuggestionAccepted:
-      return [chatImportsContent.timelineAccepted];
+      return [chatCardContent.timelineAccepted];
     case SystemEventType.OptedOut:
-      return [chatImportsContent.timelineOptedOut];
+      return [chatCardContent.timelineOptedOut];
     case SystemEventType.OptOutUndone:
-      return [chatImportsContent.timelineOptOutUndone(String(data.reason ?? ""))];
+      return [chatCardContent.timelineOptOutUndone(String(data.reason ?? ""))];
     case SystemEventType.UnappliedApplied:
       return [timelineContent.unappliedUsed(formatMoney(Number(data.appliedMinor), String(data.currency), zone?.locale))];
     default:
@@ -261,7 +261,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged, onUndone, in
 
   // Logged by mistake: it stays, marked (15 §8.3); the buyer may go back.
   const undo = (eventId: string) => {
-    if (!window.confirm(messageContent.confirmUndo)) return;
+    if (!window.confirm(messageCardContent.confirmUndo)) return;
     hide.sendHttpRequest({
       requestConfig: { url: `${messagesApi(buyerId)}/${eventId}/not-sent`, method: HttpMethod.Post },
       successRes: () => onUndone(),
@@ -280,7 +280,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged, onUndone, in
           {entries.map((entry) => {
             const [headline, ...more] = describe(entry, organization ?? undefined);
             const note = entry.kind === TimelineKind.InternalNote;
-            const badge = note ? buyersContent.noteBadge : entry.kind === TimelineKind.Call ? buyersContent.callBadge : entry.message ? messageContent.badge : null;
+            const badge = note ? buyersContent.noteBadge : entry.kind === TimelineKind.Call ? buyersContent.callBadge : entry.message ? messageCardContent.badge : null;
             return (
               <li key={entry.id} className={cn("flex flex-col gap-1 py-3 first:pt-0 last:pb-0", entry.pending && "opacity-70")} aria-busy={entry.pending || undefined}>
                 {badge && (
@@ -304,7 +304,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged, onUndone, in
                         disabled={hide.isLoading}
                         className="inline-flex min-h-12 items-center px-2 text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4 disabled:opacity-60"
                       >
-                        {messageContent.undo}
+                        {messageCardContent.undo}
                       </button>
                     )}
                   </span>
@@ -317,7 +317,7 @@ export default function BuyerTimeline({ buyerId, version, onLogged, onUndone, in
                 ))}
                 {entry.eventType === SystemEventType.ChatImported && (
                   <Link href={importedMessagesPage(buyerId)} className="inline-flex min-h-12 items-center self-start text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
-                    {chatImportsContent.viewMessages}
+                    {chatCardContent.viewMessages}
                   </Link>
                 )}
                 <span className="text-c14 tabular-nums text-c5b6b80">

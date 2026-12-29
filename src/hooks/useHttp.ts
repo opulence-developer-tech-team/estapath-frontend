@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import axios, { isAxiosError, isTimeout, isUnavailable, MONEY_WRITE_TIMEOUT_MS } from "@/lib/axios";
 import { IDEMPOTENCY_HEADER } from "@/constants/sale";
 import { newIdempotencyKey, requestSignature } from "@/utils/idempotency";
-import { HttpMethod } from "@/utils/enum";
+import { HttpMethod, RequestErrorCode } from "@/utils/enum";
 import { retryStore } from "@/lib/retryStore";
 import { ApiErrorBody, HttpRequestConfigProps } from "@/types/http";
 import { AUTH_QUERY_KEYS, NOT_A_SAVE_PATHS, NO_REFRESH_PATHS, PLATFORM_PREFIX, ROUTES } from "@/constants/auth";
@@ -80,7 +80,7 @@ export const useHttp = () => {
         // No answer at all is almost always a bad connection; a timeout or a
         // 503 means the service is briefly unavailable. Both offer Try again,
         // which sends this same request again.
-        if (error?.code === "ERR_NETWORK") {
+        if (error?.code === RequestErrorCode.Network) {
           errorMessage = sharedContent.networkError;
         } else if (isUnavailable(error)) {
           errorMessage = sharedContent.serviceUnavailable;

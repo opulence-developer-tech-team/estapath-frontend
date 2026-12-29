@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
@@ -38,6 +38,7 @@ import { fromMinorUnits, toMinorUnits } from "@/utils/money";
 import { fromZonedInput } from "@/utils/format";
 import { BuyerLocationType, BuyerStage, CampaignStatus, CapturedVia, EstateStatus, HttpMethod, MessageResponse, PreferredChannel, Role, UnitType } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { buyerPlaceholders } from "@/resources/placeholdersBuyer";
 import { usePhoneExample } from "@/hooks/usePhoneExample";
 
 const CHECKBOX = "size-5 shrink-0 rounded border-c7c8ba1 accent-c1a5c48";
@@ -271,7 +272,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
         {isNew && (
           <div className="flex flex-col gap-2">
             <TextArea
-              label={buyersContent.pastedMessage} placeholder={placeholders.pastedMessage}
+              label={buyersContent.pastedMessage} placeholder={buyerPlaceholders.pastedMessage}
               hint={buyersContent.pastedMessageHint}
               name="pastedMessage"
               rows={2}
@@ -296,7 +297,7 @@ export default function BuyerForm({ buyer }: BuyerFormProps) {
         {isNew && (
           <>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Input label={buyersContent.nextAction} placeholder={placeholders.nextAction} name="nextAction" maxLength={280} autoComplete="off" />
+              <Input label={buyersContent.nextAction} placeholder={buyerPlaceholders.nextAction} name="nextAction" maxLength={280} autoComplete="off" />
               <Input label={buyersContent.nextActionAt} name="nextActionAt" type="datetime-local" />
             </div>
             {isOwner && (

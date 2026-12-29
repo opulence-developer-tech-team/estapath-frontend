@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import LockedRecordSheet from "@/components/removals/LockedRecordSheet";
@@ -14,6 +14,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
 import { REMOVAL_API, REMOVED_BUYER_KEY, removeDetailsPage } from "@/constants/removal";
 import { removalsContent } from "@/resources/removals";
+import { removalsCardContent } from "@/resources/removalsCard";
 import { RootState } from "@/store/redux";
 import { BuyerRemoval, HiddenBuyer, HiddenPage, RemovalPage } from "@/types/removal";
 import { formatDateInZone } from "@/utils/format";
@@ -130,7 +131,7 @@ export default function RemovedBuyers() {
                       <p className="text-c14 tabular-nums text-c5b6b80">{removalsContent.hiddenOn(day(buyer.hiddenAt))}</p>
                     </div>
                     <Link href={removeDetailsPage(buyer.id)} aria-label={removalsContent.removeFor(buyer.name)} className={`shrink-0 self-start ${LINK}`}>
-                      {removalsContent.forGood}
+                      {removalsCardContent.forGood}
                     </Link>
                   </li>
                 ))}

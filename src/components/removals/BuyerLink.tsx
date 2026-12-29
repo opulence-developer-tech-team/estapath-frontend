@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import { buyerPage } from "@/constants/buyer";
 import { removedBuyerPage } from "@/constants/removal";

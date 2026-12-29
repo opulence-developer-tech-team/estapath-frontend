@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import TextArea from "@/components/shared/TextArea";

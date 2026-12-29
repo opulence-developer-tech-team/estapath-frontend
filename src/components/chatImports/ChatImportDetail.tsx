@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
@@ -14,23 +14,32 @@ import Spinner from "@/components/shared/Spinner";
 import ChatReview, { reviewable } from "@/components/chatImports/ChatReview";
 import { useChatImport } from "@/hooks/useChatImport";
 import { useHttp } from "@/hooks/useHttp";
+import { useHydrated } from "@/hooks/useHydrated";
+import { useServerData } from "@/hooks/useServerData";
 import { buyerPage } from "@/constants/buyer";
 import { CHAT_TIMEZONES, chatImportActionApi, importedMessagesPage } from "@/constants/chatImport";
 import { chatImportsContent, ROLE_LABELS } from "@/resources/chatImports";
 import { DATE_ORDER_LABELS } from "@/resources/dateOrder";
+import { chatCardContent } from "@/resources/chatImportsCard";
 import { RootState } from "@/store/redux";
 import { ChatImportAnswer, PublicChatImport } from "@/types/chatImport";
+import { ServerScreenProps } from "@/types/serverData";
 import { formatDateInZone } from "@/utils/format";
 import { ButtonVariant, ChatImportStatus, ChatSenderRole, DateOrder, DateOrderFrom, HttpMethod, LoadingShape } from "@/utils/enum";
 
 // /buyers/[id]/chat-import/[importId]: who is who (step 2), then the
 // progress while the messages are saved (step 3), then what was saved.
-export default function ChatImportDetail() {
-  const { buyerId, answer, setAnswer, refresh, error, reconnecting } = useChatImport();
+// Doc 10 §8 (18 Part C): the web server usually read it already (`initial`);
+// `pending`: its answer is still on its way.
+export default function ChatImportDetail({ initial, pending }: ServerScreenProps<[ChatImportAnswer]>) {
+  const server = useServerData(initial);
+  const { buyerId, answer, setAnswer, refresh, error, reconnecting } = useChatImport(server.first?.[0], server.takeServer, pending);
+  // On screen before the scripts run: everything that needs them waits.
+  const hydrated = useHydrated();
   if (!answer) return error ? <FormError message={error} /> : <LoadingState message={chatImportsContent.loading} shape={LoadingShape.Form} />;
   const { chatImport } = answer;
   return (
-    <>
+    <fieldset disabled={!hydrated} className="contents">
       <Link href={buyerPage(buyerId)} className="mb-3 inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
         {chatImportsContent.back}
       </Link>
@@ -48,7 +57,7 @@ export default function ChatImportDetail() {
       ) : (
         <ChatImportOutcome chatImport={chatImport} buyerId={buyerId} />
       )}
-    </>
+    </fieldset>
   );
 }
 
@@ -215,7 +224,7 @@ function ChatImportOutcome({ chatImport, buyerId }: { chatImport: PublicChatImpo
   else {
     if (chatImport.counts.added === 0 && chatImport.confirmedAt) lines.push(chatImportsContent.nothingNew);
     else lines.push(chatImportsContent.savedLine(chatImport.counts.added, chatImport.counts.alreadySaved));
-    if (chatImport.firstMessageAt && chatImport.lastMessageAt) lines.push(chatImportsContent.timelineDates(day(chatImport.firstMessageAt), day(chatImport.lastMessageAt)));
+    if (chatImport.firstMessageAt && chatImport.lastMessageAt) lines.push(chatCardContent.timelineDates(day(chatImport.firstMessageAt), day(chatImport.lastMessageAt)));
     if (chatImport.counts.others > 0) lines.push(chatImportsContent.othersLeftOut(chatImport.counts.others));
   }
   if (chatImport.status === ChatImportStatus.Removed) lines.push(chatImportsContent.removedLine(chatImport.removedBy?.name ?? "", chatImport.removeReason ?? ""));
@@ -232,7 +241,7 @@ function ChatImportOutcome({ chatImport, buyerId }: { chatImport: PublicChatImpo
           <ButtonLink href={buyerPage(buyerId)}>{chatImportsContent.backToBuyer}</ButtonLink>
           {chatImport.counts.added > 0 && chatImport.status !== ChatImportStatus.Removed && (
             <ButtonLink href={importedMessagesPage(buyerId)} variant={ButtonVariant.Secondary}>
-              {chatImportsContent.viewMessages}
+              {chatCardContent.viewMessages}
             </ButtonLink>
           )}
         </div>

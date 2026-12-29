@@ -1,5 +1,6 @@
 import { BadgeTone } from "@/utils/enum";
 import { ImportBatchStatus, ImportConfidence, ImportField, ImportIssue, ImportJobKind, ImportSkipReason, ImportSourceKind, ImportStep, ImportValueSource, MappingSource } from "@/utils/importEnum";
+import { plural } from "@/utils/words";
 
 // Phase 5b: importing a developer's existing records (09-import-design.md).
 
@@ -139,7 +140,6 @@ const PROGRESS_VERB: Record<ImportJobKind, string> = {
 export const progressText = (kind: ImportJobKind, done: number, total: number) =>
   total > 0 ? `${PROGRESS_VERB[kind]} ${PROGRESS[kind].noun} ${Math.min(done + 1, total).toLocaleString("en")} of ${total.toLocaleString("en")}` : `${PROGRESS[kind].start}…`;
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
 export const importsContent = {
   title: "Import records",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import Icon from "@/components/shared/Icon";
 import { useBottomChrome } from "@/components/shell/SnackbarProvider";
 import { cn } from "@/lib/utils";

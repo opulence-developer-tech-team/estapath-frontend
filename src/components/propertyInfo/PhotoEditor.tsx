@@ -14,6 +14,7 @@ import { placeholders } from "@/resources/placeholders";
 import { sharedContent } from "@/resources/shared";
 import { ESTATE_API, PHOTO_ACCEPT, PHOTO_LIMIT, PHOTO_MAX_BYTES } from "@/constants/estate";
 import { editorContent, PHOTO_KIND_LABELS, propertyInfoContent, SECTION_LABELS } from "@/resources/propertyInfo";
+import { ApiResponseBody } from "@/types/http";
 import { PhotoEditorProps, PublicEstatePhoto } from "@/types/propertyInfo";
 import { editorAnchor } from "@/utils/propertyInfo";
 import { BadgeTone, ButtonVariant, PhotoKind } from "@/utils/enum";
@@ -60,13 +61,13 @@ export default function PhotoEditor({ estateId, photos, onChange }: PhotoEditorP
       const signature = requestSignature("POST", `${ESTATE_API.PHOTOS}?estateId=${estateId}`, file);
       if (!photoKeys.current.has(signature)) photoKeys.current.set(signature, newIdempotencyKey());
       try {
-        const res = await axios.post(`/api/v1${ESTATE_API.PHOTOS}`, file, {
+        const res = await axios.post<ApiResponseBody<{ photo: PublicEstatePhoto }>>(`/api/v1${ESTATE_API.PHOTOS}`, file, {
           params: { estateId },
           headers: { "Content-Type": file.type || "application/octet-stream", [IDEMPOTENCY_HEADER]: photoKeys.current.get(signature)! },
           // A large photo on a slow connection takes a while.
           timeout: 120000,
         });
-        added = res.data.data.photo as PublicEstatePhoto;
+        added = res.data.data.photo;
         photoKeys.current.delete(signature);
       } catch (error) {
         const said = isAxiosError<{ description?: string }>(error) ? error.response?.data?.description : undefined;

@@ -8,7 +8,7 @@ import Input from "@/components/shared/Input";
 import { useHttp } from "@/hooks/useHttp";
 import { buyerApi } from "@/constants/buyer";
 import { buyersContent } from "@/resources/buyers";
-import { placeholders } from "@/resources/placeholders";
+import { buyerPlaceholders } from "@/resources/placeholdersBuyer";
 import { RootState } from "@/store/redux";
 import { PauseRemindersProps, PublicBuyer } from "@/types/buyer";
 import { formText } from "@/utils/auth";
@@ -69,7 +69,7 @@ export default function PauseReminders({ buyer, onChange }: PauseRemindersProps)
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 pb-3" noValidate>
       <FormError message={error} />
       <Input label={buyersContent.pauseUntil} name="pausedUntil" type="date" min={addDaysToDate(todayInZone(timezone), 1)} />
-      <Input label={buyersContent.pauseReason} name="pauseReason" placeholder={placeholders.pauseReason} maxLength={REASON_MAX} autoComplete="off" />
+      <Input label={buyersContent.pauseReason} name="pauseReason" placeholder={buyerPlaceholders.pauseReason} maxLength={REASON_MAX} autoComplete="off" />
       <div className="flex gap-3">
         <Button type="submit" isLoading={isLoading}>
           {buyersContent.pauseSave}

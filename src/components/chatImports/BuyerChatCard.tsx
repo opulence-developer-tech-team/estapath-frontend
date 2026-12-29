@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import Icon from "@/components/shared/Icon";
 import { importedMessagesPage, newChatImportPage } from "@/constants/chatImport";
-import { chatImportsContent } from "@/resources/chatImports";
+import { chatCardContent } from "@/resources/chatImportsCard";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { formatDateInZone } from "@/utils/format";
@@ -23,22 +23,22 @@ export default function BuyerChatCard({ buyerId, summary }: { buyerId: string; s
       <div className="flex flex-col gap-1">
         <h2 id="buyer-chat-title" className="inline-flex items-center gap-2 text-c16 font-inter-700 text-c5b21b6">
           <Icon name={IconName.Sparkle} className="size-5" />
-          {chatImportsContent.cardTitle}
+          {chatCardContent.cardTitle}
         </h2>
-        <p className="text-c14 text-c334155">{chatImportsContent.cardHint}</p>
+        <p className="text-c14 text-c334155">{chatCardContent.cardHint}</p>
       </div>
       {summary && (
-        <div aria-label={chatImportsContent.summaryCardTitle} role="group" className="flex flex-col gap-1 rounded-c12 border border-c5b21b6/20 bg-cffffff p-3">
+        <div aria-label={chatCardContent.summaryCardTitle} role="group" className="flex flex-col gap-1 rounded-c12 border border-c5b21b6/20 bg-cffffff p-3">
           <p className="inline-flex items-center gap-1.5 text-c14 font-inter-600 text-c5b21b6">
             <Icon name={IconName.Sparkle} className="size-4" />
-            {chatImportsContent.summaryCardTitle}
+            {chatCardContent.summaryCardTitle}
           </p>
           <p className="text-c16 wrap-break-word text-c0f172a">{summary.text}</p>
-          {summary.readFrom && summary.readTo && <p className="text-c14 text-c334155">{chatImportsContent.summaryRead(day(summary.readFrom), day(summary.readTo))}</p>}
+          {summary.readFrom && summary.readTo && <p className="text-c14 text-c334155">{chatCardContent.summaryRead(day(summary.readFrom), day(summary.readTo))}</p>}
           {summary.readMessages !== undefined && summary.ofMessages !== undefined && summary.readMessages < summary.ofMessages && (
-            <p className="text-c14 text-c334155">{chatImportsContent.summaryPart(summary.readMessages, summary.ofMessages)}</p>
+            <p className="text-c14 text-c334155">{chatCardContent.summaryPart(summary.readMessages, summary.ofMessages)}</p>
           )}
-          <p className="text-c12 text-c5b6b80">{chatImportsContent.summaryKept(summary.keptBy.name ?? chatImportsContent.someone, day(summary.keptAt))}</p>
+          <p className="text-c12 text-c5b6b80">{chatCardContent.summaryKept(summary.keptBy.name ?? chatCardContent.someone, day(summary.keptAt))}</p>
         </div>
       )}
       <div className="grid grid-cols-1 gap-2 sm:flex">
@@ -47,13 +47,13 @@ export default function BuyerChatCard({ buyerId, summary }: { buyerId: string; s
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-c12 bg-c5b21b6 px-5 text-c16 font-inter-600 text-cffffff hover:bg-c5b21b6/90"
         >
           <Icon name={IconName.Upload} className="size-5" />
-          {chatImportsContent.importChat}
+          {chatCardContent.importChat}
         </Link>
         <Link
             href={importedMessagesPage(buyerId)}
             className="inline-flex min-h-12 items-center justify-center rounded-c12 border border-c5b21b6/40 bg-cffffff px-5 text-c16 font-inter-600 text-c5b21b6"
           >
-            {chatImportsContent.viewMessages}
+            {chatCardContent.viewMessages}
           </Link>
       </div>
     </section>

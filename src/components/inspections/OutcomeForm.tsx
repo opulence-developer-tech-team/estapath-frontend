@@ -10,8 +10,9 @@ import Select from "@/components/shared/Select";
 import TextArea from "@/components/shared/TextArea";
 import { useHttp } from "@/hooks/useHttp";
 import { inspectionApi, OUTCOME_LIMITS, outcomeDraftApi } from "@/constants/inspection";
-import { DROPPED_LINES, INTEREST_LABELS, inspectionsContent } from "@/resources/inspections";
+import { DROPPED_LINES, inspectionsContent } from "@/resources/inspections";
 import { placeholders } from "@/resources/placeholders";
+import { INTEREST_LABELS, inspectionCardContent } from "@/resources/inspectionsCard";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { OutcomeDraft, OutcomeFormProps, PublicInspection } from "@/types/inspection";
@@ -133,8 +134,8 @@ export default function OutcomeForm({ inspection, planned, hasCame, onSaved, onC
   const proposedUnits = draft?.proposal.units ?? [];
 
   return (
-    <form onSubmit={submit} aria-label={inspectionsContent.outcomeTitle} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
-      <p className="text-c16 font-inter-700 text-c0f172a">{inspectionsContent.outcomeTitle}</p>
+    <form onSubmit={submit} aria-label={inspectionCardContent.outcomeTitle} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
+      <p className="text-c16 font-inter-700 text-c0f172a">{inspectionCardContent.outcomeTitle}</p>
 
       <div className="flex flex-col gap-3 rounded-c12 border border-c5b21b6/30 bg-cf5f3ff p-3">
         <TextArea
@@ -247,7 +248,7 @@ export default function OutcomeForm({ inspection, planned, hasCame, onSaved, onC
           {inspectionsContent.saveOutcome}
         </Button>
         <Button type="button" variant={ButtonVariant.Secondary} onClick={onClose}>
-          {inspectionsContent.cancel}
+          {inspectionCardContent.cancel}
         </Button>
       </div>
     </form>

@@ -1,4 +1,5 @@
 import { HistoryView, PaymentEventType, PaymentList, PaymentStatus } from "@/utils/enum";
+import { receiptFileContent } from "@/resources/receiptReader";
 
 // The market file names the methods; these are their words.
 export const METHOD_LABELS: Record<string, string> = {
@@ -48,6 +49,7 @@ export const HISTORY_VIEW_HINTS: Record<HistoryView, string> = {
 };
 
 export const paymentsContent = {
+  ...receiptFileContent,
   // The payments page
   title: "Payments",
   description: "Record money buyers send, check it against the receipt, and match money that came in without a name.",
@@ -91,7 +93,6 @@ export const paymentsContent = {
   // Receipt
   receipt: "Receipt (optional)",
   receiptHint: "A photo or screenshot: JPEG, PNG or WebP, up to 5 MB.",
-  receiptTooBig: "That file is over 5 MB. Choose a smaller photo or screenshot.",
   uploading: "Uploading the receipt… You can fill in the rest meanwhile.",
   receiptStillUploading: "The receipt is still uploading. Save again once it shows as added.",
   // A1 (14 December 2026): a payment like this one was recorded a moment ago.

@@ -40,9 +40,9 @@ These follow conversion-tool:
 
 - `src/app` holds route groups: `(auth)`, `(dashboard)` and `platform-admin`.
 - `src/components/<area>` holds the components.
-- `src/hooks/useHttp.ts` sends every request. Paths are relative to `/api/v1`. `src/lib/axios.ts` refreshes the session once on a 401.
+- `src/hooks/useHttp.ts` sends every request. Paths are relative to `/api/v1`. `src/lib/axios.ts` (our own, over `fetch`) refreshes the session once on a 401.
 - `src/constants` holds routes, API paths and rules. `src/resources` holds all UI text. `src/types/*.d.ts` holds all types.
-- `src/utils/enum.ts` holds enums. Enums shared with the API say "Mirrors … in estapath-backend/…".
+- `src/utils/enums/` holds enums, passed on by `src/utils/enum.ts`. Enums shared with the API say "Mirrors … in estapath-backend/…".
 - `src/store/redux` creates one store per tab.
 - `src/proxy.ts` sends signed-out visitors to sign in, using the session hint cookie.
 - `process.env` is read only in `src/lib/config.ts`.

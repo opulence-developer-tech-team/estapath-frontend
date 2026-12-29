@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import AiSection from "@/components/metrics/AiSection";
 import CollectionsSection from "@/components/metrics/CollectionsSection";
 import PeriodPicker from "@/components/metrics/PeriodPicker";

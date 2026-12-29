@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import StatusBadge from "@/components/shared/StatusBadge";
 import AiBadge from "@/components/ai/AiBadge";
 import { estatePage } from "@/constants/estate";

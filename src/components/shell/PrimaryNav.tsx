@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { usePathname } from "next/navigation";
 import { useHydrated } from "@/hooks/useHydrated";
 import Icon from "@/components/shared/Icon";
 import { cn } from "@/lib/utils";
-import { navigationContent } from "@/resources/dashboard";
 import { NavItem, PrimaryNavProps } from "@/types/shared";
 import { IconName } from "@/utils/enum";
+import { navigationContent } from "@/resources/navigation";
 
 export const isActive = (pathname: string, item: NavItem) => pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
 
@@ -47,7 +47,7 @@ export function NavigationBar({ items, moreActive, moreOpen, onMore }: PrimaryNa
       <ul className="grid h-(--spacing-nav-bar) grid-cols-5">
         {items.map((item) => (
           <li key={item.href} className="min-w-0">
-            <Link href={item.href} aria-current={isActive(pathname, item) ? "page" : undefined} className={cn(ITEM, "h-full")}>
+            <Link menu href={item.href} aria-current={isActive(pathname, item) ? "page" : undefined} className={cn(ITEM, "h-full")}>
               <Destination icon={item.icon ?? IconName.Dot} label={item.label} active={isActive(pathname, item)} />
             </Link>
           </li>
@@ -73,7 +73,7 @@ export function NavigationRail({ items, moreActive, moreOpen, onMore }: PrimaryN
       <ul className="flex flex-col items-center gap-3">
         {items.map((item) => (
           <li key={item.href} className="w-full">
-            <Link href={item.href} aria-current={isActive(pathname, item) ? "page" : undefined} className={cn(ITEM, "min-h-14 w-full")}>
+            <Link menu href={item.href} aria-current={isActive(pathname, item) ? "page" : undefined} className={cn(ITEM, "min-h-14 w-full")}>
               <Destination icon={item.icon ?? IconName.Dot} label={item.label} active={isActive(pathname, item)} />
             </Link>
           </li>

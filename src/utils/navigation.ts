@@ -1,5 +1,5 @@
 import { ROUTES } from "@/constants/auth";
-import { OWNER_NAV, REP_NAV, REP_PAYMENTS_NAV, navigationContent } from "@/resources/dashboard";
+import { OWNER_NAV, REP_NAV, REP_PAYMENTS_NAV, navigationContent } from "@/resources/navigation";
 import { AppNavigation, NavItem } from "@/types/shared";
 import { PublicUser } from "@/types/user";
 import { Permission, Role } from "@/utils/enum";

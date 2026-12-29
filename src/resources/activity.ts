@@ -1,9 +1,9 @@
 import { STAGE_LABELS, SWITCH_LABELS } from "@/resources/buyers";
 import { CAMPAIGN_STATUS_LABELS } from "@/resources/campaigns";
-import { INSPECTION_STATUS_LABELS, INSPECTION_TYPE_LABELS } from "@/resources/inspections";
 import { BASELINE_LABELS } from "@/resources/metrics";
 import { ROLE_LABELS } from "@/resources/team";
 import { UNIT_STATUS_LABELS } from "@/resources/units";
+import { INSPECTION_STATUS_LABELS, INSPECTION_TYPE_LABELS } from "@/resources/inspectionsCard";
 import { ActivityFilterOption } from "@/types/activity";
 import { BaselineMetrics } from "@/types/metrics";
 import { PublicAuditEvent } from "@/types/user";

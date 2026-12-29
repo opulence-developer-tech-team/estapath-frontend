@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import PaymentStatusBadge from "@/components/payments/PaymentStatusBadge";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { paymentPage } from "@/constants/payment";

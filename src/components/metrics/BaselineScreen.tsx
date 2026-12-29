@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import BaselineForm from "@/components/metrics/BaselineForm";

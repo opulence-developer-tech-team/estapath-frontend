@@ -55,7 +55,7 @@ export const AUTH_API = {
   MARKETS: "/markets",
 } as const;
 
-// Full paths, used by the axios refresh interceptor.
+// Full paths, used by the refresh in src/lib/axios.ts.
 export const REFRESH_PATHS = {
   USER: "/api/v1/auth/refresh",
   PLATFORM_ADMIN: "/api/v1/platform-admin/auth/refresh",

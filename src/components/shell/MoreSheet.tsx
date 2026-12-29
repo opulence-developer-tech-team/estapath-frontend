@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/shared/Icon";
 import { isActive } from "@/components/shell/PrimaryNav";
 import { cn } from "@/lib/utils";
-import { navigationContent } from "@/resources/dashboard";
 import { sharedContent } from "@/resources/shared";
+import { navigationContent } from "@/resources/navigation";
 import { MoreSheetProps } from "@/types/shared";
 import { IconName } from "@/utils/enum";
 
@@ -73,6 +73,7 @@ export default function MoreSheet({ sections, open, onClose, onSignOut, isSignin
                 return (
                   <li key={item.href}>
                     <Link
+                      menu
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       // The page already showing: the address won't change,

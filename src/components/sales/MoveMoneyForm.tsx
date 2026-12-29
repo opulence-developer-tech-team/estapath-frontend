@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useRouter } from "next/navigation";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -21,8 +21,9 @@ import { formText } from "@/utils/auth";
 import { formatMoney, toMinorUnits } from "@/utils/money";
 import { ButtonVariant, HttpMethod, LoadingShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
+import { salesCardContent } from "@/resources/salesCard";
 
-const instalmentName = (row: SaleInstalment) => (row.isDeposit ? salesContent.deposit : salesContent.instalment(row.sequence));
+const instalmentName = (row: SaleInstalment) => (row.isDeposit ? salesCardContent.deposit : salesCardContent.instalment(row.sequence));
 
 // /sales/[id]/move-money (Q28): an Owner/Admin moves money already paid on
 // one instalment to another that still owes, with a reason. The sale's paid
@@ -68,7 +69,7 @@ export default function MoveMoneyForm() {
   return (
     <>
       <Link href={salePage(sale.id)} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
-        {salesContent.back(salesContent.saleTitle(sale.unit.label))}
+        {salesContent.back(salesCardContent.saleTitle(sale.unit.label))}
       </Link>
       <PageHeader title={salesContent.moveTitle} description={salesContent.moveDescription} />
       {withMoney.length === 0 ? (
@@ -77,7 +78,7 @@ export default function MoveMoneyForm() {
         <form onSubmit={handleSubmit} aria-label={salesContent.moveTitle} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
           <FormError message={formError ?? save.error} />
           <p className="text-c16 text-c0f172a">
-            {salesContent.saleTitle(sale.unit.label)} · {sale.estate.name} · {sale.buyer.name}
+            {salesCardContent.saleTitle(sale.unit.label)} · {sale.estate.name} · {sale.buyer.name}
           </p>
           <div className="grid gap-5 sm:grid-cols-2">
             <Select

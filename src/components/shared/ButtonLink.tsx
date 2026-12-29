@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { cn } from "@/lib/utils";
 import { ButtonLinkProps } from "@/types/shared";
 import { ButtonVariant } from "@/utils/enum";
@@ -6,14 +6,14 @@ import { ButtonVariant } from "@/utils/enum";
 // A link that looks like a Button (same sizes and colours), for actions that
 // open another page.
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  [ButtonVariant.Primary]: "bg-c1a5c48 text-cffffff hover:bg-c134636",
-  [ButtonVariant.Secondary]: "bg-cffffff text-c0f172a border border-ce2e8f0 hover:border-c7c8ba1 hover:bg-cf8fafc",
-  [ButtonVariant.Danger]: "bg-cffffff text-cb42318 border border-ce2e8f0 hover:border-cb42318 hover:bg-cfdeceb",
+  [ButtonVariant.Primary]: "ui-button-primary",
+  [ButtonVariant.Secondary]: "ui-button-secondary border hover:border-c7c8ba1",
+  [ButtonVariant.Danger]: "ui-button-danger border hover:border-cb42318",
 };
 
 export default function ButtonLink({ href, variant = ButtonVariant.Primary, className, external, disabled, children }: ButtonLinkProps) {
   const classes = cn(
-    "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-c12 px-5 text-c16 font-inter-600 transition-colors",
+    "ui-button min-w-12 items-center gap-2 rounded-c12 font-inter-600 transition-colors",
     VARIANT_CLASSES[variant],
     className
   );

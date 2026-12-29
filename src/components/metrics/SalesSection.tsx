@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import Change from "@/components/metrics/Change";
 import Definition from "@/components/metrics/Definition";

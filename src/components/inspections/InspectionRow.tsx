@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import InspectionForm from "@/components/inspections/LazyInspectionForm";
 import InspectionStatusBadge from "@/components/inspections/InspectionStatusBadge";
@@ -12,14 +12,14 @@ import Input from "@/components/shared/Input";
 import { useHttp } from "@/hooks/useHttp";
 import { groupDayPage } from "@/constants/groupDay";
 import { inspectionApi } from "@/constants/inspection";
-import { INSPECTION_TYPE_LABELS, INTEREST_LABELS, inspectionsContent } from "@/resources/inspections";
 import { RootState } from "@/store/redux";
 import { PublicBuyer } from "@/types/buyer";
 import { InspectionRowProps, PublicInspection } from "@/types/inspection";
 import { formText } from "@/utils/auth";
 import { formatInZone } from "@/utils/format";
 import { ButtonVariant, HttpMethod, InspectionStatus } from "@/utils/enum";
-import { placeholders } from "@/resources/placeholders";
+import { INSPECTION_TYPE_LABELS, INTEREST_LABELS, inspectionCardContent } from "@/resources/inspectionsCard";
+import { buyerPlaceholders } from "@/resources/placeholdersBuyer";
 
 enum Panel {
   Outcome = "outcome",
@@ -55,7 +55,7 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
   };
 
   const markNoShow = () => {
-    if (window.confirm(inspectionsContent.confirmNoShow)) saveStatus({ status: InspectionStatus.NoShow });
+    if (window.confirm(inspectionCardContent.confirmNoShow)) saveStatus({ status: InspectionStatus.NoShow });
   };
 
   const outcome = inspection.outcome;
@@ -68,50 +68,50 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
             {INSPECTION_TYPE_LABELS[inspection.type]} · <span className="tabular-nums">{formatInZone(inspection.scheduledAt, timezone, organization?.locale)}</span>
           </span>
           <span className="block wrap-break-word text-c14 text-c334155">{where}</span>
-          {inspection.handledBy && <span className="block text-c14 text-c5b6b80">{inspectionsContent.handledByLine(inspection.handledBy.name)}</span>}
+          {inspection.handledBy && <span className="block text-c14 text-c5b6b80">{inspectionCardContent.handledByLine(inspection.handledBy.name)}</span>}
         </span>
         <InspectionStatusBadge status={inspection.status} />
       </span>
       {inspection.day && (
         <Link href={groupDayPage(inspection.day.id)} className="inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
-          {inspectionsContent.groupDay}
+          {inspectionCardContent.groupDay}
         </Link>
       )}
       {outcome && (
         <span className="flex flex-col gap-1 text-c14 text-c334155">
-          {outcome.interestLevel && <span>{inspectionsContent.interestLine(INTEREST_LABELS[outcome.interestLevel])}</span>}
-          {outcome.objections.length > 0 && <span className="wrap-break-word">{inspectionsContent.concernsLine(outcome.objections.join(", "))}</span>}
+          {outcome.interestLevel && <span>{inspectionCardContent.interestLine(INTEREST_LABELS[outcome.interestLevel])}</span>}
+          {outcome.objections.length > 0 && <span className="wrap-break-word">{inspectionCardContent.concernsLine(outcome.objections.join(", "))}</span>}
           {outcome.notes && <span className="whitespace-pre-line wrap-break-word">{outcome.notes}</span>}
           {outcome.repNote && (
             <span className="flex flex-col gap-0.5">
-              <span className="font-inter-600 text-c0f172a">{inspectionsContent.yourNoteLine}</span>
+              <span className="font-inter-600 text-c0f172a">{inspectionCardContent.yourNoteLine}</span>
               <span className="whitespace-pre-line wrap-break-word">{outcome.repNote}</span>
             </span>
           )}
-          {outcome.aiSuggestionId && <span className="text-c12 text-c5b21b6">{inspectionsContent.filledWithAiLine}</span>}
+          {outcome.aiSuggestionId && <span className="text-c12 text-c5b21b6">{inspectionCardContent.filledWithAiLine}</span>}
         </span>
       )}
-      {inspection.cancelReason && <span className="wrap-break-word text-c14 text-c334155">{inspectionsContent.cancelledBecause(inspection.cancelReason)}</span>}
+      {inspection.cancelReason && <span className="wrap-break-word text-c14 text-c334155">{inspectionCardContent.cancelledBecause(inspection.cancelReason)}</span>}
       <FormError message={error} />
       {scheduled && !panel && (
         <span className="flex flex-wrap items-center gap-x-4">
           <button type="button" className={actionLink} onClick={() => setPanel(Panel.Outcome)}>
-            {inspectionsContent.done}
+            {inspectionCardContent.done}
           </button>
           <button type="button" className={actionLink} disabled={isLoading} onClick={markNoShow}>
-            {inspectionsContent.noShow}
+            {inspectionCardContent.noShow}
           </button>
           <button type="button" className={actionLink} onClick={() => setPanel(Panel.Change)}>
-            {inspectionsContent.change}
+            {inspectionCardContent.change}
           </button>
           <button type="button" className={actionLink} onClick={() => setPanel(Panel.Cancel)}>
-            {inspectionsContent.cancelInspection}
+            {inspectionCardContent.cancelInspection}
           </button>
         </span>
       )}
       {inspection.needsOutcome && !panel && (
         <Button variant={ButtonVariant.Secondary} className="self-start" onClick={() => setPanel(Panel.Outcome)}>
-          {inspectionsContent.outcomeTitle}
+          {inspectionCardContent.outcomeTitle}
         </Button>
       )}
       {panel === Panel.Outcome && (
@@ -127,13 +127,13 @@ export default function InspectionRow({ inspection, buyer, onChange }: Inspectio
       )}
       {panel === Panel.Cancel && (
         <form onSubmit={saveCancel} className="flex flex-col gap-4 rounded-c12 border border-cf1f5f9 bg-cf8fafc p-4" noValidate>
-          <Input label={inspectionsContent.cancelReason} placeholder={placeholders.cancelReason} name="cancelReason" maxLength={300} autoComplete="off" required />
+          <Input label={inspectionCardContent.cancelReason} placeholder={buyerPlaceholders.cancelReason} name="cancelReason" maxLength={300} autoComplete="off" required />
           <div className="flex gap-3">
             <Button type="submit" variant={ButtonVariant.Danger} isLoading={isLoading}>
-              {inspectionsContent.confirmCancel}
+              {inspectionCardContent.confirmCancel}
             </Button>
             <Button type="button" variant={ButtonVariant.Secondary} onClick={() => setPanel(null)}>
-              {inspectionsContent.cancel}
+              {inspectionCardContent.cancel}
             </Button>
           </div>
         </form>

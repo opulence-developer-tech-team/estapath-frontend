@@ -1,9 +1,9 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import StageBadge from "@/components/buyers/StageBadge";
 import Icon from "@/components/shared/Icon";
 import { BUYER_ROW_COLUMNS, buyerPage } from "@/constants/buyer";
 import { buyersContent } from "@/resources/buyers";
-import { chatImportsContent } from "@/resources/chatImports";
+import { chatCardContent } from "@/resources/chatImportsCard";
 import { BuyerRowProps } from "@/types/buyer";
 import { isOverdueFollowUp } from "@/utils/followUp";
 import { formatInZone } from "@/utils/format";
@@ -31,7 +31,7 @@ export default function BuyerRow({ buyer, showAssignee, locale, timezone, now }:
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate text-c16 font-inter-700 text-c0f172a">{buyer.name}</span>
               {/* 5d (correction 2.3): asked not to be contacted. */}
-              {buyer.optedOut && <span className="shrink-0 rounded-full border border-cf3d58a bg-cfff6df px-2 text-c12 font-inter-600 text-c7a4a04">{chatImportsContent.doNotContact}</span>}
+              {buyer.optedOut && <span className="shrink-0 rounded-full border border-cf3d58a bg-cfff6df px-2 text-c12 font-inter-600 text-c7a4a04">{chatCardContent.doNotContact}</span>}
             </span>
             <span className="block truncate text-c14 tabular-nums text-c5b6b80"><PhoneText e164={buyer.phoneE164} /></span>
           </span>

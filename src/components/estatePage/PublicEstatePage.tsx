@@ -59,7 +59,7 @@ export default function PublicEstatePage({ page, source }: PublicEstatePageProps
 
   const whatsappButton = (className: string) =>
     whatsapp && (
-      <a href={whatsapp} rel="nofollow" className={cn("inline-flex min-h-12 items-center justify-center gap-2 rounded-c12 bg-c1a5c48 px-5 text-c16 font-inter-700 text-cffffff shadow-raised hover:bg-c134636", className)}>
+      <a href={whatsapp} rel="nofollow" className={cn("min-h-12 items-center justify-center gap-2 rounded-c12 bg-c1a5c48 px-5 text-c16 font-inter-700 text-cffffff shadow-raised hover:bg-c134636", className)}>
         {publicPageContent.whatsapp}
       </a>
     );
@@ -304,7 +304,7 @@ export default function PublicEstatePage({ page, source }: PublicEstatePageProps
 
       {whatsapp && (
         <div data-testid="whatsapp-bar" className="fixed inset-x-0 bottom-0 border-t border-ce2e8f0 bg-cffffff px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
-          {whatsappButton("w-full")}
+          {whatsappButton("inline-flex w-full")}
         </div>
       )}
     </div>

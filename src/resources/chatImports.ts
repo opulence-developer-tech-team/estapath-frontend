@@ -1,7 +1,8 @@
 import { AiSuggestionStatus, ChatDetailField, ChatFlagType, ChatMarker, ChatSenderRole, ChatSuggestionKind } from "@/utils/enum";
+import { plural } from "@/utils/words";
+import { chatCardContent } from "@/resources/chatImportsCard";
 
 // 5d: importing a WhatsApp chat onto a buyer (13-chat-notes-design.md §10).
-const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 
 export const ROLE_LABELS: Record<ChatSenderRole, string> = {
   [ChatSenderRole.Buyer]: "The buyer",
@@ -54,11 +55,7 @@ export const FLAG_TITLES: Record<ChatFlagType, string> = {
 };
 
 export const chatImportsContent = {
-  // The buyer page
-  cardTitle: "WhatsApp chat",
-  cardHint: "Import a chat you had with this buyer. Nothing is saved until you say who is who.",
-  importChat: "Import a WhatsApp chat",
-  viewMessages: "View messages",
+  ...chatCardContent,
 
   // 1. Add the chat
   back: "Back to the buyer",
@@ -139,7 +136,6 @@ export const chatImportsContent = {
   removeReason: "Why are you removing it?",
   removeReasonHint: "At least 3 characters. It is shown on the buyer's timeline.",
   removeConfirm: "Remove",
-  cancel: "Cancel",
   removed: "Import removed. Its messages no longer show.",
   acceptedTitle: "Accepted from this import (not undone; check each one)",
   reasonShort: "Say why you are removing it.",
@@ -196,33 +192,9 @@ export const chatImportsContent = {
   decided: (status: AiSuggestionStatus, who: string) =>
     status === AiSuggestionStatus.Rejected ? `Rejected by ${who}` : status === AiSuggestionStatus.Expired ? "Expired" : status === AiSuggestionStatus.Edited ? `Changed and accepted by ${who}` : `Accepted by ${who}`,
   you: "you",
-  someone: "a team member",
   done: "Done",
   doneTitle: "Review finished",
   doneLine: (saved: number, rejected: number, flags: number) => `${plural(saved, "change")} saved, ${rejected.toLocaleString("en")} rejected, ${plural(flags, "flag")} noted`,
   doneLater: (count: number) => `${plural(count, "suggestion")} not decided yet; they stay here for 14 days.`,
-
-  // The buyer page: the kept summary (correction 2.9) and "asked not to be contacted" (2.3)
-  summaryCardTitle: "Summary by Estapath AI",
-  summaryRead: (from: string, to: string) => `Of the messages from ${from} to ${to}.`,
-  summaryPart: (read: number, of: number) => `Read the most recent ${read.toLocaleString("en")} of ${of.toLocaleString("en")} messages.`,
-  summaryKept: (name: string, when: string) => `Kept by ${name} on ${when}.`,
-  optedOutBanner: (name: string, when: string) => `Asked not to be contacted · marked by ${name} on ${when}`,
-  optedOutHint: "Don't contact this buyer. Undo only if they asked to hear from you again.",
-  undo: "Undo",
-  undoTitle: "Undo “not to be contacted”?",
-  undoReason: "Why may the buyer be contacted again?",
-  undoReasonHint: "At least 3 characters. It is kept on the buyer's timeline.",
-  undoReasonShort: "Say why the buyer may be contacted again.",
-  undoConfirm: "Undo",
   undone: "The buyer may be contacted again.",
-  doNotContact: "Do not contact",
-
-  // The timeline
-  timelineImported: (count: number) => `WhatsApp chat imported: ${plural(count, "message")}`,
-  timelineDates: (from: string, to: string) => `${from} – ${to}`,
-  timelineRemoved: (reason: string) => `WhatsApp chat import removed: ${reason}`,
-  timelineAccepted: "An Estapath AI suggestion from a WhatsApp chat was accepted",
-  timelineOptedOut: "Marked as asked not to be contacted",
-  timelineOptOutUndone: (reason: string) => `“Not to be contacted” undone: ${reason}`,
 };

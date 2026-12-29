@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import Meanings from "@/components/metrics/Meanings";
 import SideBySide, { Unknown, Written } from "@/components/metrics/SideBySide";

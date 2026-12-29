@@ -1,18 +1,14 @@
-import { InstalmentState, SaleStatus } from "@/utils/enum";
+import { salesCardContent } from "@/resources/salesCard";
 
 export const salesContent = {
+  ...salesCardContent,
   statement: "Statement for the buyer",
   // After a save timed out (A1, 14 December 2026): is the sale there?
   recheckTitle: "This buyer's sales on this unit",
   recheckFound: (unit: string) => `A sale of ${unit} to this buyer is recorded.`,
   recheckNone: "No sale of this unit to this buyer is recorded yet. Try again sends the same sale once more; it won't be recorded twice.",
   openSale: "Open the sale",
-  // Buyer page
-  cardTitle: "Sales",
-  recordSale: "Record a sale",
   noSales: "No sale yet.",
-  noSalesOwner: "No sale yet. When the buyer agrees, record the sale: the unit, the price and how they pay.",
-  noSalesRep: "No sale yet. An Owner/Admin records the sale.",
   open: "Open sale",
   // New sale
   newTitle: "Record a sale",
@@ -51,17 +47,8 @@ export const salesContent = {
   applyUnapplied: (amount: string) => `Apply ${amount} unapplied money to this sale`,
   applyUnappliedHint: "Money this buyer paid that isn't on any sale yet. It pays the deposit and instalments in order.",
   unappliedOffer: (amount: string) => `This buyer has ${amount} unapplied money.`,
-  // The buyer page: money held on the buyer, not yet on a sale (Q23).
-  heldOnBuyer: (amount: string) => `${amount} held for this buyer, not yet on a sale`,
-  heldPayment: (amount: string, date: string) => `${amount} from the payment of ${date}`,
-  heldRecordSale: "Record a sale with this money",
-  heldOwnerHint: "Recording a sale offers to apply it to the deposit and instalments.",
-  heldRepHint: "An Owner/Admin can put it on a sale.",
   applyNow: "Apply it to this sale",
   applied: (amount: string) => `${amount} applied to the sale.`,
-  // Schedule rows
-  deposit: "Deposit",
-  instalment: (sequence: number) => `Instalment ${sequence}`,
   total: "Total",
   dueOn: (date: string) => `Due ${date}`,
   paidOf: (paid: string, due: string) => `${paid} of ${due} paid`,
@@ -71,18 +58,15 @@ export const salesContent = {
   back: (buyer: string) => `Back to ${buyer}`,
   collections: "Collections",
   loadingSale: "Loading the sale…",
-  saleTitle: (unit: string) => `Unit ${unit}`,
   soldOn: (date: string) => `Sold on ${date}`,
   planLine: (name: string) => `Terms: ${name}`,
   figuresTitle: "Where it stands",
   priceLabel: "Price",
   paid: "Paid",
-  balance: "Balance",
   credit: "Credit",
   creditHint: "Paid beyond the price; held on the sale.",
   overdue: "Overdue",
   overdueSince: (date: string) => `since ${date}`,
-  nextDue: "Next due",
   nothingDue: "Nothing more due",
   scheduleTitle: "Schedule",
   cancelledOn: (date: string) => `Cancelled on ${date}`,
@@ -127,18 +111,4 @@ export const salesContent = {
   nothingToMove: "No instalment on this sale has money on it yet.",
   chooseBoth: "Please choose two different instalments.",
   badAmount: "Please enter an amount above zero, for example 500000.",
-};
-
-export const SALE_STATUS_LABELS: Record<SaleStatus, string> = {
-  [SaleStatus.OnTrack]: "On track",
-  [SaleStatus.Overdue]: "Overdue",
-  [SaleStatus.FullyPaid]: "Fully paid",
-  [SaleStatus.Cancelled]: "Cancelled",
-};
-
-export const INSTALMENT_STATE_LABELS: Record<InstalmentState, string> = {
-  [InstalmentState.Paid]: "Paid",
-  [InstalmentState.PartPaid]: "Part paid",
-  [InstalmentState.Overdue]: "Overdue",
-  [InstalmentState.Upcoming]: "To come",
 };

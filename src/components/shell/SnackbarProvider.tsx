@@ -53,8 +53,10 @@ export default function SnackbarProvider({ children }: ChildrenProps) {
   // Above the navigation bar (80 px) and, if there is one, the FAB (56 px + 16 px).
   const offset = cn(
     "bottom-4",
-    chrome.navBar && "max-sm:bottom-[calc(var(--spacing-nav-bar)+env(safe-area-inset-bottom)+8px)]",
-    chrome.navBar && chrome.fab && "max-sm:bottom-[calc(var(--spacing-nav-bar)+env(safe-area-inset-bottom)+var(--spacing-fab)+24px)]"
+    chrome.navBar &&
+      (chrome.fab
+        ? "max-sm:bottom-[calc(var(--spacing-nav-bar)+env(safe-area-inset-bottom)+var(--spacing-fab)+24px)]"
+        : "max-sm:bottom-[calc(var(--spacing-nav-bar)+env(safe-area-inset-bottom)+8px)]")
   );
 
   return (

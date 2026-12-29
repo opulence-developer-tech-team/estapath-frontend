@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { cn } from "@/lib/utils";
 import { LOGO } from "@/constants/logo";
 import { sharedContent } from "@/resources/shared";

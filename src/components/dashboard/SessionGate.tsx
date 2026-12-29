@@ -7,7 +7,7 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 import { useHttp } from "@/hooks/useHttp";
 import { useServerData } from "@/hooks/useServerData";
 import { AUTH_API } from "@/constants/auth";
-import { dashboardContent } from "@/resources/dashboard";
+import { accountContent } from "@/resources/account";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { SessionGateProps } from "@/types/dashboard";
@@ -62,7 +62,7 @@ export default function SessionGate({ children, session }: SessionGateProps) {
 
   return (
     <div className="mx-auto w-full max-w-md p-6" aria-busy="true">
-      {error ? <FormError message={error} /> : <p className="text-c14 text-c5b6b80">{dashboardContent.loadingAccount}</p>}
+      {error ? <FormError message={error} /> : <p className="text-c14 text-c5b6b80">{accountContent.loadingAccount}</p>}
     </div>
   );
 }

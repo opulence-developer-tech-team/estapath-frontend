@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import Button from "@/components/shared/Button";
 import Icon from "@/components/shared/Icon";
 import { paymentPage } from "@/constants/payment";
 import { CONFIDENCE_LABELS, DUPLICATE_WHY, WARNING_TEXT, duplicateLine, matchReason, receiptsContent } from "@/resources/receipts";
+import { receiptReaderContent } from "@/resources/receiptReader";
 import { ReceiptMatch, ReceiptRead } from "@/types/receipt";
 import { cn } from "@/lib/utils";
 import { formatCalendarDate, formatDateInZone } from "@/utils/format";
@@ -38,7 +39,7 @@ export default function ReceiptReadResult({
   // "Not a receipt" is already the status line.
   const warnings = result.warnings.filter((warning) => warning !== ReceiptWarning.NotAReceipt);
   return (
-    <section aria-label={receiptsContent.title} className="flex flex-col gap-3 rounded-c12 border border-c5b21b6/30 bg-cf5f3ff p-4">
+    <section aria-label={receiptReaderContent.title} className="flex flex-col gap-3 rounded-c12 border border-c5b21b6/30 bg-cf5f3ff p-4">
       <p role="status" className="inline-flex gap-2 text-c14 font-inter-600 text-c5b21b6">
         <Icon name={IconName.Sparkle} className="mt-0.5 size-4 shrink-0" />
         {result.isReceipt ? receiptsContent.readDone : receiptsContent.notAReceipt}

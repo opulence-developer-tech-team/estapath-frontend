@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import ScheduleList from "@/components/sales/ScheduleList";
@@ -35,14 +35,15 @@ import { formatCalendarDate, formatDateInZone } from "@/utils/format";
 import { formatMoney } from "@/utils/money";
 import { ButtonVariant, HttpMethod, Role, LoadingShape } from "@/utils/enum";
 import { cardDescriptions } from "@/resources/cards";
+import { salesCardContent } from "@/resources/salesCard";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 // One figure: a label and an amount, with an optional line under it.
 const Figure = ({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "overdue" }) => (
-  <div className={cn("rounded-c12 border border-ce2e8f0 bg-cffffff p-3", tone === "overdue" && "border-cbe123c/30 bg-cfff1f2")}>
-    <p className={cn("text-c12 font-inter-600 text-c334155", tone === "overdue" && "text-cbe123c")}>{label}</p>
-    <p className={cn("mt-0.5 text-c18 font-inter-700 tabular-nums text-c0f172a", tone === "overdue" && "text-cbe123c")}>{value}</p>
-    {note && <p className={cn("text-c12 tabular-nums text-c5b6b80", tone === "overdue" && "text-cbe123c")}>{note}</p>}
+  <div className={cn("rounded-c12 border p-3", tone === "overdue" ? "border-cbe123c/30 bg-cfff1f2" : "border-ce2e8f0 bg-cffffff")}>
+    <p className={cn("text-c12 font-inter-600", tone === "overdue" ? "text-cbe123c" : "text-c334155")}>{label}</p>
+    <p className={cn("mt-0.5 text-c18 font-inter-700 tabular-nums", tone === "overdue" ? "text-cbe123c" : "text-c0f172a")}>{value}</p>
+    {note && <p className={cn("text-c12 tabular-nums", tone === "overdue" ? "text-cbe123c" : "text-c5b6b80")}>{note}</p>}
   </div>
 );
 
@@ -102,7 +103,7 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
       </Link>
       <header className="mb-5 flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-c24 font-inter-700 tracking-tight text-c0f172a">{salesContent.saleTitle(sale.unit.label)}</h1>
+          <h1 className="text-c24 font-inter-700 tracking-tight text-c0f172a">{salesCardContent.saleTitle(sale.unit.label)}</h1>
           <SaleStatusBadge status={sale.status} />
         </div>
         <p className="text-c16 text-c334155">
@@ -163,7 +164,7 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Figure label={salesContent.priceLabel} value={money(sale.priceMinor)} />
             <Figure label={salesContent.paid} value={money(figures.paidMinor)} note={cardDescriptions.salePaid} />
-            <Figure label={salesContent.balance} value={money(figures.balanceMinor)} note={cardDescriptions.saleBalance} />
+            <Figure label={salesCardContent.balance} value={money(figures.balanceMinor)} note={cardDescriptions.saleBalance} />
             <Figure
               label={salesContent.overdue}
               value={money(figures.overdueMinor)}
@@ -171,7 +172,7 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
               tone={figures.overdueMinor > 0 ? "overdue" : undefined}
             />
             <Figure
-              label={salesContent.nextDue}
+              label={salesCardContent.nextDue}
               value={figures.nextDueMinor !== undefined ? money(figures.nextDueMinor) : "—"}
               note={figures.nextDueDate ? date(figures.nextDueDate) : salesContent.nothingDue}
             />

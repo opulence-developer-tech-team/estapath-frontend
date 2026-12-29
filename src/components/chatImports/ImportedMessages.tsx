@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
@@ -12,28 +12,41 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import TextArea from "@/components/shared/TextArea";
 import { useBuyer } from "@/hooks/useBuyer";
 import { useHttp } from "@/hooks/useHttp";
+import { useHydrated } from "@/hooks/useHydrated";
+import { useServerData } from "@/hooks/useServerData";
 import { buyerPage } from "@/constants/buyer";
 import { CHAT_REMOVE_REASON_MAX, buyerChatImportsApi, buyerImportedMessagesApi, chatImportActionApi } from "@/constants/chatImport";
 import { acceptedLine, chatImportsContent, MARKER_LABELS, ROLE_LABELS } from "@/resources/chatImports";
 import { placeholders } from "@/resources/placeholders";
+import { chatCardContent } from "@/resources/chatImportsCard";
 import { RootState } from "@/store/redux";
-import { AcceptedFromImport, ChatImportAnswer, ImportedMessage, ImportedMessagesPage, PublicChatImport } from "@/types/chatImport";
+import { AcceptedFromImport, ChatImportAnswer, ImportedMessage, ImportedMessagesData, ImportedMessagesPage, PublicChatImport } from "@/types/chatImport";
+import { ServerScreenProps } from "@/types/serverData";
 import { formatDateInZone, formatInZone } from "@/utils/format";
 import { BadgeTone, ButtonVariant, ChatImportStatus, ChatMarker, ChatSenderRole, HttpMethod, LoadingShape } from "@/utils/enum";
 
 // The imports whose messages show (13 §4.9): not removed, and saved.
 const SHOWN = new Set([ChatImportStatus.Saving, ChatImportStatus.Reading, ChatImportStatus.ReadyForReview, ChatImportStatus.Reviewed, ChatImportStatus.Abandoned, ChatImportStatus.Failed]);
+const shown = (imports: PublicChatImport[]) => imports.filter((row) => SHOWN.has(row.status));
 
 // /buyers/[id]/messages: the buyer's imported WhatsApp messages, 50 a page,
 // newest first, apart from the timeline; per import, Remove this import.
-export default function ImportedMessages() {
-  const { id, buyer, error } = useBuyer();
+// Doc 10 §8 (18 Part C): the web server usually read the buyer, the first
+// page and the imports already (`initial`); `pending`: still on its way.
+export default function ImportedMessages({ initial, pending }: ServerScreenProps<ImportedMessagesData>) {
+  const server = useServerData(initial);
+  const [firstBuyer, firstPage, firstImports] = server.first ?? [];
+  // The three were read together: the buyer's effect below asks, once, for all.
+  const fromServer = useRef(false);
+  const { id, buyer, error } = useBuyer(firstBuyer?.buyer, () => (fromServer.current = server.takeServer()), pending);
+  // On screen before the scripts run: everything that needs them waits.
+  const hydrated = useHydrated();
   const organization = useSelector((state: RootState) => state.auth.organization);
   const list = useHttp();
   const page = useHttp();
-  const [imports, setImports] = useState<PublicChatImport[] | null>(null);
-  const [messages, setMessages] = useState<ImportedMessage[] | null>(null);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [imports, setImports] = useState<PublicChatImport[] | null>(firstImports ? shown(firstImports.imports) : null);
+  const [messages, setMessages] = useState<ImportedMessage[] | null>(firstPage?.messages ?? null);
+  const [nextCursor, setNextCursor] = useState<string | null>(firstPage?.nextCursor ?? null);
   const [done, setDone] = useState<{ message: string; accepted: AcceptedFromImport[] } | null>(null);
 
   const load = useCallback(
@@ -52,15 +65,16 @@ export default function ImportedMessages() {
     () =>
       list.sendHttpRequest({
         requestConfig: { url: buyerChatImportsApi(id), method: HttpMethod.Get },
-        successRes: (res) => setImports((res.data.data.imports as PublicChatImport[]).filter((row) => SHOWN.has(row.status))),
+        successRes: (res) => setImports(shown(res.data.data.imports as PublicChatImport[])),
       }),
     [list.sendHttpRequest, id] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   useEffect(() => {
+    if (pending || fromServer.current) return;
     void load();
     void loadImports();
-  }, [load, loadImports]);
+  }, [load, loadImports, pending]);
 
   if (!buyer) return error ? <FormError message={error} /> : <LoadingState message={chatImportsContent.loading} shape={LoadingShape.List} />;
   const zone = organization?.timezone;
@@ -78,6 +92,7 @@ export default function ImportedMessages() {
       <Link href={buyerPage(id)} className="mb-3 inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
         {chatImportsContent.back}
       </Link>
+      <fieldset disabled={!hydrated} className="contents">
       <PageHeader title={chatImportsContent.messagesTitle} description={chatImportsContent.messagesDescription(buyer.name)} />
       <div className="flex flex-col gap-4">
         <FormError message={list.error ?? page.error} />
@@ -143,6 +158,7 @@ export default function ImportedMessages() {
           )}
         </section>
       </div>
+      </fieldset>
     </div>
   );
 }
@@ -201,7 +217,7 @@ function ImportRow({ row, buyerName, day, onRemoved }: { row: PublicChatImport; 
               {chatImportsContent.removeConfirm}
             </Button>
             <Button type="button" variant={ButtonVariant.Secondary} disabled={remove.isLoading} onClick={() => setOpen(false)}>
-              {chatImportsContent.cancel}
+              {chatCardContent.cancel}
             </Button>
           </div>
         </form>

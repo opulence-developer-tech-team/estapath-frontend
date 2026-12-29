@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import InspectionStatusBadge from "@/components/inspections/InspectionStatusBadge";
 import EmptyState from "@/components/shared/EmptyState";
@@ -12,8 +12,8 @@ import { useHttp } from "@/hooks/useHttp";
 import { buyerPage } from "@/constants/buyer";
 import { INSPECTION_API, UPCOMING_LOOKBACK_MS } from "@/constants/inspection";
 import { GROUP_DAYS_API, GROUP_DAYS_PAGE, groupDayPage } from "@/constants/groupDay";
-import { INSPECTION_TYPE_LABELS } from "@/resources/inspections";
 import { inspectionsPageContent } from "@/resources/inspectionsPage";
+import { INSPECTION_TYPE_LABELS } from "@/resources/inspectionsCard";
 import { RootState } from "@/store/redux";
 import { GroupDay, GroupDaysData } from "@/types/groupDay";
 import { PublicInspection } from "@/types/inspection";

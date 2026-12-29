@@ -1,25 +1,15 @@
 import { MatchConfidence, MatchReasonKind, ReceiptDuplicateReason, ReceiptWarning } from "@/utils/enum";
+import { receiptReaderContent } from "@/resources/receiptReader";
 
 // Phase 5c: reading a receipt (11-receipt-design.md §10). Plain words: the
 // AI reads, the person checks, a payment is only confirmed against the bank.
 export const receiptsContent = {
-  title: "Read a receipt with Estapath AI",
-  intro: "Choose a screenshot or photo of the receipt, or paste the bank alert. Estapath AI fills in the form; you check it, then record.",
-  readPhoto: "Read a receipt",
-  readPhotoHint: "A screenshot or photo: JPEG, PNG or WebP, up to 5 MB.",
-  pasteAlert: "Paste a bank alert",
-  alertLabel: "The bank alert",
-  readAlert: "Read the alert",
-  cancelPaste: "Cancel",
-  alertTooShort: "Paste the whole bank alert first.",
-  uploading: "Uploading the receipt…",
-  reading: "Estapath AI is reading the receipt…",
+  ...receiptReaderContent,
   readDone: "Read by Estapath AI. Check every detail against the receipt before you record it.",
   notAReceipt: "This doesn't look like a payment receipt or bank alert, so nothing was filled in. Record the payment by hand, or try another image.",
   fieldHint: "Read by AI: check it",
   notFilled: "Not filled in: check the receipt and type it.",
   readAnother: "Read another receipt",
-  privacyNote: "Account, card, BVN and NIN numbers are never read or kept.",
   pending: "Recording it makes a payment waiting to be verified. It is only confirmed after someone checks your bank.",
   matchesTitle: "Who it may be from",
   matchesHint: "Suggested from your records. Choose one, or leave it unmatched for now.",
@@ -29,9 +19,6 @@ export const receiptsContent = {
   openPayment: "Open the payment",
   receivingBank: (bank: string) => `Received by: ${bank}`,
   narration: (text: string) => `Narration: ${text}`,
-  // From the buyer page
-  buyerCardTitle: "Payment receipt",
-  buyerCardHint: "Read a receipt this buyer sent. The form opens filled in, ready to record.",
 };
 
 export const CONFIDENCE_LABELS: Record<MatchConfidence, string> = {

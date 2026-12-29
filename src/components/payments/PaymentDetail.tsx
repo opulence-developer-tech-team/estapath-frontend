@@ -1,7 +1,7 @@
 "use client";
 
 import { SubmitEvent, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { useSelector } from "react-redux";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import MatchForm from "@/components/payments/MatchForm";

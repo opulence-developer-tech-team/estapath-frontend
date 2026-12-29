@@ -1,32 +1,36 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/shared/Icon";
 import { cn } from "@/lib/utils";
 import { NavLinksProps } from "@/types/shared";
 import { NavLayout, NavTheme } from "@/utils/enum";
 
-const LINK_CLASSES: Record<NavLayout, Record<NavTheme, { base: string; active: string }>> = {
+const LINK_CLASSES: Record<NavLayout, Record<NavTheme, { base: string; idle: string; active: string }>> = {
   [NavLayout.Tabs]: {
     [NavTheme.Light]: {
-      base: "inline-flex h-12 items-center border-b-2 border-transparent px-3 text-c14 font-inter-500 text-c5b6b80 hover:text-c0f172a",
-      active: "border-c1a5c48 font-inter-600 text-c1a5c48",
+      base: "inline-flex h-12 items-center border-b-2 px-3 text-c14",
+      idle: "border-transparent font-inter-500 text-c5b6b80 hover:text-c0f172a",
+      active: "border-c1a5c48 font-inter-600 text-c1a5c48 hover:text-c0f172a",
     },
     [NavTheme.Dark]: {
-      base: "inline-flex h-12 items-center border-b-2 border-transparent px-3 text-c14 font-inter-500 text-ccbd5e1 hover:text-cffffff",
-      active: "border-cffffff font-inter-600 text-cffffff",
+      base: "inline-flex h-12 items-center border-b-2 px-3 text-c14",
+      idle: "border-transparent font-inter-500 text-ccbd5e1 hover:text-cffffff",
+      active: "border-cffffff font-inter-600 text-cffffff hover:text-cffffff",
     },
   },
   [NavLayout.Sidebar]: {
     [NavTheme.Light]: {
-      base: "flex h-11 items-center rounded-c12 px-3 text-c16 font-inter-500 text-c334155 hover:bg-cf1f5f9 hover:text-c0f172a",
+      base: "flex h-11 items-center rounded-c12 px-3 text-c16",
+      idle: "font-inter-500 text-c334155 hover:bg-cf1f5f9 hover:text-c0f172a",
       active: "bg-ce6f0ec font-inter-600 text-c1a5c48 hover:bg-ce6f0ec hover:text-c1a5c48",
     },
     [NavTheme.Dark]: {
-      base: "flex h-11 items-center rounded-c12 px-3 text-c16 font-inter-500 text-ccbd5e1 hover:text-cffffff",
-      active: "bg-c1a5c48 font-inter-600 text-cffffff",
+      base: "flex h-11 items-center rounded-c12 px-3 text-c16",
+      idle: "font-inter-500 text-ccbd5e1 hover:text-cffffff",
+      active: "bg-c1a5c48 font-inter-600 text-cffffff hover:text-cffffff",
     },
   },
 };
@@ -84,7 +88,7 @@ export default function NavLinks({ items, layout, theme = NavTheme.Light }: NavL
         const active = pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
         return (
           <li key={item.href} className="shrink-0">
-            <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(classes.base, active && classes.active)}>
+            <Link menu href={item.href} aria-current={active ? "page" : undefined} className={cn(classes.base, active ? classes.active : classes.idle)}>
               {/* The sidebar shows each item's icon; phone tabs stay words only. */}
               {!isTabs && item.icon && <Icon name={item.icon} className={cn("mr-3", active ? "text-c1a5c48" : "text-c5b6b80")} />}
               {item.label}

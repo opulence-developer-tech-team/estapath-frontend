@@ -41,7 +41,7 @@ export default function PrivatePhoto({ url, alt, loading, failed, className, ope
   const current = loaded?.url === url ? loaded : null;
   if (!current?.address) return <span className="block text-c14 font-inter-400 text-c5b6b80">{current ? failed : loading}</span>;
   // eslint-disable-next-line @next/next/no-img-element -- a blob: URL, not something next/image can load.
-  const image = <img src={current.address} alt={alt} className={cn("max-h-96 w-auto rounded-c12 border border-ce2e8f0 object-contain", className)} />;
+  const image = <img src={current.address} alt={alt} className={cn("ui-photo w-auto rounded-c12 border border-ce2e8f0 object-contain", className)} />;
   if (!openLabel) return image;
   return (
     <a href={current.address} target="_blank" rel="noopener noreferrer" aria-label={openLabel} className="inline-block self-start">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import PaymentSummary from "@/components/payments/PaymentSummary";
 import ButtonLink from "@/components/shared/ButtonLink";

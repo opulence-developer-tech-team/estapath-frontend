@@ -52,7 +52,7 @@ export default function Icon({ name, className }: IconProps) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn("size-5 shrink-0", className)}
+      className={cn("ui-icon", className)}
     >
       {PATHS[name].map((d) => (
         <path key={d} d={d} />

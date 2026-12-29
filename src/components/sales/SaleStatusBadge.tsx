@@ -1,5 +1,5 @@
 import StatusBadge from "@/components/shared/StatusBadge";
-import { INSTALMENT_STATE_LABELS, SALE_STATUS_LABELS } from "@/resources/sales";
+import { INSTALMENT_STATE_LABELS, SALE_STATUS_LABELS } from "@/resources/salesCard";
 import { BadgeTone, InstalmentState, SaleStatus } from "@/utils/enum";
 
 // Paid is emerald, overdue rose; every badge has an icon and a word.

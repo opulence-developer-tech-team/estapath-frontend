@@ -268,6 +268,44 @@
   --shadow-raised: 0 1px 2px 0 rgb(15 23 42 / 0.05), 0 8px 24px -8px rgb(15 23 42 / 0.10);
 }
 
+/* What a shared component looks like unless its caller says otherwise. In the
+   components layer, any utility class a caller passes wins, whatever the
+   order in the stylesheet, so cn() only has to join (18 Part A3). Only the
+   parts callers do change are here; tests/unit/classNames.test.ts fails when
+   a class passed to a component clashes with one of its own. */
+@layer components {
+  .ui-icon {
+    @apply size-5 shrink-0;
+  }
+  .ui-spinner {
+    @apply size-4;
+  }
+  .ui-button {
+    @apply inline-flex h-12 justify-center px-5 text-c16;
+  }
+  .ui-button-primary {
+    @apply bg-c1a5c48 text-cffffff hover:bg-c134636;
+  }
+  .ui-button-secondary {
+    @apply border-ce2e8f0 bg-cffffff text-c0f172a hover:bg-cf8fafc;
+  }
+  .ui-button-danger {
+    @apply border-ce2e8f0 bg-cffffff text-cb42318 hover:bg-cfdeceb;
+  }
+  .ui-input {
+    @apply text-c16;
+  }
+  .ui-photo {
+    @apply max-h-96;
+  }
+  .ui-skeleton {
+    @apply rounded-c10;
+  }
+  .ui-text-line {
+    @apply h-4 w-3/4;
+  }
+}
+
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;

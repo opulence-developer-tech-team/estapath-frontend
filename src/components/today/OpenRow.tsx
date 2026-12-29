@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
 import FormError from "@/components/shared/FormError";
@@ -24,6 +24,7 @@ import { salePage } from "@/constants/sale";
 import { STAGE_LABELS } from "@/resources/buyers";
 import { BRIEF_LABELS, todayContent } from "@/resources/today";
 import { messageContent } from "@/resources/messages";
+import { messageCardContent, messageOpening } from "@/resources/messagesCard";
 import { RootState } from "@/store/redux";
 import { OpenRowProps } from "@/types/today";
 import { formatInZone } from "@/utils/format";
@@ -57,7 +58,7 @@ export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh
         ) : (
           <p role="status" className="flex min-h-12 items-center gap-3 text-c14 text-c5b6b80">
             <Spinner />
-            {todayContent.opening}
+            {messageOpening.opening}
           </p>
         )}
       </div>
@@ -77,7 +78,7 @@ export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh
         {!fresh && !reader.error && (
           <p role="status" className="flex min-h-12 items-center gap-3 text-c14 text-c5b6b80">
             <Spinner />
-            {todayContent.opening}
+            {messageOpening.opening}
           </p>
         )}
         {!fresh && reader.error && (
@@ -233,7 +234,7 @@ export default function OpenRow({ row: listed, team, ahead, onCleared, onRefresh
         {!mainIsCall && call()}
         {!mainIsMessage && message && !writing && (
           <Button variant={ButtonVariant.Secondary} className="w-full sm:w-auto" onClick={() => setWriting(true)}>
-            {messageContent.writeOne}
+            {messageCardContent.writeOne}
           </Button>
         )}
         {/* A visit can't be put off, only moved or cancelled (15 §4.4). */}

@@ -6,7 +6,7 @@ import { BuyerSalesData } from "@/types/sale";
 import { SentQuestion, SentSheetProps } from "@/types/today";
 import { PublicUser } from "@/types/user";
 import { ReceiptToTell } from "@/types/issuedReceipt";
-import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, DraftSource, LostReason, MessageChannel, MessagePurpose, DayPurpose, PaperPurpose, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
+import { BuyerLocationType, BuyerSource, BuyerStage, CallDirection, CallOutcome, ComposerKind, DraftSource, LostReason, MessageChannel, MessagePurpose, DayPurpose, PaperPurpose, PreferredChannel, SystemEventType, TimelineKind, UnitType } from "@/utils/enum";
 
 // Mirrors IPublicBuyerSummary in estapath-backend/src/buyer/interface.ts.
 export interface BuyerSummary {
@@ -170,6 +170,12 @@ export interface TimelineComposerProps {
   onNote: (body: string) => void;
   // A note the server refused, put back with the reason.
   noteBack: { body: string; error: string; at: number } | null;
+}
+
+export interface ComposerFormProps extends TimelineComposerProps {
+  kind: ComposerKind;
+  openedAt: string;
+  onClose: () => void;
 }
 
 export interface DetailsCardProps {

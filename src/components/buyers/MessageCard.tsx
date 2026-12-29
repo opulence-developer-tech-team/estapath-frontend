@@ -9,9 +9,8 @@ import LoadingState from "@/components/shared/LoadingState";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useKeptAnswers } from "@/hooks/useKeptAnswers";
 import { openMessages } from "@/lib/openMessages";
-import { messageContent } from "@/resources/messages";
 import { sharedContent } from "@/resources/shared";
-import { todayContent } from "@/resources/today";
+import { messageCardContent, messageOpening } from "@/resources/messagesCard";
 import { RootState } from "@/store/redux";
 import { MessageCardProps, MessageWriterProps } from "@/types/buyer";
 import { SentQuestion } from "@/types/today";
@@ -66,13 +65,13 @@ export default function MessageCard({ buyer, onLogged }: MessageCardProps) {
   useKeptAnswers(useCallback(() => onLogged(), [onLogged]));
 
   return (
-    <BuyerCard id="buyer-message" title={messageContent.cardTitle}>
+    <BuyerCard id="buyer-message" title={messageCardContent.cardTitle}>
       {writing ? (
-        !Writer && <LoadingState message={todayContent.opening} />
+        !Writer && <LoadingState message={messageOpening.opening} />
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button variant={ButtonVariant.Secondary} className="w-full sm:w-auto" onClick={write}>
-            {messageContent.writeOne}
+            {messageCardContent.writeOne}
           </Button>
         </div>
       )}
@@ -107,7 +106,7 @@ export default function MessageCard({ buyer, onLogged }: MessageCardProps) {
             setAsked(waiting);
           }}
         >
-          {messageContent.question(buyer.name)}
+          {messageCardContent.question(buyer.name)}
         </Button>
       )}
     </BuyerCard>

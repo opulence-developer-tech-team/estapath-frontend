@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/PageLink";
 import { CARD } from "@/components/metrics/MetricCard";
 import { metricsContent } from "@/resources/metrics";
 import { SideBySideProps, SideRow } from "@/types/metrics";

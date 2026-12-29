@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import AccountMenu from "@/components/dashboard/AccountMenu";
 import AppLogo from "@/components/shared/AppLogo";
 import NavLinks from "@/components/shared/NavLinks";
+import FetchAheadProvider from "@/components/shell/FetchAheadProvider";
 import MoreSheet from "@/components/shell/MoreSheet";
 import SearchDialog from "@/components/shell/SearchDialog";
 import SearchPanel from "@/components/shell/SearchPanel";
@@ -16,9 +17,9 @@ import { useHttp } from "@/hooks/useHttp";
 import { useHydrated } from "@/hooks/useHydrated";
 import { AUTH_API, ROUTES } from "@/constants/auth";
 import { WAITING_MARKS_KEY } from "@/constants/groupDay";
-import { navigationContent } from "@/resources/dashboard";
 import { sharedContent } from "@/resources/shared";
 import { ROLE_LABELS } from "@/resources/team";
+import { navigationContent } from "@/resources/navigation";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { AppShellProps } from "@/types/dashboard";
@@ -41,6 +42,8 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
   const { sendHttpRequest, isLoading } = useHttp();
   const [moreOpen, setMoreOpen] = useState(false);
   const nav = useMemo(() => (user ? navigationFor(user) : null), [user]);
+  // Doc 18 §B: More's own screens are fetched ahead too; Settings' are not.
+  const screens = useMemo(() => nav?.more.filter((section) => !section.title).flatMap((section) => section.items.map((item) => item.href)) ?? [], [nav]);
   const moreActive = Boolean(nav?.more.some((section) => section.items.some((item) => isActive(pathname, item))));
   const closeMore = useCallback(() => setMoreOpen(false), []);
   // Doc 10 §8: the server's HTML shows the frame before the scripts run;
@@ -68,9 +71,10 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
     });
   };
 
+  // UI-M is on every signed-in screen (data-ui-m: 48 px touch targets on
+  // phones and the UI-M styles of shared components).
   return (
-    // UI-M is on every signed-in screen (data-ui-m: 48 px touch targets on
-    // phones and the UI-M styles of shared components).
+    <FetchAheadProvider screens={screens}>
     <div data-ui-m className="flex min-h-dvh flex-col">
       {/* Doc 10 §8: the placeholder frame (`pending`) is replaced by the real
           one when the session arrives, and anything opened in it (More, the
@@ -131,5 +135,6 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
       </div>
       </fieldset>
     </div>
+    </FetchAheadProvider>
   );
 }

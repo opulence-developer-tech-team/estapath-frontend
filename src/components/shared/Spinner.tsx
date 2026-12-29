@@ -7,7 +7,7 @@ export default function Spinner({ className }: SpinnerProps) {
   return (
     <span
       aria-hidden
-      className={cn("inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent", className)}
+      className={cn("ui-spinner inline-block shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent", className)}
     />
   );
 }
