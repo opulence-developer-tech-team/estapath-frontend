@@ -45,12 +45,12 @@ export default function DayBuyerRow({ day, row, waiting, showRep, isUndoing, onM
             {showRep && row.assignedTo && <span>{groupDaysContent.withRep(row.assignedTo)}</span>}
           </span>
         </span>
-        {day.status === InspectionDayStatus.Open && isOnDay && row.isOwn && !waiting && (
+        {day.status === InspectionDayStatus.Open && isOnDay && row.isOwn && !waiting && !buyer.isRemoved && (
           <Button variant={ButtonVariant.Secondary} className="shrink-0 px-4" aria-label={groupDaysContent.edit(buyer.name)} onClick={onEdit}>
             {groupDaysContent.editShort}
           </Button>
         )}
-        {!isOnDay && row.isOwn && (
+        {!isOnDay && row.isOwn && !buyer.isRemoved && (
           <ButtonLink variant={ButtonVariant.Secondary} className="shrink-0 px-4" href={buyerPage(buyer.id)}>
             {groupDaysContent.sendMessage}
             <span className="sr-only"> {groupDaysContent.toName(buyer.name)}</span>

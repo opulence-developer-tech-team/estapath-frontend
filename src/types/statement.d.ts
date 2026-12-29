@@ -1,3 +1,4 @@
+import { BuyerRef } from "@/types/shared";
 import { PaperMessage } from "@/types/issuedReceipt";
 import { InstalmentStanding } from "@/utils/paperEnum";
 
@@ -32,7 +33,7 @@ export interface StatementPaper {
 }
 
 export interface BuyerStatement {
-  buyer: { id: string; name: string };
+  buyer: BuyerRef;
   asOf: string;
   today: string;
   paper: StatementPaper | null;
@@ -48,5 +49,6 @@ export interface MadeStatement {
   asOf: string;
   madeOn: string;
   paper: StatementPaper;
-  message: PaperMessage;
+  // Not for a removed buyer: there is nobody to send it to.
+  message?: PaperMessage;
 }

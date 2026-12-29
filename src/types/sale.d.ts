@@ -1,3 +1,4 @@
+import { BuyerRef } from "@/types/shared";
 import { DepositType, InstalmentAmountRule, InstalmentState, PlanFrequency, SaleStatus } from "@/utils/enum";
 import { OrganizationMarket } from "@/types/estate";
 import { PublicPayment } from "@/types/payment";
@@ -47,7 +48,7 @@ export interface SaleInstalment {
 // Mirrors IPublicSale.
 export interface PublicSale {
   id: string;
-  buyer: { id: string; name: string };
+  buyer: BuyerRef;
   // details: the unit's house details on one line ("3 bed · 4 bath · duplex …").
   unit: { id: string; label: string; details?: string };
   estate: { id: string; name: string };

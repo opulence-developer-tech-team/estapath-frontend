@@ -169,7 +169,7 @@ export const buyersContent = {
   whatsapp: "WhatsApp",
   edit: "Edit",
   remove: "Remove buyer",
-  confirmRemove: (name: string) => `Remove ${name}? They'll be hidden from every list.`,
+  confirmRemove: (name: string) => `Remove ${name}? They'll be hidden from every list. Their details are still kept.`,
   stageTitle: "Stage",
   moveTo: "Move to",
   move: "Move",

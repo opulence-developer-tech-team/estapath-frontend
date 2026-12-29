@@ -12,6 +12,7 @@ export const ROUTES = {
   SETTINGS_TEAM: "/settings/team",
   SETTINGS_ORGANIZATION: "/settings/organization",
   SETTINGS_SECURITY: "/settings/security",
+  SETTINGS_REMOVED_BUYERS: "/settings/removed-buyers",
   SETTINGS_SUPPORT: "/settings/support-access",
   SETTINGS_ACTIVITY: "/settings/activity",
   SETTINGS_AI_USAGE: "/settings/ai-usage",

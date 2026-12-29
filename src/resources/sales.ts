@@ -69,6 +69,7 @@ export const salesContent = {
   kept: "Kept: money already on it",
   // Sale page
   back: (buyer: string) => `Back to ${buyer}`,
+  collections: "Collections",
   loadingSale: "Loading the sale…",
   saleTitle: (unit: string) => `Unit ${unit}`,
   soldOn: (date: string) => `Sold on ${date}`,

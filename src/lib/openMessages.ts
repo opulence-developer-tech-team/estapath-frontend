@@ -30,6 +30,9 @@ export const openMessages = {
   // One open question per buyer and person.
   keep: (message: KeptMessage) => writeAll([message, ...readAll().filter((row) => row.key !== message.key && !(row.userId === message.userId && row.buyer.id === message.buyer.id))]),
   forget: (key: string) => writeAll(readAll().filter((row) => row.key !== key)),
+  // Whoever used this phone: a removed buyer goes from all of them.
+  buyerIds: () => [...new Set(readAll().map((row) => row.buyer.id))],
+  forgetBuyers: (ids: string[]) => writeAll(readAll().filter((row) => !ids.includes(row.buyer.id))),
   clear: () => writeAll([]),
   // "Opened" still on its way to the server: the answer waits for it, so it
   // can't arrive after the answer and ask again.

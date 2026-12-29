@@ -4,6 +4,7 @@ import { SubmitEvent, useCallback, useEffect, useMemo, useRef, useState } from "
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useSelector } from "react-redux";
+import PaperDownload from "@/components/issuedReceipts/PaperDownload";
 import PaperShare from "@/components/issuedReceipts/PaperShare";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -17,6 +18,7 @@ import { useHttp } from "@/hooks/useHttp";
 import { useKeptAnswers } from "@/hooks/useKeptAnswers";
 import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { openMessages } from "@/lib/openMessages";
+import { ROUTES } from "@/constants/auth";
 import { buyerPage, buyerStatementApi, buyerStatementsApi, statementFileApi } from "@/constants/buyer";
 import { statementsContent } from "@/resources/statements";
 import { RootState } from "@/store/redux";
@@ -120,8 +122,8 @@ export default function StatementPage({ initial, pending }: ServerScreenProps<[S
 
   const head = (
     <>
-      <Link href={buyerPage(id)} className="mb-2 inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
-        {statementsContent.back}
+      <Link href={statement?.buyer.isRemoved ? ROUTES.COLLECTIONS : buyerPage(id)} className="mb-2 inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+        {statement?.buyer.isRemoved ? statementsContent.backToCollections : statementsContent.back}
       </Link>
       <PageHeader title={statementsContent.title} description={statementsContent.description} />
     </>
@@ -158,7 +160,10 @@ export default function StatementPage({ initial, pending }: ServerScreenProps<[S
           <>
             <section aria-label={statementsContent.shareTitle} className="flex flex-col gap-3 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6">
               <h2 className="text-c18 font-inter-700 text-c0f172a">{statementsContent.shareTitle}</h2>
-              {made && paper ? (
+              {made && paper && !made.message ? (
+                // Nobody to send it to: their details were removed.
+                <PaperDownload key={made.id} paper={paper} />
+              ) : made?.message && paper ? (
                 <PaperShare key={made.id} paper={paper} message={made.message} isFresh={isFresh} onAsk={setAsked} whenChanged={again} />
               ) : hasChanged ? (
                 again

@@ -11,6 +11,8 @@ export const placeholders = {
   nextStep: eg("Ask if they spoke to their spouse"),
   message: eg("Good day Amaka, would Saturday suit you for a visit?"),
   pauseReason: eg("Travelling until the 13th"),
+  confirmName: (name: string) => eg(name),
+  openRecordReason: eg("The bank took back a payment"),
 
   // People and companies
   email: eg("name@company.com"),

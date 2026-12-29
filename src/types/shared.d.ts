@@ -179,3 +179,11 @@ export interface PrimaryNavProps {
   moreOpen: boolean;
   onMore: () => void;
 }
+
+// Mirrors IBuyerRef in estapath-backend/src/buyer/interface.ts. A removed
+// buyer has no page and no number: "Removed buyer" (18 §E4a).
+export interface BuyerRef {
+  id: string;
+  name: string;
+  isRemoved?: true;
+}

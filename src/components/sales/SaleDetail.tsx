@@ -18,10 +18,13 @@ import { useClearOnHide, useServerData } from "@/hooks/useServerData";
 import { useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useMarket } from "@/hooks/useMarket";
 import { useSale } from "@/hooks/useSale";
+import BuyerLink from "@/components/removals/BuyerLink";
 import { buyerPage, buyerStatementPage } from "@/constants/buyer";
+import { ROUTES } from "@/constants/auth";
 import { saleApplyUnappliedApi, saleCancelPage, saleMoveMoneyPage, salePlanChangePage } from "@/constants/sale";
 import { saleRefundPage } from "@/constants/payment";
 import { paymentsContent } from "@/resources/payments";
+import { removalsContent } from "@/resources/removals";
 import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { MarketAnswer } from "@/types/estate";
@@ -94,8 +97,8 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
 
   return (
     <>
-      <Link href={buyerPage(sale.buyer.id)} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
-        {salesContent.back(sale.buyer.name)}
+      <Link href={sale.buyer.isRemoved ? ROUTES.COLLECTIONS : buyerPage(sale.buyer.id)} className="mb-3 inline-flex min-h-11 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
+        {salesContent.back(sale.buyer.isRemoved ? salesContent.collections : sale.buyer.name)}
       </Link>
       <header className="mb-5 flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -114,6 +117,13 @@ export default function SaleDetail({ initial, pending }: ServerScreenProps<[Sale
       <fieldset disabled={!hydrated} className="contents">
       <div className="flex flex-col gap-4">
         <FormError message={apply.error} />
+
+        {sale.buyer.isRemoved && (
+          <section className="flex flex-col gap-1 rounded-c12 border border-ce2e8f0 bg-cf8fafc p-4 text-c14 text-c334155">
+            {figures.balanceMinor > 0 && <p>{removalsContent.owesAgain}</p>}
+            <BuyerLink buyer={sale.buyer} />
+          </section>
+        )}
 
         {!sale.isActive && sale.cancelledAt && (
           <section className="rounded-c12 border border-ce2e8f0 bg-cf8fafc p-4 text-c14 text-c334155">

@@ -1,3 +1,4 @@
+import { BuyerRef } from "@/types/shared";
 import { SentQuestion } from "@/types/today";
 import { DayPurpose, MessageLanguage, PaperPurpose } from "@/utils/enum";
 import { ReceiptStanding } from "@/utils/paperEnum";
@@ -20,7 +21,7 @@ export interface ReceiptPaper {
 export interface IssuedReceipt {
   id: string;
   paymentId: string;
-  buyer: { id: string; name: string };
+  buyer: BuyerRef;
   number: string;
   standing: ReceiptStanding;
   replacedBy?: string;
@@ -35,7 +36,7 @@ export interface PaymentReceiptsData {
   canNamePlot: boolean;
   // The buyer's name was put right since: an Owner/Admin may make it again.
   canCorrectName: boolean;
-  buyer?: { id: string; name: string };
+  buyer?: BuyerRef;
   receipts: ListedReceipt[];
 }
 
@@ -61,13 +62,13 @@ export interface ReceiptToTell {
   id: string;
   paymentId: string;
   number: string;
-  buyer: { id: string; name: string };
+  buyer: BuyerRef;
   canReplace: boolean;
 }
 
 // What a message from the person's own phone is about, and to whom.
 export interface SentAbout {
-  buyer: { id: string; name: string };
+  buyer: BuyerRef;
   // Which one, for the server.
   ref: { issuedReceiptId?: string; statementId?: string; inspectionDayId?: string; dayVersion?: number };
 }

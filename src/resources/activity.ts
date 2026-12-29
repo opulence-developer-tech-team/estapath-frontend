@@ -129,6 +129,9 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
   const subject = event.subjectName ?? "someone";
   const company = kind === AuditLogKind.Platform ? text(details.organizationName) || "an organisation" : "the company account";
 
+  // A payment's amount, beside an entry that doesn't hold it.
+  const paidOf = event.payment ? ` of ${formatMoney(event.payment.amountMinor, event.payment.currency, locale)}` : "";
+
   switch (event.action) {
     case AuditAction.OrganizationCreated:
       return kind === AuditLogKind.Platform ? `Created ${company}` : "Created the company account";
@@ -232,6 +235,12 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
       return `Turned ${details.on ? "on" : "off"} ${(SWITCH_LABELS[text(details.switch)] ?? text(details.switch)).toLowerCase().replace(/^ai/, "AI")} for ${subject}`;
     case AuditAction.BuyerDeleted:
       return `Removed the buyer ${subject}`;
+    case AuditAction.BuyerDetailsRemoved:
+      return "Removed a buyer's personal details for good";
+    case AuditAction.BuyerRecordOpened:
+      return withReason("Opened the locked record of a removed buyer", details.reason);
+    case AuditAction.BuyerRecordErased:
+      return "Erased the locked record of a removed buyer: its time was up";
     case AuditAction.BuyerNoteAdded:
       return `Added a note to ${subject}`;
     case AuditAction.BuyerNoteHidden:
@@ -287,15 +296,15 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
     case AuditAction.PaymentRematched:
       return withReason("Moved a payment to another buyer or sale", details.reason);
     case AuditAction.PaymentConfirmed:
-      return "Confirmed a payment";
+      return `Confirmed a payment${paidOf}`;
     case AuditAction.PaymentRejected:
-      return withReason("Rejected a payment", details.reason);
+      return withReason(`Rejected a payment${paidOf}`, details.reason);
     case AuditAction.PaymentVerificationCorrected:
       return withReason(
         details.outcome === PaymentEventType.VerificationConfirmed
-          ? "Changed a rejected payment to confirmed"
+          ? `Changed a rejected payment${paidOf} to confirmed`
           : details.outcome === PaymentEventType.VerificationRejected
-            ? "Changed a confirmed payment to rejected"
+            ? `Changed a confirmed payment${paidOf} to rejected`
             : "Corrected whether a payment is confirmed",
         details.reason
       );

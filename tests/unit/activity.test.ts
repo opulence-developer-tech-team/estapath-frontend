@@ -67,6 +67,17 @@ describe("money in the activity log", () => {
     expect(say(action, details).replace(/[\u00a0\u202f]/g, "")).toBe(words);
   });
 
+  // Phase 8.1: the server reads it from the payment, beside the entry.
+  it.each([
+    ["payment.confirmed", { outcome: "verification_confirmed" }, "Confirmed a payment of ₦500,000.50"],
+    ["payment.rejected", { outcome: "verification_rejected", reason: "Not in the bank" }, "Rejected a payment of ₦500,000.50: “Not in the bank”"],
+    ["payment.verification_corrected", { outcome: "verification_confirmed", reason: "Came late" }, "Changed a rejected payment of ₦500,000.50 to confirmed: “Came late”"],
+    ["payment.verification_corrected", { outcome: "verification_rejected", reason: "Fake" }, "Changed a confirmed payment of ₦500,000.50 to rejected: “Fake”"],
+  ])("%s, with the payment's amount", (action, details, words) => {
+    const said = describeEvent({ ...event(action, details), payment: naira }, AuditLogKind.Organization, "en-NG");
+    expect(said.replace(/[\u00a0\u202f]/g, "")).toBe(words);
+  });
+
   it("an amount the event doesn't hold is left out, never shown as 0", () => {
     for (const action of Object.values(AuditAction)) expect(say(action, ALWAYS), action).not.toMatch(/₦|NGN/);
   });

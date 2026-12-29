@@ -13,7 +13,7 @@ export const homeFor = (user: Pick<PublicUser, "role"> | null | undefined) => (u
 
 const byHref = (items: NavItem[], href: string) => items.find((item) => item.href === href);
 const pick = (items: NavItem[], hrefs: string[]) => hrefs.map((href) => byHref(items, href)).filter((item): item is NavItem => Boolean(item));
-const SETTINGS: string[] = [ROUTES.SETTINGS_TEAM, ROUTES.SETTINGS_ORGANIZATION, ROUTES.SETTINGS_ACTIVITY, ROUTES.SETTINGS_AI_USAGE, ROUTES.SETTINGS_SUPPORT, ROUTES.SETTINGS_SECURITY];
+const SETTINGS: string[] = [ROUTES.SETTINGS_TEAM, ROUTES.SETTINGS_ORGANIZATION, ROUTES.SETTINGS_ACTIVITY, ROUTES.SETTINGS_AI_USAGE, ROUTES.SETTINGS_REMOVED_BUYERS, ROUTES.SETTINGS_SUPPORT, ROUTES.SETTINGS_SECURITY];
 
 // UI-M: who sees what where. The desktop sidebar keeps the full menu; phones
 // and tablets get the role's four most-used pages and More for the rest.

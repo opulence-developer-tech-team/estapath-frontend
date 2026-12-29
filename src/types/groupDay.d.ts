@@ -1,3 +1,4 @@
+import { BuyerRef } from "@/types/shared";
 import { PaperMessage } from "@/types/issuedReceipt";
 import { ContactStop, InspectionStatus } from "@/utils/enum";
 import { AddResult, DayMark, EarlierVisit, GateFound, InspectionDayStatus } from "@/utils/paperEnum";
@@ -27,7 +28,7 @@ export interface GroupDay {
 export interface GroupDayBuyer {
   inspectionId: string;
   // Another rep's buyer has only the last 3 digits of the number (17 §B3).
-  buyer: { id: string; name: string; phoneE164?: string; phoneEnd?: string; optedOut?: boolean };
+  buyer: BuyerRef & { phoneE164?: string; phoneEnd?: string; optedOut?: boolean };
   isOwn: boolean;
   assignedTo?: string;
   status: InspectionStatus;
@@ -65,7 +66,7 @@ export interface GroupDayData {
 
 // Asked, and not on the list (17 §B2).
 export interface DayPerson {
-  buyer: { id: string; name: string };
+  buyer: BuyerRef;
   assignedTo?: string;
   askedAt?: string;
 }
@@ -164,7 +165,7 @@ export interface MarkQuestion {
 
 export interface FoundAtGate {
   found: GateFound;
-  buyer?: { id: string; name: string };
+  buyer?: BuyerRef;
   assignedTo?: string;
 }
 

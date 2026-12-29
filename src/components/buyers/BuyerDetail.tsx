@@ -32,9 +32,11 @@ import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
 import { ESTATE_API } from "@/constants/estate";
 import { buyerApi, buyerEditPage, buyerStatementPage } from "@/constants/buyer";
+import { removeDetailsPage } from "@/constants/removal";
 import { newSalePage } from "@/constants/sale";
 import { campaignApi } from "@/constants/campaign";
 import { SALE_STAGES, buyersContent } from "@/resources/buyers";
+import { removalsContent } from "@/resources/removals";
 import { salesContent } from "@/resources/sales";
 import { RootState } from "@/store/redux";
 import { BuyerPageData, PublicBuyer } from "@/types/buyer";
@@ -203,9 +205,16 @@ export default function BuyerDetail({ initial, pending }: ServerScreenProps<[Buy
         <DetailsCard buyer={buyer} estateNames={estateNames} />
         <BuyerTimeline buyerId={buyer.id} version={version} onLogged={logged} onUndone={reread} initial={first?.timeline} />
         {isOwner && (
-          <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>
-            {buyersContent.remove}
-          </Button>
+          <BuyerCard id="buyer-remove" title={removalsContent.sectionTitle}>
+            <p className="text-c14 text-c334155">{removalsContent.hideHint}</p>
+            <Button variant={ButtonVariant.Danger} className="self-start" isLoading={remove.isLoading} onClick={removeBuyer}>
+              {buyersContent.remove}
+            </Button>
+            <p className="border-t border-cf1f5f9 pt-4 text-c14 text-c334155">{removalsContent.forGoodHint}</p>
+            <Link href={removeDetailsPage(buyer.id)} className="inline-flex min-h-12 items-center self-start text-c14 font-inter-600 text-cb42318 underline underline-offset-4">
+              {removalsContent.forGood}
+            </Link>
+          </BuyerCard>
         )}
       </div>
       </fieldset>

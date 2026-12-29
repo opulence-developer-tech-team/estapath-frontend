@@ -1,3 +1,4 @@
+import { BuyerRef } from "@/types/shared";
 // Mirrors ICollections in estapath-backend/src/collections/interface.ts.
 export interface CollectionsTotals {
   currency: string;
@@ -20,7 +21,7 @@ export interface CollectionsTotals {
 
 export interface OverdueSale {
   saleId: string;
-  buyer: { id: string; name: string };
+  buyer: BuyerRef;
   unit: { id: string; label: string };
   estate: { id: string; name: string };
   rep?: { id: string; name: string };

@@ -1073,3 +1073,15 @@ export enum ChangeTone {
   Bad = "bad",
   Neutral = "neutral",
 }
+
+// Mirrors RemovalBlock in estapath-backend/src/buyerRemoval/enum.ts.
+export enum RemovalBlock {
+  OwesOnSale = "owes_on_sale",
+  MoneyHeld = "money_held",
+  RefundDue = "refund_due",
+  PaymentWaiting = "payment_waiting",
+  VisitAhead = "visit_ahead",
+  ImportOpen = "import_open",
+  ChatOpen = "chat_open",
+  LawNotAnswered = "law_not_answered",
+}

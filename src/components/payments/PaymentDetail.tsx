@@ -7,6 +7,7 @@ import BuyerCard from "@/components/buyers/BuyerCard";
 import MatchForm from "@/components/payments/MatchForm";
 import PaymentStatusBadge from "@/components/payments/PaymentStatusBadge";
 import ReceiptImage from "@/components/payments/ReceiptImage";
+import BuyerLink from "@/components/removals/BuyerLink";
 import ReceiptWarnings from "@/components/issuedReceipts/LazyReceiptWarnings";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -20,7 +21,6 @@ import { useMarket } from "@/hooks/useMarket";
 import { usePayment } from "@/hooks/usePayment";
 import { useIsOwner, usePermission } from "@/hooks/usePermission";
 import { ROUTES } from "@/constants/auth";
-import { buyerPage } from "@/constants/buyer";
 import { salePage } from "@/constants/sale";
 import { paymentActionApi, paymentPage, paymentReceiptPage, paymentRefundPage, paymentReversePage } from "@/constants/payment";
 import { PAYMENT_STATUS_DESCRIPTIONS, PAYMENT_STATUS_LABELS, methodLabel, paymentsContent } from "@/resources/payments";
@@ -247,9 +247,7 @@ export default function PaymentDetail() {
           <dl className="flex flex-col gap-4">
             <Row label={paymentsContent.buyer}>
               {payment.buyer ? (
-                <Link href={buyerPage(payment.buyer.id)} className="font-inter-600 text-c1a5c48 underline underline-offset-4">
-                  {payment.buyer.name}
-                </Link>
+                <BuyerLink buyer={payment.buyer} />
               ) : (
                 paymentsContent.noBuyer
               )}

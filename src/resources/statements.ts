@@ -13,6 +13,7 @@ export const STANDING_BADGES: Record<InstalmentStanding, BadgeTone> = {
 
 export const statementsContent = {
   back: "Back to the buyer",
+  backToCollections: "Back to Collections",
   title: "Statement for the buyer",
   description: "What they bought, what they paid and what is left, on the day you choose.",
   loading: "Working out the statement…",

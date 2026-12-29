@@ -11,6 +11,7 @@ import SearchDialog from "@/components/shell/SearchDialog";
 import SearchPanel from "@/components/shell/SearchPanel";
 import { NavigationBar, NavigationRail, isActive } from "@/components/shell/PrimaryNav";
 import { useBottomChrome } from "@/components/shell/SnackbarProvider";
+import { useGoneBuyers } from "@/hooks/useGoneBuyers";
 import { useHttp } from "@/hooks/useHttp";
 import { useHydrated } from "@/hooks/useHydrated";
 import { AUTH_API, ROUTES } from "@/constants/auth";
@@ -46,6 +47,7 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
   // Sign out needs them, so it is disabled until then.
   const hydrated = useHydrated();
   useBottomChrome("navBar", true);
+  useGoneBuyers(user?.id);
   // Phase 6: "/" (the home screen icon) opens this person's home page.
   useEffect(() => {
     if (user) document.cookie = `${SessionHintCookie.Home}=${homeFor(user) === ROUTES.TODAY ? HomeHint.Today : HomeHint.Main}; path=/; max-age=31536000; samesite=lax`;

@@ -95,6 +95,8 @@ export interface PublicAuditEvent {
   actorId?: string;
   actorName?: string;
   subjectName?: string;
+  // How much a confirmed, rejected or corrected payment was.
+  payment?: { amountMinor: number; currency: string };
   details?: Record<string, unknown>;
   createdAt: string;
 }

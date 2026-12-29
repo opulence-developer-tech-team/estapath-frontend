@@ -41,7 +41,9 @@ export default function CancelSaleForm() {
   const [stage, setStage] = useState(CancelBuyerStage.Negotiation);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const buyerId = data?.sale.buyer.id;
+  // A removed buyer goes nowhere: nothing is asked about them.
+  const isRemoved = Boolean(data?.sale.buyer.isRemoved);
+  const buyerId = isRemoved ? undefined : data?.sale.buyer.id;
   const saleId = data?.sale.id;
   useEffect(() => {
     if (!buyerId) return;
@@ -51,7 +53,7 @@ export default function CancelSaleForm() {
     });
   }, [sendOthersRequest, buyerId, saleId]);
 
-  if (!data || !market || onlySale === null) {
+  if (!data || !market || (onlySale === null && !isRemoved)) {
     const failed = error ?? othersError;
     return failed ? <FormError message={failed} /> : <LoadingState message={salesContent.loadingSale} shape={LoadingShape.Form} />;
   }
