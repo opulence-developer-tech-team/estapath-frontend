@@ -44,6 +44,16 @@ if (reset.status !== 0) {
   console.error("The walkthrough reset failed; nothing was run.");
   process.exit(1);
 }
+// The demo company's own files, made when files were kept in the folder, go
+// into the store as well (RUNBOOK §19). It only reads the database.
+if (isProduction) {
+  const copy = spawnSync("npm", ["--prefix", backend, "run", "storage:copy"], { encoding: "utf8", env: { ...process.env, ...cloudFiles, MONGODB_URI: process.env.WALKTHROUGH_RESET_MONGODB_URI } });
+  for (const line of `${copy.stdout}${copy.stderr}`.split("\n")) if (/Files copied|Look at|copy stopped/.test(line)) console.log(line);
+  if (copy.status !== 0) {
+    console.error("The files could not be copied into the store; nothing was run.");
+    process.exit(1);
+  }
+}
 
 // A full run starts with no results of its projects from an earlier run;
 // anything narrower writes under walkthrough-results/partial (runKind.mjs).
