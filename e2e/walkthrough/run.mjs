@@ -24,7 +24,18 @@ if (process.platform === "darwin") {
 }
 
 console.log("── Walkthrough reset ──");
-const reset = spawnSync("npm", ["--prefix", backend, "run", "walkthrough:reset"], { encoding: "utf8" });
+// Doc 18 §F: the production stack keeps its files in the store on this
+// computer, so the reset erases them there. Its key is written in
+// docker-compose.yml and opens nothing else.
+const cloudFiles = {
+  STORAGE_DRIVER: "s3",
+  STORAGE_S3_ENDPOINT: "http://127.0.0.1:8333",
+  STORAGE_S3_BUCKET: "estapath-files",
+  STORAGE_S3_ACCESS_KEY_ID: "estapath-local",
+  STORAGE_S3_SECRET_ACCESS_KEY: "only-on-this-computer",
+};
+const isProduction = process.env.WALKTHROUGH_MODE === "production";
+const reset = spawnSync("npm", ["--prefix", backend, "run", "walkthrough:reset"], { encoding: "utf8", env: { ...process.env, ...(isProduction ? cloudFiles : {}) } });
 // Only the reset's own lines: the connection line names the database host.
 for (const line of `${reset.stdout}${reset.stderr}`.split("\n")) {
   if (/Walkthrough reset|Refused|Seed:|failed/i.test(line)) console.log(line);

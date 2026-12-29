@@ -131,7 +131,7 @@ export const recordSale = async (page: Page, estate: string, unit: string, price
   await expect(heading1(page, `Unit ${unit}`)).toBeVisible();
   return new URL(page.url()).pathname;
 };
-export const recordPayment = async (page: Page, salePath: string, amount: number, paidOn?: string) => {
+export const recordPayment = async (page: Page, salePath: string, amount: number, paidOn?: string, { receipt, sender = "QA Sender" }: { receipt?: { name: string; mimeType: string; buffer: Buffer }; sender?: string } = {}) => {
   await page.goto(salePath);
   await link(region(page, "Payments"), "Record a payment").click();
   const payment = form(page, "Record a payment");
@@ -139,7 +139,11 @@ export const recordPayment = async (page: Page, salePath: string, amount: number
   if (paidOn) await field(payment, "Date paid").fill(paidOn);
   await field(payment, "How it was paid").selectOption({ label: "Bank transfer" });
   await field(payment, "Reference (optional)").fill(`QA ${ID} ${crypto.randomBytes(3).toString("hex")}`);
-  await field(payment, "Sender's name (optional)").fill("QA Sender");
+  await field(payment, "Sender's name (optional)").fill(sender);
+  if (receipt) {
+    await field(payment, "Receipt (optional)").setInputFiles(receipt);
+    await expect(payment.getByText(`Receipt added: ${receipt.name}`)).toBeVisible({ timeout: 90_000 });
+  }
   await button(payment, "Save the payment").click();
   await expect(page).toHaveURL(/\/payments\/[a-f0-9]{24}$/);
   await expect(headerText(page, "Waiting to be verified")).toBeVisible();
