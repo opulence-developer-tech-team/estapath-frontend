@@ -57,6 +57,8 @@ export default defineConfig({
     { name: "phone-papers", testMatch: /papersReady\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 17 §C3: the size of each screen's first-visit JavaScript.
     { name: "js-size", testMatch: /jsSize\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    // Doc 18 §A: where the time of a visit goes, request by request.
+    { name: "phone-time-split", testMatch: /timeSplit\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 10 §8.14: what is kept of a slow first visit.
     { name: "kept-visit", testMatch: /keptVisit\.spec\.ts/ },
     // After the three phone runs: each screen's median against its limit.
