@@ -170,6 +170,7 @@ export const importsContent = {
   photoFiles: "Ledger photos",
   photoHint: (count: number, megabytes: number) => `Up to ${count} pages, each a clear photo up to ${megabytes} MB. Photograph each page flat, in good light.`,
   dateOrder: "How dates are written",
+  keepCopy: "We erase the original files 30 days after the import ends, so keep your own copy.",
   dateOrderHint: "From your company's country; change it if this file is different.",
   currency: (currency: string) => `Amounts are read as ${currency}. A figure in another currency is left for you to decide.`,
   upload: "Upload and read",
@@ -302,6 +303,6 @@ export const importsContent = {
   failedTitle: "The import stopped",
   tryAgain: "Try again",
   abandon: "Abandon this import",
-  abandonHint: "Deletes the uploaded file and rows. Nothing else was saved.",
+  abandonHint: "Erases the uploaded file now and its rows after 7 days. Nothing else was saved.",
   abandoned: "This import was abandoned. Nothing from it was saved.",
 } as const;

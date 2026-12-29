@@ -65,6 +65,7 @@ test("the owner imports the clean ledger, checks the totals, confirms and undoes
   await expect(page.getByRole("navigation", { name: "Import steps" })).toContainText("Step 1 of 5: Upload");
   await expect(page.getByLabel("Estate")).toHaveValue(estate.estateId);
   await expect(page.getByText("Day first (05/07/2026 is 5 July)")).toBeVisible();
+  await expect(page.getByText("We erase the original files 30 days after the import ends, so keep your own copy.")).toBeVisible();
   await page.getByLabel("Spreadsheet", { exact: true }).setInputFiles(cleanSheet());
   await page.getByRole("button", { name: "Upload and read" }).click();
   await expect(page).toHaveURL(/\/imports\/[a-f0-9]{24}$/);

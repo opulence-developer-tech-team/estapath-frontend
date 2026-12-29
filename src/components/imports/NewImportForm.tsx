@@ -195,6 +195,7 @@ export default function NewImportForm() {
         ) : (
           <FileField key="photos" name="photos" label={importsContent.photoFiles} hint={importsContent.photoHint(MAX_PHOTOS, PHOTO_MAX_BYTES / MB)} accept={PHOTO_ACCEPT} multiple />
         )}
+        <p className="text-c14 text-c5b6b80">{importsContent.keepCopy}</p>
         <div className="flex flex-col gap-1">
           <p className="text-c14 font-inter-500 text-c0f172a">{importsContent.dateOrder}</p>
           <p className="text-c16 text-c0f172a">{DATE_ORDER_LABELS[dateOrder]}</p>
