@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { Browser, BrowserContext, expect, Page, Request, test, TestInfo } from "@playwright/test";
+import { Browser, BrowserContext, expect, Page, test, TestInfo } from "@playwright/test";
 import { SEEDED, seedPassword, throttle } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { mainContent, usable } from "./measure";
@@ -40,9 +40,14 @@ interface Split {
   screen: string;
   way: Way;
   contentMs: number;
+  // The same moment, seen by the page itself in the frame it happened:
+  // contentMs is found by looking now and then, so it can be later.
+  shownMs: number;
   usableMs: number | null;
   // The page's own buttons work (More is no longer disabled), to the frame.
   aliveMs: number | null;
+  // And so do the screen's own controls, where it has any that wait.
+  ownMs: number | null;
   // The last of the page's scripts is here.
   scriptsMs: number;
   scriptKb: number;
@@ -63,17 +68,34 @@ const shortName = (url: string) => {
 // Kept by the page itself, so nothing is measured through Playwright's polling.
 const watchPage = (context: BrowserContext) =>
   context.addInitScript(() => {
-    const kept = { busy: 0, alive: 0 };
+    const kept = { busy: 0, alive: 0, own: 0, shown: 0, path: "" };
     (window as unknown as { kept: typeof kept }).kept = kept;
     new PerformanceObserver((list) => list.getEntries().forEach((entry) => (kept.busy += entry.duration))).observe({ type: "longtask", buffered: true });
     const look = () => {
       const more = [...document.querySelectorAll<HTMLButtonElement>('nav[aria-label="Main"] button')].find((button) => button.textContent?.trim() === "More");
-      if (more && !more.disabled) kept.alive = performance.now();
-      else requestAnimationFrame(look);
+      if (more && !more.disabled && !kept.alive) kept.alive = performance.now();
+      // The screen's own controls wait in a disabled fieldset until its scripts run.
+      const waiting = document.querySelector("main fieldset:disabled");
+      if (kept.alive && !waiting && !kept.own) kept.own = performance.now();
+      if (!kept.alive || !kept.own) requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
+    // What measure.ts's mainContent waits for, seen in the frame it happens.
+    const isShown = (element: Element) => element.checkVisibility({ visibilityProperty: true });
+    const watch = () => {
+      const isHere = !kept.path || `${location.pathname}${location.search}` === kept.path;
+      const some = (what: string) => [...document.querySelectorAll(what)].some(isShown);
+      if (isHere && some("h1") && !some('[data-testid=skeleton], [aria-busy="true"]:not(button)')) kept.shown = performance.now();
+      else requestAnimationFrame(watch);
+    };
+    (window as unknown as { watchFor: (path: string) => void }).watchFor = (path) => {
+      kept.shown = 0;
+      kept.path = path;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
   });
-const keptBy = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { kept: { busy: number; alive: number } }).kept }));
+const keptBy = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { kept: { busy: number; alive: number; own: number; shown: number } }).kept }));
 
 const signedIn = async (browser: Browser, testInfo: TestInfo, email = SEEDED.owner) => {
   const { viewport, hasTouch, baseURL } = testInfo.project.use;
@@ -89,27 +111,23 @@ const signedIn = async (browser: Browser, testInfo: TestInfo, email = SEEDED.own
 
 const split = async (page: Page, screen: string, way: Way, open: () => Promise<unknown>): Promise<Split> => {
   const isLoad = way === Way.First || way === Way.Return;
-  const requests: Request[] = [];
-  const onRequest = (request: Request) => void requests.push(request);
   const before = isLoad ? { busy: 0 } : await keptBy(page);
-  page.on("request", onRequest);
+  // The browser's own clock: a load starts it again, a tap doesn't.
+  const zero = isLoad ? 0 : await page.evaluate(() => performance.now());
+  if (!isLoad) await page.evaluate(() => performance.clearResourceTimings());
   const started = Date.now();
   await open();
   let contentMs = 0;
   let usableMs: number | null = null;
   await Promise.all([mainContent(page).then(() => void (contentMs = Date.now() - started)), isLoad ? usable(page).then(() => void (usableMs = Date.now() - started)) : undefined]);
   await page.waitForTimeout(1_000);
-  page.off("request", onRequest);
   const kept = await keptBy(page);
-  const asked: Asked[] = [];
-  for (const request of requests) {
-    const timing = request.timing();
-    // Not finished, or answered by the browser itself.
-    if (timing.responseEnd < 0) continue;
-    const from = timing.startTime - started;
-    const sizes = await request.sizes().catch(() => null);
-    asked.push({ what: shortName(request.url()), type: request.resourceType(), from: Math.round(from), firstByte: Math.round(from + Math.max(0, timing.responseStart)), end: Math.round(from + timing.responseEnd), kb: Math.round(Math.max(0, sizes?.responseBodySize ?? 0) / 102.4) / 10 });
-  }
+  const seen = await page.evaluate(() =>
+    ([...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")] as PerformanceResourceTiming[]).map((entry) => ({ url: entry.name, type: entry.initiatorType, from: entry.startTime, firstByte: entry.responseStart, end: entry.responseEnd, bytes: entry.encodedBodySize, sent: entry.transferSize }))
+  );
+  const asked: Asked[] = seen
+    .filter((row) => isLoad || row.type !== "navigation")
+    .map((row) => ({ what: shortName(row.url), type: /\.js(\?|$)/.test(row.url) ? "script" : row.type, from: Math.round(row.from - zero), firstByte: Math.round(row.firstByte - zero), end: Math.round(row.end - zero), kb: row.sent ? Math.round(row.bytes / 102.4) / 10 : 0 }));
   // What Next fetches ahead for other pages, after this one is ready, is not this visit.
   const ready = Math.max(contentMs, usableMs ?? 0);
   const scripts = asked.filter((row) => row.type === "script" && row.from < ready);
@@ -117,18 +135,24 @@ const split = async (page: Page, screen: string, way: Way, open: () => Promise<u
     screen,
     way,
     contentMs,
+    shownMs: Math.round(kept.shown - zero),
     usableMs,
     aliveMs: isLoad ? Math.round(kept.alive) : null,
+    ownMs: isLoad ? Math.round(kept.own) : null,
     scriptsMs: Math.max(0, ...scripts.map((row) => row.end).filter((end) => end <= ready)),
     scriptKb: Math.round(scripts.reduce((sum, row) => sum + row.kb, 0) * 10) / 10,
-    documentMs: asked.find((row) => row.type === "document")?.end ?? 0,
+    documentMs: asked.find((row) => row.type === "navigation")?.end ?? 0,
     busyMs: Math.round(kept.busy - before.busy),
     asked: asked.filter((row) => row.from < ready).sort((a, b) => a.from - b.from),
   };
 };
 
 const go = (page: Page, target: string) =>
-  page.evaluate((to) => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push(to), target);
+  page.evaluate((to) => {
+    const app = window as unknown as { next: { router: { push: (href: string) => void } }; watchFor: (path: string) => void };
+    app.watchFor(to);
+    app.next.router.push(to);
+  }, target);
 const arrived = (page: Page, target: string) => page.waitForURL((url) => (target.includes("?") ? `${url.pathname}${url.search}` : url.pathname) === target, { timeout: 90_000 });
 
 const taps = async (page: Page, { screen, path: url }: PerfScreen) => {
@@ -175,7 +199,7 @@ test("where the time of a visit goes", async ({ page, browser }, testInfo) => {
     for (const way of Object.values(Way)) {
       const mine = rows.filter((row) => row.screen === screen && row.way === way);
       const mid = (of: (row: Split) => number | null) => String(Math.round(median(mine.map((row) => of(row) ?? 0)))).padStart(6);
-      console.log(`${screen.padEnd(24)} ${way.padEnd(13)} document ${mid((row) => row.documentMs)}  scripts here ${mid((row) => row.scriptsMs)}  alive ${mid((row) => row.aliveMs)}  usable ${mid((row) => row.usableMs)}  content ${mid((row) => row.contentMs)}  busy ${mid((row) => row.busyMs)}  ${mid((row) => row.scriptKb)} KB`);
+      console.log(`${screen.padEnd(24)} ${way.padEnd(13)} document ${mid((row) => row.documentMs)}  scripts here ${mid((row) => row.scriptsMs)}  alive ${mid((row) => row.aliveMs)}  own controls ${mid((row) => row.ownMs)}  usable ${mid((row) => row.usableMs)}  shown ${mid((row) => row.shownMs)}  content ${mid((row) => row.contentMs)}  busy ${mid((row) => row.busyMs)}  ${mid((row) => row.scriptKb)} KB`);
     }
   }
 });
