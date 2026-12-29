@@ -63,16 +63,16 @@ test("the owner's activity log names who did what, filters by type and pages", a
   await expect(log.locator("li").filter({ hasText: "Signed up" })).toContainText("Kemi Adé");
   await expect(log.getByText(`Invited ${invited[2]} as Sales rep`)).toBeVisible();
 
-  await page.getByLabel("Show").selectOption({ label: "Invitations" });
+  await page.getByLabel("Show", { exact: true }).selectOption({ label: "Invitations" });
   await expect(log.locator("li")).toHaveCount(3);
-  await page.getByLabel("Show").selectOption({ label: "Support access" });
+  await page.getByLabel("Show", { exact: true }).selectOption({ label: "Support access" });
   await expect(page.getByText("Nothing of this type yet.")).toBeVisible();
 });
 
 test("platform support access opens a read-only team, and the views are in both logs", async ({ browser, request, page }) => {
   const owner = await newOwner(browser, request);
   await openMenu(owner.page, "Support access");
-  await owner.page.getByLabel("Support person").selectOption({ label: "Platform Admin" });
+  await owner.page.getByLabel("Support person", { exact: true }).selectOption({ label: "Platform Admin" });
   await owner.page.getByLabel("What do you need help with?").fill("Check my team");
   await owner.page.getByRole("button", { name: "Grant access" }).click();
   await expect(owner.page.getByText("Access granted.")).toBeVisible();
@@ -88,7 +88,7 @@ test("platform support access opens a read-only team, and the views are in both 
   await expect(page.getByText(owner.email)).toBeVisible();
 
   await openMenu(owner.page, "Activity log");
-  await owner.page.getByLabel("Show").selectOption({ label: "Support access" });
+  await owner.page.getByLabel("Show", { exact: true }).selectOption({ label: "Support access" });
   const log = owner.page.getByRole("list", { name: "Activity log" });
   await expect(log.locator("li").filter({ hasText: "Viewed your team (read-only)" }).first()).toContainText("Platform Admin (Estapath support)");
   await expect(log.getByText("Granted support access to Platform Admin: “Check my team”")).toBeVisible();
@@ -142,8 +142,8 @@ test("a filter's slow answer arriving after the next filter's doesn't replace it
     },
     { times: 1 }
   );
-  await page.getByLabel("Show").selectOption({ label: "Company details" });
-  await page.getByLabel("Show").selectOption({ label: "Support access" });
+  await page.getByLabel("Show", { exact: true }).selectOption({ label: "Company details" });
+  await page.getByLabel("Show", { exact: true }).selectOption({ label: "Support access" });
   await expect(page.getByText("Nothing of this type yet.")).toBeVisible();
   const late = page.waitForResponse((res) => res.url().includes("entity=organization"));
   release();
@@ -176,7 +176,7 @@ test("while a new filter loads, the previous filter's list and its Older button 
     },
     { times: 1 }
   );
-  await page.getByLabel("Show").selectOption({ label: "Company details" });
+  await page.getByLabel("Show", { exact: true }).selectOption({ label: "Company details" });
   await expect(page.getByText("Loading…")).toBeVisible();
   await expect(log).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Older" })).toHaveCount(0);

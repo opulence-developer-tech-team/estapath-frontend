@@ -199,7 +199,7 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await page.getByRole("button", { name: "Write the information" }).click();
   await page.getByRole("button", { name: "Add question" }).click();
   await page.getByLabel("Question", { exact: true }).fill(IMG);
-  await page.getByLabel("Answer").fill(SCRIPT);
+  await page.getByLabel("Answer", { exact: true }).fill(SCRIPT);
   await page.getByLabel("How to describe the location").fill(LINK);
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.getByRole("button", { name: "Review and approve" }).click();

@@ -49,7 +49,7 @@ test("asked, then said yes: asking takes no seat, and one tap puts them on the l
   await page.goto(day.path);
   await page.getByRole("link", { name: "Invite buyers" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Invite buyers" })).toBeVisible();
-  await page.getByLabel("Find a buyer").fill(buyer.name);
+  await page.getByLabel("Find a buyer", { exact: true }).fill(buyer.name);
   await page.getByRole("button", { name: `Invite ${buyer.name}` }).click();
   const sheet = page.getByRole("dialog", { name: `Message to ${buyer.name}` });
   const words = sheet.getByLabel("The words that will be sent");
