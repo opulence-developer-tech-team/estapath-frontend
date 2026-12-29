@@ -21,7 +21,8 @@ export const issuedReceiptFileApi = (id: string) => `/issued-receipts/${id}/file
 
 // Pages.
 export const paymentPage = (id: string) => `${ROUTES.PAYMENTS}/${id}`;
-export const paymentReceiptPage = (id: string) => `${ROUTES.PAYMENTS}/${id}/receipt`;
+// issuedReceiptId: the one to show opened, when it isn't the newest.
+export const paymentReceiptPage = (id: string, issuedReceiptId?: string) => `${ROUTES.PAYMENTS}/${id}/receipt${issuedReceiptId ? `?receipt=${issuedReceiptId}` : ""}`;
 export const issuedReceiptToldApi = (id: string) => `/issued-receipts/${id}/told`;
 export const paymentReversePage = (id: string) => `${ROUTES.PAYMENTS}/${id}/reverse`;
 export const paymentRefundPage = (id: string) => `${ROUTES.PAYMENTS}/${id}/refund`;

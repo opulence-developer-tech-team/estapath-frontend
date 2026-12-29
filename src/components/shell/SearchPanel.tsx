@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { SEARCH_API, SEARCH_DEBOUNCE_MS, SEARCH_MAX_LENGTH, SEARCH_MIN_LENGTH } from "@/constants/search";
 import { buyerPage } from "@/constants/buyer";
 import { salePage } from "@/constants/sale";
-import { paymentPage } from "@/constants/payment";
-import { searchContent } from "@/resources/search";
+import { paymentPage, paymentReceiptPage } from "@/constants/payment";
+import { FOUND_STANDING, searchContent } from "@/resources/search";
 import { STAGE_LABELS } from "@/resources/buyers";
 import { PAYMENT_STATUS_LABELS } from "@/resources/payments";
 import { SearchPanelProps, SearchResults } from "@/types/search";
@@ -21,7 +21,7 @@ import { RootState } from "@/store/redux";
 
 const RESULT = "flex min-h-12 flex-col justify-center rounded-c12 px-4 py-2 text-left hover:bg-cf1f5f9 focus-visible:bg-cf1f5f9";
 
-// UI-M F: one search for buyers, sales and payments. Searched once typing
+// UI-M F: one search for buyers, sales, payments and receipts. Searched once typing
 // pauses; only the answer to the latest request is shown (an older one
 // arriving late is dropped). Down arrow moves from the field into the
 // results, up and down move between them, Escape goes back to the field.
@@ -93,9 +93,9 @@ export default function SearchPanel({ onChoose, inDialog }: SearchPanelProps) {
     onChoose?.();
   };
 
-  const count = results ? results.buyers.length + results.sales.length + results.payments.length : 0;
+  const count = results ? results.buyers.length + results.sales.length + results.payments.length + results.receipts.length : 0;
   const showPanel = inDialog || (open && text.length > 0);
-  const status = !ready ? (text ? searchContent.tooShort : searchContent.hint) : searching ? searchContent.searching : error ? error : count === 0 ? searchContent.noResults(text) : null;
+  const status = !ready ? (text ? searchContent.tooShort : searchContent.hint) : searching ? searchContent.searching : error ? error : (results?.note ?? (count === 0 ? searchContent.noResults(text) : null));
 
   const group = (title: string, items: { key: string; href: string; title: string; line?: string }[]) =>
     items.length > 0 && (
@@ -154,6 +154,15 @@ export default function SearchPanel({ onChoose, inDialog }: SearchPanelProps) {
         {status && <p className="px-4 py-3 text-body-m text-c5b6b80">{status}</p>}
         {ready && !searching && results && (
           <>
+            {group(
+              searchContent.receipts,
+              results.receipts.map((receipt) => ({
+                key: receipt.id,
+                href: paymentReceiptPage(receipt.paymentId, receipt.id),
+                title: receipt.number,
+                line: [receipt.buyer.name, formatMoney(receipt.amountMinor, receipt.currency, locale), FOUND_STANDING[receipt.standing]].join(" · "),
+              }))
+            )}
             {group(
               searchContent.buyers,
               results.buyers.map((buyer) => ({

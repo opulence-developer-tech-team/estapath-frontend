@@ -133,3 +133,42 @@ test("a file that doesn't come says so, and Try again fetches it", async ({ page
   await page.getByRole("button", { name: "Try again" }).filter(visible).click();
   await expect(page.getByRole("button", { name: /^Download receipt/ }).filter(visible)).toBeEnabled();
 });
+
+// 17 §A3 (29 December 2026): a buyer reads the number over the phone, and
+// nobody could look it up.
+test("a receipt is found by its number in the header's search, and the very one opens", async ({ page }) => {
+  await signedIn(page, SEEDED.owner);
+  const { name, paymentId } = await paid(page, { sale: false });
+  const { receipt: first } = await write(page.request, `/payments/${paymentId}/issued-receipts`, {});
+  await write(page.request, `/payments/${paymentId}/reverse`, { amountMinor: 50_000_000, reason: "QA bank recall" });
+  const { receipt: second } = await write(page.request, `/payments/${paymentId}/issued-receipts`, {});
+
+  const search = async (typed: string) => {
+    await page.getByRole("button", { name: "Search buyers, sales and payments" }).click();
+    const dialog = page.getByRole("dialog", { name: "Search" });
+    await dialog.getByRole("searchbox").fill(typed);
+    return dialog;
+  };
+  // As it is read out: no dashes.
+  let dialog = await search(second.number.replaceAll("-", ""));
+  const found = dialog.getByRole("region", { name: "Receipts" }).getByRole("link");
+  await expect(found).toContainText(second.number);
+  await expect(found).toContainText(`${name} · ₦1,500,000 · Valid`);
+  await found.click();
+  await expect(page).toHaveURL(new RegExp(`/payments/${paymentId}/receipt`));
+  await expect(page.getByRole("region", { name: `Receipt number ${second.number}` }).filter(visible)).toContainText("₦1,500,000");
+  await expect(page.getByRole("region", { name: "Earlier receipts" }).filter(visible).getByText("₦2,000,000")).toHaveCount(0);
+
+  // The one they still hold: it says so, and opens unfolded.
+  dialog = await search(first.number);
+  const old = dialog.getByRole("region", { name: "Receipts" }).getByRole("link");
+  await expect(old).toContainText("No longer valid");
+  await old.click();
+  await expect(page.getByRole("region", { name: "Earlier receipts" }).filter(visible).getByText("₦2,000,000").first()).toBeInViewport();
+
+  // One digit misheard.
+  const wrong = `${first.number.slice(0, -1)}${(Number(first.number.slice(-1)) + 1) % 10}`;
+  dialog = await search(wrong);
+  await expect(dialog.getByText(`If ${wrong} is a receipt's number, one of its digits is wrong. Ask the buyer to read it again.`)).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Receipts" })).toHaveCount(0);
+});

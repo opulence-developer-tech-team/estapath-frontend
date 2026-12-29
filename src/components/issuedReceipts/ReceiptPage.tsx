@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import BuyerCard from "@/components/buyers/BuyerCard";
 import PaperDownload from "@/components/issuedReceipts/PaperDownload";
@@ -38,6 +38,8 @@ const Notice = ({ children }: { children: React.ReactNode }) => <p className="te
 // (17 Part A): make it, read it, download it, and the earlier ones.
 export default function ReceiptPage({ initial, pending }: ServerScreenProps<[PaymentReceiptsData]>) {
   const { id } = useParams<{ id: string }>();
+  // The one asked for by its number, in the header's search.
+  const askedFor = useSearchParams().get("receipt");
   const server = useServerData(initial);
   const [data, setData] = useState<PaymentReceiptsData | null>(server.first?.[0] ?? null);
   const read = useHttp();
@@ -189,7 +191,7 @@ export default function ReceiptPage({ initial, pending }: ServerScreenProps<[Pay
             <ul className="flex flex-col divide-y divide-cf1f5f9">
               {earlier.map((receipt) => (
                 <li key={receipt.id}>
-                  <EarlierReceipt receipt={receipt} />
+                  <EarlierReceipt key={String(receipt.id === askedFor)} receipt={receipt} isAskedFor={receipt.id === askedFor} />
                 </li>
               ))}
             </ul>
@@ -209,11 +211,16 @@ export default function ReceiptPage({ initial, pending }: ServerScreenProps<[Pay
   );
 }
 
-// An older receipt, folded: its file is fetched only when it is opened.
-function EarlierReceipt({ receipt }: { receipt: IssuedReceipt }) {
-  const [isOpen, setIsOpen] = useState(false);
+// An older receipt, folded: its file is fetched only when it is opened. The one
+// somebody looked up comes opened, and in sight.
+function EarlierReceipt({ receipt, isAskedFor }: { receipt: IssuedReceipt; isAskedFor: boolean }) {
+  const [isOpen, setIsOpen] = useState(isAskedFor);
+  const root = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (isAskedFor) root.current?.scrollIntoView({ block: "start" });
+  }, [isAskedFor]);
   return (
-    <details onToggle={(event) => setIsOpen(event.currentTarget.open)}>
+    <details ref={root} open={isOpen} className="scroll-mt-24" onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-2 py-2 text-c14 font-inter-600 tabular-nums text-c0f172a">
         <span className="min-w-0 break-words">{issuedReceiptsContent.earlierLine(receipt.number, receipt.buyer.name)}</span>
         <StatusBadge label={STANDING_LABELS[receipt.standing]} tone={STANDING_TONES[receipt.standing]} />
