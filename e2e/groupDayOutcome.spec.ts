@@ -72,7 +72,8 @@ test("on Today: straight to the form, and the row goes when it is saved", async 
   await page.goto("/today");
   const row = page.getByRole("listitem").filter({ hasText: name }).filter(visible);
   // However long the Owner's list is by now: other tests leave their buyers on it.
-  const rows = page.getByRole("listitem").filter(visible);
+  // The list by its name: the menu has list items too, and is there first.
+  const rows = page.getByRole("list", { name: "To do today" }).filter(visible).getByRole("listitem");
   const more = page.getByRole("button", { name: "Show 20 more" }).filter(visible);
   await expect(rows.first()).toBeVisible();
   while (!(await row.count()) && (await more.count())) {
