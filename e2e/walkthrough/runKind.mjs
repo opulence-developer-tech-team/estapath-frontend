@@ -17,6 +17,11 @@ export const isFullRun = (args) => {
   return true;
 };
 
+// The passes that make up a verified phase (RUNBOOK §14): the only ones a
+// report prints. The development phone pass was dropped on 27 December 2026;
+// its old results, or a run of it to look into something, are never printed.
+export const reportedPasses = (production) => (production ? ["phone-production", "desktop-production"] : ["desktop"]);
+
 const chosenProjects = (projects, args) => {
   const chosen = args.flatMap((arg, i) => (arg.startsWith("--project=") ? [arg.slice(10)] : arg === "--project" ? [args[i + 1]] : []));
   return chosen.length ? projects.filter((project) => chosen.includes(project)) : projects;
