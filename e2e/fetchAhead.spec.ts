@@ -63,3 +63,34 @@ test("a tap stops what hasn't been asked for yet", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Buyers" })).toBeVisible();
   expect(after.filter((path) => isEstatesOwn(path))).toEqual([]);
 });
+
+// A tap waits for whatever is already on its way. With the bar's four screens
+// asked for at once, about 40 KB of their scripts came before the tapped one's.
+test("on a slow phone the menu's screens are fetched ahead two at a time, the bar's first", async ({ page }) => {
+  // Nothing of the page before may be counted.
+  await page.goto("about:blank");
+  // Slow 3G, as the speed checks have it.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 400, downloadThroughput: 50_000, uploadThroughput: 50_000 });
+  const onTheWay = new Set<string>();
+  const order: string[] = [];
+  let most = 0;
+  const pathOf = (url: string) => new URL(url).pathname;
+  page.on("request", (request) => {
+    if (!request.headers()["next-router-prefetch"]) return;
+    const path = pathOf(request.url());
+    if (!order.includes(path)) order.push(path);
+    onTheWay.add(path);
+    most = Math.max(most, onTheWay.size);
+  });
+  const done = (url: string) => onTheWay.delete(pathOf(url));
+  page.on("requestfinished", (request) => done(request.url()));
+  page.on("requestfailed", (request) => done(request.url()));
+  await page.goto("/estates");
+  await expect(page.getByRole("list", { name: "Estates" }).filter({ visible: true })).toBeVisible();
+  await expect.poll(() => BAR.every((path) => order.includes(path)), { timeout: 40_000 }).toBe(true);
+  expect(most, `at the same time: ${order.join(", ")}`).toBeLessThanOrEqual(2);
+  // The two of a pair leave together, so either may be seen first.
+  expect([order.slice(0, 2).sort(), order.slice(2, 4).sort()]).toEqual([["/buyers", "/dashboard"], ["/collections", "/payments"]]);
+});

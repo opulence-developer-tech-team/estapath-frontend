@@ -331,12 +331,13 @@ test("from the buyer's page: send, see on the timeline whose words they were, an
 
 test("the buyer's page leaves the message box's scripts until it is asked for", async ({ page: rep, browser }) => {
   const { id } = await buyerWithCall(rep, "Kunle");
-  // As the Owner: a rep's menu has Today in it, and the browser fetches that
-  // page's scripts, the box among them, once the buyer's page is ready.
   const page = await (await browser.newContext()).newPage();
   await signIn(page, SEEDED.owner);
   await expect(page.getByRole("heading", { level: 1 }).filter(visible)).toHaveText(greeting(), { timeout: 15_000 });
   await page.waitForLoadState("networkidle");
+  // What is fetched ahead for the menu is held back: Today uses the box too,
+  // and this counts what the buyer's own page brings.
+  await page.route("**/*", (route) => (route.request().headers()["next-router-prefetch"] ? route.abort() : route.fallback()));
   // Scripts holding the box's own code: a class only MessagePanel uses.
   let boxScripts = 0;
   const reading: Promise<void>[] = [];

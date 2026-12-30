@@ -47,7 +47,7 @@ export function NavigationBar({ items, moreActive, moreOpen, onMore }: PrimaryNa
       <ul className="grid h-(--spacing-nav-bar) grid-cols-5">
         {items.map((item) => (
           <li key={item.href} className="min-w-0">
-            <Link menu href={item.href} aria-current={isActive(pathname, item) ? "page" : undefined} className={cn(ITEM, "h-full")}>
+            <Link href={item.href} aria-current={isActive(pathname, item) ? "page" : undefined} className={cn(ITEM, "h-full")}>
               <Destination icon={item.icon ?? IconName.Dot} label={item.label} active={isActive(pathname, item)} />
             </Link>
           </li>
@@ -73,7 +73,7 @@ export function NavigationRail({ items, moreActive, moreOpen, onMore }: PrimaryN
       <ul className="flex flex-col items-center gap-3">
         {items.map((item) => (
           <li key={item.href} className="w-full">
-            <Link menu href={item.href} aria-current={isActive(pathname, item) ? "page" : undefined} className={cn(ITEM, "min-h-14 w-full")}>
+            <Link href={item.href} aria-current={isActive(pathname, item) ? "page" : undefined} className={cn(ITEM, "min-h-14 w-full")}>
               <Destination icon={item.icon ?? IconName.Dot} label={item.label} active={isActive(pathname, item)} />
             </Link>
           </li>

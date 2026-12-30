@@ -109,12 +109,10 @@ export interface SecurityHeaderOptions {
 // Next's Link; `prefetch` is decided for it (doc 18 §B).
 export interface PageLinkProps extends Omit<LinkProps<string>, "prefetch">, Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps<string>> {
   ref?: React.Ref<HTMLAnchorElement>;
-  // One of the menu's own screens: fetched ahead before anything else.
-  menu?: boolean;
 }
 
 export interface FetchAheadProviderProps {
-  // The menu's screens that aren't on the screen yet (More's), in order.
+  // The menu's screens, the bar's before More's, in the order to fetch them ahead.
   screens: string[];
   children: React.ReactNode;
 }

@@ -88,7 +88,7 @@ export default function NavLinks({ items, layout, theme = NavTheme.Light }: NavL
         const active = pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
         return (
           <li key={item.href} className="shrink-0">
-            <Link menu href={item.href} aria-current={active ? "page" : undefined} className={cn(classes.base, active ? classes.active : classes.idle)}>
+            <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(classes.base, active ? classes.active : classes.idle)}>
               {/* The sidebar shows each item's icon; phone tabs stay words only. */}
               {!isTabs && item.icon && <Icon name={item.icon} className={cn("mr-3", active ? "text-c1a5c48" : "text-c5b6b80")} />}
               {item.label}

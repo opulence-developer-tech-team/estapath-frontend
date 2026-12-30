@@ -180,7 +180,7 @@ export enum RequestErrorCode {
 
 // Doc 18 §B: what a signed-in page fetches ahead, one step after another.
 export enum FetchAhead {
-  // The menu's own screens; the page's other links wait.
+  // The menu's own screens, two at a time; the links on the page wait.
   Menu = "menu",
   // Every link on the screen, as Next does by itself.
   Everything = "everything",

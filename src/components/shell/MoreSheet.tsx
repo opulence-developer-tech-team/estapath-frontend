@@ -73,7 +73,6 @@ export default function MoreSheet({ sections, open, onClose, onSignOut, isSignin
                 return (
                   <li key={item.href}>
                     <Link
-                      menu
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       // The page already showing: the address won't change,

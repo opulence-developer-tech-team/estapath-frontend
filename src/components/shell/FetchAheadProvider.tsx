@@ -20,9 +20,13 @@ const opensAPage = (event: MouseEvent) => {
 };
 
 // Doc 18 §B: on a slow phone everything fetched ahead shares one queue with
-// the screen somebody has just tapped. So the menu's own screens go first
-// (the bar's at once, then More's one at a time), the page's other links
-// only when the connection is free, and a tap stops all of it.
+// the screen somebody has just tapped. So the menu's own screens go first,
+// two at a time (the bar's, then More's), the page's other links only when
+// the connection is free, and a tap stops all of it. All four of the bar's at
+// once put up to 0.9 s of their scripts before the tapped screen's; one at a
+// time left the last of them cold for ten seconds.
+const AT_A_TIME = 2;
+
 export default function FetchAheadProvider({ screens, children }: FetchAheadProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -39,10 +43,12 @@ export default function FetchAheadProvider({ screens, children }: FetchAheadProv
       // Somebody who asked their phone to save data pays for every screen
       // fetched ahead: only what is on the screen, as before.
       const saves = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-      const screen = saves ? undefined : screens.find((href) => href !== pathname && !fetched.current.has(href));
-      if (!screen) return setState((was) => (was.phase === FetchAhead.Menu ? { ...was, phase: FetchAhead.Everything } : was));
-      fetched.current.add(screen);
-      router.prefetch(screen);
+      const some = saves ? [] : screens.filter((href) => href !== pathname && !fetched.current.has(href)).slice(0, AT_A_TIME);
+      if (!some.length) return setState((was) => (was.phase === FetchAhead.Menu ? { ...was, phase: FetchAhead.Everything } : was));
+      for (const screen of some) {
+        fetched.current.add(screen);
+        router.prefetch(screen);
+      }
       giveUp = whenQuiet(next);
     };
     giveUp = whenQuiet(next);

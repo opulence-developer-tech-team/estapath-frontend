@@ -15,6 +15,8 @@ import { perfScreens, PerfScreen } from "./screens";
 //   PERF_LABEL=x npm run perf:pages -- --project=phone-time-split
 //   PERF_CPU=4   the processor four times slower, as a cheap phone's is
 //   PERF_AT_ONCE=1   the taps come while the phone is still fetching ahead
+//   PERF_AFTER_MS=3000   the taps come that long after the page can be used, as
+//                    somebody who reads first does
 //   PERF_ONLY="A buyer,Chat review"   those screens only
 const ROUNDS = Number(process.env.PERF_ROUNDS || 3);
 const CPU = Number(process.env.PERF_CPU || 1);
@@ -22,6 +24,7 @@ const ONLY = process.env.PERF_ONLY?.split(",");
 // Tap as soon as the first screen shows, as somebody in a hurry does, not once
 // the phone has finished fetching ahead for the menu.
 const AT_ONCE = process.env.PERF_AT_ONCE === "1";
+const AFTER_MS = Number(process.env.PERF_AFTER_MS || 0);
 const HOME = { screen: "Estates", path: "/estates" };
 
 enum Way {
@@ -166,7 +169,8 @@ const taps = async (page: Page, { screen, path: url }: PerfScreen) => {
   if (!AT_ONCE) {
     await usable(page);
     // What is fetched ahead for the menu is done with.
-    await page.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => undefined);
+    if (AFTER_MS) await page.waitForTimeout(AFTER_MS);
+    else await page.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => undefined);
   }
   const tap = (way: Way) =>
     split(page, screen, way, async () => {

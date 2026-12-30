@@ -35,6 +35,7 @@ export const checkFile = (label: string) => path.join(PERF.outDir, `${label}-che
 
 export default defineConfig({
   testDir: ".",
+  globalSetup: path.resolve(__dirname, "keepAwake.ts"),
   testMatch: /(pageSpeed|chatRead)\.spec\.ts/,
   workers: 1,
   retries: 0,

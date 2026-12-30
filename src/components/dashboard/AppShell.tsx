@@ -42,8 +42,8 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
   const { sendHttpRequest, isLoading } = useHttp();
   const [moreOpen, setMoreOpen] = useState(false);
   const nav = useMemo(() => (user ? navigationFor(user) : null), [user]);
-  // Doc 18 §B: More's own screens are fetched ahead too; Settings' are not.
-  const screens = useMemo(() => nav?.more.filter((section) => !section.title).flatMap((section) => section.items.map((item) => item.href)) ?? [], [nav]);
+  // Doc 18 §B: the bar's screens are fetched ahead, then More's; Settings' are not.
+  const screens = useMemo(() => (nav ? [...nav.primary, ...nav.more.filter((section) => !section.title).flatMap((section) => section.items)].map((item) => item.href) : []), [nav]);
   const moreActive = Boolean(nav?.more.some((section) => section.items.some((item) => isActive(pathname, item))));
   const closeMore = useCallback(() => setMoreOpen(false), []);
   // Doc 10 §8: the server's HTML shows the frame before the scripts run;
