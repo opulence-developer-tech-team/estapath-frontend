@@ -1,42 +1,34 @@
-// Limits on first-visit "usable" time on the phone profile (slow 3G),
-// decided by the owner on 24 December 2026 (doc 10 §8.13).
-//
-// These are limits against getting worse, NOT the goal. The goal is still
-// the time before design C (6,537–7,081 ms); the way there is cutting the
-// first visit's JavaScript, measured on staging in Phase 8. The slowest
-// runs after the "₦" fix were 7,092 ms (payments) and 7,377 ms (a buyer):
-// each limit sits a little above them, so normal spread passes and a real
-// slip fails pageSpeed.spec.
+// Limits on first-visit "usable" time on the phone profile (slow 3G). They
+// are limits against getting worse, NOT the goal, which is 6,000 ms on every
+// screen (doc 18 §A4). Lowered on 30 December 2026 after Phase 8.1's last
+// check (p81-final, doc 10 §8.19): each screen's median, plus 300 ms for this
+// machine's noise, rounded up to 100. Before that they were 7,300 to 7,600 ms
+// (doc 10 §8.13 to §8.18). A limit only ever goes down: the unit test holds
+// each at or under its last value.
 //
 // No other file imports Playwright from here, so the check can be unit
 // tested (tests/unit/perfLimits.test.ts).
 export const USABLE_LIMIT_MS: Record<string, number> = {
-  Dashboard: 7_300,
-  Collections: 7_300,
-  "Buyers list": 7_300,
-  Payments: 7_300,
-  "A sale": 7_300,
-  "A buyer": 7_600,
-  // Decided by the owner on 27 December 2026 (doc 10 §8.16). A limit against
-  // getting worse, not the goal: Phase 8 cuts the first visit's JavaScript.
-  "Daily list": 7_500,
-  // Decided by the owner on 28 December 2026 with the approval of Phase 7,
-  // whose five checks had medians of 6,822 to 7,214 ms (doc 10 §8.17). Limits
-  // against getting worse, not the goal.
-  Performance: 7_500,
-  "Performance: Collections": 7_500,
-  "Performance: Reps": 7_500,
-  "Performance: Sources": 7_500,
-  "Performance: AI": 7_500,
-  "Behind a figure": 7_500,
-  "My figures": 7_500,
-  // Decided by the owner on 29 December 2026 with the approval of Phase 7b,
-  // whose check had medians of 6,804 to 7,043 ms (doc 10 §8.18). Limits
-  // against getting worse, not the goal.
-  "Receipt for the buyer": 7_500,
-  "A statement": 7_500,
-  "Group days": 7_500,
-  "A group day": 7_500,
+  Dashboard: 6_200,
+  Collections: 6_000,
+  "Buyers list": 6_100,
+  Payments: 6_100,
+  "A sale": 6_000,
+  "A buyer": 6_400,
+  "Daily list": 6_300,
+  Performance: 6_200,
+  "Performance: Collections": 6_100,
+  "Performance: Reps": 6_300,
+  "Performance: Sources": 6_100,
+  "Performance: AI": 6_200,
+  "Behind a figure": 6_000,
+  "My figures": 6_100,
+  "Receipt for the buyer": 6_200,
+  "A statement": 6_200,
+  "Group days": 5_900,
+  "A group day": 6_000,
+  "Chat review": 6_000,
+  "Imported messages": 5_900,
 };
 
 export const FIRST_VISIT = "first";
@@ -90,7 +82,7 @@ export const medianOverLimit = (runs: UsableRow[][], limits: Record<string, numb
 // HTML. Each must show its content within the budget on a first visit with a
 // fresh session (RUNBOOK §14), on every run.
 export const CONTENT_BUDGET_MS = 2_500;
-export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments", "A sale", "A buyer", "Daily list", "Performance", "Performance: Collections", "Performance: Reps", "Performance: Sources", "Performance: AI", "Behind a figure", "My figures", "Receipt for the buyer", "A statement", "Group days", "A group day"];
+export const SERVER_FIRST_SCREENS: string[] = ["Dashboard", "Collections", "Buyers list", "Payments", "A sale", "A buyer", "Daily list", "Performance", "Performance: Collections", "Performance: Reps", "Performance: Sources", "Performance: AI", "Behind a figure", "My figures", "Receipt for the buyer", "A statement", "Group days", "A group day", "Chat review", "Imported messages"];
 
 export interface ContentRow extends UsableRow {
   mainContentMs: number;

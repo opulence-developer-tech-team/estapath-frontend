@@ -16,7 +16,9 @@ const MEASURED: UsableRow[] = [
   { screen: "Payments", visit: "return", usableMs: 9999 },
 ];
 
-// Decided by the owner on 28 December 2026, with the approval of Phase 7.
+// The limits before Phase 8.1, decided by the owner on 24, 27, 28 and 29
+// December 2026. The runs below were measured under them, so what the checks
+// do with a run is tested with these.
 const PHASE_7 = {
   Performance: 7500,
   "Performance: Collections": 7500,
@@ -26,37 +28,67 @@ const PHASE_7 = {
   "Behind a figure": 7500,
   "My figures": 7500,
 };
-
-// Decided by the owner on 29 December 2026, with the approval of Phase 7b.
 const PHASE_7B = { "Receipt for the buyer": 7500, "A statement": 7500, "Group days": 7500, "A group day": 7500 };
+const BEFORE: Record<string, number> = { Dashboard: 7300, Collections: 7300, "Buyers list": 7300, Payments: 7300, "A sale": 7300, "A buyer": 7600, "Daily list": 7500, ...PHASE_7, ...PHASE_7B };
+
+// The last value of each limit (30 December 2026, doc 10 §8.19). Lowering a
+// limit means lowering it here too; raising one fails.
+const LAST: Record<string, number> = {
+  Dashboard: 6200,
+  Collections: 6000,
+  "Buyers list": 6100,
+  Payments: 6100,
+  "A sale": 6000,
+  "A buyer": 6400,
+  "Daily list": 6300,
+  Performance: 6200,
+  "Performance: Collections": 6100,
+  "Performance: Reps": 6300,
+  "Performance: Sources": 6100,
+  "Performance: AI": 6200,
+  "Behind a figure": 6000,
+  "My figures": 6100,
+  "Receipt for the buyer": 6200,
+  "A statement": 6200,
+  "Group days": 5900,
+  "A group day": 6000,
+  "Chat review": 6000,
+  "Imported messages": 5900,
+};
 
 describe("first-visit usable limits (pageSpeed.spec)", () => {
-  it("covers every server-first screen: 7,300 ms, 7,600 ms for a buyer, 7,500 ms for the daily list, the seven Phase 7 screens and the four of Phase 7b", () => {
-    expect(USABLE_LIMIT_MS).toEqual({ Dashboard: 7300, Collections: 7300, "Buyers list": 7300, Payments: 7300, "A sale": 7300, "A buyer": 7600, "Daily list": 7500, ...PHASE_7, ...PHASE_7B });
+  it("covers every server-first screen, the two chat screens among them", () => {
     expect(Object.keys(USABLE_LIMIT_MS).sort()).toEqual([...SERVER_FIRST_SCREENS].sort());
+    expect(SERVER_FIRST_SCREENS).toEqual(expect.arrayContaining(["Chat review", "Imported messages"]));
+  });
+
+  // Doc 18 §A4: a limit only ever goes down.
+  it("never goes above its last value, nor above the value before Phase 8.1", () => {
+    for (const [screen, last] of Object.entries(LAST)) expect(USABLE_LIMIT_MS[screen], screen).toBeLessThanOrEqual(last);
+    for (const [screen, before] of Object.entries(BEFORE)) expect(USABLE_LIMIT_MS[screen], screen).toBeLessThan(before);
   });
 
   // The daily list's medians in Phase 6's three checks were 7,166, 7,173 and
   // 7,170 ms (doc 10 §8.16).
   it("holds the daily list to its own limit", () => {
-    expect(usableOverLimit([{ screen: "Daily list", visit: "first", usableMs: 7173 }])).toEqual([]);
-    expect(usableOverLimit([{ screen: "Daily list", visit: "first", usableMs: 7501 }])).toEqual(["Daily list: usable 7501 ms, limit 7500 ms"]);
+    expect(usableOverLimit([{ screen: "Daily list", visit: "first", usableMs: 7173 }], BEFORE)).toEqual([]);
+    expect(usableOverLimit([{ screen: "Daily list", visit: "first", usableMs: 7501 }], BEFORE)).toEqual(["Daily list: usable 7501 ms, limit 7500 ms"]);
   });
 
   it("passes the measured run", () => {
-    expect(usableOverLimit(MEASURED)).toEqual([]);
+    expect(usableOverLimit(MEASURED, BEFORE)).toEqual([]);
   });
 
   // The owner asked to see the check fail: a limit set below a measured
   // value (payments measured 7,092 ms) is reported, so pageSpeed.spec's
   // toEqual([]) fails the run.
   it("fails when a limit is set below a measured value", () => {
-    expect(usableOverLimit(MEASURED, { ...USABLE_LIMIT_MS, Payments: 7000 })).toEqual(["Payments: usable 7092 ms, limit 7000 ms"]);
-    expect(usableOverLimit(MEASURED, { ...USABLE_LIMIT_MS, "A buyer": 7291 })).toEqual(["A buyer: usable 7292 ms, limit 7291 ms"]);
+    expect(usableOverLimit(MEASURED, { ...BEFORE, Payments: 7000 })).toEqual(["Payments: usable 7092 ms, limit 7000 ms"]);
+    expect(usableOverLimit(MEASURED, { ...BEFORE, "A buyer": 7291 })).toEqual(["A buyer: usable 7292 ms, limit 7291 ms"]);
   });
 
   it("counts a first visit that never became usable as over", () => {
-    expect(usableOverLimit([{ screen: "A sale", visit: "first" }])).toEqual(["A sale: usable never ms, limit 7300 ms"]);
+    expect(usableOverLimit([{ screen: "A sale", visit: "first" }], BEFORE)).toEqual(["A sale: usable never ms, limit 7300 ms"]);
   });
 
   it("ignores return visits and screens without a limit", () => {
@@ -81,7 +113,7 @@ describe("the median of three phone runs is held to the limit (decision 2.2)", (
   // Those runs were made before the daily list and the Phase 7 and 7b screens
   // were built, so they are held to the limits of the six screens they measured.
   const LATER = ["Daily list", ...Object.keys(PHASE_7), ...Object.keys(PHASE_7B)];
-  const SIX = Object.fromEntries(Object.entries(USABLE_LIMIT_MS).filter(([screen]) => !LATER.includes(screen)));
+  const SIX = Object.fromEntries(Object.entries(BEFORE).filter(([screen]) => !LATER.includes(screen)));
 
   it("is three runs", () => {
     expect(PHONE_RUNS).toBe(3);
@@ -92,7 +124,7 @@ describe("the median of three phone runs is held to the limit (decision 2.2)", (
   });
 
   it("passes the closing runs 1–3, each of which had a screen over its limit", () => {
-    expect(CLOSING.map((one) => usableOverLimit(one).length)).toEqual([2, 1, 1]);
+    expect(CLOSING.map((one) => usableOverLimit(one, BEFORE).length)).toEqual([2, 1, 1]);
     expect(medianOverLimit(CLOSING, SIX)).toEqual([]);
   });
 
@@ -107,7 +139,7 @@ describe("the median of three phone runs is held to the limit (decision 2.2)", (
   });
 
   it("a check without the daily list or a Phase 7 or 7b screen fails now that they have a limit", () => {
-    expect(medianOverLimit(CLOSING)).toEqual(LATER.map((screen) => `${screen}: median usable never ms of never, never, never; limit 7500 ms`));
+    expect(medianOverLimit(CLOSING, BEFORE)).toEqual(LATER.map((screen) => `${screen}: median usable never ms of never, never, never; limit 7500 ms`));
   });
 
   it("needs exactly three runs", () => {
@@ -122,7 +154,7 @@ describe("a failed speed check", () => {
   const saleMiss = { screen: "A sale", run: 2, mainContentMs: 2760 };
 
   it("finds every first visit over the content limit, with its run", () => {
-    const runs = [[row("A sale", "first", 2400)], [row("A sale", "first", 2760), row("A sale", "return", 2760), row("Chat review", "first", 9000)], [row("A sale", "first", 2500)]];
+    const runs = [[row("A sale", "first", 2400)], [row("A sale", "first", 2760), row("A sale", "return", 2760), row("Estate page (public)", "first", 9000)], [row("A sale", "first", 2500)]];
     expect(contentMisses(runs)).toEqual([saleMiss]);
   });
 
@@ -130,8 +162,8 @@ describe("a failed speed check", () => {
     for (const screen of Object.keys({ ...PHASE_7, ...PHASE_7B })) {
       expect(contentMisses([[row(screen, "first", 2501)]])).toEqual([{ screen, run: 1, mainContentMs: 2501 }]);
       expect(contentMisses([[row(screen, "first", 2500)]])).toEqual([]);
-      expect(usableOverLimit([{ screen, visit: "first", usableMs: 7500 }])).toEqual([]);
-      expect(usableOverLimit([{ screen, visit: "first", usableMs: 7501 }])).toEqual([`${screen}: usable 7501 ms, limit 7500 ms`]);
+      expect(usableOverLimit([{ screen, visit: "first", usableMs: 7500 }], BEFORE)).toEqual([]);
+      expect(usableOverLimit([{ screen, visit: "first", usableMs: 7501 }], BEFORE)).toEqual([`${screen}: usable 7501 ms, limit 7500 ms`]);
     }
   });
 
