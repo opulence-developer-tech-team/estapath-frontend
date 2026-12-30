@@ -2,7 +2,7 @@ import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Browser, expect, Locator, Page, test, TestInfo } from "@playwright/test";
-import { alert, apiAs, greeting, homeAddress, isPhone, navTo, NEW_PASSWORD, newPerson, nextEmail, notice, Person, qaEmail, resetResults, runId, Scenario, seedPassword, SEEDED, throttle } from "./support";
+import { alert, apiAs, greeting, homeAddress, isPhone, navTo, NEW_PASSWORD, newPerson, nextEmail, notice, OWN_CONNECTION, Person, qaEmail, resetResults, runId, Scenario, seedPassword, SEEDED, throttle } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { DAY_MS, holdLinks, lagosAt, letters, linksHeld, messageBox, openRow, openToday, qaRecords, QaBuyer, readApi, rowOf, sendLink, sheet, shown, summary, tapsMade, toDo, worded } from "./today";
 import { clickSignOut } from "../signOut";
@@ -428,7 +428,7 @@ test("85. Marked not to be contacted while a message is open", async ({ browser 
     const make = qaRecords(owner.context.request, state.temi!.id);
     buyer = await make.buyer("Stop", make.due(-2));
     const res = await owner.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/chat-imports?buyerId=${buyer.id}&name=${encodeURIComponent("WhatsApp Chat.txt")}`, {
-      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "text/plain", "Idempotency-Key": crypto.randomUUID() },
+      headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "text/plain", "Idempotency-Key": crypto.randomUUID() },
       data: fs.readFileSync(path.join(WALKTHROUGH.backendPath, "tests/fixtures/chats/11-stop.txt")),
     });
     expect(res.status()).toBe(201);

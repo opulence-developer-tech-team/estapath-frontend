@@ -282,15 +282,21 @@ export const alert = (page: Page) => page.locator("p[role=alert]").filter({ visi
 // UI-M: on the five UI-M screens a success message is a snackbar.
 export const notice = (page: Page) => page.locator("p[role=status], [data-testid=snackbar]").filter({ visible: true }).first();
 
+// Each request the scripts send themselves asks for a connection of its own.
+// A kept one is closed by the server once it has been idle for some seconds,
+// and a request sent at that moment is lost ("socket hang up", step 81.3 of
+// 30 December 2026). Not a retry: a server that really fails still fails.
+export const OWN_CONNECTION = { Connection: "close" };
+
 // API calls with a person's own cookies, for attack checks only (another
 // company's IDs, a rep calling Owner/Admin endpoints). Writes carry the
 // app's Origin, as a browser on the app would.
 export const apiAs = (person: Person) => ({
-  get: (url: string) => person.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1${url}`),
+  get: (url: string) => person.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: OWN_CONNECTION }),
   write: (method: "post" | "patch" | "delete", url: string, data?: unknown) =>
     person.context.request[method](`${WALKTHROUGH.apiUrl}/api/v1${url}`, {
       // Like the web app: every write carries its own Idempotency-Key (A1).
-      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", ...(method !== "delete" && { "Idempotency-Key": crypto.randomUUID() }) },
+      headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", ...(method !== "delete" && { "Idempotency-Key": crypto.randomUUID() }) },
       ...(data !== undefined && { data }),
     }),
 });

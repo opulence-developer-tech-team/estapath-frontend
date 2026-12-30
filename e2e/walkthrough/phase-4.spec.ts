@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, Locator, Page, Request, test } from "@playwright/test";
-import { alert, apiAs, auditScreen, isPhone, navTo, newPerson, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting, homeOf, timedScreen } from "./support";
+import { alert, apiAs, auditScreen, isPhone, navTo, newPerson, openMainAction, OWN_CONNECTION, Person, resetResults, runId, Scenario, seedPassword, SEEDED, greeting, homeOf, timedScreen } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { fieldPlaceholders, textUnderFab } from "../design/checks";
 
@@ -716,7 +716,7 @@ test("39. Permissions", async ({ browser }, testInfo) => {
     const api = apiAs(tunde);
     const key = () => ({ "Idempotency-Key": crypto.randomUUID() });
     const post = (url: string, data: unknown) =>
-      tunde.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", ...key() }, data });
+      tunde.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", ...key() }, data });
     const codes = [
       (await post(`/payments/${idOf(unmatched)}/confirm`, {})).status(),
       (await post(`/payments/${idOf(need(state.casePayment, "casePayment"))}/reverse`, { amountMinor: 100, reason: "x" })).status(),
@@ -731,7 +731,7 @@ test("39. Permissions", async ({ browser }, testInfo) => {
     await ngozi.page.goto("/payments/new");
     await expect(ngozi.page.getByText("Your role doesn't include payments.")).toBeVisible();
     const res = await ngozi.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/payments`, {
-      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+      headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
       data: { amountMinor: 100, paidAt: today(), method: "bank_transfer" },
     });
     expect(res.status()).toBe(403);
@@ -775,7 +775,7 @@ test("40. Isolation and attacks", async ({ browser }, testInfo) => {
     const paymentId = idOf(need(state.casePayment, "casePayment"));
     const api = apiAs(other);
     const post = (url: string, data: unknown) =>
-      other.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, data });
+      other.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, data });
     const codes = [
       (await api.get(`/sales/${saleId}`)).status(),
       (await api.get(`/sales/${saleId}/payments`)).status(),
@@ -790,7 +790,7 @@ test("40. Isolation and attacks", async ({ browser }, testInfo) => {
   });
   await s.step("Attack: operators and unknown keys in money requests", "400 for each; nothing recorded", async () => {
     const post = (url: string, data: unknown) =>
-      owner.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, data });
+      owner.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1${url}`, { headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() }, data });
     const api = apiAs(owner);
     const codes = [
       (await api.get("/payments?list[$ne]=x")).status(),
@@ -810,7 +810,7 @@ test("40. Isolation and attacks", async ({ browser }, testInfo) => {
     const reference = `QA replay ${testInfo.project.name} ${ID}`;
     const post = () =>
       owner.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/payments`, {
-        headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": key },
+        headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": key },
         data: { amountMinor: 12_300, paidAt: today(), method: "bank_transfer", reference },
       });
     const [a, b] = [await post(), await post()];
@@ -1103,7 +1103,7 @@ const qaSale = async (page: Page, estate: IQaEstate, buyer: string) => {
 // A write as someone, with a fresh Idempotency-Key.
 const postAs = (person: Person, url: string, data: unknown) =>
   person.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1${url}`, {
-    headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
     data,
   });
 
@@ -1634,7 +1634,7 @@ test("49. UI-M Part 2", async ({ browser }, testInfo) => {
     const locked = `qa+locked-${testInfo.project.name}-${ID}@example.com`;
     for (let attempt = 0; attempt < 10; attempt += 1) {
       const res = await visitor.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/auth/login`, {
-        headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json" },
+        headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json" },
         data: { email: locked, password: "Wrong!Passw0rd-1" },
       });
       // Refused each time (401); the last may already say locked (429).

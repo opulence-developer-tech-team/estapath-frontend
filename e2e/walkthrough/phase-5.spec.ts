@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { Browser, expect, Locator, Page, test } from "@playwright/test";
-import { alert, apiAs, apiCallsDuring, browserApiCalls, callShape, greeting, homeOf, isPhone, menuLabels, navTo, newPerson, notice, openMainAction, Person, resetResults, runId, Scenario, seedPassword, SEEDED, setOnline, webServerLines, webServerLog } from "./support";
+import { alert, apiAs, apiCallsDuring, browserApiCalls, callShape, greeting, homeOf, isPhone, menuLabels, navTo, newPerson, notice, openMainAction, OWN_CONNECTION, Person, resetResults, runId, Scenario, seedPassword, SEEDED, setOnline, webServerLines, webServerLog } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { cleanSheet, ledgerPhoto, messySheet } from "../importFiles";
 import { clickSignOut } from "../signOut";
@@ -720,7 +720,7 @@ test("57. Publish and the buyer's page", async ({ browser }, testInfo) => {
   });
 
   await s.step("Read the page through the public API", "Only the page's documented fields; no ids of people, buyers or notes", async () => {
-    const res = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}`);
+    const res = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}`, { headers: OWN_CONNECTION });
     expect(res.status()).toBe(200);
     const view = (await res.json()).data.page;
     const allowed = ["approvedAt", "availableUnits", "company", "description", "directions", "extraFees", "faqs", "hasWhatsApp", "included", "infrastructure", "inspection", "locale", "location", "name", "noExtraFees", "offers", "paymentPlans", "photos", "prices", "searchEngines", "slug", "titleDocuments", "version", "videos"];
@@ -734,7 +734,7 @@ test("57. Publish and the buyer's page", async ({ browser }, testInfo) => {
   await s.step("Read the link preview and search settings", "og:title, og:image (a 1200×630 JPEG); robots noindex", async () => {
     await expect(buyer.page.locator('meta[property="og:title"]')).toHaveAttribute("content", new RegExp(`^${page5.estate}`));
     const image = await buyer.page.locator('meta[property="og:image"]').getAttribute("content");
-    const preview = await buyer.context.request.get(image!);
+    const preview = await buyer.context.request.get(image!, { headers: OWN_CONNECTION });
     expect(preview.headers()["content-type"]).toBe("image/jpeg");
     await expect(buyer.page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
     return `og:image ${preview.headers()["content-type"]}, ${Math.round((await preview.body()).length / 1024)} KB`;
@@ -858,7 +858,7 @@ test("59. Rep shares the page", async ({ browser }, testInfo) => {
 
   await s.step("Upload a photo, publish or unpublish, and read visits through the API", "Refused (403) each time", async () => {
     const upload = await rep.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/estate-photos?estateId=${page5.estateId}`, {
-      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg", "Idempotency-Key": crypto.randomUUID() },
+      headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg", "Idempotency-Key": crypto.randomUUID() },
       data: fs.readFileSync(fixture("estate-site-gps.jpg")),
     });
     expect(upload.status()).toBe(403);
@@ -917,11 +917,11 @@ test("60. Unpublish", async ({ browser }, testInfo) => {
   await s.step("The buyer opens the rep's link and the campaign's short link", "Not available, and the short link answers 410", async () => {
     await buyer.page.goto(page5.shareUrl!);
     await expect(buyer.page.getByRole("heading", { level: 1, name: "Estate page not available" })).toBeVisible({ timeout: 120_000 });
-    const res = await buyer.context.request.get(page5.shortUrl!, { maxRedirects: 0 });
+    const res = await buyer.context.request.get(page5.shortUrl!, { maxRedirects: 0, headers: OWN_CONNECTION });
     expect(res.status()).toBe(410);
-    const api = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}`);
+    const api = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}`, { headers: OWN_CONNECTION });
     expect(api.status()).toBe(404);
-    const photo = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}/photos/${page5.photoIds[0]}/phone`);
+    const photo = await buyer.context.request.get(`${WALKTHROUGH.apiUrl}/api/v1/public/estate-pages/${page5.slug}/photos/${page5.photoIds[0]}/phone`, { headers: OWN_CONNECTION });
     expect(photo.status()).toBe(404);
     return `Short link ${res.status()}; page API ${api.status()}; photo ${photo.status()}.`;
   });
@@ -950,7 +950,7 @@ test("61. Another company and the page", async ({ browser }, testInfo) => {
       photo: (await apiAs(other).get(`/estate-photos/${page5.photoIds[0]}/phone`)).status(),
       upload: (
         await other.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/estate-photos?estateId=${page5.estateId}`, {
-          headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg", "Idempotency-Key": crypto.randomUUID() },
+          headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "image/jpeg", "Idempotency-Key": crypto.randomUUID() },
           data: fs.readFileSync(fixture("estate-site-gps.jpg")),
         })
       ).status(),
@@ -1578,7 +1578,7 @@ test("66. Who may import, and a large sheet", async ({ browser }, testInfo) => {
       page: (await apiAs(other).get(`/imports/${imports.photo}/pages/1`)).status(),
       undo: (
         await other.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/imports/${imports.messy}/undo`, {
-          headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": `qa-${ID}-undo-attack` },
+          headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "application/json", "Idempotency-Key": `qa-${ID}-undo-attack` },
           data: { reason: "QA attack" },
         })
       ).status(),
@@ -1803,7 +1803,7 @@ test("68. Receipts: the rep's buyers only, and another company", async ({ browse
     await seeText(form(page, "Record a payment"), "No buyer matched. You can record it unmatched and match it later.");
     await expect(form(page, "Record a payment")).not.toContainText(ownersOnly);
     const uploaded = await rep.context.request.post(`${WALKTHROUGH.apiUrl}/api/v1/files/receipts`, {
-      headers: { Origin: WALKTHROUGH.appUrl, "Content-Type": "image/png", "Idempotency-Key": crypto.randomUUID() },
+      headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Content-Type": "image/png", "Idempotency-Key": crypto.randomUUID() },
       data: receiptScreenshot().buffer,
     });
     expect(uploaded.status()).toBe(201);

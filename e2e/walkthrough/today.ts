@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { APIRequestContext, BrowserContext, expect, Page } from "@playwright/test";
+import { OWN_CONNECTION } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 
 // Records and small actions for Today (Phase 6), used by the walkthrough and
@@ -12,12 +13,12 @@ export const letters = () => Array.from(crypto.randomBytes(6), (byte) => String.
 export const shown = { visible: true };
 
 const writer = (request: APIRequestContext) => async (method: "post" | "patch", route: string, data: unknown) => {
-  const res = await request[method](`${WALKTHROUGH.apiUrl}/api/v1${route}`, { headers: { Origin: WALKTHROUGH.appUrl, "Idempotency-Key": crypto.randomUUID() }, data });
+  const res = await request[method](`${WALKTHROUGH.apiUrl}/api/v1${route}`, { headers: { ...OWN_CONNECTION, Origin: WALKTHROUGH.appUrl, "Idempotency-Key": crypto.randomUUID() }, data });
   expect(res.ok(), `${method} ${route}: ${res.status()} ${(await res.json().catch(() => ({}))).description ?? ""}`).toBe(true);
   return (await res.json()).data;
 };
 export const readApi = async (request: APIRequestContext, route: string) => {
-  const res = await request.get(`${WALKTHROUGH.apiUrl}/api/v1${route}`);
+  const res = await request.get(`${WALKTHROUGH.apiUrl}/api/v1${route}`, { headers: OWN_CONNECTION });
   expect(res.ok(), `get ${route}: ${res.status()}`).toBe(true);
   return (await res.json()).data;
 };

@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { Browser, expect, test } from "@playwright/test";
-import { alert, apiAs, auditScreen, navTo, newPerson, qaEmail, resetResults, Scenario } from "./support";
+import { alert, apiAs, auditScreen, navTo, newPerson, OWN_CONNECTION, qaEmail, resetResults, Scenario } from "./support";
 import { addBuyer, amountIn, assignTo, button, card, confirmHere, dates, expectMoved, field, Figures, form, headerText, heading1, ID, joinAsRep, link, moveStage, NAIRA, naira, newCompany, nextPhone, noSideways, open, OTHER, OWNER, QaRep, readFigures, recordPayment, recordSale, region, said, saleFigure, seeText, signInAs } from "./office";
 import { lagosDay, letters, readApi, shown } from "./today";
 
@@ -430,7 +430,7 @@ test("94. Figures typed for an earlier month", async ({ browser }, testInfo) => 
   await s.step("Ask to type a month Estapath has", "“Estapath already has …”, and the API refuses it too", async () => {
     await page.goto(`/performance/earlier?month=${lagosDay().slice(0, 7)}`);
     await seeText(page, /^Estapath already has/);
-    const res = await owner.context.request.put(`${new URL(page.url()).protocol}//localhost:4000/api/v1/metrics/baselines/${lagosDay().slice(0, 7)}`, { headers: { Origin: new URL(page.url()).origin, "Idempotency-Key": crypto.randomUUID() }, data: { version: 0, metrics: { enquiries: 1 } } });
+    const res = await owner.context.request.put(`${new URL(page.url()).protocol}//localhost:4000/api/v1/metrics/baselines/${lagosDay().slice(0, 7)}`, { headers: { ...OWN_CONNECTION, Origin: new URL(page.url()).origin, "Idempotency-Key": crypto.randomUUID() }, data: { version: 0, metrics: { enquiries: 1 } } });
     expect(res.status()).toBe(400);
   });
   await s.shot(page, "form");
