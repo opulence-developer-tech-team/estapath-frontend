@@ -68,6 +68,8 @@ export default defineConfig({
     { name: "js-size", testMatch: /jsSize\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 18 §A: where the time of a visit goes, request by request.
     { name: "phone-time-split", testMatch: /timeSplit\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    // The same in a desktop window, on this computer's own network.
+    { name: "desktop-time-split", testMatch: /timeSplit\.spec\.ts/, use: { viewport: { width: 1280, height: 800 } } },
     // The same on "Fast 4G": the page's own clock beside perf:4g's figures.
     { name: "phone-4g-time-split", testMatch: /timeSplit\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 10 §8.14: what is kept of a slow first visit.
