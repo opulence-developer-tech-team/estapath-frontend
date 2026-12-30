@@ -53,27 +53,29 @@ export default function LockedRecordSheet({ removal, day, onClose }: { removal: 
         </form>
       )}
       {removal && record && (
-        <dl className="flex flex-col gap-4">
-          {record.name && <Line label={removalsContent.recordName}>{record.name}</Line>}
-          {record.phoneE164 && (
-            <Line label={removalsContent.recordPhone}>
-              <PhoneText e164={record.phoneE164} />
-            </Line>
-          )}
-          {record.senderNames.length > 0 && <Line label={removalsContent.recordSenders}>{record.senderNames.join(", ")}</Line>}
-          <Line label={removalsContent.recordPhotos}>
-            {record.photoIds.length === 0 ? (
-              removalsContent.noPhotos
-            ) : (
-              <span className="flex flex-col gap-3">
-                {record.photoIds.map((id) => (
-                  <PrivatePhoto key={id} url={recordPhotoApi(removal.id, id)} alt={removalsContent.photoAlt} loading={removalsContent.photoLoading} failed={removalsContent.photoFailed} />
-                ))}
-              </span>
+        <div className="flex flex-col gap-4">
+          <dl className="flex flex-col gap-4">
+            {record.name && <Line label={removalsContent.recordName}>{record.name}</Line>}
+            {record.phoneE164 && (
+              <Line label={removalsContent.recordPhone}>
+                <PhoneText e164={record.phoneE164} />
+              </Line>
             )}
-          </Line>
+            {record.senderNames.length > 0 && <Line label={removalsContent.recordSenders}>{record.senderNames.join(", ")}</Line>}
+            <Line label={removalsContent.recordPhotos}>
+              {record.photoIds.length === 0 ? (
+                removalsContent.noPhotos
+              ) : (
+                <span className="flex flex-col gap-3">
+                  {record.photoIds.map((id) => (
+                    <PrivatePhoto key={id} url={recordPhotoApi(removal.id, id)} alt={removalsContent.photoAlt} loading={removalsContent.photoLoading} failed={removalsContent.photoFailed} />
+                  ))}
+                </span>
+              )}
+            </Line>
+          </dl>
           <p className="text-c14 tabular-nums text-c5b6b80">{removalsContent.recordKept(day(record.keptUntil))}</p>
-        </dl>
+        </div>
       )}
     </Sheet>
   );
