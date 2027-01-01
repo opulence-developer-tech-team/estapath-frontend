@@ -183,7 +183,10 @@ test("91. Dates, and the list behind each figure", async ({ browser }, testInfo)
   }, { critical: true });
   await s.step("Choose Last month, then Last 3 months, then This year", "The address and the dates line follow each choice", async () => {
     const lines: string[] = [];
-    for (const [label, value] of [["Last month", "last_month"], ["Last 3 months", "last_3_months"], ["This year", "this_year"]]) {
+    // In January this year and this month are the same days, and the menu
+    // names them "This month" (found on 1 January 2027).
+    const thisYear = lagosDay().slice(5, 7) === "01" ? "this_month" : "this_year";
+    for (const [label, value] of [["Last month", "last_month"], ["Last 3 months", "last_3_months"], ["This year", thisYear]]) {
       await dates(page).selectOption({ label });
       await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}/);
       await expect(dates(page)).toHaveValue(value);
