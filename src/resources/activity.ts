@@ -155,6 +155,10 @@ export const describeEvent = (event: PublicAuditEvent, kind: AuditLogKind, local
       return "Signed out of every device";
     case AuditAction.UserPasswordReset:
       return "Reset their password";
+    case AuditAction.UserGoogleJoined:
+      return "Joined Google to their account";
+    case AuditAction.UserGoogleTakenOff:
+      return `Took Google off ${subject}'s account`;
     case AuditAction.UserRoleChanged:
       return `Changed ${subject}'s role to ${roleLabel(details.to)}`;
     case AuditAction.UserPermissionsChanged:

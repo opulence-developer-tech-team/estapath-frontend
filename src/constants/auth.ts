@@ -10,6 +10,8 @@ export const ROUTES = {
   FORGOT_PASSWORD: "/forgot-password",
   RESET_PASSWORD: "/reset-password",
   ACCEPT_INVITE: "/accept-invite",
+  // Where Google's answer ends; never anything after the address (doc 19 §D1).
+  GOOGLE: "/google",
   SETTINGS_TEAM: "/settings/team",
   SETTINGS_ORGANIZATION: "/settings/organization",
   SETTINGS_SECURITY: "/settings/security",
@@ -54,6 +56,9 @@ export const AUTH_API = {
   FIRST_STEPS: "/auth/me/first-steps",
   REQUEST_PASSWORD_RESET: "/auth/request-password-reset",
   RESET_PASSWORD: "/auth/reset-password",
+  GOOGLE: "/auth/google",
+  GOOGLE_START: "/auth/google/start",
+  GOOGLE_PENDING: "/auth/google/pending",
   MARKETS: "/markets",
 } as const;
 
@@ -70,6 +75,7 @@ export const NOT_A_SAVE_PATHS = [
   AUTH_API.LOGOUT,
   AUTH_API.LOGOUT_EVERYWHERE,
   AUTH_API.RESEND_OTP,
+  AUTH_API.GOOGLE_START,
   AUTH_API.REQUEST_PASSWORD_RESET,
   "/platform-admin/auth/",
 ];
@@ -81,6 +87,7 @@ export const NO_REFRESH_PATHS = [
   "/api/v1/auth/refresh",
   "/api/v1/auth/sign-up",
   "/api/v1/auth/verify-email",
+  "/api/v1/auth/google/",
   "/api/v1/auth/logout",
   "/api/v1/platform-admin/auth/login",
   "/api/v1/platform-admin/auth/refresh",

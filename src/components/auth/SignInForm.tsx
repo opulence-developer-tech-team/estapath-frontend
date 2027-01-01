@@ -5,20 +5,24 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import AuthCard from "@/components/auth/AuthCard";
+import GoogleButton from "@/components/auth/GoogleButton";
+import OrLine from "@/components/auth/OrLine";
 import StepSignInForm from "@/components/auth/StepSignInForm";
 import { useHttp } from "@/hooks/useHttp";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { AUTH_API, AUTH_QUERY_KEYS, ROUTES } from "@/constants/auth";
 import { signInContent } from "@/resources/auth";
+import { googleContent } from "@/resources/googleSignIn";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch } from "@/store/redux";
-import { PendingVerification } from "@/types/auth";
+import { PendingVerification, SignInFormProps } from "@/types/auth";
 import { SignedInAccount } from "@/types/user";
 import { afterSignIn, verifyEmailUrl } from "@/utils/auth";
 import { homeFor } from "@/utils/navigation";
-import { HttpMethod, MessageResponse, SessionHintCookie } from "@/utils/enum";
+import { GoogleOffer, HttpMethod, MessageResponse, SessionHintCookie } from "@/utils/enum";
 
-export default function SignInForm() {
+// `arrival`: back from Google without being signed in (the page /google).
+export default function SignInForm({ google, arrival }: SignInFormProps) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const searchParams = useSearchParams();
@@ -88,13 +92,28 @@ export default function SignInForm() {
         setError={setError}
         onSubmit={signIn}
         notice={
-          continueTo && (
+          continueTo ? (
             <p role="status" className="rounded-c12 border border-c047857/30 bg-cecfdf5 px-4 py-3 text-c14 font-inter-500 text-c047857">
               {signInContent.alreadySignedIn}{" "}
               <Link href={continueTo} className="font-inter-500 underline">
                 {signInContent.continue}
               </Link>
             </p>
+          ) : (
+            arrival && (
+              <p role="status" className="rounded-c12 border border-cf3d58a bg-cfff6df px-4 py-3 text-c14 font-inter-500 text-c7a4a04">
+                {arrival.message}
+              </p>
+            )
+          )
+        }
+        startEmail={arrival?.email}
+        otherWay={
+          google !== GoogleOffer.None && (
+            <div>
+              <OrLine />
+              <GoogleButton offer={google} label={googleContent.signIn} hint={google === GoogleOffer.Button ? googleContent.ownersOnly : undefined} redirectTo={searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO)} />
+            </div>
           )
         }
         forgotLink={

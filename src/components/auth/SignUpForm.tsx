@@ -8,19 +8,22 @@ import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import Select from "@/components/shared/Select";
+import GoogleButton from "@/components/auth/GoogleButton";
+import OrLine from "@/components/auth/OrLine";
 import { useHttp } from "@/hooks/useHttp";
 import { AUTH_API, AUTH_RULES, ROUTES } from "@/constants/auth";
 import { invalidEmailMessage, signUpContent } from "@/resources/auth";
-import { PendingVerification } from "@/types/auth";
+import { PendingVerification, SignUpFormProps } from "@/types/auth";
 import { PublicMarket } from "@/types/user";
 import { formText, verifyEmailUrl } from "@/utils/auth";
-import { HttpMethod } from "@/utils/enum";
+import { GoogleOffer, HttpMethod } from "@/utils/enum";
+import { googleContent } from "@/resources/googleSignIn";
 import { placeholders } from "@/resources/placeholders";
 import { sharedContent } from "@/resources/shared";
 
 const TIME_ZONES = Intl.supportedValuesOf("timeZone");
 
-export default function SignUpForm() {
+export default function SignUpForm({ google }: SignUpFormProps) {
   const router = useRouter();
   const { isLoading, error, setError, sendHttpRequest } = useHttp();
   const markets = useHttp();
@@ -88,6 +91,12 @@ export default function SignUpForm() {
         </>
       }
     >
+      {google !== GoogleOffer.None && (
+        <>
+          <GoogleButton offer={google} label={googleContent.signUp} />
+          <OrLine />
+        </>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={error ?? markets.error} />
         <Input label={signUpContent.organizationName} placeholder={placeholders.companyName} name="organizationName" autoComplete="organization" required />

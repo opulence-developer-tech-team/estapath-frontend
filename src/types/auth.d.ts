@@ -1,3 +1,6 @@
+import { GoogleArrival } from "@/types/googleSignIn";
+import { GoogleOffer } from "@/utils/enum";
+
 // Returned by sign-up, resend-otp and login when the email still needs a code.
 export interface PendingVerification {
   email: string;
@@ -45,6 +48,19 @@ export interface StepSignInFormProps {
   notice?: React.ReactNode;
   // Shown under the password (e.g. "Forgot password?").
   forgotLink?: React.ReactNode;
+  // Opens on the password step, for this email.
+  startEmail?: string;
+  // Under the email step: another way in (Google).
+  otherWay?: React.ReactNode;
+}
+
+export interface SignInFormProps {
+  google: GoogleOffer;
+  arrival?: GoogleArrival;
+}
+
+export interface SignUpFormProps {
+  google: GoogleOffer;
 }
 
 export interface AuthFrameProps {

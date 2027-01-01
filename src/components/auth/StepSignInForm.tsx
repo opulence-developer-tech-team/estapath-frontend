@@ -18,9 +18,9 @@ import { SignInStep } from "@/utils/enum";
 //   same as before (wrong password, lockout, throttling all unchanged).
 // - Password managers: the password step keeps the email in a hidden
 //   username field, so the saved password is offered and saved as before.
-export default function StepSignInForm({ labels, isLoading, error, setError, onSubmit, notice, forgotLink }: StepSignInFormProps) {
-  const [step, setStep] = useState(SignInStep.Email);
-  const [email, setEmail] = useState("");
+export default function StepSignInForm({ labels, isLoading, error, setError, onSubmit, notice, forgotLink, startEmail, otherWay }: StepSignInFormProps) {
+  const [step, setStep] = useState(startEmail ? SignInStep.Password : SignInStep.Email);
+  const [email, setEmail] = useState(startEmail ?? "");
   const emailField = useRef<HTMLInputElement>(null);
   const passwordField = useRef<HTMLInputElement>(null);
   // Focus follows the step, for keyboard and screen-reader users (not on
@@ -67,21 +67,24 @@ export default function StepSignInForm({ labels, isLoading, error, setError, onS
 
   if (step === SignInStep.Email) {
     return (
-      <form key={SignInStep.Email} onSubmit={toPassword} className="flex flex-col gap-6" noValidate>
-        <FormError message={error} />
-        {notice}
-        <Input
-          ref={emailField}
-          label={labels.email}
-          name="email"
-          type="email"
-          autoComplete="username"
-          placeholder={labels.emailPlaceholder}
-          defaultValue={email}
-          required
-        />
-        <Button type="submit">{labels.next}</Button>
-      </form>
+      <>
+        <form key={SignInStep.Email} onSubmit={toPassword} className="flex flex-col gap-6" noValidate>
+          <FormError message={error} />
+          {notice}
+          <Input
+            ref={emailField}
+            label={labels.email}
+            name="email"
+            type="email"
+            autoComplete="username"
+            placeholder={labels.emailPlaceholder}
+            defaultValue={email}
+            required
+          />
+          <Button type="submit">{labels.next}</Button>
+        </form>
+        {otherWay}
+      </>
     );
   }
 
