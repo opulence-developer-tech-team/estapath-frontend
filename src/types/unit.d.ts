@@ -1,3 +1,4 @@
+import { InSetup } from "@/types/setup";
 import { FinishingLevel, HouseType, UnitStatus, UnitType } from "@/utils/enum";
 import { OrganizationMarket, PublicEstate } from "@/types/estate";
 import { ManyUnitsDraft, PlotGroupDraft } from "@/types/plotNumbers";
@@ -68,9 +69,10 @@ export interface UnitFormProps {
 export interface ManyUnitsFormProps {
   estateId: string;
   market: OrganizationMarket;
-  onSaved: (added: number) => void;
-  // Left out in setup, which has its own way out.
+  // On the Units screen.
+  onSaved?: (added: number) => void;
   onCancel?: () => void;
+  setup?: InSetup<ManyUnitsDraft>;
 }
 
 export interface PlotGroupFieldsProps {

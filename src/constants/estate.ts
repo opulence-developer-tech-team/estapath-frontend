@@ -21,6 +21,9 @@ export const propertyInfoApi = (id: string) => `${ESTATE_API.PROPERTY_INFO}/${id
 
 // Pages under one estate.
 export const estatePage = (id: string) => `${ROUTES.ESTATES}/${id}`;
+// The Units tab with "Add many" open (UnitsPanel).
+export const ADD_PLOTS_PARAM = "add";
+export const estateAddPlotsPage = (id: string) => `${estatePage(id)}?${ADD_PLOTS_PARAM}=plots`;
 export const estateEditPage = (id: string) => `${ROUTES.ESTATES}/${id}/edit`;
 export const estateAboutPage = (id: string) => `${ROUTES.ESTATES}/${id}/about`;
 export const estatePlansPage = (id: string) => `${ROUTES.ESTATES}/${id}/payment-plans`;

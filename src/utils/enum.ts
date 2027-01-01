@@ -17,3 +17,4 @@ export * from "@/utils/enums/imports";
 export * from "@/utils/enums/message";
 export * from "@/utils/enums/today";
 export * from "@/utils/enums/metrics";
+export * from "@/utils/enums/setup";

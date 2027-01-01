@@ -72,6 +72,7 @@ export const paymentsContent = {
   newTitle: "Record a payment",
   newDescription: "Enter what the buyer sent. It waits to be verified before it counts on the sale.",
   newFor: (buyer: string, unit?: string) => (unit ? `For ${buyer}, unit ${unit}.` : `For ${buyer}.`),
+  saleFirst: "Sold a plot? Record the sale first, then its payment.",
   newUnmatched: "No buyer chosen: it goes to the unmatched list, where it can be matched later.",
   amount: (currency: string) => `Amount (${currency})`,
   amountHint: "The amount on the receipt, for example 500000.",
@@ -147,6 +148,7 @@ export const paymentsContent = {
   historyTitle: "History",
   // Verify
   confirm: "Confirm",
+  confirmNow: "Is the money in the bank? You can confirm it now.",
   reject: "Reject",
   rejectReason: "Why is it rejected?",
   rejectHint: "For example: not in the bank statement, or the receipt is not genuine.",

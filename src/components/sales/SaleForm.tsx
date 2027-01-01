@@ -10,6 +10,7 @@ import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import LoadingState from "@/components/shared/LoadingState";
+import MissingStep from "@/components/shared/MissingStep";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import { useBuyer } from "@/hooks/useBuyer";
@@ -17,7 +18,8 @@ import { useHttp } from "@/hooks/useHttp";
 import { forgetIdempotencyKey, useIdempotencyKey } from "@/hooks/useIdempotencyKey";
 import { useMarket } from "@/hooks/useMarket";
 import { buyerPage } from "@/constants/buyer";
-import { ESTATE_API } from "@/constants/estate";
+import { ROUTES } from "@/constants/auth";
+import { ESTATE_API, estateAddPlotsPage } from "@/constants/estate";
 import { SALE_API, UNIT_FILTER_FROM, salePage } from "@/constants/sale";
 import { salesContent } from "@/resources/sales";
 import { unitSearchKey } from "@/resources/units";
@@ -55,6 +57,8 @@ export default function SaleForm() {
   const [rechecked, setRechecked] = useState<{ unitLabel: string; sale?: PublicSale } | null>(null);
 
   const [estates, setEstates] = useState<PublicEstate[] | null>(null);
+  // Where plots can be added when no estate has one to sell.
+  const [firstEstate, setFirstEstate] = useState<PublicEstate | null>(null);
   const [estateId, setEstateId] = useState("");
   const [units, setUnits] = useState<PublicUnit[]>([]);
   const [unitFilter, setUnitFilter] = useState("");
@@ -70,7 +74,9 @@ export default function SaleForm() {
     sendEstatesRequest({
       requestConfig: { url: ESTATE_API.ESTATES, method: HttpMethod.Get },
       successRes: (res) => {
-        const open = (res.data.data.estates as PublicEstate[]).filter((estate) => estate.status === EstateStatus.Active && (estate.summary?.units.available ?? 0) > 0);
+        const active = (res.data.data.estates as PublicEstate[]).filter((estate) => estate.status === EstateStatus.Active);
+        const open = active.filter((estate) => (estate.summary?.units.available ?? 0) > 0);
+        setFirstEstate(active[0] ?? null);
         setEstates(open);
         if (open.length === 1) setEstateId(open[0].id);
       },
@@ -170,7 +176,11 @@ export default function SaleForm() {
       </Link>
       <PageHeader title={salesContent.newTitle} description={salesContent.newDescription(buyer.name)} />
       {estates.length === 0 ? (
-        <p className="rounded-c12 border border-ce2e8f0 bg-cffffff p-4 text-c16 text-c334155">{salesContent.noEstates}</p>
+        <MissingStep
+          message={firstEstate ? salesContent.noAvailable : salesContent.noEstates}
+          href={firstEstate ? estateAddPlotsPage(firstEstate.id) : ROUTES.ESTATE_NEW}
+          label={firstEstate ? salesContent.addPlots : salesContent.addEstate}
+        />
       ) : (
         <form
           onSubmit={handleSubmit}

@@ -9,6 +9,7 @@ import PlotGroupFields from "@/components/units/PlotGroupFields";
 import { useHttp } from "@/hooks/useHttp";
 import { unitsManyApi } from "@/constants/estate";
 import { manyUnitsContent } from "@/resources/manyUnits";
+import { setupContent } from "@/resources/setup";
 import { unitsContent } from "@/resources/units";
 import { ManyUnitsDraft, PlotGroupDraft } from "@/types/plotNumbers";
 import { ManyUnitsFormProps } from "@/types/unit";
@@ -22,13 +23,14 @@ const WAYS = [
 
 // Many plots in one save (doc 19 §A4): on the Units screen and in setup, the
 // same form and the same request. All of them are saved, or none.
-export default function ManyUnitsForm({ estateId, market, onSaved, onCancel }: ManyUnitsFormProps) {
+export default function ManyUnitsForm({ estateId, market, onSaved, onCancel, setup }: ManyUnitsFormProps) {
   const { sendHttpRequest, isLoading, error, setError } = useHttp();
-  const [draft, setDraft] = useState<ManyUnitsDraft>(() => emptyManyUnits(market));
+  const [draft, setDraft] = useState<ManyUnitsDraft>(() => setup?.kept ?? emptyManyUnits(market));
   const [problem, setProblem] = useState<string | null>(null);
 
   const change = (next: ManyUnitsDraft) => {
     setDraft(next);
+    setup?.onKeep(next);
     setProblem(null);
     setError(null);
   };
@@ -45,7 +47,11 @@ export default function ManyUnitsForm({ estateId, market, onSaved, onCancel }: M
     setProblem(null);
     sendHttpRequest({
       requestConfig: { url: unitsManyApi, method: HttpMethod.Post, body: { estateId, units: ready.units } },
-      successRes: () => onSaved(ready.units.length),
+      successRes: () => (setup ? setup.onSaved() : onSaved?.(ready.units.length)),
+      errorRes: (res) => {
+        if (res.status === 409) setup?.onUnsure();
+      },
+      onTimeout: setup?.onUnsure,
     });
   };
 
@@ -55,10 +61,14 @@ export default function ManyUnitsForm({ estateId, market, onSaved, onCancel }: M
 
   return (
     <form onSubmit={handleSubmit} aria-label={manyUnitsContent.title} className="flex flex-col gap-5 rounded-c12 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
-      <div>
-        <h3 className="text-c18 font-inter-700 text-c0f172a">{manyUnitsContent.title}</h3>
-        <p className="mt-1 text-c14 text-c5b6b80">{manyUnitsContent.intro}</p>
-      </div>
+      {setup ? (
+        <p className="text-c14 text-c5b6b80">{setupContent.priceDoubt}</p>
+      ) : (
+        <div>
+          <h3 className="text-c18 font-inter-700 text-c0f172a">{manyUnitsContent.title}</h3>
+          <p className="mt-1 text-c14 text-c5b6b80">{manyUnitsContent.intro}</p>
+        </div>
+      )}
       <ChoiceButtons label={manyUnitsContent.way} labelHidden name="many-units-way" value={draft.way} options={WAYS} onChange={(way) => change({ ...draft, way })} />
       {typed ? (
         <>
@@ -91,7 +101,7 @@ export default function ManyUnitsForm({ estateId, market, onSaved, onCancel }: M
       <FormError message={problem ?? error} />
       <div className="grid gap-2 sm:flex">
         <Button type="submit" isLoading={isLoading}>
-          {manyUnitsContent.save(count, type)}
+          {setup ? setupContent.saveMany(manyUnitsContent.save(count, type)) : manyUnitsContent.save(count, type)}
         </Button>
         {onCancel && (
           <Button variant={ButtonVariant.Secondary} onClick={onCancel}>

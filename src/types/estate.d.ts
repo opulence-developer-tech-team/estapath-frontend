@@ -1,5 +1,6 @@
 import { DateOrder, EstateAiState, EstateStatus, FeeTiming, InfrastructureStatus, PageVisitSource, PhotoKind, TitleDocumentStatus, UnitType, VideoHost, Weekday } from "@/utils/enum";
 import { HouseDetails } from "@/types/unit";
+import { InSetup } from "@/types/setup";
 
 // Mirrors IEstateLocation in estapath-backend/src/estate/interface.ts.
 export interface EstateLocation {
@@ -59,8 +60,12 @@ export interface EstateIdProps {
   estateId: string;
 }
 
+// The estate form's fields as typed, by their names.
+export type KeptEstate = Partial<Record<string, string>>;
+
 export interface EstateFormProps {
   estate?: PublicEstate;
+  setup?: InSetup<KeptEstate>;
 }
 
 export interface EstateCardProps {

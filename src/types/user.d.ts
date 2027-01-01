@@ -35,6 +35,8 @@ export interface PublicOrganization {
   address: string | null;
   registrationNumber: string | null;
   logoId: string | null;
+  // A new company whose setup isn't closed (doc 19).
+  settingUp: boolean;
   createdAt: string;
 }
 

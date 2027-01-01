@@ -34,6 +34,8 @@ const newOwner = async (browser: Browser, request: Parameters<typeof latestEmail
   await expect(page).toHaveURL(/\/verify-email/);
   await page.getByLabel("Code").fill((await latestEmail(request, email)).code!);
   await page.getByRole("button", { name: "Verify email" }).click();
+  // Part 8.2: a new company starts in setup.
+  await page.getByRole("link", { name: "Look around first" }).click();
   await expect(page.getByRole("heading", { name: greeting("Kemi") })).toBeVisible();
   return { page, email, company };
 };

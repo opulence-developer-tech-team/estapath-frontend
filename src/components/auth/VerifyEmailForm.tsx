@@ -15,7 +15,7 @@ import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch } from "@/store/redux";
 import { SignedInAccount } from "@/types/user";
 import { formText } from "@/utils/auth";
-import { homeFor } from "@/utils/navigation";
+import { firstPageFor } from "@/utils/navigation";
 import { HttpMethod } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
@@ -60,7 +60,7 @@ export default function VerifyEmailForm() {
         formElement.reset();
         const account = res.data.data as SignedInAccount;
         dispatch(authActions.setAccount(account));
-        router.replace(homeFor(account.user));
+        router.replace(firstPageFor(account));
       },
       // The same code again within minutes signs the person in (A1).
       onTimeout: () => verify.setError(sharedContent.maybeDone),

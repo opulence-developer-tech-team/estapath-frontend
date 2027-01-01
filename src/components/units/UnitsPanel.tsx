@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
@@ -14,7 +15,7 @@ import UnitRow, { unitColumns } from "@/components/units/UnitRow";
 import { useHttp } from "@/hooks/useHttp";
 import { useMarket } from "@/hooks/useMarket";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { ESTATE_API, unitApi } from "@/constants/estate";
+import { ADD_PLOTS_PARAM, ESTATE_API, unitApi } from "@/constants/estate";
 import { UNIT_STATUS_LABELS, unitSearchKey, unitsContent } from "@/resources/units";
 import { RootState } from "@/store/redux";
 import { PublicUnit, UnitsPanelProps } from "@/types/unit";
@@ -43,6 +44,13 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
   // null: no form; one of the three at the top; otherwise the id being edited.
   const [editing, setEditing] = useState<UnitPanelForm | string | null>(null);
   const snackbar = useSnackbar();
+  // "Add plots" elsewhere leads here with the form open, each time it is tapped.
+  const asked = useSearchParams().get(ADD_PLOTS_PARAM);
+  const [answered, setAnswered] = useState<string | null>(null);
+  if (asked !== answered) {
+    setAnswered(asked);
+    if (asked && canChange) setEditing(UnitPanelForm.Many);
+  }
   // Phone: the one row whose actions are open.
   const [openId, setOpenId] = useState<string | null>(null);
   // The table needs a wide screen: below 1280 px (tablets and small laptops,

@@ -163,7 +163,8 @@ export default function PaymentDetail() {
                 </div>
               </form>
             ) : (
-              <div className="grid grid-cols-2 gap-2 sm:flex">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                <p className="col-span-2 mb-1 text-c14 text-c0f172a sm:w-full">{paymentsContent.confirmNow}</p>
                 <Button isLoading={decide.isLoading} onClick={() => send("confirm", {}, paymentsContent.confirmed)}>
                   {paymentsContent.confirm}
                 </Button>

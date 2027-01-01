@@ -222,6 +222,14 @@ export default function RecordPaymentForm() {
       <PageHeader title={paymentsContent.newTitle} description={paymentsContent.newDescription} />
       <form onSubmit={handleSubmit} aria-label={paymentsContent.newTitle} className="flex max-w-2xl flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
         <p className="text-c16 text-c0f172a">{forName ? paymentsContent.newFor(forName, forUnit) : paymentsContent.newUnmatched}</p>
+        {!sale && !buyer && (
+          <p className="-mt-3 text-c14 text-c5b6b80">
+            {paymentsContent.saleFirst}{" "}
+            <Link href={ROUTES.BUYERS} className="inline-flex min-h-12 items-center font-inter-600 text-c1a5c48 underline underline-offset-4">
+              {paymentsContent.findBuyer}
+            </Link>
+          </p>
+        )}
         <FormError message={formError ?? save.error} />
         {rechecked && <RecentlyRecorded payments={rechecked} timezone={timezone} locale={locale} />}
         {duplicate && (

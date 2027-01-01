@@ -129,6 +129,17 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await expect(page).toHaveURL(/\/verify-email/);
   await page.getByLabel("Code").fill((await latestEmail(request, email)).code!);
   await page.getByRole("button", { name: "Verify email" }).click();
+
+  // Setup (Part 8.2): the estate's name comes back as text in its next step,
+  // from the words kept on this phone, and on the last screen.
+  await visibleField(page, "Estate name").fill(LINK);
+  await page.reload();
+  await expect(visibleField(page, "Estate name")).toHaveValue(LINK);
+  await expectNothingInjected(page);
+  await page.getByRole("button", { name: "Save and go on" }).click();
+  await visibleField(page, "Plot or house numbers").fill(IMG);
+  await expectNothingInjected(page);
+  await page.getByRole("link", { name: "Look around first" }).click();
   await expect(page.getByRole("heading", { name: greeting(SCRIPT) })).toBeVisible();
   await expectNothingInjected(page);
 

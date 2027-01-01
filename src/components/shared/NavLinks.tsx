@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import Icon from "@/components/shared/Icon";
 import { cn } from "@/lib/utils";
 import { NavLinksProps } from "@/types/shared";
+import { isActive } from "@/utils/navigation";
 import { NavLayout, NavTheme } from "@/utils/enum";
 
 const LINK_CLASSES: Record<NavLayout, Record<NavTheme, { base: string; idle: string; active: string }>> = {
@@ -85,7 +86,7 @@ export default function NavLinks({ items, layout, theme = NavTheme.Light }: NavL
     >
       {items.map((item) => {
         // A section stays marked on its sub-pages (an estate under Estates).
-        const active = pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
+        const active = isActive(pathname, item);
         return (
           <li key={item.href} className="shrink-0">
             <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(classes.base, active ? classes.active : classes.idle)}>

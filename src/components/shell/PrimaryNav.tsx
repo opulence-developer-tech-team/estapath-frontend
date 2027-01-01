@@ -5,11 +5,10 @@ import { usePathname } from "next/navigation";
 import { useHydrated } from "@/hooks/useHydrated";
 import Icon from "@/components/shared/Icon";
 import { cn } from "@/lib/utils";
-import { NavItem, PrimaryNavProps } from "@/types/shared";
+import { PrimaryNavProps } from "@/types/shared";
 import { IconName } from "@/utils/enum";
+import { isActive } from "@/utils/navigation";
 import { navigationContent } from "@/resources/navigation";
-
-export const isActive = (pathname: string, item: NavItem) => pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
 
 // One destination: the icon in a pill-shaped indicator (56 × 32 px, Material
 // 3) with its label always shown underneath. The current page's pill is the

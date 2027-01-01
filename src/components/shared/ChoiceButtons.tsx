@@ -9,7 +9,7 @@ export default function ChoiceButtons<Value extends string>({ label, labelHidden
   return (
     <fieldset className="flex min-w-0 flex-col">
       <legend className={cn(labelHidden ? "sr-only" : "mb-2 text-c14 font-inter-500 text-c0f172a")}>{label}</legend>
-      <div className="grid gap-2 sm:grid-flow-col sm:auto-cols-fr">
+      <div className={cn("grid gap-2", options.length === 2 ? "grid-cols-2" : "sm:grid-flow-col sm:auto-cols-fr")}>
         {options.map((option) => (
           <label
             key={option.value}

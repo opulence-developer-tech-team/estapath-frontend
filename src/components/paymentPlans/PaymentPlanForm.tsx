@@ -1,6 +1,6 @@
 "use client";
 
-import { SubmitEvent, useState } from "react";
+import { SubmitEvent, useEffect, useState } from "react";
 import Button from "@/components/shared/Button";
 import ChoiceButtons from "@/components/shared/ChoiceButtons";
 import FormError from "@/components/shared/FormError";
@@ -9,11 +9,14 @@ import MoreFields from "@/components/shared/MoreFields";
 import Select from "@/components/shared/Select";
 import { useHttp } from "@/hooks/useHttp";
 import { ESTATE_API, paymentPlanApi } from "@/constants/estate";
+import { setupContent } from "@/resources/setup";
 import { sharedContent } from "@/resources/shared";
 import { DEPOSIT_TYPE_LABELS, INSTALMENT_RULE_LABELS, paymentPlansContent, suggestedPlanName } from "@/resources/paymentPlans";
-import { PaymentPlanFormProps } from "@/types/paymentPlan";
+import { KeptPlan, PaymentPlanFormProps } from "@/types/paymentPlan";
+import { cn } from "@/lib/utils";
 import { formText } from "@/utils/auth";
 import { fromBasisPoints, fromMinorUnits, toBasisPoints, toMinorUnits } from "@/utils/money";
+import { planExample } from "@/utils/planExample";
 import { ButtonVariant, DepositType, HttpMethod, InstalmentAmountRule, PlanFrequency, PlanShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
@@ -23,19 +26,21 @@ const RULES = Object.values(InstalmentAmountRule).map((rule) => ({ value: rule, 
 // Add a payment plan, or edit one (when `plan` is given). Only the amount
 // for the chosen deposit type and monthly rule is shown and sent. A new plan
 // starts from one of two ready choices and names itself (doc 19 §A2).
-export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCancel }: PaymentPlanFormProps) {
+export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCancel, setup, examplePriceMinor }: PaymentPlanFormProps) {
   const { sendHttpRequest, isLoading, error } = useHttp();
   const [formError, setFormError] = useState<string | null>(null);
-  const [depositType, setDepositType] = useState(plan?.depositType ?? DepositType.Percent);
-  const [rule, setRule] = useState(plan?.instalmentAmountRule ?? InstalmentAmountRule.EqualSplit);
-  const [shape, setShape] = useState(PlanShape.Instalments);
+  const kept = setup?.kept;
+  const [depositType, setDepositType] = useState(plan?.depositType ?? kept?.depositType ?? DepositType.Percent);
+  const [rule, setRule] = useState(plan?.instalmentAmountRule ?? kept?.rule ?? InstalmentAmountRule.EqualSplit);
+  const [shape, setShape] = useState(kept?.shape ?? PlanShape.Instalments);
   const [deposit, setDeposit] = useState(() => {
-    if (!plan) return "";
+    if (!plan) return kept?.deposit ?? "";
     return plan.depositType === DepositType.Percent ? fromBasisPoints(plan.depositBasisPoints ?? 0) : fromMinorUnits(plan.depositMinor ?? 0, plan.currency);
   });
-  const [months, setMonths] = useState(String(plan?.instalmentCount ?? 12));
+  const [months, setMonths] = useState(plan ? String(plan.instalmentCount) : (kept?.months ?? "12"));
   // null: nobody typed a name yet, so it follows the figures.
-  const [typedName, setTypedName] = useState<string | null>(plan?.name ?? null);
+  const [typedName, setTypedName] = useState<string | null>(plan?.name ?? kept?.name ?? null);
+  const [monthly, setMonthly] = useState(plan?.instalmentAmountMinor != null ? fromMinorUnits(plan.instalmentAmountMinor, plan.currency) : (kept?.monthly ?? ""));
   const currency = market.currency;
   const outright = !plan && shape === PlanShape.Outright;
   const name = typedName ?? suggestedPlanName(shape, depositType, deposit, months);
@@ -77,9 +82,23 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
       requestConfig: plan
         ? { url: paymentPlanApi(plan.id), method: HttpMethod.Patch, body: fields }
         : { url: ESTATE_API.PAYMENT_PLANS, method: HttpMethod.Post, body: { estateId, ...fields } },
-      successRes: onSaved,
+      successRes: () => (setup ? setup.onSaved() : onSaved?.()),
+      errorRes: (res) => {
+        if (res.status === 409) setup?.onUnsure();
+      },
+      onTimeout: setup?.onUnsure,
     });
   };
+
+  // What was typed, kept on this phone until the step is saved.
+  const words = JSON.stringify({ shape, depositType, deposit, months, rule, monthly, name: typedName } satisfies KeptPlan);
+  const [startWords] = useState(words);
+  const onKeep = setup?.onKeep;
+  useEffect(() => {
+    if (words !== startWords) onKeep?.(JSON.parse(words) as KeptPlan);
+  }, [words, startWords, onKeep]);
+
+  const example = setup && !outright && examplePriceMinor ? planExample(examplePriceMinor, { depositType, deposit, months, rule, monthly }, currency, market.locale) : null;
 
   const title = plan ? paymentPlansContent.editTitle(plan.name) : paymentPlansContent.addTitle;
   const nameField = (
@@ -137,14 +156,15 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
       inputMode="decimal"
       autoComplete="off"
       className="tabular-nums"
-      defaultValue={plan?.instalmentAmountMinor != null ? fromMinorUnits(plan.instalmentAmountMinor, plan.currency) : undefined}
+      value={monthly}
+      onChange={(event) => setMonthly(event.target.value)}
       required
     />
   );
 
   return (
     <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-5 rounded-c12 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
-      <h3 className="text-c18 font-inter-700 text-c0f172a">{title}</h3>
+      {!setup && <h3 className="text-c18 font-inter-700 text-c0f172a">{title}</h3>}
       <FormError message={formError ?? error} />
       {plan ? (
         <>
@@ -186,16 +206,23 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
               </MoreFields>
             </>
           )}
+          {example && (
+            <p role="status" className="rounded-c12 bg-ce6f0ec px-4 py-3 text-c14 font-inter-600 tabular-nums text-c0f172a">
+              {example}
+            </p>
+          )}
           {nameField}
         </>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:flex">
+      <div className={cn("grid gap-2 sm:flex", onCancel && "grid-cols-2")}>
         <Button type="submit" isLoading={isLoading}>
-          {plan ? sharedContent.save : paymentPlansContent.save}
+          {setup ? setupContent.finish : plan ? sharedContent.save : paymentPlansContent.save}
         </Button>
-        <Button variant={ButtonVariant.Secondary} onClick={onCancel}>
-          {paymentPlansContent.cancel}
-        </Button>
+        {onCancel && (
+          <Button variant={ButtonVariant.Secondary} onClick={onCancel}>
+            {paymentPlansContent.cancel}
+          </Button>
+        )}
       </div>
     </form>
   );

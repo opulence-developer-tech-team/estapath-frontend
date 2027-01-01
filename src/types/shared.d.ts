@@ -217,3 +217,10 @@ export interface MoreFieldsProps {
   startOpen?: boolean;
   children: ReactNode;
 }
+
+export interface MissingStepProps {
+  message: string;
+  // Left out for somebody who can't do it.
+  href?: string;
+  label?: string;
+}

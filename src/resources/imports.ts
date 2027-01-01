@@ -164,6 +164,7 @@ export const importsContent = {
   estate: "Estate",
   chooseEstate: "Choose an estate",
   noEstates: "Add an estate first: imported sales go on its plots.",
+  addEstate: "Add an estate",
   kind: "What are you importing?",
   sheetFile: "Spreadsheet",
   sheetHint: (megabytes: number) => `Excel (.xlsx) or CSV, up to ${megabytes} MB. One row per payment works best; Estapath also reads ledgers kept other ways.`,

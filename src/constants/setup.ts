@@ -1,0 +1,7 @@
+// Relative to /api/v1.
+export const SETUP_API = "/setup";
+
+// Words typed in an unfinished step, in this browser's storage: by person,
+// company and step; gone when saved, on signing out, and after 7 days.
+export const SETUP_WORDS_PREFIX = "estapath:setup:";
+export const SETUP_WORDS_DAYS = 7;

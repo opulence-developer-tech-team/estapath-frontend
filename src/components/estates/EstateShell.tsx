@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/shared/PageLink";
+import { usePathname } from "next/navigation";
 import { useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import ButtonLink from "@/components/shared/ButtonLink";
@@ -14,7 +15,7 @@ import { useEstate } from "@/hooks/useEstate";
 import { useHttp } from "@/hooks/useHttp";
 import { ROUTES } from "@/constants/auth";
 import { GROUP_DAYS_PAGE } from "@/constants/groupDay";
-import { estateAboutPage, estateAiPage, estateApi, estateEditPage, estateInfoPage, estatePage, estatePageTab, estatePlansPage } from "@/constants/estate";
+import { estateAboutPage, estateAddPlotsPage, estateAiPage, estateApi, estateEditPage, estateInfoPage, estatePage, estatePageTab, estatePlansPage } from "@/constants/estate";
 import { estatePageContent } from "@/resources/estatePage";
 import { aiContent } from "@/resources/ai";
 import { ESTATE_STATUS_LABELS, estatesContent } from "@/resources/estates";
@@ -29,6 +30,10 @@ export default function EstateShell({ children }: EstateShellProps) {
   const isOwner = useSelector((state: RootState) => state.auth.user?.role) === Role.OwnerAdmin;
   const { id, estate, error, refresh } = useEstate();
   const action = useHttp();
+  const pathname = usePathname();
+  // A new estate's next step is its plots, not what the AI is missing.
+  // The Units tab itself offers "Add many" first; the other tabs lead there.
+  const needsPlots = isOwner && estate?.status === EstateStatus.Active && estate.summary?.units.total === 0;
 
   const setStatus = (archive: boolean) => {
     // Archiving stops a working AI: say so first (spec §15 item 13).
@@ -56,7 +61,7 @@ export default function EstateShell({ children }: EstateShellProps) {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-c24 font-inter-700 tracking-tight wrap-break-word text-c0f172a">{estate.name}</h1>
             {archived && <StatusBadge label={ESTATE_STATUS_LABELS[estate.status]} tone={BadgeTone.Neutral} />}
-            {estate.summary && <AiBadge ai={estate.summary.ai} />}
+            {estate.summary && !(needsPlots && pathname === estatePage(id)) && <AiBadge ai={estate.summary.ai} />}
           </div>
           <Link href={`${GROUP_DAYS_PAGE}?estateId=${estate.id}`} className="inline-flex min-h-12 items-center text-c14 font-inter-600 text-c1a5c48 underline underline-offset-4">
             {estatesContent.groupDays}
@@ -65,6 +70,11 @@ export default function EstateShell({ children }: EstateShellProps) {
         </div>
         {isOwner && (
           <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+            {needsPlots && pathname !== estatePage(id) && (
+              <ButtonLink href={estateAddPlotsPage(estate.id)} className="col-span-2">
+                {estatesContent.addPlots}
+              </ButtonLink>
+            )}
             <ButtonLink href={estateEditPage(estate.id)} variant={ButtonVariant.Secondary}>
               {estatesContent.edit}
             </ButtonLink>

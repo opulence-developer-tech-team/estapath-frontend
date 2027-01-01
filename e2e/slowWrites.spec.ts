@@ -181,6 +181,8 @@ test("sign-up and verification that answered late: tapping again carries on, wit
   await page.getByRole("button", { name: "Verify email" }).click();
   await expect(page.getByText(late)).toBeVisible({ timeout: NORMAL_LIMIT_MS + 10_000 });
   await page.getByRole("button", { name: "Verify email" }).click();
+  // Part 8.2: a new company starts in setup.
+  await page.getByRole("link", { name: "Look around first" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: greeting("Ada") })).toBeVisible();
 });

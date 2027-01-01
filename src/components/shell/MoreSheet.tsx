@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import Link from "@/components/shared/PageLink";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/shared/Icon";
-import { isActive } from "@/components/shell/PrimaryNav";
+import { isActive } from "@/utils/navigation";
 import { cn } from "@/lib/utils";
 import { sharedContent } from "@/resources/shared";
 import { navigationContent } from "@/resources/navigation";

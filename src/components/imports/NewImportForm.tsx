@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import LoadingState from "@/components/shared/LoadingState";
+import MissingStep from "@/components/shared/MissingStep";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import ImportSteps from "@/components/imports/ImportSteps";
@@ -62,7 +63,14 @@ export default function NewImportForm() {
   }, [estatesHttp.sendHttpRequest]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!estates || !market) return estatesHttp.error ? <FormError message={estatesHttp.error} /> : <LoadingState message={importsContent.loading} shape={LoadingShape.Form} />;
-  if (estates.length === 0) return <FormError message={importsContent.noEstates} />;
+  if (estates.length === 0) {
+    return (
+      <>
+        <PageHeader title={importsContent.uploadTitle} />
+        <MissingStep message={importsContent.noEstates} href={ROUTES.ESTATE_NEW} label={importsContent.addEstate} />
+      </>
+    );
+  }
 
   const asked = params.get("estateId");
   const preselected = estates.find((estate) => estate.id === asked)?.id ?? (estates.length === 1 ? estates[0].id : "");

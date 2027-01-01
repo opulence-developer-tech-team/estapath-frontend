@@ -8,7 +8,7 @@ const SEED_PASSWORD = SEEDED.password;
 
 const PASSWORD = "Str0ng!Passw0rd";
 
-test("a developer signs up, verifies their email and lands on their dashboard", async ({ page, request }) => {
+test("a developer signs up, verifies their email and sets up their company next", async ({ page, request }) => {
   const email = uniqueEmail("owner");
   await page.goto("/sign-up");
   await arrived(page.getByLabel("Company name"));
@@ -26,6 +26,10 @@ test("a developer signs up, verifies their email and lands on their dashboard", 
   await page.getByLabel("Code").fill(code!);
   await page.getByRole("button", { name: "Verify email" }).click();
 
+  // Part 8.2: a new company's Owner lands in setup, and can look around first.
+  await expect(page).toHaveURL(/\/setup/);
+  await expect(page.getByRole("heading", { level: 1, name: "Your first estate" })).toBeVisible();
+  await page.getByRole("link", { name: "Look around first" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: greeting("Ada") })).toBeVisible();
   expect(await menuLabels(page)).toContain("Team");

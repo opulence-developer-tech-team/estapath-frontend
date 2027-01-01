@@ -10,7 +10,7 @@ import FetchAheadProvider from "@/components/shell/FetchAheadProvider";
 import MoreSheet from "@/components/shell/MoreSheet";
 import SearchDialog from "@/components/shell/SearchDialog";
 import SearchPanel from "@/components/shell/SearchPanel";
-import { NavigationBar, NavigationRail, isActive } from "@/components/shell/PrimaryNav";
+import { NavigationBar, NavigationRail } from "@/components/shell/PrimaryNav";
 import { useBottomChrome } from "@/components/shell/SnackbarProvider";
 import { useGoneBuyers } from "@/hooks/useGoneBuyers";
 import { useHttp } from "@/hooks/useHttp";
@@ -23,7 +23,8 @@ import { navigationContent } from "@/resources/navigation";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch, RootState } from "@/store/redux";
 import { AppShellProps } from "@/types/dashboard";
-import { homeFor, navigationFor } from "@/utils/navigation";
+import { homeFor, isActive, navigationFor } from "@/utils/navigation";
+import { setupWords } from "@/lib/setupWords";
 import { openMessages } from "@/lib/openMessages";
 import { HomeHint, HttpMethod, NavLayout, SessionHintCookie } from "@/utils/enum";
 
@@ -64,6 +65,7 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
       successRes: () => {
         openMessages.clear();
         localStorage.removeItem(WAITING_MARKS_KEY);
+        setupWords.forgetAll();
         setMoreOpen(false);
         dispatch(authActions.clear());
         router.replace(ROUTES.SIGN_IN);
