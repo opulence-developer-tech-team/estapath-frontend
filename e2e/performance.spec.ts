@@ -222,7 +222,7 @@ test("collected: only confirmed money counts, a reversal takes it off, and it eq
   expect(Math.round((await amountOf(page, "overdue")) * 100)).toBe(totals.overdueMinor);
 
   await card(page, "collected").getByRole("link").click();
-  await expect(page.getByTestId("metric-count")).toContainText(`make up ₦${(collected + 1_000_000).toLocaleString("en")}`);
+  await expect(page.getByTestId("metric-count")).toContainText(`${totals.collectedCount === 1 ? "1 payment makes" : `${totals.collectedCount} payments make`} up ₦${(collected + 1_000_000).toLocaleString("en")}`);
   await page.getByRole("list", { name: "Collected" }).getByRole("link").filter({ hasText: name }).click();
   await expect(page).toHaveURL(new RegExp(`/payments/${payment.id}`));
 
