@@ -65,7 +65,7 @@ export default function GoogleInSettings({ ways, onChanged }: GoogleInSettingsPr
       ) : asking ? (
         <form onSubmit={handleSubmit} aria-label={action} className="flex flex-col gap-4" noValidate>
           <FormError message={error} />
-          <Input label={waysInContent.password} name="password" type="password" autoComplete="current-password" hint={waysInContent.passwordWhy} autoFocus required />
+          <Input label={waysInContent.password} name="password" type="password" autoComplete="current-password" hint={joined ? waysInContent.takeOffWhy : waysInContent.passwordWhy} autoFocus required />
           <div className="flex flex-wrap gap-3">
             <Button type="submit" isLoading={isLoading || leaving}>
               {joined ? waysInContent.takeOff : waysInContent.goOn}

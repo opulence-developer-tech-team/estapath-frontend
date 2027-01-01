@@ -277,7 +277,7 @@ test("row 10b: Settings joins a Google account and takes it off, with the passwo
   await googleSection(page).getByRole("button", { name: "Take Google off" }).click();
   await page.getByLabel("Your password").fill(COMPANY_PASSWORD);
   await googleSection(page).getByRole("button", { name: "Take Google off" }).click();
-  await expect(page.getByText("Google is off. Sign in with your password.")).toBeVisible();
+  await expect(page.getByText("Google is off, and your other devices are signed out.")).toBeVisible();
   await expect(googleSection(page).getByText(other)).toHaveCount(0);
 
   await page.goto("/settings/activity");
