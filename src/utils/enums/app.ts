@@ -10,6 +10,8 @@ export enum MessageResponse {
   Error = "error",
   Success = "success",
   VerifyEmail = "verify_email",
+  // The emailed code is right; the password is asked for (doc 19 §D9).
+  PasswordNeeded = "password_needed",
   Suspended = "suspended",
   Deactivated = "deactivated",
   Conflict = "conflict",

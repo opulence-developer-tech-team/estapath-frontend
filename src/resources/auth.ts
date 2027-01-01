@@ -44,14 +44,32 @@ export const signUpContent = {
 
 export const verifyEmailContent = {
   title: "Check your email",
-  description: `We sent a ${AUTH_RULES.OTP_LENGTH}-digit code to`,
+  // The same words whatever the email has (doc 19 §D9): its inbox is told if
+  // there is an account already, this page isn't.
+  description: (email: string) => `We sent a message to ${email}. Type the ${AUTH_RULES.OTP_LENGTH}-digit code in it.`,
   code: "Code",
+  codeHint: "No code in the message? It says what to do instead.",
   submit: "Verify email",
   resendPrompt: "Didn't get it?",
   resend: "Send a new code",
   resendIn: (seconds: number) => `You can ask for a new code in ${seconds}s.`,
-  resent: "We sent a new code.",
+  resent: "If this email is waiting for a code, a new one is on its way.",
   missingEmail: "Start by signing up or signing in.",
+};
+
+// The code was right, on another browser than the one that signed up.
+export const signUpPasswordContent = {
+  title: "Your password",
+  description: (company: string) => `Your email is confirmed. Type the password you chose when you signed up ${company}.`,
+  chooseDescription: (company: string) => `Your email is confirmed. Choose a password for ${company}. Any password chosen before stops working.`,
+  password: "Password",
+  newPassword: "New password",
+  confirmPassword: "Confirm new password",
+  submit: "Sign in",
+  choose: "Set password and sign in",
+  iDidNot: "I didn't choose one, or I forgot it",
+  iChoseOne: "I chose one when I signed up",
+  otherCode: "Type another code",
 };
 
 export const signInContent = {

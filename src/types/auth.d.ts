@@ -7,6 +7,26 @@ export interface PendingVerification {
   resendAvailableInSeconds: number;
 }
 
+// POST /auth/verify-email: the code is right, from another browser than the
+// one that signed up.
+export interface PasswordNeeded {
+  email: string;
+  companyName: string;
+}
+
+// What goes with the code then: the password chosen at sign-up, or a new one.
+export type CodeProof = { password: string } | { newPassword: string; confirmPassword: string };
+
+export interface SignUpPasswordStepProps {
+  email: string;
+  companyName: string;
+  isLoading: boolean;
+  error: string | null;
+  setError: (message: string | null) => void;
+  onSubmit: (proof: CodeProof) => void;
+  onOtherCode: () => void;
+}
+
 export interface AuthCardProps {
   title: string;
   description?: string;

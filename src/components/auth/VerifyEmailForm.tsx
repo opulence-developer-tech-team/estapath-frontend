@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import AuthCard from "@/components/auth/AuthCard";
+import SignUpPasswordStep from "@/components/auth/SignUpPasswordStep";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
@@ -13,10 +14,11 @@ import { AUTH_API, AUTH_QUERY_KEYS, AUTH_RULES, ROUTES } from "@/constants/auth"
 import { signInContent, verifyEmailContent } from "@/resources/auth";
 import { authActions } from "@/store/redux/auth-slice";
 import { AppDispatch } from "@/store/redux";
+import { CodeProof, PasswordNeeded } from "@/types/auth";
 import { SignedInAccount } from "@/types/user";
 import { formText } from "@/utils/auth";
 import { firstPageFor } from "@/utils/navigation";
-import { HttpMethod } from "@/utils/enum";
+import { HttpMethod, MessageResponse } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { sharedContent } from "@/resources/shared";
@@ -32,6 +34,8 @@ export default function VerifyEmailForm() {
   // UI-M: a success is a snackbar, not a notice in the page.
   const snackbar = useSnackbar();
   const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SECONDS);
+  // The right code, waiting for a password (doc 19 §D9).
+  const [proved, setProved] = useState<(PasswordNeeded & { otp: string }) | null>(null);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -53,11 +57,17 @@ export default function VerifyEmailForm() {
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formElement = event.currentTarget;
-    const otp = formText(new FormData(formElement), "otp");
+    send(formText(new FormData(formElement), "otp"), undefined, () => formElement.reset());
+  };
+
+  const send = (otp: string, proof?: CodeProof, done?: () => void) =>
     verify.sendHttpRequest({
-      requestConfig: { url: AUTH_API.VERIFY_EMAIL, method: HttpMethod.Post, body: { email, otp } },
+      requestConfig: { url: AUTH_API.VERIFY_EMAIL, method: HttpMethod.Post, body: { email, otp, ...proof } },
       successRes: (res) => {
-        formElement.reset();
+        done?.();
+        if (res.data.message === MessageResponse.PasswordNeeded) return setProved({ ...(res.data.data as PasswordNeeded), otp });
+        // Next keeps visited pages mounted: nothing of this stays on it.
+        setProved(null);
         const account = res.data.data as SignedInAccount;
         dispatch(authActions.setAccount(account));
         router.replace(firstPageFor(account));
@@ -65,6 +75,10 @@ export default function VerifyEmailForm() {
       // The same code again within minutes signs the person in (A1).
       onTimeout: () => verify.setError(sharedContent.maybeDone),
     });
+
+  const typeAnotherCode = () => {
+    verify.setError(null);
+    setProved(null);
   };
 
   const resendCode = () => {
@@ -77,8 +91,22 @@ export default function VerifyEmailForm() {
     });
   };
 
+  if (proved) {
+    return (
+      <SignUpPasswordStep
+        email={email}
+        companyName={proved.companyName}
+        isLoading={verify.isLoading}
+        error={verify.error}
+        setError={verify.setError}
+        onSubmit={(proof) => send(proved.otp, proof)}
+        onOtherCode={typeAnotherCode}
+      />
+    );
+  }
+
   return (
-    <AuthCard title={verifyEmailContent.title} description={`${verifyEmailContent.description} ${email}.`}>
+    <AuthCard title={verifyEmailContent.title} description={verifyEmailContent.description(email)}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <FormError message={verify.error ?? resend.error} />
         <Input
@@ -88,6 +116,7 @@ export default function VerifyEmailForm() {
           autoComplete="one-time-code"
           pattern="\d*"
           maxLength={AUTH_RULES.OTP_LENGTH}
+          hint={verifyEmailContent.codeHint}
           required
           className="text-center text-c20 font-inter-600 tabular-nums tracking-[0.4em] placeholder:tracking-normal placeholder:font-inter-400"
         />
