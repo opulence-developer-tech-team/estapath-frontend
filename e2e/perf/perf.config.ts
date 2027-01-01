@@ -74,6 +74,9 @@ export default defineConfig({
     { name: "phone-4g-time-split", testMatch: /timeSplit\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     // Doc 10 §8.14: what is kept of a slow first visit.
     { name: "kept-visit", testMatch: /keptVisit\.spec\.ts/ },
+    // Doc 19 §G3: sign in and sign up, as a stranger opens them.
+    { name: "phone-signed-out", testMatch: /signIn\.spec\.ts/, repeatEach: PHONE_RUNS, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: "desktop-signed-out", testMatch: /signIn\.spec\.ts/, use: { viewport: { width: 1280, height: 800 } } },
     // After the three phone runs: each screen's median against its limit.
     { name: "phone-median", testMatch: /medians\.spec\.ts/, dependencies: ["phone"] },
   ],

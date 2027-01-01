@@ -1,10 +1,11 @@
 import { AUTH_RULES } from "@/constants/auth";
+import { sharedContent } from "@/resources/shared";
 import { IconName } from "@/utils/enum";
 
 // The brand panel beside every account page (UI-M C): the desktop panel, the
 // tablet band, never on a phone.
 export const authPanelContent = {
-  title: "Every buyer and every payment, in one calm place.",
+  title: sharedContent.tagline,
   text: "Estapath follows up with your buyers, keeps payment plans on track and shows your team what needs doing today.",
   points: [
     { icon: IconName.Megaphone, text: "Find more buyers" },
@@ -55,6 +56,8 @@ export const verifyEmailContent = {
 
 export const signInContent = {
   title: "Sign in",
+  // A shared link's title (the page's own is "Sign in | Estapath").
+  linkTitle: "Sign in to Estapath",
   description: "Welcome back.",
   email: "Email",
   emailPlaceholder: "e.g. name@company.com",

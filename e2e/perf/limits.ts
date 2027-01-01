@@ -179,3 +179,36 @@ export const verdict = (check: SpeedCheck, first?: SpeedCheck): string => {
   const again = [...new Set(check.contentMisses.map((miss) => miss.screen))].filter((screen) => first.contentMisses.some((miss) => miss.screen === screen));
   return `${first.label} and ${check.label} both failed: a real miss. Find the cause.${again.length ? ` Over the content limit both times: ${again.join(", ")}.` : ""}`;
 };
+
+// Doc 19 §G3: the pages a stranger sees first. Content is held to the same
+// 2.5 s on every run. "Usable" is held to what it was before Part 8.2 changed
+// these pages, plus 300 ms for this machine's noise (the median of three).
+export const SIGNED_OUT_SCREENS = [
+  { screen: "Sign in", path: "/sign-in" },
+  { screen: "Sign up", path: "/sign-up" },
+];
+// Before (p82-before, 1 January 2027): 5,497 and 5,884 ms. Plus 300, rounded
+// up to 100.
+export const SIGNED_OUT_LIMIT_MS: Record<string, number> = { "Sign in": 5_800, "Sign up": 6_200 };
+
+export interface SignedOutRow {
+  screen: string;
+  contentMs: number;
+  usableMs: number;
+}
+
+export const signedOutOver = (runs: SignedOutRow[][], limits: Record<string, number> = SIGNED_OUT_LIMIT_MS) => {
+  const medians = Object.fromEntries(
+    SIGNED_OUT_SCREENS.map(({ screen }) => {
+      const times = runs.map((rows) => rows.find((row) => row.screen === screen)?.usableMs ?? Infinity).sort((a, b) => a - b);
+      return [screen, times[Math.floor(times.length / 2)]];
+    })
+  );
+  return {
+    medians,
+    usable: Object.entries(medians)
+      .filter(([screen, median]) => limits[screen] !== undefined && median > limits[screen])
+      .map(([screen, median]) => `${screen}: median usable ${median} ms, limit ${limits[screen]} ms`),
+    content: runs.flatMap((rows, run) => rows.filter((row) => row.contentMs > CONTENT_BUDGET_MS).map((row) => `${row.screen}, run ${run + 1}: content ${row.contentMs} ms`)),
+  };
+};

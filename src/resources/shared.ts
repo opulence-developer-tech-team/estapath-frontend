@@ -1,6 +1,9 @@
 export const sharedContent = {
   appName: "Estapath",
-  appDescription: "The AI sales assistant for property developers.",
+  // PROJECT_SPEC §1 and §15 item 1 (doc 19 §E): on sign in and sign up, in
+  // the page title, in a shared link's preview and in both READMEs.
+  tagline: "The AI sales and collections assistant for property developers.",
+  homeTitle: "Estapath: the AI sales and collections assistant for property developers",
   genericError: "Something went wrong. Please try again.",
   networkError: "Network error. Please check your internet connection.",
   // The API answered 503 or didn't answer in time (P2-FIX); same words as the API.

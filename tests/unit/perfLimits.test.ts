@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
+import { ContentRow, contentMisses, medianOverLimit, PHONE_RUNS, profileMedians, recheckRefused, revisits, SERVER_FIRST_SCREENS, SIGNED_OUT_LIMIT_MS, signedOutOver, SpeedCheck, usableMedians, USABLE_LIMIT_MS, usableOverLimit, UsableRow, verdict } from "../../e2e/perf/limits";
 import { readVmStat } from "../../e2e/perf/machine";
 import { PHONE_4G, runFile } from "../../e2e/perf/perf.config";
 
@@ -222,5 +222,25 @@ describe("the 4G profile", () => {
     expect(new Set([...slow, ...fast, runFile("x", "desktop", 0)]).size).toBe(7);
     for (const file of fast) expect(file).toMatch(/perf-results\/4g\/x-[123]-phone-4g\.json$/);
     for (const file of slow) expect(file).toMatch(/perf-results\/x-[123]-phone\.json$/);
+  });
+});
+
+// Doc 19 §G3: sign in and sign up.
+describe("the signed-out pages", () => {
+  const run = (signIn: number, signUp: number, contentMs = 1000) => [
+    { screen: "Sign in", contentMs, usableMs: signIn },
+    { screen: "Sign up", contentMs, usableMs: signUp },
+  ];
+
+  it("holds each to what it was before Part 8.2, plus 300 ms", () => {
+    expect(SIGNED_OUT_LIMIT_MS["Sign in"]).toBeLessThanOrEqual(5_800);
+    expect(SIGNED_OUT_LIMIT_MS["Sign up"]).toBeLessThanOrEqual(6_200);
+  });
+
+  it("judges usable by the median of the three, and content on every run", () => {
+    const fine = signedOutOver([run(5500, 5900), run(7000, 5900), run(5600, 5900)]);
+    expect(fine).toEqual({ medians: { "Sign in": 5600, "Sign up": 5900 }, usable: [], content: [] });
+    expect(signedOutOver([run(5900, 5900), run(7000, 5900), run(5600, 5900)]).usable).toEqual(["Sign in: median usable 5900 ms, limit 5800 ms"]);
+    expect(signedOutOver([run(5500, 5900), run(5500, 5900, 2501), run(5500, 5900)]).content).toEqual(["Sign in, run 2: content 2501 ms", "Sign up, run 2: content 2501 ms"]);
   });
 });

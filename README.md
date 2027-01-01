@@ -2,7 +2,9 @@
 
 # estapath-frontend
 
-The Estapath web app (Next.js 16). The API, the project spec, progress, the runbook and the architecture docs live in the backend repository, **estapath-backend**. Start there:
+**Estapath: the AI sales and collections assistant for property developers.**
+
+This is its web app (Next.js 16). The API, the project spec, progress, the runbook and the architecture docs live in the backend repository, **estapath-backend**. Start there:
 
 - `estapath-backend/PROJECT_SPEC.md`: what Estapath is
 - `estapath-backend/PROGRESS.md`: what is built
@@ -16,7 +18,7 @@ Clone both repositories side by side (`estapath-backend/` and `estapath-frontend
 ```bash
 nvm use                      # Node 24
 npm ci
-cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:4000
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:4000, APP_URL=http://localhost:3000
 npm run dev                  # http://localhost:3000
 ```
 

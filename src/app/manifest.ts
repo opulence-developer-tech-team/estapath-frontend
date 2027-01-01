@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: sharedContent.appName,
     short_name: sharedContent.appName,
-    description: sharedContent.appDescription,
+    description: sharedContent.tagline,
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

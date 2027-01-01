@@ -52,7 +52,7 @@ export default defineConfig({
       url: E2E.appUrl + "/sign-in",
       timeout: 600_000,
       reuseExistingServer: false,
-      env: { NEXT_PUBLIC_API_URL: E2E.apiUrl },
+      env: { NEXT_PUBLIC_API_URL: E2E.apiUrl, APP_URL: E2E.appUrl },
     },
   ],
 });

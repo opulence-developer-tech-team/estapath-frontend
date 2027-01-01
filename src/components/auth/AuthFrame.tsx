@@ -6,12 +6,13 @@ import { AuthFrameProps } from "@/types/auth";
 // Every account page (sign-in, sign-up, verify email, forgot and reset
 // password, accept invitation) and the staff console's sign-in (UI-M C).
 // - From 1024 px: split. A brand-green panel (white text 7.6:1, the light
-//   tint #e6f0ec 6.7:1) with the logo, the headline and three value points;
+//   tint #e6f0ec 6.7:1) with the logo, the tagline and three value points;
 //   the form on the right.
 // - 640–1023 px: a brand band above the form (data-auth-tablet="band"). The
 //   narrower side panel is the alternative (data-auth-tablet="panel"); both
 //   are in the design shots, the band is used.
-// - Phones: no panel; the logo above the form, nothing heavy to load.
+// - Phones: no panel; the logo and the tagline above the form, nothing
+//   heavy to load.
 export default function AuthFrame({ children, staff = false }: AuthFrameProps) {
   const title = staff ? authPanelContent.staffTitle : authPanelContent.title;
   const text = staff ? authPanelContent.staffText : authPanelContent.text;
@@ -53,8 +54,9 @@ export default function AuthFrame({ children, staff = false }: AuthFrameProps) {
         {!staff && <p className="hidden text-body-m text-ce6f0ec lg:block authpanel:block">{authPanelContent.footer}</p>}
       </aside>
       <main className="flex flex-1 flex-col items-center px-4 py-8 sm:px-8 sm:py-12 lg:justify-center lg:px-12 authpanel:justify-center">
-        <div className="mb-8 sm:hidden">
+        <div className="mb-6 flex flex-col items-center gap-2.5 sm:hidden">
           <AppLogo />
+          {!staff && <p className="max-w-xs text-center text-c14 text-c5b6b80">{authPanelContent.title}</p>}
         </div>
         {children}
       </main>
