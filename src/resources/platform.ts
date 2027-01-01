@@ -1,5 +1,6 @@
 import { ROUTES } from "@/constants/auth";
 import { NavItem } from "@/types/shared";
+import { FirstHourMoment } from "@/utils/enum";
 
 export const platformContent = {
   // The staff console's own sign-in (UI-M C): staff can't mistake it for a
@@ -17,6 +18,23 @@ export const platformContent = {
   listTitle: "Companies",
   columns: { company: "Company", market: "Market", users: "Users", created: "Created", ai: "AI this month", status: "Status" },
   aiSpend: (spent: string, allowance: string) => `${spent} of ${allowance}`,
+  firstHour: "First hour",
+  ofCompany: (company: string) => `of ${company}`,
+  firstHourOf: (company: string) => `First hour of ${company}`,
+  firstHourHelp: "Times from its activity log. No names and no amounts.",
+  firstHourStart: { signedUp: "Signed up", madeByStaff: "Made by our staff", ownerJoined: "The owner accepted the invitation" },
+  firstHourMoments: {
+    [FirstHourMoment.Estate]: "First estate",
+    [FirstHourMoment.Plot]: "First plot",
+    [FirstHourMoment.Plan]: "First payment plan",
+    [FirstHourMoment.Payment]: "First payment recorded",
+    [FirstHourMoment.ImportedPayment]: "First payments imported",
+  },
+  firstHourNotYet: "Not yet",
+  firstHourNever: (days: number) => `Not in the first ${days} days`,
+  firstHourAfter: (time: string) => `After ${time.toLowerCase()}`,
+  firstHourTotal: (time: string) => `${time} from the start to the first payment.`,
+  firstHourNote: "It starts when the sign-up form is sent, so filling in the form isn't counted.",
   changeAllowance: "AI allowance",
   allowancePrompt: (name: string, current: string) => `Monthly Estapath AI allowance for ${name}, in US dollars (now ${current}). 0 pauses its AI.`,
   badAllowance: "Enter an amount in US dollars between 0 and 10,000, with at most two decimal places.",

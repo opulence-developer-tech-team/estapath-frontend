@@ -9,6 +9,8 @@ export const PLATFORM_API = {
   SUPPORT_GRANTS: "/platform-admin/support/grants",
 } as const;
 
+export const firstHourApi = (organizationId: string) => `/platform-admin/organizations/${organizationId}/first-hour`;
+
 // One organisation's team, read-only, under a support grant.
 export const supportTeamApi = (organizationId: string) => `/platform-admin/support/organizations/${organizationId}/team`;
 export const supportTeamPage = (organizationId: string) => `/platform-admin/support/${organizationId}`;

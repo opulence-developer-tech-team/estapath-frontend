@@ -45,3 +45,12 @@ export enum AuditLogKind {
   Organization = "organization",
   Platform = "platform",
 }
+
+// Mirrors FirstHourMoment in estapath-backend/src/platformAdmin/enum.ts.
+export enum FirstHourMoment {
+  Estate = "estate",
+  Plot = "plot",
+  Plan = "plan",
+  Payment = "payment",
+  ImportedPayment = "imported_payment",
+}

@@ -1,5 +1,5 @@
 import { AuditAction, AuditEntity } from "@/utils/auditEnum";
-import { ActorType, AiLimitLevel, InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
+import { ActorType, AiLimitLevel, FirstHourMoment, InvitationStatus, OrganizationStatus, Permission, PlatformAdminRole, Role, ServiceHealth, SupportGrantStatus, UserStatus } from "@/utils/enum";
 
 // Mirrors IPublicUser in estapath-backend/src/user/interface.ts.
 export interface PublicUser {
@@ -134,8 +134,25 @@ export interface PublicPlatformAdmin {
 
 export interface PlatformOrganizationRow extends PublicOrganization {
   users: number;
+  hasFirstHour: boolean;
   // This month's Estapath AI spend against the organisation's allowance.
   ai: { plan: string; allowanceMicroUsd: number; spentMicroUsd: number };
+}
+
+// GET /platform-admin/organizations/:id/first-hour: times only (19 §F2).
+export interface FirstHour {
+  createdAt: string;
+  madeByStaff: boolean;
+  // Null until the owner of a company our staff made accepts the invitation.
+  startedAt: string | null;
+  moments: { moment: FirstHourMoment; at: string | null }[];
+  days: number;
+  isOver: boolean;
+}
+
+export interface FirstHourSheetProps {
+  organization: PlatformOrganizationRow;
+  onClose: () => void;
 }
 
 // GET /platform-admin/organizations (paged, newest first).

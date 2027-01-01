@@ -1,6 +1,7 @@
 "use client";
 
 import { SubmitEvent, useCallback, useEffect, useRef, useState } from "react";
+import FirstHourSheet from "@/components/platform/FirstHourSheet";
 import Button from "@/components/shared/Button";
 import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
@@ -37,6 +38,7 @@ export default function OrganizationsPanel() {
   const [search, setSearch] = useState("");
   const organizations = listing?.organizations ?? [];
   const pages = listing ? Math.max(1, Math.ceil(listing.total / listing.pageSize)) : 1;
+  const [timed, setTimed] = useState<PlatformOrganizationRow | null>(null);
   const [markets, setMarkets] = useState<PublicMarket[]>([]);
   // UI-M: a success is a snackbar, not a notice in the page.
   const snackbar = useSnackbar();
@@ -167,7 +169,14 @@ export default function OrganizationsPanel() {
                   return (
                     <li key={organization.id} className={`flex flex-col gap-3 p-4 md:grid md:items-center md:gap-4 md:px-5 ${ROW_GRID}`}>
                       <div className="flex min-w-0 items-start justify-between gap-3 md:block">
-                        <p className="text-c16 font-inter-600 wrap-break-word text-c0f172a">{organization.name}</p>
+                        <div className="min-w-0">
+                          <p className="text-c16 font-inter-600 wrap-break-word text-c0f172a">{organization.name}</p>
+                          {organization.hasFirstHour && (
+                            <button type="button" onClick={() => setTimed(organization)} className="-ml-2 min-h-12 rounded-c12 px-2 text-c14 font-inter-600 text-c0f172a underline underline-offset-4 hover:bg-cf1f5f9">
+                              {platformContent.firstHour} <span className="sr-only">{platformContent.ofCompany(organization.name)}</span>
+                            </button>
+                          )}
+                        </div>
                         <span className="md:hidden">
                           <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
                         </span>
@@ -221,6 +230,8 @@ export default function OrganizationsPanel() {
             </nav>
           )}
         </section>
+
+        {timed && <FirstHourSheet organization={timed} onClose={() => setTimed(null)} />}
 
         {canChange && (
         <form onSubmit={handleCreate} className="flex flex-col gap-5 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
