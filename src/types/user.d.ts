@@ -12,6 +12,8 @@ export interface PublicUser {
   status: UserStatus;
   emailVerified: boolean;
   lastLoginAt?: string;
+  // This person hid the setup checklist on their Home (doc 19 §B).
+  checklistHidden: boolean;
   createdAt: string;
 }
 

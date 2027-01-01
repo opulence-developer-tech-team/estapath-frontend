@@ -42,7 +42,7 @@ export default function AppShell({ children, pending = false }: AppShellProps) {
   const { user, organization } = useSelector((state: RootState) => state.auth);
   const { sendHttpRequest, isLoading } = useHttp();
   const [moreOpen, setMoreOpen] = useState(false);
-  const nav = useMemo(() => (user ? navigationFor(user) : null), [user]);
+  const nav = useMemo(() => (user ? navigationFor(user, organization?.settingUp) : null), [user, organization?.settingUp]);
   // Doc 18 §B: the bar's screens are fetched ahead, then More's; Settings' are not.
   const screens = useMemo(() => (nav ? [...nav.primary, ...nav.more.filter((section) => !section.title).flatMap((section) => section.items)].map((item) => item.href) : []), [nav]);
   const moreActive = Boolean(nav?.more.some((section) => section.items.some((item) => isActive(pathname, item))));

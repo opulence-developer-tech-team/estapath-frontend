@@ -58,6 +58,25 @@ export interface SetupReadyProps {
   setup: Setup;
 }
 
+// The checklist on Home (19 §B).
+export interface ChecklistProps {
+  setup: Setup;
+  // Once a payment exists it is one line, opened with a tap.
+  asLine: boolean;
+  // Opened from the menu, by a person who had hidden it.
+  opened?: boolean;
+  onChanged: () => void;
+}
+
+export interface ChecklistRowProps {
+  step: SetupStep;
+  state: SetupStepState;
+  label?: string;
+  href?: string;
+  busy?: boolean;
+  onSkip: (step: SetupStep, skipped: boolean) => void;
+}
+
 export interface SetupProgressProps {
   done: number;
   total: number;

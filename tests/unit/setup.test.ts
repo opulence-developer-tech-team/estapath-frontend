@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setupWords } from "@/lib/setupWords";
 import { Setup } from "@/types/setup";
-import { DepositType, InstalmentAmountRule, SetupStep, SetupStepState } from "@/utils/enum";
+import { DepositType, InstalmentAmountRule, Role, SetupStep, SetupStepState } from "@/utils/enum";
+import { checklistView, stepHref } from "@/utils/checklist";
+import { navigationFor } from "@/utils/navigation";
 import { planExample } from "@/utils/planExample";
 import { firstPaymentAction, missingStep, nothingToSetUp } from "@/utils/setup";
 
@@ -40,6 +42,54 @@ describe("the first payment's button (correction 9)", () => {
     expect(firstPaymentAction({ buyer, sale: null }).href).toContain("b1");
     // The sale's own buyer, who needn't be the newest one.
     expect(firstPaymentAction({ buyer, sale: { id: "s1", buyerId: "b2" } })).toMatchObject({ label: "Record the payment", href: "/payments/new?buyerId=b2&saleId=s1" });
+  });
+});
+
+describe("the checklist on Home (19 §B)", () => {
+  const { Done, Open, Skipped, Later } = SetupStepState;
+  const states: [SetupStep, SetupStepState][] = [
+    [SetupStep.Company, Done],
+    [SetupStep.Estate, Done],
+    [SetupStep.Units, Done],
+    [SetupStep.Plan, Done],
+    [SetupStep.FirstPayment, Open],
+    [SetupStep.Team, Skipped],
+    [SetupStep.PropertyInfo, Open],
+    [SetupStep.SalesAi, Later],
+    [SetupStep.Campaign, Later],
+    [SetupStep.ReceiptDetails, Done],
+    [SetupStep.Import, Open],
+  ];
+  const list = (more: Partial<Setup> = {}): Setup => ({ ...at({}), steps: states.map(([step, state]) => ({ step, state })), next: SetupStep.FirstPayment, estate: { id: "e1", name: "Palm", examplePriceMinor: null }, ...more });
+
+  it("counts what is done, and lists the next three that are still to do", () => {
+    const view = checklistView(list());
+    expect(view).toMatchObject({ done: 5, total: 11, canHide: true });
+    expect(view.coming.map(({ step }) => step)).toEqual([SetupStep.PropertyInfo, SetupStep.SalesAi, SetupStep.Campaign]);
+  });
+  it("can't be hidden while the company can't sell yet", () => {
+    const steps = list().steps.map((one) => (one.step === SetupStep.Plan ? { ...one, state: Open } : one));
+    expect(checklistView(list({ steps, next: SetupStep.Plan })).canHide).toBe(false);
+  });
+  it("opens the normal screen of each step, on the company's estate", () => {
+    expect(stepHref(SetupStep.PropertyInfo, list())).toBe("/estates/e1/information");
+    expect(stepHref(SetupStep.SalesAi, list())).toBe("/estates/e1/ai");
+    expect(stepHref(SetupStep.Import, list())).toBe("/imports/new?estateId=e1");
+    expect(stepHref(SetupStep.FirstPayment, list())).toBe("/buyers/new");
+    expect(stepHref(SetupStep.Units, list())).toBe("/setup");
+  });
+  it("is in the menu only for an Owner who hid it while setting up", () => {
+    const has = (user: Parameters<typeof navigationFor>[0], settingUp?: boolean) => {
+      const nav = navigationFor(user, settingUp);
+      const inMore = nav.more.some((section) => section.items.some(({ label }) => label === "Setup checklist"));
+      expect(nav.all.some(({ label }) => label === "Setup checklist")).toBe(inMore);
+      return inMore;
+    };
+    const owner = { role: Role.OwnerAdmin, permissions: [] };
+    expect(has({ ...owner, checklistHidden: true }, true)).toBe(true);
+    expect(has({ ...owner, checklistHidden: true }, false)).toBe(false);
+    expect(has({ ...owner, checklistHidden: false }, true)).toBe(false);
+    expect(has({ role: Role.SalesRep, permissions: [], checklistHidden: true }, true)).toBe(false);
   });
 });
 

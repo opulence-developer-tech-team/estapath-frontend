@@ -1,5 +1,5 @@
 import { ROUTES } from "@/constants/auth";
-import { OWNER_NAV, REP_NAV, REP_PAYMENTS_NAV, navigationContent } from "@/resources/navigation";
+import { OWNER_NAV, REP_NAV, REP_PAYMENTS_NAV, SETUP_CHECKLIST_NAV, navigationContent } from "@/resources/navigation";
 import { AppNavigation, NavItem } from "@/types/shared";
 import { PublicUser, SignedInAccount } from "@/types/user";
 import { Permission, Role } from "@/utils/enum";
@@ -30,14 +30,16 @@ const SETTINGS: string[] = [ROUTES.SETTINGS_TEAM, ROUTES.SETTINGS_ORGANIZATION, 
 // - Sales rep: Today (their home, Phase 6), Buyers, Inspections, Collections; a rep who may record
 //   payments has Payments instead of Inspections (Inspections moves to More).
 // Nothing is lost: every page of the full menu is in the bar or in More.
-export const navigationFor = (user: Pick<PublicUser, "role" | "permissions">): AppNavigation => {
+// `settingUp`: an Owner who hid the checklist finds it after Home, or in More.
+export const navigationFor = (user: Pick<PublicUser, "role" | "permissions"> & Partial<Pick<PublicUser, "checklistHidden">>, settingUp = false): AppNavigation => {
   if (user.role === Role.OwnerAdmin) {
+    const checklist = settingUp && user.checklistHidden ? [SETUP_CHECKLIST_NAV] : [];
     const primary = pick(OWNER_NAV, [ROUTES.DASHBOARD, ROUTES.BUYERS, ROUTES.PAYMENTS, ROUTES.COLLECTIONS]);
     return {
-      all: OWNER_NAV,
+      all: [OWNER_NAV[0], ...checklist, ...OWNER_NAV.slice(1)],
       primary,
       more: [
-        { items: pick(OWNER_NAV, [ROUTES.TODAY, ROUTES.PERFORMANCE, ROUTES.INSPECTIONS, ROUTES.ESTATES, ROUTES.CAMPAIGNS, ROUTES.IMPORTS]) },
+        { items: checklist.concat(pick(OWNER_NAV, [ROUTES.TODAY, ROUTES.PERFORMANCE, ROUTES.INSPECTIONS, ROUTES.ESTATES, ROUTES.CAMPAIGNS, ROUTES.IMPORTS])) },
         { title: navigationContent.settings, items: pick(OWNER_NAV, SETTINGS) },
       ],
     };

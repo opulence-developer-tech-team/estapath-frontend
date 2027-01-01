@@ -1,4 +1,5 @@
-import { ServerData } from "@/types/serverData";
+import { ServerData, ServerScreenProps } from "@/types/serverData";
+import { SetupAnswer } from "@/types/setup";
 import { BuyerSummary, StageCounts } from "@/types/buyer";
 import { PublicInspection } from "@/types/inspection";
 import { OverdueSale } from "@/types/collections";
@@ -63,6 +64,15 @@ export interface DashboardSummary {
     unassigned?: DashboardList<BuyerSummary>;
   };
   recentBuyers: BuyerSummary[];
+}
+
+// Home's server data: the figures, and for a company still setting up, what
+// is left to do (null: not asked, or read in the browser).
+export type HomeData = [DashboardSummary, SetupAnswer | null];
+
+export interface HomePanelProps extends ServerScreenProps<HomeData> {
+  // Opened from the menu's "Setup checklist".
+  openChecklist?: boolean;
 }
 
 export interface KeyNumbersProps {

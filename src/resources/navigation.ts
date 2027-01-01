@@ -1,4 +1,5 @@
 import { ROUTES } from "@/constants/auth";
+import { CHECKLIST_PAGE } from "@/constants/setup";
 import { NavItem } from "@/types/shared";
 import { IconName } from "@/utils/enum";
 
@@ -32,6 +33,10 @@ export const OWNER_NAV: NavItem[] = [
   { href: ROUTES.SETTINGS_SUPPORT, label: "Support access", icon: IconName.Support },
   { href: ROUTES.SETTINGS_SECURITY, label: "Security", icon: IconName.Shield },
 ];
+
+// For an Owner who hid the checklist while the company is still setting up
+// (doc 19 §B).
+export const SETUP_CHECKLIST_NAV: NavItem = { href: CHECKLIST_PAGE, label: "Setup checklist", icon: IconName.Settings };
 
 // A sales rep who may record or verify payments also gets Payments, after Buyers.
 export const REP_PAYMENTS_NAV: NavItem = { href: ROUTES.PAYMENTS, label: "Payments", icon: IconName.Money };

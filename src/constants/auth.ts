@@ -51,6 +51,7 @@ export const AUTH_API = {
   LOGOUT: "/auth/logout",
   LOGOUT_EVERYWHERE: "/auth/logout-everywhere",
   ME: "/auth/me",
+  FIRST_STEPS: "/auth/me/first-steps",
   REQUEST_PASSWORD_RESET: "/auth/request-password-reset",
   RESET_PASSWORD: "/auth/reset-password",
   MARKETS: "/markets",
