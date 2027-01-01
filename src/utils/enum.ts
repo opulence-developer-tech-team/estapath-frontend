@@ -19,3 +19,4 @@ export * from "@/utils/enums/today";
 export * from "@/utils/enums/metrics";
 export * from "@/utils/enums/setup";
 export * from "@/utils/enums/googleSignIn";
+export * from "@/utils/enums/tour";

@@ -8,8 +8,10 @@ export const TODAY_API = {
 
 export const openRowApi = (buyerId: string) => `${TODAY_API.BUYERS}/${buyerId}`;
 
-// ?rep=<id>: an Owner/Admin looking at someone else's list.
-export const TODAY_QUERY = { REP: "rep" } as const;
+// ?rep=<id>: an Owner/Admin looking at someone else's list. ?tour: a sales
+// rep asked to be shown around.
+export const TODAY_QUERY = { REP: "rep", TOUR: "tour" } as const;
+export const TOUR_PAGE = `${ROUTES.TODAY}?${TODAY_QUERY.TOUR}=show`;
 
 const ID = /^[a-f0-9]{24}$/;
 export const repFrom = (value: string | null | undefined) => (value && ID.test(value) ? value : undefined);

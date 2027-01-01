@@ -13,6 +13,7 @@ import ReceiptWarnings from "@/components/issuedReceipts/LazyReceiptWarnings";
 import PersonPicker from "@/components/today/PersonPicker";
 import SentSheet from "@/components/today/SentSheet";
 import TeamLines from "@/components/today/TeamLines";
+import LazyTour from "@/components/today/LazyTour";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 import { useKeptAnswers } from "@/hooks/useKeptAnswers";
 import { useHttp } from "@/hooks/useHttp";
@@ -220,6 +221,8 @@ export default function TodayScreen({ initial, pending, now }: ServerScreenProps
         </section>
       )}
       <SentSheet question={asked} onAnswered={onAnswered} onClose={() => { setAsked(null); load(); }} />
+      {/* "Did you send it?" first: two sheets are never open at once. */}
+      {!asked && <LazyTour />}
       {list.receiptsToTell.length > 0 && <ReceiptWarnings receipts={list.receiptsToTell} />}
       {list.team && <PersonPicker team={list.team} repId={repId} />}
       <FormError message={error} />

@@ -1,4 +1,4 @@
-import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, DraftState, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose, DayPurpose, PaperPurpose } from "@/utils/enum";
+import { BriefLine, BuyerStage, ContactStop, DailyAction, DailyReason, DailySection, DraftSource, DraftState, FollowUpChoice, FollowUpWhen, MessageAnswer, MessageChannel, MessageLanguage, MessagePurpose, DayPurpose, PaperPurpose, TourCard } from "@/utils/enum";
 import { ReceiptToTell } from "@/types/issuedReceipt";
 
 // Mirrors IPublicDailyList in estapath-backend/src/dailyList/interface.ts.
@@ -276,4 +276,20 @@ export interface TeamLinesProps {
 export interface PersonPickerProps {
   team: DailyTeam;
   repId?: string;
+}
+
+// A sales rep's tour (doc 19 §C).
+export interface TourSheetProps {
+  onClose: () => void;
+}
+
+export interface LaterTourProps extends TourSheetProps {
+  // From "Show me around", not by itself.
+  asked: boolean;
+}
+
+export interface TourPictureProps {
+  card: TourCard;
+  currency: string;
+  locale?: string;
 }

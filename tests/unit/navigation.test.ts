@@ -16,19 +16,19 @@ describe("navigationFor (UI-M)", () => {
   it("gives a sales rep Inspections in the bar", () => {
     const nav = navigationFor({ role: Role.SalesRep, permissions: [] });
     expect(labels(nav.primary)).toEqual(["Today", "Buyers", "Inspections", "Collections"]);
-    expect(moreLabels(nav)).toEqual(["My figures", "Dashboard", "Estates", "Security"]);
+    expect(moreLabels(nav)).toEqual(["My figures", "Dashboard", "Estates", "Show me around", "Security"]);
   });
 
   it("gives a sales rep who may record payments Payments instead of Inspections", () => {
     const nav = navigationFor({ role: Role.SalesRep, permissions: [Permission.RecordPayments] });
     expect(labels(nav.primary)).toEqual(["Today", "Buyers", "Payments", "Collections"]);
-    expect(moreLabels(nav)).toEqual(["Inspections", "My figures", "Dashboard", "Estates", "Security"]);
+    expect(moreLabels(nav)).toEqual(["Inspections", "My figures", "Dashboard", "Estates", "Show me around", "Security"]);
   });
 
   it("keeps Payments under More for a rep who only verifies", () => {
     const nav = navigationFor({ role: Role.SalesRep, permissions: [Permission.VerifyPayments] });
     expect(labels(nav.primary)).toEqual(["Today", "Buyers", "Inspections", "Collections"]);
-    expect(moreLabels(nav)).toEqual(["Payments", "My figures", "Dashboard", "Estates", "Security"]);
+    expect(moreLabels(nav)).toEqual(["Payments", "My figures", "Dashboard", "Estates", "Show me around", "Security"]);
   });
 
   it.each([

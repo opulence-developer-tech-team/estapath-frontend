@@ -1,5 +1,5 @@
 import { ROUTES } from "@/constants/auth";
-import { OWNER_NAV, REP_NAV, REP_PAYMENTS_NAV, SETUP_CHECKLIST_NAV, navigationContent } from "@/resources/navigation";
+import { OWNER_NAV, REP_NAV, REP_PAYMENTS_NAV, SETUP_CHECKLIST_NAV, SHOW_AROUND_NAV, navigationContent } from "@/resources/navigation";
 import { AppNavigation, NavItem } from "@/types/shared";
 import { PublicUser, SignedInAccount } from "@/types/user";
 import { Permission, Role } from "@/utils/enum";
@@ -51,8 +51,8 @@ export const navigationFor = (user: Pick<PublicUser, "role" | "permissions"> & P
   const primary = pick(all, [ROUTES.TODAY, ROUTES.BUYERS, records ? ROUTES.PAYMENTS : ROUTES.INSPECTIONS, ROUTES.COLLECTIONS]);
   const rest = all.filter((item) => !primary.includes(item) && !SETTINGS.includes(item.href));
   return {
-    all,
+    all: [...all, SHOW_AROUND_NAV],
     primary,
-    more: [{ items: rest }, { title: navigationContent.settings, items: pick(all, SETTINGS) }],
+    more: [{ items: [...rest, SHOW_AROUND_NAV] }, { title: navigationContent.settings, items: pick(all, SETTINGS) }],
   };
 };

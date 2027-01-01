@@ -14,6 +14,8 @@ export interface PublicUser {
   lastLoginAt?: string;
   // This person hid the setup checklist on their Home (doc 19 §B).
   checklistHidden: boolean;
+  // An invited sales rep who hasn't seen the tour (doc 19 §C).
+  tourWaiting: boolean;
   createdAt: string;
 }
 
