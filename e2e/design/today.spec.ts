@@ -6,7 +6,7 @@ import { noChecks, shotOf } from "./shot";
 import { DESIGN } from "./design.config";
 import { saveShot } from "../shotFile";
 import { holdLinks, lagosAt, letters, messageBox, openRow, openToday, qaRecords, QaBuyer, readApi, rowOf, sendLink, sheet, shown, summary, worded } from "../walkthrough/today";
-import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
+import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword, skipTour } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
 // Phase 6 (doc 15 §12): Today and the message on a buyer's page, in every
@@ -59,6 +59,7 @@ test("Phase 6 screens", async ({ browser }, testInfo) => {
   await page.getByLabel("Confirm password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Join team" }).click();
   await expect(page).toHaveURL(/\/today$/, { timeout: 60_000 });
+  await skipTour(page);
   await expect(page.getByText("Buyers given to you will appear here")).toBeVisible();
   await shot(page, project, "01-first-day");
 

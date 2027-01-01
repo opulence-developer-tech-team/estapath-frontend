@@ -6,7 +6,7 @@ import { axeViolations, clippedChoices, clippedFigures, fieldPlaceholders, small
 import { DESIGN } from "./design.config";
 import { saveShot } from "../shotFile";
 import { lagosDay, letters, qaRecords, readApi, sheet, shown } from "../walkthrough/today";
-import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
+import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword, skipTour } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
 // Phase 7 (doc 16): Performance, My figures, the list behind a figure, the
@@ -88,6 +88,7 @@ test("Phase 7 screens", async ({ browser }, testInfo) => {
     await person.page.getByLabel("Confirm password").fill(NEW_PASSWORD);
     await person.page.getByRole("button", { name: "Join team" }).click();
     await expect(person.page).toHaveURL(/\/today$/, { timeout: 60_000 });
+    await skipTour(person.page);
     return { ...person, id: (await readApi(person.context.request, "/auth/me")).user.id as string };
   };
   const [rep, other] = [await join("Oluwadamilola"), await join("Bayo")];

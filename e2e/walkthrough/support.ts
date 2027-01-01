@@ -271,6 +271,17 @@ export const newPerson = async (browser: Browser, testInfo: TestInfo, storageSta
 const REPS = [SEEDED.rep, SEEDED.rep2];
 export const homeAddress = (isRep: boolean) => (isRep ? /\/today$/ : /\/dashboard/);
 export const homeOf = (email: string) => homeAddress(REPS.includes(email));
+// Part 8.2: a new company's Owner starts in setup, and can look around first.
+export const lookAroundFirst = async (page: Page) => {
+  await expect(page).toHaveURL(/\/setup$/, { timeout: 60_000 });
+  await page.getByRole("link", { name: "Look around first" }).filter({ visible: true }).click();
+};
+// Part 8.2: an invited rep sees the tour over Today, once.
+export const skipTour = async (page: Page) => {
+  const skip = page.getByRole("button", { name: "Skip", exact: true }).filter({ visible: true });
+  await skip.click({ timeout: 60_000 });
+  await expect(skip).toHaveCount(0);
+};
 
 // The app's menu (UI-M): navTo opens a menu page (through More on a phone);
 // menuLabels lists every page the menu offers.

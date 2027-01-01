@@ -2,7 +2,7 @@ import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Browser, expect, Locator, Page, test, TestInfo } from "@playwright/test";
-import { alert, apiAs, greeting, homeAddress, isPhone, navTo, NEW_PASSWORD, newPerson, nextEmail, notice, OWN_CONNECTION, Person, qaEmail, resetResults, runId, Scenario, seedPassword, SEEDED, throttle } from "./support";
+import { alert, apiAs, greeting, homeAddress, isPhone, navTo, NEW_PASSWORD, newPerson, nextEmail, notice, OWN_CONNECTION, Person, qaEmail, resetResults, runId, Scenario, seedPassword, SEEDED, skipTour, throttle } from "./support";
 import { WALKTHROUGH } from "./walkthrough.config";
 import { DAY_MS, holdLinks, lagosAt, letters, linksHeld, messageBox, openRow, openToday, qaRecords, QaBuyer, readApi, rowOf, sendLink, sheet, shown, summary, tapsMade, toDo, worded } from "./today";
 import { clickSignOut } from "../signOut";
@@ -72,6 +72,7 @@ const joinAsRep = async (owner: Person, rep: Person, firstName: string, label: s
   await field(rep.page, "Confirm password").fill(NEW_PASSWORD);
   await button(rep.page, "Join team").click();
   await expect(rep.page).toHaveURL(homeAddress(true), { timeout: 60_000 });
+  await skipTour(rep.page);
   const { user } = await readApi(rep.context.request, "/auth/me");
   return { email, password: () => NEW_PASSWORD, firstName, lastName, isRep: true, id: user.id };
 };

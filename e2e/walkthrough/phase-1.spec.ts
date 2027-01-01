@@ -23,6 +23,8 @@ import {
   seeHeading,
   seeText,
   setOnline,
+  skipTour,
+  lookAroundFirst,
   greeting,
   homeAddress,
 } from "./support";
@@ -91,6 +93,16 @@ const expectSignedIn = async (page: Page, firstName: string, isRep = false) => {
   await seeHeading(page, greeting(firstName));
 };
 
+// A new company's Owner, after the code: setup first, then Home.
+const expectNewCompany = async (page: Page, firstName: string) => {
+  await lookAroundFirst(page);
+  await expectSignedIn(page, firstName);
+};
+
+// The one answer to a code that doesn't work, whatever the reason (19 §D9).
+const CODE_REFUSED = "That code didn't work. A code lasts 10 minutes and allows 5 tries.";
+const CODE_ASKED = "If this email is waiting for a code, a new one is on its way.";
+
 const expectSentToSignIn = async (page: Page) => {
   await expect(page).toHaveURL(/\/sign-in/);
   // Step-by-step sign-in (UI-M G): the email step.
@@ -110,7 +122,7 @@ const createCompany = async (person: Person, account: Account) => {
   await expect(person.page).toHaveURL(/\/verify-email/);
   const email = await nextEmail(account.email, before);
   await enterCode(person.page, email.code!);
-  await expectSignedIn(person.page, account.firstName);
+  await expectNewCompany(person.page, account.firstName);
 };
 
 const newAccount = (testInfo: TestInfo, scenario: string, company: string, firstName = "Ada"): Account => ({
@@ -203,26 +215,26 @@ test("1. Sign-up", async ({ browser }, testInfo) => {
     await expect(page.getByRole("button", { name: "Send a new code" })).toHaveCount(0);
   });
 
-  await s.step("Type a wrong code", "Error: the code is not correct; still on the code page", async () => {
+  await s.step("Type a wrong code", "Error: the code didn't work; still on the code page", async () => {
     const real = (await nextEmail(owner.email, codes - 1)).code!;
     await enterCode(page, real === "000000" ? "111111" : "000000");
-    await expect(alert(page)).toContainText(/not correct/i);
+    await expect(alert(page)).toContainText(CODE_REFUSED);
     await expect(page).toHaveURL(/\/verify-email/);
     return `Shown: "${await alert(page).innerText()}"`;
   });
 
-  await s.step("Wait 30 s and ask for a new code", "Button appears after the countdown; 'We sent a new code.'; a new code arrives", async () => {
+  await s.step("Wait 30 s and ask for a new code", "Button appears after the countdown; the same words for any email; a new code arrives", async () => {
     await expect(button(page, "Send a new code")).toBeVisible({ timeout: 45_000 });
     await button(page, "Send a new code").click();
-    await expect(notice(page)).toContainText("We sent a new code.");
+    await expect(notice(page)).toContainText(CODE_ASKED);
     await nextEmail(owner.email, codes);
     codes += 1;
   });
 
-  await s.step("Enter the new code", "Signed in; dashboard greets the user by first name", async () => {
+  await s.step("Enter the new code", "Signed in, in setup; Home greets the user by first name", async () => {
     const email = await nextEmail(owner.email, codes - 1);
     await enterCode(page, email.code!);
-    await expectSignedIn(page, owner.firstName);
+    await expectNewCompany(page, owner.firstName);
   }, { critical: true });
 
   await s.step("Open Company settings", "Shows the company name, Nigeria, NGN and Africa/Lagos", async () => {
@@ -244,17 +256,17 @@ test("1. Sign-up", async ({ browser }, testInfo) => {
   });
   let lockCode = "";
   const lockStarted = Date.now();
-  await s.step("Lockout: type 5 wrong codes", "Each says the code is not correct", async () => {
+  await s.step("Lockout: type 5 wrong codes", "Each says the code didn't work", async () => {
     lockCode = (await nextEmail(lock.email, 0)).code!;
     const wrong = lockCode === "123456" ? "654321" : "123456";
     for (let i = 0; i < 5; i += 1) {
       await enterCode(locker.page, wrong);
-      await expect(alert(locker.page)).toContainText(/not correct/i);
+      await expect(alert(locker.page)).toContainText(CODE_REFUSED);
     }
   });
-  await s.step("Lockout: type a 6th code, the correct one", "Refused: too many attempts, ask for a new code", async () => {
+  await s.step("Lockout: type a 6th code, the correct one", "Refused, with the same words: 5 tries are used up", async () => {
     await enterCode(locker.page, lockCode);
-    await expect(alert(locker.page)).toContainText(/too many/i);
+    await expect(alert(locker.page)).toContainText(CODE_REFUSED);
     await expect(locker.page).toHaveURL(/\/verify-email/);
     return `Shown: "${await alert(locker.page).innerText()}"`;
   });
@@ -262,36 +274,50 @@ test("1. Sign-up", async ({ browser }, testInfo) => {
     await waitUntil(lockStarted + COOLDOWN_MS);
     await expect(button(locker.page, "Send a new code")).toBeVisible({ timeout: 45_000 });
     await button(locker.page, "Send a new code").click();
-    await expect(notice(locker.page)).toContainText("We sent a new code.");
+    await expect(notice(locker.page)).toContainText(CODE_ASKED);
     const fresh = await nextEmail(lock.email, 1);
     await enterCode(locker.page, fresh.code!);
-    await expectSignedIn(locker.page, lock.firstName);
+    await expectNewCompany(locker.page, lock.firstName);
   });
   await s.shot(locker.page, "lockout-recovered");
   await locker.context.close();
 
   const visitor = await newPerson(browser, testInfo);
-  await s.step("Sign up with an email that already has an account", "Error: account exists, please sign in; no code page", async () => {
+  // 19 §D9: the screen tells nobody that an email has an account; its inbox is told.
+  await s.step("Sign up with an email that already has an account", "The same code page as anyone; no code is sent, and an email tells the account's owner", async () => {
+    const before = inboxCount(owner.email);
     await fillSignUp(visitor.page, { ...owner, company: `QA Duplicate ${ID}` });
     await button(visitor.page, "Create account").click();
-    await expect(alert(visitor.page)).toContainText(/already exists/i);
-    await expect(visitor.page).toHaveURL(/\/sign-up/);
+    await expect(visitor.page).toHaveURL(/\/verify-email/);
+    await seeText(visitor.page, owner.email);
+    const told = await nextEmail(owner.email, before);
+    expect(told.code).toBeNull();
+    await enterCode(visitor.page, "000000");
+    await expect(alert(visitor.page)).toContainText(CODE_REFUSED);
     return `Shown: "${await alert(visitor.page).innerText()}"`;
   });
-  await s.step("Sign up again with an email still waiting for its code (under 24 hours)", "Same error: only an account left unverified for over 24 hours can be taken over", async () => {
+  await s.step("Sign up again with an email still waiting for its code", "The same code page; the newest sign-up counts, and its code signs in", async () => {
     const waiting = qaEmail("waiting", testInfo.project.name, ID);
     await fillSignUp(visitor.page, { ...owner, email: waiting, company: `QA Waiting ${ID}` });
     await button(visitor.page, "Create account").click();
     await expect(visitor.page).toHaveURL(/\/verify-email/);
+    await nextEmail(waiting, 0);
+    await waitUntil(Date.now() + COOLDOWN_MS);
     await fillSignUp(visitor.page, { ...owner, email: waiting, company: `QA Waiting Again ${ID}` });
     await button(visitor.page, "Create account").click();
-    await expect(alert(visitor.page)).toContainText(/already exists/i);
-    return "The 24-hour takeover and the 7-day clean-up are covered by API tests (time can't pass in a walkthrough).";
+    await expect(visitor.page).toHaveURL(/\/verify-email/);
+    await enterCode(visitor.page, (await nextEmail(waiting, 1)).code!);
+    await expectNewCompany(visitor.page, owner.firstName);
+    await navTo(visitor.page, "Company");
+    await expect(field(visitor.page, "Company name")).toHaveValue(`QA Waiting Again ${ID}`);
+    await signOut(visitor.page);
+    return "The 7-day clean-up is covered by API tests (time can't pass in a walkthrough).";
   });
-  await s.step("Sign up with a seeded demo owner's email", "Same error", async () => {
+  await s.step("Sign up with a seeded demo owner's email", "The same code page as anyone", async () => {
     await fillSignUp(visitor.page, { ...owner, email: SEEDED.owner, company: `QA Duplicate ${ID}` });
     await button(visitor.page, "Create account").click();
-    await expect(alert(visitor.page)).toContainText(/already exists/i);
+    await expect(visitor.page).toHaveURL(/\/verify-email/);
+    await seeText(visitor.page, SEEDED.owner);
   });
 
   const upper = newAccount(testInfo, "upper", `QA Upper ${ID}`, "Bola");
@@ -304,7 +330,7 @@ test("1. Sign-up", async ({ browser }, testInfo) => {
     await seeText(visitor.page, upper.email);
     const code = (await nextEmail(upper.email, 0)).code!;
     await enterCode(visitor.page, code);
-    await expectSignedIn(visitor.page, upper.firstName);
+    await expectNewCompany(visitor.page, upper.firstName);
   });
   await s.step("Sign out and sign in with the lower-case email", "Signed in: it is the same account", async () => {
     await signOut(visitor.page);
@@ -357,7 +383,7 @@ test("2. Login and logout", async ({ browser }, testInfo) => {
     await expect(page).toHaveURL(/\/verify-email/);
     const code = (await nextEmail(unverified.email, 1)).code!;
     await enterCode(page, code);
-    await expectSignedIn(page, unverified.firstName);
+    await expectNewCompany(page, unverified.firstName);
     await signOut(page);
   });
 
@@ -462,6 +488,7 @@ test("3. Team", async ({ browser }, testInfo) => {
     await field(repPerson.page, "Confirm password").fill(rep.password);
     await button(repPerson.page, "Join team").click();
     await expectSignedIn(repPerson.page, rep.firstName, true);
+    await skipTour(repPerson.page);
   }, { critical: true });
 
   await s.step("Rep signs out and signs in again", "Today", async () => {
@@ -473,10 +500,10 @@ test("3. Team", async ({ browser }, testInfo) => {
   // Phase 2 added Estates (read only for reps); Phase 3 added Buyers and Inspections.
   // Collections joined every role's menu in P4-S4 (a rep sees their own
   // buyers' collections); a rep without payment permissions has no Payments.
-  await s.step("Rep's menu", "Only Today, Buyers, Collections, Inspections, Dashboard, Estates and Security", async () => {
+  await s.step("Rep's menu", "Only Today, Buyers, Collections, Inspections, Dashboard, Estates, Security and Show me around", async () => {
     // UI-M: on a phone some are under More, so compare the set.
     const links = await menuLabels(repPerson.page);
-    expect([...links].sort()).toEqual(["Buyers", "Collections", "Dashboard", "Estates", "Inspections", "My figures", "Security", "Today"]);
+    expect([...links].sort()).toEqual(["Buyers", "Collections", "Dashboard", "Estates", "Inspections", "My figures", "Security", "Show me around", "Today"]);
   });
   await s.step("Rep types the Team, Company and Support access addresses", "Each says 'You do not have access to this.'; no team data", async () => {
     for (const address of ["/settings/team", "/settings/organization", "/settings/support-access"]) {
@@ -659,13 +686,13 @@ test("4. Password reset", async ({ browser }, testInfo) => {
   }, { critical: true });
   const knownPageText = await page.locator("main, body").first().innerText();
 
-  await s.step("Enter a wrong code with a new password", "Error: the code is not correct", async () => {
+  await s.step("Enter a wrong code with a new password", "Error: the code didn't work", async () => {
     const real = (await nextEmail(account.email, sent - 1)).code!;
     await field(page, "Code").fill(real === "000000" ? "111111" : "000000");
     await field(page, "New password").fill(CHANGED_PASSWORD);
     await field(page, "Confirm new password").fill(CHANGED_PASSWORD);
     await button(page, "Change password").click();
-    await expect(alert(page)).toContainText(/not correct/i);
+    await expect(alert(page)).toContainText(CODE_REFUSED);
   });
   await s.step("Enter the right code", "Sign-in page: 'Password changed. Sign in with your new password.'", async () => {
     const real = (await nextEmail(account.email, sent - 1)).code!;
@@ -844,7 +871,7 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await findOrg(newOrg);
   });
   const ngozi = await newPerson(browser, testInfo);
-  await s.step("The new owner accepts the invitation", "Joins as Owner/Admin and sees the owner menu", async () => {
+  await s.step("The new owner accepts the invitation", "Joins as Owner/Admin, in setup, and sees the owner menu", async () => {
     const link = (await nextEmail(newOwner, 0)).link!;
     await ngozi.page.goto(link);
     await seeHeading(ngozi.page, `Join ${newOrg}`);
@@ -853,7 +880,7 @@ test("6. Platform admin", async ({ browser }, testInfo) => {
     await field(ngozi.page, "Password").fill(NEW_PASSWORD);
     await field(ngozi.page, "Confirm password").fill(NEW_PASSWORD);
     await button(ngozi.page, "Join team").click();
-    await expectSignedIn(ngozi.page, "Ngozi");
+    await expectNewCompany(ngozi.page, "Ngozi");
     expect(await menuLabels(ngozi.page)).toContain("Team");
   });
   await s.step("The header shows the company and the role (phone too)", "Company name and 'Owner/Admin' visible beside the account menu (phone) or Sign out", async () => {
@@ -1034,7 +1061,7 @@ test("7. Real-user behaviour on forms", async ({ browser }, testInfo) => {
 
   // Sign-up.
   const dbl = newAccount(testInfo, "doubleclick", `QA Double ${ID}`, "Femi");
-  await s.step("Sign-up: double-click Create account", "One account; code page; no 'already exists' error", async () => {
+  await s.step("Sign-up: double-click Create account", "One account; code page; one email", async () => {
     await fillSignUp(page, dbl);
     await button(page, "Create account").dblclick();
     await expect(page).toHaveURL(/\/verify-email/);
@@ -1047,7 +1074,7 @@ test("7. Real-user behaviour on forms", async ({ browser }, testInfo) => {
     const code = (await nextEmail(dbl.email, 0)).code!;
     await field(page, "Code").fill(code);
     await button(page, "Verify email").dblclick();
-    await expectSignedIn(page, dbl.firstName);
+    await expectNewCompany(page, dbl.firstName);
   });
   await s.step("Back after verifying", "Doesn't show the code form as if unverified, or the user is still signed in", async () => {
     await page.goBack();
@@ -1345,17 +1372,18 @@ test("1b. Expired code", async ({ browser }, testInfo) => {
       return `Waited until ${Math.round((Date.now() - startedAt) / 60000)} minutes after the code was sent.`;
     }
   );
-  await s.step("Enter the expired code", "Error: the code has expired, ask for a new one", async () => {
+  await s.step("Enter the expired code", "Refused, saying that a code lasts 10 minutes", async () => {
     const code = (await nextEmail(email, 0)).code!;
     await enterCode(person.page, code);
-    await expect(alert(person.page)).toContainText(/expired/i);
+    await expect(alert(person.page)).toContainText(CODE_REFUSED);
     return `Shown: "${await alert(person.page).innerText()}"`;
   });
   await s.step("Ask for a new code and use it", "Signed in", async () => {
     await button(person.page, "Send a new code").click();
-    await expect(notice(person.page)).toContainText("We sent a new code.");
+    await expect(notice(person.page)).toContainText(CODE_ASKED);
     const fresh = await nextEmail(email, 1);
     await enterCode(person.page, fresh.code!);
+    await lookAroundFirst(person.page);
     await expect(person.page).toHaveURL(/\/dashboard/);
   });
   await s.shot(person.page, "expired-then-verified");

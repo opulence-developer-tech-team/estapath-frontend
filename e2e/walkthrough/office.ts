@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { expect, Locator, Page, TestInfo } from "@playwright/test";
-import { alert, greeting, homeAddress, navTo, NEW_PASSWORD, nextEmail, notice, openMainAction, Person, qaEmail, runId, seedPassword, SEEDED } from "./support";
+import { alert, greeting, homeAddress, lookAroundFirst, navTo, NEW_PASSWORD, nextEmail, notice, openMainAction, Person, qaEmail, runId, seedPassword, SEEDED, skipTour } from "./support";
 import { letters, readApi, shown } from "./today";
 
 // What an Owner and a rep do in the office, shared by the walkthroughs of
@@ -69,6 +69,7 @@ export const joinAsRep = async (owner: Person, rep: Person, firstName: string, t
   await field(rep.page, "Confirm password").fill(NEW_PASSWORD);
   await button(rep.page, "Join team").click();
   await expect(rep.page).toHaveURL(homeAddress(true), { timeout: 60_000 });
+  await skipTour(rep.page);
   const { user } = await readApi(rep.context.request, "/auth/me");
   return { email, password: () => NEW_PASSWORD, firstName, lastName, isRep: true, id: user.id };
 };
@@ -87,6 +88,7 @@ export const newCompany = async (page: Page, name: string, email: string) => {
   await expect(page).toHaveURL(/\/verify-email/);
   await field(page, "Code").fill((await nextEmail(email, 0)).code!);
   await button(page, "Verify email").click();
+  await lookAroundFirst(page);
   await expect(heading1(page, greeting("Ada"))).toBeVisible();
 };
 

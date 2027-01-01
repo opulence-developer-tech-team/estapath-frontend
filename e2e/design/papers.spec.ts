@@ -6,7 +6,7 @@ import { DESIGN } from "./design.config";
 import { noChecks, shotOf } from "./shot";
 import { withoutLeaving, withShareSheet } from "../shareSheet";
 import { saveShot } from "../shotFile";
-import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
+import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword, skipTour } from "../walkthrough/support";
 import { lagosAt, lagosDay, letters, qaRecords, readApi, sheet, shown } from "../walkthrough/today";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 import { dropReadsAtEnd } from "../helpers";
@@ -206,6 +206,7 @@ test("Phase 7b screens", async ({ browser }, testInfo) => {
   await rep.page.getByLabel("Confirm password").fill(NEW_PASSWORD);
   await rep.page.getByRole("button", { name: "Join team" }).click();
   await expect(rep.page).toHaveURL(/\/today$/, { timeout: 60_000 });
+  await skipTour(rep.page);
   const { user: them } = await readApi(rep.context.request, "/auth/me");
   const theirs = qaRecords(owner.context.request, them.id);
   const estateId = (await readApi(owner.context.request, `/sales/${longSale.id}`)).sale.estate.id as string;

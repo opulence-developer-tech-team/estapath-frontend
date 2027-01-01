@@ -77,6 +77,9 @@ export default defineConfig({
     // Doc 19 §G3: sign in and sign up, as a stranger opens them.
     { name: "phone-signed-out", testMatch: /signIn\.spec\.ts/, repeatEach: PHONE_RUNS, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "desktop-signed-out", testMatch: /signIn\.spec\.ts/, use: { viewport: { width: 1280, height: 800 } } },
+    // Doc 19 §G3: the setup, the checklist and the page that finishes with Google.
+    { name: "phone-first-hour", testMatch: /firstHour\.spec\.ts/, repeatEach: PHONE_RUNS, use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    { name: "desktop-first-hour", testMatch: /firstHour\.spec\.ts/, use: { viewport: { width: 1280, height: 800 } } },
     // After the three phone runs: each screen's median against its limit.
     { name: "phone-median", testMatch: /medians\.spec\.ts/, dependencies: ["phone"] },
   ],

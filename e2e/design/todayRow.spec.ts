@@ -4,7 +4,7 @@ import { expect, Page, test } from "@playwright/test";
 import { DESIGN } from "./design.config";
 import { noChecks, shotOf } from "./shot";
 import { holdLinks, lagosAt, letters, messageBox, openRow, openToday, qaRecords, readApi, rowOf, sheet, shown, worded } from "../walkthrough/today";
-import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword } from "../walkthrough/support";
+import { apiAs, NEW_PASSWORD, nextEmail, SEEDED, seedPassword, skipTour } from "../walkthrough/support";
 import { WALKTHROUGH } from "../walkthrough/walkthrough.config";
 
 // Today's row after a no-show, which changed after Phase 7's shots were
@@ -44,6 +44,7 @@ test("Today's row after a no-show", async ({ browser }, testInfo) => {
   await page.getByLabel("Confirm password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Join team" }).click();
   await expect(page).toHaveURL(/\/today$/, { timeout: 60_000 });
+  await skipTour(page);
 
   const { user } = await readApi(context.request, "/auth/me");
   const make = qaRecords(owner.context.request, user.id);
