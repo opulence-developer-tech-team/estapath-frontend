@@ -5,6 +5,7 @@ export enum GooglePage {
   NewCompany = "new_company",
   Password = "password",
   OtherGoogleAccount = "other_google_account",
+  TakenByAnother = "taken_by_another",
   NotConfirmed = "not_confirmed",
   NotForReps = "not_for_reps",
   Deactivated = "deactivated",

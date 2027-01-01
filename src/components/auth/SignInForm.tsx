@@ -26,6 +26,8 @@ export default function SignInForm({ google, arrival }: SignInFormProps) {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const searchParams = useSearchParams();
+  // The page asked for, kept by the API while the person was at Google.
+  const redirectTo = arrival?.returnTo ?? searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO);
   const { isLoading, error, setError, sendHttpRequest } = useHttp();
   const { sendHttpRequest: checkSession } = useHttp();
   const [continueTo, setContinueTo] = useState<string | null>(null);
@@ -46,16 +48,26 @@ export default function SignInForm({ google, arrival }: SignInFormProps) {
     if (!document.cookie.split("; ").some((cookie) => cookie.startsWith(`${SessionHintCookie.User}=`))) return;
     checkSession({
       requestConfig: { url: AUTH_API.ME, method: HttpMethod.Get },
-      successRes: (res) => setContinueTo(afterSignIn(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO), homeFor((res.data.data as SignedInAccount).user))),
+      successRes: (res) => setContinueTo(afterSignIn(redirectTo, homeFor((res.data.data as SignedInAccount).user))),
       errorRes: () => false,
     });
-  }, [searchParams, checkSession]);
+  }, [redirectTo, checkSession]);
 
   // The password step: the same request, and the same answers, as before
   // step-by-step sign-in.
   const signIn = ({ email, password }: { email: string; password: string }, restart: () => void) =>
     sendHttpRequest({
-      requestConfig: { url: AUTH_API.LOGIN, method: HttpMethod.Post, body: { email, password } },
+      // Right after Google, for the email it proved: the password once, and
+      // the two are joined (doc 19 §D4, row 2).
+      requestConfig:
+        arrival?.joins && email === arrival.email
+          ? { url: AUTH_API.GOOGLE_FINISH, method: HttpMethod.Post, body: { password } }
+          : { url: AUTH_API.LOGIN, method: HttpMethod.Post, body: { email, password } },
+      errorRes: (res) => {
+        if (res.status !== 409 || !arrival?.onChanged) return true;
+        arrival.onChanged();
+        return false;
+      },
       successRes: (res) => {
         // Next keeps visited pages mounted: clear the form so a signed-out
         // page never still holds a password (or code) someone could reuse.
@@ -68,7 +80,7 @@ export default function SignInForm({ google, arrival }: SignInFormProps) {
         const account = res.data.data as SignedInAccount;
         dispatch(authActions.setAccount(account));
         // replace, not push: Back should not return to the sign-in form.
-        router.replace(afterSignIn(searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO), homeFor(account.user)));
+        router.replace(afterSignIn(redirectTo, homeFor(account.user)));
       },
     });
 
@@ -112,7 +124,7 @@ export default function SignInForm({ google, arrival }: SignInFormProps) {
           google !== GoogleOffer.None && (
             <div>
               <OrLine />
-              <GoogleButton offer={google} label={googleContent.signIn} hint={google === GoogleOffer.Button ? googleContent.ownersOnly : undefined} redirectTo={searchParams.get(AUTH_QUERY_KEYS.REDIRECT_TO)} />
+              <GoogleButton offer={google} label={googleContent.signIn} hint={google === GoogleOffer.Button ? googleContent.ownersOnly : undefined} redirectTo={redirectTo} />
             </div>
           )
         }

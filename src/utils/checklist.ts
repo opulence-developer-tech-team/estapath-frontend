@@ -24,6 +24,8 @@ export const stepHref = (step: SetupStep, setup: Setup): string => {
       return ROUTES.CAMPAIGN_NEW;
     case SetupStep.ReceiptDetails:
       return ROUTES.SETTINGS_ORGANIZATION;
+    case SetupStep.Password:
+      return ROUTES.SETTINGS_SECURITY;
     case SetupStep.Import:
       return newImportPage(estate);
     default:

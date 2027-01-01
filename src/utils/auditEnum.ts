@@ -44,6 +44,7 @@ export enum AuditAction {
   UserLoggedOutEverywhere = "user.logged_out_everywhere",
   UserPasswordReset = "user.password_reset",
   // 19 §D: joining Google, and taking it off.
+  UserPasswordSet = "user.password_set",
   UserGoogleJoined = "user.google_joined",
   UserGoogleTakenOff = "user.google_taken_off",
   UserRoleChanged = "user.role_changed",

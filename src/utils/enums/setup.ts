@@ -10,6 +10,7 @@ export enum SetupStep {
   SalesAi = "sales_ai",
   Campaign = "campaign",
   ReceiptDetails = "receipt_details",
+  Password = "password",
   Import = "import",
 }
 

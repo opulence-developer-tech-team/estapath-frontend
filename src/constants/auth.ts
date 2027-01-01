@@ -59,6 +59,11 @@ export const AUTH_API = {
   GOOGLE: "/auth/google",
   GOOGLE_START: "/auth/google/start",
   GOOGLE_PENDING: "/auth/google/pending",
+  GOOGLE_FINISH: "/auth/google/finish",
+  GOOGLE_JOIN: "/auth/google/join",
+  GOOGLE_TAKE_OFF: "/auth/google/take-off",
+  WAYS_IN: "/auth/me/ways-in",
+  FIRST_PASSWORD: "/auth/password",
   MARKETS: "/markets",
 } as const;
 
@@ -76,6 +81,7 @@ export const NOT_A_SAVE_PATHS = [
   AUTH_API.LOGOUT_EVERYWHERE,
   AUTH_API.RESEND_OTP,
   AUTH_API.GOOGLE_START,
+  AUTH_API.GOOGLE_JOIN,
   AUTH_API.REQUEST_PASSWORD_RESET,
   "/platform-admin/auth/",
 ];
@@ -87,7 +93,9 @@ export const NO_REFRESH_PATHS = [
   "/api/v1/auth/refresh",
   "/api/v1/auth/sign-up",
   "/api/v1/auth/verify-email",
-  "/api/v1/auth/google/",
+  "/api/v1/auth/google/start",
+  "/api/v1/auth/google/pending",
+  "/api/v1/auth/google/finish",
   "/api/v1/auth/logout",
   "/api/v1/platform-admin/auth/login",
   "/api/v1/platform-admin/auth/refresh",

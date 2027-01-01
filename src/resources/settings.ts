@@ -70,7 +70,7 @@ export const organizationContent = {
 
 export const securityContent = {
   title: "Security",
-  description: "Manage where you're signed in.",
+  description: "How you sign in, and where you're signed in.",
   logoutEverywhereTitle: "Sign out everywhere",
   logoutEverywhereDescription: "Ends your sessions on every device, including this one.",
   logoutEverywhere: "Sign out of all devices",

@@ -6,6 +6,7 @@ import { useDispatch } from "react-redux";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import PageHeader from "@/components/shared/PageHeader";
+import WaysInSettings from "@/components/settings/WaysInSettings";
 import { useHttp } from "@/hooks/useHttp";
 import { AUTH_API, ROUTES } from "@/constants/auth";
 import { securityContent } from "@/resources/settings";
@@ -33,6 +34,7 @@ export default function SecuritySettings() {
   return (
     <>
       <PageHeader title={securityContent.title} description={securityContent.description} />
+      <WaysInSettings />
       <section aria-labelledby="sign-out-everywhere" className="flex max-w-2xl flex-col gap-4 rounded-c12 border border-ce2e8f0 bg-cffffff p-4 shadow-card sm:p-6">
         <div>
           <h2 id="sign-out-everywhere" className="text-c18 font-inter-700 text-c0f172a">

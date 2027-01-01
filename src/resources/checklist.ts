@@ -41,5 +41,6 @@ export const CHECKLIST_WORDS: Record<SetupStep, { label: string; title: string; 
   [SetupStep.SalesAi]: { label: "Turn on the sales AI", title: "Turn on the sales AI", reason: "It drafts the follow-ups; your reps send them.", action: "Open the sales AI" },
   [SetupStep.Campaign]: { label: "First campaign", title: "Add your first campaign", reason: "See which advert brings buyers who pay.", action: "Add a campaign" },
   [SetupStep.ReceiptDetails]: { label: "Receipt details", title: "Add your receipt details", reason: "Your address, number and logo, on every receipt.", action: "Add the details" },
+  [SetupStep.Password]: { label: "Set a password", title: "Set a password", reason: "So you can get in without Google.", action: "Set a password" },
   [SetupStep.Import]: { label: "Import buyers and payments", title: "Import buyers and payments", reason: "Bring your sheet in, instead of typing it.", action: "Import a sheet" },
 };

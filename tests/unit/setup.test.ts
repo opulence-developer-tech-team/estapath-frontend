@@ -77,6 +77,7 @@ describe("the checklist on Home (19 §B)", () => {
     expect(stepHref(SetupStep.Import, list())).toBe("/imports/new?estateId=e1");
     expect(stepHref(SetupStep.FirstPayment, list())).toBe("/buyers/new");
     expect(stepHref(SetupStep.Units, list())).toBe("/setup");
+    expect(stepHref(SetupStep.Password, list())).toBe("/settings/security");
   });
   it("is in the menu only for an Owner who hid it while setting up", () => {
     const has = (user: Parameters<typeof navigationFor>[0], settingUp?: boolean) => {

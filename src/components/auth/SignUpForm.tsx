@@ -1,6 +1,6 @@
 "use client";
 
-import { SubmitEvent, useEffect, useMemo, useState } from "react";
+import { SubmitEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthCard from "@/components/auth/AuthCard";
@@ -11,38 +11,21 @@ import Select from "@/components/shared/Select";
 import GoogleButton from "@/components/auth/GoogleButton";
 import OrLine from "@/components/auth/OrLine";
 import { useHttp } from "@/hooks/useHttp";
+import { useMarkets } from "@/hooks/useMarkets";
 import { AUTH_API, AUTH_RULES, ROUTES } from "@/constants/auth";
 import { invalidEmailMessage, signUpContent } from "@/resources/auth";
 import { PendingVerification, SignUpFormProps } from "@/types/auth";
-import { PublicMarket } from "@/types/user";
 import { formText, verifyEmailUrl } from "@/utils/auth";
+import { TIME_ZONE_OPTIONS } from "@/utils/timeZones";
 import { GoogleOffer, HttpMethod } from "@/utils/enum";
 import { googleContent } from "@/resources/googleSignIn";
 import { placeholders } from "@/resources/placeholders";
 import { sharedContent } from "@/resources/shared";
 
-const TIME_ZONES = Intl.supportedValuesOf("timeZone");
-
 export default function SignUpForm({ google }: SignUpFormProps) {
   const router = useRouter();
   const { isLoading, error, setError, sendHttpRequest } = useHttp();
-  const markets = useHttp();
-  const [availableMarkets, setAvailableMarkets] = useState<PublicMarket[]>([]);
-  const [country, setCountry] = useState("");
-  const market = availableMarkets.find((item) => item.country === country);
-  const timeZoneOptions = useMemo(() => TIME_ZONES.map((zone) => ({ value: zone, label: zone })), []);
-
-  const { sendHttpRequest: loadMarkets } = markets;
-  useEffect(() => {
-    loadMarkets({
-      requestConfig: { url: AUTH_API.MARKETS, method: HttpMethod.Get },
-      successRes: (res) => {
-        const list = res.data.data.markets as PublicMarket[];
-        setAvailableMarkets(list);
-        setCountry(list[0]?.country ?? "");
-      },
-    });
-  }, [loadMarkets]);
+  const { market, countryOptions, setCountry, error: marketsError } = useMarkets();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -50,7 +33,7 @@ export default function SignUpForm({ google }: SignUpFormProps) {
     const form = new FormData(formElement);
     const body = {
       organizationName: formText(form, "organizationName"),
-      country,
+      country: market?.country,
       currency: formText(form, "currency").toUpperCase(),
       timezone: formText(form, "timezone"),
       firstName: formText(form, "firstName"),
@@ -98,14 +81,14 @@ export default function SignUpForm({ google }: SignUpFormProps) {
         </>
       )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-        <FormError message={error ?? markets.error} />
+        <FormError message={error ?? marketsError} />
         <Input label={signUpContent.organizationName} placeholder={placeholders.companyName} name="organizationName" autoComplete="organization" required />
         <Select
           label={signUpContent.country}
           name="country"
-          value={country}
+          value={market?.country ?? ""}
           onChange={(event) => setCountry(event.target.value)}
-          options={availableMarkets.map((item) => ({ value: item.country, label: item.name }))}
+          options={countryOptions}
         />
         {/* Keyed by country so the market's defaults fill in when it changes. */}
         <div key={market?.country ?? "none"} className="grid gap-5 sm:grid-cols-2">
@@ -118,7 +101,7 @@ export default function SignUpForm({ google }: SignUpFormProps) {
             hint={signUpContent.currencyHint}
             required
           />
-          <Select label={signUpContent.timezone} name="timezone" defaultValue={market?.timezone} options={timeZoneOptions} />
+          <Select label={signUpContent.timezone} name="timezone" defaultValue={market?.timezone} options={TIME_ZONE_OPTIONS} />
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <Input label={signUpContent.firstName} placeholder={placeholders.firstName} name="firstName" autoComplete="given-name" required />
