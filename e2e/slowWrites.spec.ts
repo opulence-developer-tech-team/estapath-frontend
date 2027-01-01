@@ -1,6 +1,7 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { dropReadsAtEnd, SEEDED, greeting, latestEmail, openMainAction, signIn, uniqueEmail } from "./helpers";
+import { arrived } from "./streamedPage";
 
 dropReadsAtEnd(test);
 
@@ -162,6 +163,7 @@ test("sign-up and verification that answered late: tapping again carries on, wit
   await holdFirstAnswer(page, `${E2E.apiUrl}/api/v1/auth/verify-email`, "POST", NORMAL_LIMIT_MS);
 
   await page.goto("/sign-up");
+  await arrived(page.getByLabel("Company name"));
   await page.getByLabel("Company name").fill("Slow Line Homes");
   await page.getByLabel("First name").fill("Ada");
   await page.getByLabel("Last name").fill("Obi");

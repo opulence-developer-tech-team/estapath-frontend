@@ -5,6 +5,7 @@ import zlib from "zlib";
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { SEEDED, greeting, signIn } from "./helpers";
+import { holdWithTwoCopies } from "./streamedPage";
 
 // Phase 5d slice 2 on a phone (13-chat-notes-design.md §10): importing a
 // WhatsApp chat onto a QA buyer by file, by paste and as a .zip; who is
@@ -94,6 +95,8 @@ const chooseAndSave = async (page: Page, roles: Record<string, "The buyer" | "Ou
 };
 
 const txt = (name: string) => ({ name: "WhatsApp Chat.txt", mimeType: "text/plain", buffer: chatFile(name) });
+// The one a person sees: a hidden copy can wait beside it (streamedPage.ts).
+const noMessages = (page: Page) => page.getByText("No imported messages yet.").filter({ visible: true });
 const SAMPLE_1 = { "Chidinma Eze": "The buyer", "Ada Okafor": "Our team" } as const;
 
 test("import a chat by file: who is who, the messages apart from the timeline, the same file again", async ({ page }) => {
@@ -184,7 +187,7 @@ test("remove an import with a reason, then import the same chat again", async ({
   await form.getByLabel("Why are you removing it?").fill("Wrong buyer");
   await form.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("Import removed. Its messages no longer show.")).toBeVisible();
-  await expect(page.getByText("No imported messages yet.")).toBeVisible();
+  await expect(noMessages(page)).toBeVisible();
 
   await page.goto(buyerPath);
   await expect(page.getByRole("list", { name: "Timeline" }).getByText("WhatsApp chat import removed: Wrong buyer")).toBeVisible();
@@ -203,10 +206,31 @@ test("discard before saving: nothing is saved, and the same file can come in aga
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Discard this import" }).click();
   await expect(page).toHaveURL(new RegExp(`${buyerPath}$`));
+  // Held while the page streams in, when the sentence is there twice, one hidden.
+  const held = await holdWithTwoCopies(page, "No imported messages yet.");
   await page.goto(`${buyerPath}/messages`);
-  await expect(page.getByText("No imported messages yet.")).toBeVisible();
+  await held.reached();
+  await expect(noMessages(page)).toBeVisible();
+  await held.letGo();
   await startWithFile(page, buyerPath, txt("01-iphone-clean.txt"));
   await chooseAndSave(page, SAMPLE_1);
+});
+
+test("the check for \"No imported messages yet.\" still fails when the sentence is missing, or shown twice", async ({ page }) => {
+  await signedIn(page);
+  const buyerPath = await qaBuyer(page, "QA Chat Chidinma Eze");
+  const held = await holdWithTwoCopies(page, "No imported messages yet.");
+  await page.goto(`${buyerPath}/messages`);
+  await held.reached();
+  const check = () => expect(noMessages(page)).toBeVisible({ timeout: 500 });
+  await check();
+  // Shown twice: a second copy beside the one on screen.
+  await noMessages(page).evaluate((shown) => shown.after(shown.cloneNode(true)));
+  await expect(check()).rejects.toThrow(/strict mode violation/);
+  // Missing: only the hidden copy is left.
+  await page.evaluate(() => document.querySelectorAll("p").forEach((line) => line.textContent === "No imported messages yet." && line.checkVisibility() && line.remove()));
+  await expect(page.getByText("No imported messages yet.")).toHaveCount(1);
+  await expect(check()).rejects.toThrow(/element\(s\) not found/);
 });
 
 test("who is who needs exactly one buyer", async ({ page }) => {

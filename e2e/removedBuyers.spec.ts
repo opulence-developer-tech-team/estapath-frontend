@@ -110,7 +110,7 @@ test("one who paid in full: the money stays, the locked record opens with a reas
   await page.goto(`/sales/${buyer.saleId}`);
   await expect(page.getByRole("heading", { level: 1 }).filter(visible)).toContainText(buyer.unitLabel);
   await expect(page.locator("header").getByText("Removed buyer").filter(visible)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Back to Collections" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to Collections" }).filter(visible)).toBeVisible();
   await expect(page.locator("body")).not.toContainText(buyer.name);
   await page.goto(`/payments/${buyer.paymentId}`);
   await expect(page.getByRole("region", { name: "Details" })).toContainText("Removed buyer");
@@ -119,7 +119,7 @@ test("one who paid in full: the money stays, the locked record opens with a reas
   // The bank takes some back: the debt shows, and nothing offers to call them.
   await write(page.request, `/payments/${buyer.paymentId}/reverse`, { amountMinor: PRICE / 4, reason: "The bank took it back" });
   await page.goto(`/sales/${buyer.saleId}`);
-  await expect(page.getByText("so there is nobody to message or call from here.")).toBeVisible();
+  await expect(page.getByText("so there is nobody to message or call from here.").filter(visible)).toBeVisible();
   await expect(page.locator('a[href^="tel:"], a[href^="https://wa.me"]')).toHaveCount(0);
 
   // To the locked record, by a reason.

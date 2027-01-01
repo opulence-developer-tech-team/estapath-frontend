@@ -1,6 +1,7 @@
 import { expect, Page, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { latestEmail, SEEDED, signIn, uniqueEmail, greeting, openMenu } from "./helpers";
+import { arrived } from "./streamedPage";
 
 // P1-SEC: security headers on every page, and text people type is always
 // shown as text.
@@ -117,6 +118,7 @@ test("what people type in every text field is shown as plain text", async ({ pag
   // Sign-up: company, first and last name.
   const email = uniqueEmail("xss");
   await page.goto("/sign-up");
+  await arrived(page.getByLabel("Company name"));
   await visibleField(page, "Company name").fill(IMG);
   await page.getByLabel("First name").fill(SCRIPT);
   await page.getByLabel("Last name").fill(LINK);

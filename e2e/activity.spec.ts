@@ -1,5 +1,6 @@
 import { Browser, expect, Page, test } from "@playwright/test";
 import { latestEmail, SEEDED, signIn, uniqueEmail, greeting, openMenu } from "./helpers";
+import { arrived } from "./streamedPage";
 
 // P1-QA2: the activity log, the platform's support access and platform log
 // screens, the account summary in the header, and pending invitations
@@ -22,7 +23,8 @@ const newOwner = async (browser: Browser, request: Parameters<typeof latestEmail
   const email = uniqueEmail("activity-owner");
   const company = `Activity Homes ${Date.now()}`;
   await page.goto("/sign-up");
-  await page.getByLabel("Company name", { exact: true }).filter({ visible: true }).fill(company);
+  await arrived(page.getByLabel("Company name", { exact: true }));
+  await page.getByLabel("Company name", { exact: true }).fill(company);
   await page.getByLabel("First name").fill("Kemi");
   await page.getByLabel("Last name").fill("Adé");
   await page.getByLabel("Work email").fill(email);

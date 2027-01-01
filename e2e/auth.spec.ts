@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { E2E } from "../playwright.config";
 import { latestEmail, SEEDED, signIn, uniqueEmail, greeting, openMenu, menuLabels } from "./helpers";
 import { clickSignOut } from "./signOut";
+import { arrived } from "./streamedPage";
 
 const SEED_PASSWORD = SEEDED.password;
 
@@ -10,6 +11,7 @@ const PASSWORD = "Str0ng!Passw0rd";
 test("a developer signs up, verifies their email and lands on their dashboard", async ({ page, request }) => {
   const email = uniqueEmail("owner");
   await page.goto("/sign-up");
+  await arrived(page.getByLabel("Company name"));
   await page.getByLabel("Company name").fill("Palm Grove Homes");
   await expect(page.getByLabel("Currency")).toHaveValue("NGN");
   await page.getByLabel("First name").fill("Ada");
@@ -161,6 +163,7 @@ test("a user resets a forgotten password with the emailed code", async ({ page, 
   // A fresh account, so the seeded passwords stay as they are.
   const email = uniqueEmail("reset");
   await page.goto("/sign-up");
+  await arrived(page.getByLabel("Company name"));
   await page.getByLabel("Company name").fill("Reset Homes");
   await page.getByLabel("First name").fill("Bola");
   await page.getByLabel("Last name").fill("Ade");
