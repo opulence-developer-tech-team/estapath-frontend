@@ -51,3 +51,50 @@ export enum InstalmentAmountRule {
 export enum PlanFrequency {
   Monthly = "monthly",
 }
+
+// Doc 19 §A4: why plot numbers as typed can't be read.
+export enum PlotNumberProblem {
+  // "A-1 to B-30"
+  AcrossLetters = "across_letters",
+  // "A-30 to A-1"
+  Backwards = "backwards",
+  // "A to Z": nothing to count
+  NoNumbers = "no_numbers",
+  Twice = "twice",
+  TooMany = "too_many",
+  TooLong = "too_long",
+}
+
+// Why one row copied from Excel can't be read.
+export enum PastedPlotProblem {
+  NoNumber = "no_number",
+  BadSize = "bad_size",
+  BadPrice = "bad_price",
+  Twice = "twice",
+}
+
+// How the numbers of many plots are given.
+export enum ManyUnitsWay {
+  Typed = "typed",
+  Pasted = "pasted",
+}
+
+// The two ready payment plans (doc 19 §A2, step 4).
+export enum PlanShape {
+  Instalments = "instalments",
+  Outright = "outright",
+}
+
+// Which plots get the new price (doc 19 §A4, correction 7).
+export enum PriceTarget {
+  All = "all",
+  Group = "group",
+  ByHand = "by_hand",
+}
+
+// The form open at the top of an estate's Units tab.
+export enum UnitPanelForm {
+  One = "one",
+  Many = "many",
+  Prices = "prices",
+}

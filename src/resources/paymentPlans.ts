@@ -1,6 +1,6 @@
 import { PublicPaymentPlan } from "@/types/paymentPlan";
 import { formatMoney, formatPercent } from "@/utils/money";
-import { DepositType, InstalmentAmountRule } from "@/utils/enum";
+import { DepositType, InstalmentAmountRule, PlanShape } from "@/utils/enum";
 
 export const paymentPlansContent = {
   title: "Payment plans",
@@ -16,6 +16,10 @@ export const paymentPlansContent = {
   // Form
   addTitle: "Add a payment plan",
   editTitle: (name: string) => `Edit ${name}`,
+  shape: "How do buyers pay?",
+  shapeInstalments: "A deposit, then monthly",
+  shapeOutright: "Everything at once",
+  more: "More choices",
   name: "Plan name",
   depositType: "Deposit type",
   depositPercent: "Deposit (%)",
@@ -36,6 +40,14 @@ export const paymentPlansContent = {
   remove: "Remove",
   confirmRemove: (name: string) => `Remove the plan ${name}? It is kept in your records but no longer listed.`,
   rowActions: (name: string) => `Actions for ${name}`,
+};
+
+// A new plan names itself until somebody types a name: "30% deposit, 12 months".
+export const suggestedPlanName = (shape: PlanShape, depositType: DepositType, deposit: string, months: string) => {
+  if (shape === PlanShape.Outright) return "Outright";
+  const figure = deposit.trim().replace(/\s*%$/, "");
+  if (!/^\d[\d,.]*$/.test(figure) || !/^\d{1,3}$/.test(months) || !Number(months)) return "";
+  return `${figure}${depositType === DepositType.Percent ? "%" : ""} deposit, ${months} ${months === "1" ? "month" : "months"}`;
 };
 
 export const DEPOSIT_TYPE_LABELS: Record<DepositType, string> = {

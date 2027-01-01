@@ -27,6 +27,17 @@ export interface SelectOption {
   label: string;
 }
 
+// A few ways to go on, one of them chosen: buttons side by side.
+export interface ChoiceButtonsProps<Value extends string> {
+  label: string;
+  // The label is read out, not shown: what is around says it already.
+  labelHidden?: boolean;
+  name: string;
+  value: Value;
+  options: { value: Value; label: string }[];
+  onChange: (value: Value) => void;
+}
+
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   options: SelectOption[];
@@ -198,4 +209,11 @@ export interface BuyerRef {
   id: string;
   name: string;
   isRemoved?: true;
+}
+
+export interface MoreFieldsProps {
+  label: string;
+  // Open from the start: something in it is already filled in.
+  startOpen?: boolean;
+  children: ReactNode;
 }

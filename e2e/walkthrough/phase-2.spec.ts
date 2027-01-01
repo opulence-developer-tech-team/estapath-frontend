@@ -208,6 +208,7 @@ test("10. Add an estate", async ({ browser }, testInfo) => {
   });
   await s.step("Type a script as the map link", "The map link must start with https://.", async () => {
     await field(page, "Estate name").fill(state.estate!);
+    await button(page, "Add an address, map or description (optional)").click();
     await field(page, "Map link (optional)").fill("javascript:alert(1)");
     await button(page, "Add estate").click();
     await expect(alert(page)).toHaveText("The map link must start with https://.");
@@ -354,6 +355,7 @@ test("12. Payment plans", async ({ browser }, testInfo) => {
   await s.step("Make it a fixed ₦2,000,000 deposit and 24 × ₦500,000", "Listed with both amounts", async () => {
     const add = form(page, "Add a payment plan");
     await field(add, "Plan name").fill("Fixed 24");
+    await button(add, "More choices").click();
     await field(add, "Deposit type").selectOption({ label: "Fixed amount" });
     await field(add, "Deposit (NGN)").fill("2,000,000");
     await field(add, "Number of monthly instalments").fill("24");

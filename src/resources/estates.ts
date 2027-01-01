@@ -21,6 +21,7 @@ export const estatesContent = {
   newDescription: "Name and location. You add plots, prices and payment plans next.",
   editTitle: "Edit estate",
   name: "Estate name",
+  more: "Add an address, map or description (optional)",
   region: "State or region",
   chooseRegion: "Choose…",
   city: "City or town",

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
+import MoreFields from "@/components/shared/MoreFields";
 import PageHeader from "@/components/shared/PageHeader";
 import Select from "@/components/shared/Select";
 import TextArea from "@/components/shared/TextArea";
@@ -69,20 +70,23 @@ export default function EstateForm({ estate }: EstateFormProps) {
           <Select key={market ? "ready" : "loading"} label={estatesContent.region} name="region" defaultValue={estate?.location.region ?? ""} options={regions} />
           <Input label={estatesContent.city} placeholder={placeholders.city} name="city" defaultValue={estate?.location.city} maxLength={80} />
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Input label={estatesContent.area} placeholder={placeholders.area} name="area" defaultValue={estate?.location.area} maxLength={120} />
-          <Input label={estatesContent.address} placeholder={placeholders.address} name="address" defaultValue={estate?.location.address} maxLength={300} />
-        </div>
-        <Input
-          label={estatesContent.mapUrl} placeholder={placeholders.mapUrl}
-          name="mapUrl"
-          type="url"
-          inputMode="url"
-          defaultValue={estate?.location.mapUrl}
-          hint={estatesContent.mapUrlHint}
-          maxLength={500}
-        />
-        <TextArea label={estatesContent.description} placeholder={placeholders.estateDescription} name="description" defaultValue={estate?.description} hint={estatesContent.descriptionHint} maxLength={4000} rows={4} />
+        {/* Open when one of them is filled in: an edit hides nothing that is saved. */}
+        <MoreFields label={estatesContent.more} startOpen={Boolean(estate && (estate.location.area || estate.location.address || estate.location.mapUrl || estate.description))}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Input label={estatesContent.area} placeholder={placeholders.area} name="area" defaultValue={estate?.location.area} maxLength={120} />
+            <Input label={estatesContent.address} placeholder={placeholders.address} name="address" defaultValue={estate?.location.address} maxLength={300} />
+          </div>
+          <Input
+            label={estatesContent.mapUrl} placeholder={placeholders.mapUrl}
+            name="mapUrl"
+            type="url"
+            inputMode="url"
+            defaultValue={estate?.location.mapUrl}
+            hint={estatesContent.mapUrlHint}
+            maxLength={500}
+          />
+          <TextArea label={estatesContent.description} placeholder={placeholders.estateDescription} name="description" defaultValue={estate?.description} hint={estatesContent.descriptionHint} maxLength={4000} rows={4} />
+        </MoreFields>
         <Button type="submit" isLoading={isLoading} className="sm:self-start">
           {estate ? sharedContent.save : estatesContent.create}
         </Button>

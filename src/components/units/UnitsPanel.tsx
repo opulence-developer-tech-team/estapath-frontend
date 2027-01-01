@@ -7,6 +7,8 @@ import EmptyState from "@/components/shared/EmptyState";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
 import LoadingState from "@/components/shared/LoadingState";
+import ChangePricesForm from "@/components/units/ChangePricesForm";
+import ManyUnitsForm from "@/components/units/ManyUnitsForm";
 import UnitForm from "@/components/units/UnitForm";
 import UnitRow, { unitColumns } from "@/components/units/UnitRow";
 import { useHttp } from "@/hooks/useHttp";
@@ -17,7 +19,10 @@ import { UNIT_STATUS_LABELS, unitSearchKey, unitsContent } from "@/resources/uni
 import { RootState } from "@/store/redux";
 import { PublicUnit, UnitsPanelProps } from "@/types/unit";
 import { cn } from "@/lib/utils";
-import { EstateStatus, HttpMethod, Role, UnitStatus } from "@/utils/enum";
+import { ButtonVariant, EstateStatus, HttpMethod, Role, UnitPanelForm, UnitStatus } from "@/utils/enum";
+import { useSnackbar } from "@/components/shell/SnackbarProvider";
+import { changePricesContent, manyUnitsContent } from "@/resources/manyUnits";
+import { canChangePrice } from "@/utils/unitPrices";
 import { placeholders } from "@/resources/placeholders";
 
 // The estate's plots and units, searchable by number and filtered by status.
@@ -35,8 +40,9 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
   const [search, setSearch] = useState("");
   // Typing stays quick with hundreds of rows: the list follows a moment later.
   const deferredSearch = useDeferredValue(search);
-  // null: no form; "new": adding; otherwise the id being edited.
-  const [editing, setEditing] = useState<string | null>(null);
+  // null: no form; one of the three at the top; otherwise the id being edited.
+  const [editing, setEditing] = useState<UnitPanelForm | string | null>(null);
+  const snackbar = useSnackbar();
   // Phone: the one row whose actions are open.
   const [openId, setOpenId] = useState<string | null>(null);
   // The table needs a wide screen: below 1280 px (tablets and small laptops,
@@ -62,6 +68,11 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
     onChange();
   };
 
+  const changedMany = (message: string) => {
+    changed();
+    snackbar.show({ message });
+  };
+
   const setStatus = (unit: PublicUnit, status: UnitStatus) =>
     action.sendHttpRequest({ requestConfig: { url: `${unitApi(unit.id)}/status`, method: HttpMethod.Patch, body: { status } }, successRes: changed });
 
@@ -79,23 +90,38 @@ export default function UnitsPanel({ estate, onChange }: UnitsPanelProps) {
   const shown = matching.filter((unit) => !filter || unit.status === filter);
   const filters: (UnitStatus | "")[] = ["", ...Object.values(UnitStatus)];
   const locale = market?.locale;
+  const topForm = Object.values<string>(UnitPanelForm).includes(editing ?? "");
 
   return (
     <section aria-labelledby="estate-units" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="estate-units" className="text-c18 font-inter-700 text-c0f172a">
           {unitsContent.title}
         </h2>
-        {canChange && market && editing !== "new" && (
-          <Button className="shrink-0" onClick={() => setEditing("new")}>
-            {unitsContent.add}
-          </Button>
+        {canChange && market && units && !topForm && (
+          <div className="flex flex-wrap gap-2">
+            {units.some(canChangePrice) && (
+              <Button variant={ButtonVariant.Secondary} onClick={() => setEditing(UnitPanelForm.Prices)}>
+                {changePricesContent.open}
+              </Button>
+            )}
+            <Button variant={units.length ? ButtonVariant.Secondary : ButtonVariant.Primary} onClick={() => setEditing(UnitPanelForm.Many)}>
+              {manyUnitsContent.open}
+            </Button>
+            <Button variant={units.length ? ButtonVariant.Primary : ButtonVariant.Secondary} onClick={() => setEditing(UnitPanelForm.One)}>
+              {unitsContent.add}
+            </Button>
+          </div>
         )}
       </div>
-      {editing === "new" && market && <UnitForm estateId={estate.id} market={market} onSaved={changed} onCancel={() => setEditing(null)} />}
+      {editing === UnitPanelForm.Many && market && <ManyUnitsForm estateId={estate.id} market={market} onSaved={(added) => changedMany(manyUnitsContent.saved(added))} onCancel={() => setEditing(null)} />}
+      {editing === UnitPanelForm.Prices && market && units && (
+        <ChangePricesForm estateId={estate.id} market={market} units={units} onSaved={(count) => changedMany(changePricesContent.saved(count))} onStale={refresh} onCancel={() => setEditing(null)} />
+      )}
+      {editing === UnitPanelForm.One && market && <UnitForm estateId={estate.id} market={market} onSaved={changed} onCancel={() => setEditing(null)} />}
       <FormError message={loadError ?? action.error} />
       {!units && !loadError && <LoadingState message={unitsContent.loading} />}
-      {units && units.length === 0 && editing !== "new" && <EmptyState message={canChange ? unitsContent.emptyOwner : unitsContent.empty} />}
+      {units && units.length === 0 && !topForm && <EmptyState message={canChange ? unitsContent.emptyOwner : unitsContent.empty} />}
       {units && units.length > 0 && (
         <>
           <Input

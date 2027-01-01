@@ -24,6 +24,7 @@ test("an owner adds an estate, edits it, archives and restores it", async ({ pag
   await field(page, "Estate name").fill(name);
   await field(page, "State or region").selectOption("Lagos");
   await field(page, "City or town").fill("Ibeju-Lekki");
+  await page.getByRole("button", { name: "Add an address, map or description (optional)" }).click();
   await field(page, "Area").fill("Eleko");
   await field(page, "Map link (optional)").fill("https://maps.example.com/palm");
   await field(page, "Description (optional)").fill("Dry land near the expressway.");
@@ -65,6 +66,7 @@ test("a duplicate name and a script map link are refused with a message", async 
   await expect(alert(page)).toHaveText("You already have an estate with this name.");
 
   await field(page, "Estate name").fill(`${name} 2`);
+  await page.getByRole("button", { name: "Add an address, map or description (optional)" }).click();
   await field(page, "Map link (optional)").fill("javascript:alert(1)");
   await page.getByRole("button", { name: "Add estate" }).click();
   await expect(alert(page)).toHaveText("The map link must start with https://.");
@@ -204,6 +206,7 @@ test("an owner adds payment plans, edits one, stops offering it and removes one"
   await form.getByLabel("Deposit (%)").fill("120");
   await form.getByRole("button", { name: "Add plan" }).click();
   await expect(alert(page)).toHaveText("Please enter the deposit as a percentage from 0 to 100, for example 30.");
+  await form.getByRole("button", { name: "More choices" }).click();
   await form.getByLabel("Deposit type").selectOption("Fixed amount");
   await form.getByLabel("Deposit (NGN)").fill("2,000,000");
   await form.getByLabel("Number of monthly instalments").fill("24");

@@ -111,6 +111,7 @@ test("50. AI refused while incomplete", async ({ browser }, testInfo) => {
     await field(page, "Estate name").fill(state.estate!);
     await field(page, "State or region").selectOption("Lagos");
     await field(page, "City or town").fill("Epe");
+    await button(page, "Add an address, map or description (optional)").click();
     await field(page, "Area").fill("Itoikin");
     await button(page, "Add estate").click();
     await expect(heading1(page, state.estate!)).toBeVisible();
@@ -520,6 +521,7 @@ test("56. Photos and video links", async ({ browser }, testInfo) => {
     await field(page, "Estate name").fill(page5.estate!);
     await field(page, "State or region").selectOption("Lagos");
     await field(page, "City or town").fill("Lagos");
+    await button(page, "Add an address, map or description (optional)").click();
     await field(page, "Area").fill("Lekki");
     await button(page, "Add estate").click();
     await expect(heading1(page, page5.estate!)).toBeVisible();
@@ -1004,6 +1006,7 @@ test("62. House details", async ({ browser }, testInfo) => {
     await field(page, "Estate name").fill(house.estate!);
     await field(page, "State or region").selectOption("Lagos");
     await field(page, "City or town").fill("Lagos");
+    await button(page, "Add an address, map or description (optional)").click();
     await field(page, "Area").fill("Ajah");
     await button(page, "Add estate").click();
     await expect(heading1(page, house.estate!)).toBeVisible();

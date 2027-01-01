@@ -1,5 +1,6 @@
 import { FinishingLevel, HouseType, UnitStatus, UnitType } from "@/utils/enum";
 import { OrganizationMarket, PublicEstate } from "@/types/estate";
+import { ManyUnitsDraft, PlotGroupDraft } from "@/types/plotNumbers";
 
 // Mirrors IUnitSize in estapath-backend/src/unit/interface.ts.
 export interface UnitSize {
@@ -61,6 +62,39 @@ export interface UnitFormProps {
   market: OrganizationMarket;
   unit?: PublicUnit;
   onSaved: () => void;
+  onCancel: () => void;
+}
+
+export interface ManyUnitsFormProps {
+  estateId: string;
+  market: OrganizationMarket;
+  onSaved: (added: number) => void;
+  // Left out in setup, which has its own way out.
+  onCancel?: () => void;
+}
+
+export interface PlotGroupFieldsProps {
+  index: number;
+  only: boolean;
+  market: OrganizationMarket;
+  value: PlotGroupDraft;
+  onChange: (value: PlotGroupDraft) => void;
+  onRemove: () => void;
+}
+
+export interface PastedPlotsFieldsProps {
+  market: OrganizationMarket;
+  value: ManyUnitsDraft;
+  onChange: (value: ManyUnitsDraft) => void;
+}
+
+export interface ChangePricesFormProps {
+  estateId: string;
+  market: OrganizationMarket;
+  units: PublicUnit[];
+  onSaved: (changed: number) => void;
+  // Somebody else changed one meanwhile: the list is read again.
+  onStale: () => void;
   onCancel: () => void;
 }
 

@@ -12,6 +12,9 @@ export const ESTATE_API = {
 } as const;
 
 export const estateApi = (id: string) => `${ESTATE_API.ESTATES}/${id}`;
+// Many plots in one save, and one new price for many plots.
+export const unitsManyApi = `${ESTATE_API.UNITS}/many`;
+export const unitPricesApi = `${ESTATE_API.UNITS}/prices`;
 export const unitApi = (id: string) => `${ESTATE_API.UNITS}/${id}`;
 export const paymentPlanApi = (id: string) => `${ESTATE_API.PAYMENT_PLANS}/${id}`;
 export const propertyInfoApi = (id: string) => `${ESTATE_API.PROPERTY_INFO}/${id}`;

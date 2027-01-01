@@ -2,39 +2,53 @@
 
 import { SubmitEvent, useState } from "react";
 import Button from "@/components/shared/Button";
+import ChoiceButtons from "@/components/shared/ChoiceButtons";
 import FormError from "@/components/shared/FormError";
 import Input from "@/components/shared/Input";
+import MoreFields from "@/components/shared/MoreFields";
 import Select from "@/components/shared/Select";
 import { useHttp } from "@/hooks/useHttp";
 import { ESTATE_API, paymentPlanApi } from "@/constants/estate";
 import { sharedContent } from "@/resources/shared";
-import { DEPOSIT_TYPE_LABELS, INSTALMENT_RULE_LABELS, paymentPlansContent } from "@/resources/paymentPlans";
+import { DEPOSIT_TYPE_LABELS, INSTALMENT_RULE_LABELS, paymentPlansContent, suggestedPlanName } from "@/resources/paymentPlans";
 import { PaymentPlanFormProps } from "@/types/paymentPlan";
 import { formText } from "@/utils/auth";
 import { fromBasisPoints, fromMinorUnits, toBasisPoints, toMinorUnits } from "@/utils/money";
-import { ButtonVariant, DepositType, HttpMethod, InstalmentAmountRule, PlanFrequency } from "@/utils/enum";
+import { ButtonVariant, DepositType, HttpMethod, InstalmentAmountRule, PlanFrequency, PlanShape } from "@/utils/enum";
 import { placeholders } from "@/resources/placeholders";
 
 const DEPOSIT_TYPES = Object.values(DepositType).map((type) => ({ value: type, label: DEPOSIT_TYPE_LABELS[type] }));
 const RULES = Object.values(InstalmentAmountRule).map((rule) => ({ value: rule, label: INSTALMENT_RULE_LABELS[rule] }));
 
 // Add a payment plan, or edit one (when `plan` is given). Only the amount
-// for the chosen deposit type and monthly rule is shown and sent.
+// for the chosen deposit type and monthly rule is shown and sent. A new plan
+// starts from one of two ready choices and names itself (doc 19 §A2).
 export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCancel }: PaymentPlanFormProps) {
   const { sendHttpRequest, isLoading, error } = useHttp();
   const [formError, setFormError] = useState<string | null>(null);
   const [depositType, setDepositType] = useState(plan?.depositType ?? DepositType.Percent);
   const [rule, setRule] = useState(plan?.instalmentAmountRule ?? InstalmentAmountRule.EqualSplit);
+  const [shape, setShape] = useState(PlanShape.Instalments);
+  const [deposit, setDeposit] = useState(() => {
+    if (!plan) return "";
+    return plan.depositType === DepositType.Percent ? fromBasisPoints(plan.depositBasisPoints ?? 0) : fromMinorUnits(plan.depositMinor ?? 0, plan.currency);
+  });
+  const [months, setMonths] = useState(String(plan?.instalmentCount ?? 12));
+  // null: nobody typed a name yet, so it follows the figures.
+  const [typedName, setTypedName] = useState<string | null>(plan?.name ?? null);
   const currency = market.currency;
+  const outright = !plan && shape === PlanShape.Outright;
+  const name = typedName ?? suggestedPlanName(shape, depositType, deposit, months);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const percent = depositType === DepositType.Percent;
-    const deposit = percent ? toBasisPoints(formText(form, "deposit")) : toMinorUnits(formText(form, "deposit"), currency);
-    const countText = formText(form, "instalmentCount");
+    const percent = outright || depositType === DepositType.Percent;
+    const depositText = outright ? "100" : formText(form, "deposit");
+    const deposit = percent ? toBasisPoints(depositText) : toMinorUnits(depositText, currency);
+    const countText = outright ? "0" : formText(form, "instalmentCount");
     const instalmentCount = /^\d+$/.test(countText) ? Number(countText) : null;
-    const fixedMonthly = rule === InstalmentAmountRule.FixedAmount;
+    const fixedMonthly = !outright && rule === InstalmentAmountRule.FixedAmount;
     const instalment = fixedMonthly ? toMinorUnits(formText(form, "instalmentAmount"), currency) : null;
 
     const problem =
@@ -52,10 +66,10 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
 
     const fields = {
       name: formText(form, "name"),
-      depositType,
+      depositType: percent ? DepositType.Percent : DepositType.Fixed,
       ...(percent ? { depositBasisPoints: deposit } : { depositMinor: deposit }),
       instalmentCount,
-      instalmentAmountRule: rule,
+      instalmentAmountRule: fixedMonthly ? InstalmentAmountRule.FixedAmount : InstalmentAmountRule.EqualSplit,
       ...(fixedMonthly && { instalmentAmountMinor: instalment }),
       frequency: PlanFrequency.Monthly,
     };
@@ -68,70 +82,112 @@ export default function PaymentPlanForm({ estateId, market, plan, onSaved, onCan
   };
 
   const title = plan ? paymentPlansContent.editTitle(plan.name) : paymentPlansContent.addTitle;
-  const depositValue =
-    plan?.depositType === depositType
-      ? depositType === DepositType.Percent
-        ? fromBasisPoints(plan.depositBasisPoints ?? 0)
-        : fromMinorUnits(plan.depositMinor ?? 0, plan.currency)
-      : undefined;
+  const nameField = (
+    <Input label={paymentPlansContent.name} placeholder={placeholders.planName} name="name" value={name} onChange={(event) => setTypedName(event.target.value)} required maxLength={80} autoComplete="off" />
+  );
+  const depositTypeField = (
+    <Select
+      label={paymentPlansContent.depositType}
+      name="depositType"
+      value={depositType}
+      onChange={(event) => {
+        setDepositType(event.target.value as DepositType);
+        // A percentage isn't an amount: start the figure afresh.
+        setDeposit("");
+      }}
+      options={DEPOSIT_TYPES}
+    />
+  );
+  const depositField = (
+    <Input
+      label={depositType === DepositType.Percent ? paymentPlansContent.depositPercent : paymentPlansContent.depositAmount(currency)}
+      placeholder={depositType === DepositType.Percent ? placeholders.depositPercent : placeholders.deposit}
+      name="deposit"
+      inputMode="decimal"
+      autoComplete="off"
+      className="tabular-nums"
+      value={deposit}
+      onChange={(event) => setDeposit(event.target.value)}
+      required
+    />
+  );
+  const monthsField = (
+    <Input
+      label={paymentPlansContent.instalmentCount}
+      placeholder={placeholders.instalmentCount}
+      name="instalmentCount"
+      type="number"
+      inputMode="numeric"
+      min="0"
+      max="240"
+      step="1"
+      className="tabular-nums"
+      value={months}
+      onChange={(event) => setMonths(event.target.value)}
+      hint={plan ? paymentPlansContent.instalmentCountHint : undefined}
+      required
+    />
+  );
+  const ruleField = <Select label={paymentPlansContent.instalmentRule} name="instalmentAmountRule" value={rule} onChange={(event) => setRule(event.target.value as InstalmentAmountRule)} options={RULES} />;
+  const monthlyAmountField = rule === InstalmentAmountRule.FixedAmount && (
+    <Input
+      label={paymentPlansContent.instalmentAmount(currency)}
+      placeholder={placeholders.instalment}
+      name="instalmentAmount"
+      inputMode="decimal"
+      autoComplete="off"
+      className="tabular-nums"
+      defaultValue={plan?.instalmentAmountMinor != null ? fromMinorUnits(plan.instalmentAmountMinor, plan.currency) : undefined}
+      required
+    />
+  );
 
   return (
     <form onSubmit={handleSubmit} aria-label={title} className="flex flex-col gap-5 rounded-c12 border border-c1a5c48 bg-cffffff p-4 shadow-card sm:p-6" noValidate>
       <h3 className="text-c18 font-inter-700 text-c0f172a">{title}</h3>
       <FormError message={formError ?? error} />
-      <Input label={paymentPlansContent.name} placeholder={placeholders.planName} name="name" defaultValue={plan?.name} required maxLength={80} autoComplete="off" />
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Select
-          label={paymentPlansContent.depositType}
-          name="depositType"
-          value={depositType}
-          onChange={(event) => setDepositType(event.target.value as DepositType)}
-          options={DEPOSIT_TYPES}
-        />
-        {/* Keyed so switching type starts the amount afresh. */}
-        <Input
-          key={depositType}
-          label={depositType === DepositType.Percent ? paymentPlansContent.depositPercent : paymentPlansContent.depositAmount(currency)} placeholder={depositType === DepositType.Percent ? placeholders.depositPercent : placeholders.deposit}
-          name="deposit"
-          inputMode="decimal"
-          autoComplete="off"
-          className="tabular-nums"
-          defaultValue={depositValue}
-          required
-        />
-      </div>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Input
-          label={paymentPlansContent.instalmentCount} placeholder={placeholders.instalmentCount}
-          name="instalmentCount"
-          type="number"
-          inputMode="numeric"
-          min="0"
-          max="240"
-          step="1"
-          className="tabular-nums"
-          defaultValue={plan?.instalmentCount ?? 12}
-          hint={paymentPlansContent.instalmentCountHint}
-          required
-        />
-        <Select
-          label={paymentPlansContent.instalmentRule}
-          name="instalmentAmountRule"
-          value={rule}
-          onChange={(event) => setRule(event.target.value as InstalmentAmountRule)}
-          options={RULES}
-        />
-      </div>
-      {rule === InstalmentAmountRule.FixedAmount && (
-        <Input
-          label={paymentPlansContent.instalmentAmount(currency)} placeholder={placeholders.instalment}
-          name="instalmentAmount"
-          inputMode="decimal"
-          autoComplete="off"
-          className="tabular-nums"
-          defaultValue={plan?.instalmentAmountMinor != null ? fromMinorUnits(plan.instalmentAmountMinor, plan.currency) : undefined}
-          required
-        />
+      {plan ? (
+        <>
+          {nameField}
+          <div className="grid gap-5 sm:grid-cols-2">
+            {depositTypeField}
+            {depositField}
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {monthsField}
+            {ruleField}
+          </div>
+          {monthlyAmountField}
+        </>
+      ) : (
+        <>
+          <ChoiceButtons
+            label={paymentPlansContent.shape}
+            name="plan-shape"
+            value={shape}
+            options={[
+              { value: PlanShape.Instalments, label: paymentPlansContent.shapeInstalments },
+              { value: PlanShape.Outright, label: paymentPlansContent.shapeOutright },
+            ]}
+            onChange={setShape}
+          />
+          {!outright && (
+            <>
+              <div className="grid grid-cols-2 items-end gap-3 sm:gap-5">
+                {depositField}
+                {monthsField}
+              </div>
+              <MoreFields label={paymentPlansContent.more}>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  {depositTypeField}
+                  {ruleField}
+                </div>
+                {monthlyAmountField}
+              </MoreFields>
+            </>
+          )}
+          {nameField}
+        </>
       )}
       <div className="grid grid-cols-2 gap-2 sm:flex">
         <Button type="submit" isLoading={isLoading}>

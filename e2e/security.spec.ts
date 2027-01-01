@@ -172,6 +172,7 @@ test("what people type in every text field is shown as plain text", async ({ pag
   await openMenu(page, "Estates");
   await page.getByRole("link", { name: "Add estate" }).click();
   await page.getByLabel("Estate name").fill(SCRIPT);
+  await page.getByRole("button", { name: "Add an address, map or description (optional)" }).click();
   await page.getByLabel("Area").fill(LINK);
   await page.getByLabel("Description (optional)").fill(IMG);
   await page.getByRole("button", { name: "Add estate" }).click();
