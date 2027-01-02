@@ -155,6 +155,8 @@ test("row 1, then 3: a new person gives their company's name and is in; the next
 test("one name from Google: only the last name is asked for, and the currency can be changed", async ({ page }) => {
   await page.goto("/sign-in");
   await through(page, { email: uniqueEmail("google.one"), firstName: "Ngozi" });
+  await expect(page.getByRole("heading", { name: "What Google can't tell us" })).toBeVisible();
+  await expect(page.getByText("Your name, your company and its country. Then you're in.")).toBeVisible();
   await expect(page.getByLabel("Last name")).toBeVisible();
   await expect(page.getByLabel("First name")).toHaveCount(0);
 

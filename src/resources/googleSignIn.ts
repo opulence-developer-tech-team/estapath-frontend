@@ -16,6 +16,8 @@ export const googleContent = {
   ownCompanyWarning: "You won't be able to use the invitation after that: one email has one account.",
   newCompanyTitle: "One thing Google can't tell us",
   newCompany: "Your company's name and country. Then you're in.",
+  nameTooTitle: "What Google can't tell us",
+  nameToo: "Your name, your company and its country. Then you're in.",
   signedInAs: "Google account",
   currencyAndZone: (currency: string, zone: string) => `Prices in ${currency}, ${zone} time.`,
   change: "Change",

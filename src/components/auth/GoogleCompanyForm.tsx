@@ -83,7 +83,7 @@ export default function GoogleCompanyForm({ pending, onChanged }: GoogleCompanyF
       <Select label={signUpContent.country} name="country" value={market?.country ?? ""} onChange={(event) => setCountry(event.target.value)} options={countryOptions} />
       {changing ? (
         // Keyed by country so the market's own fill in when it changes.
-        <div key={market?.country} className="grid gap-5 sm:grid-cols-2">
+        <div key={market?.country} className="flex flex-col gap-5">
           <Input label={signUpContent.currency} placeholder={placeholders.currency(market?.currency)} name="currency" defaultValue={market?.currency} maxLength={3} hint={signUpContent.currencyHint} required />
           <Select label={signUpContent.timezone} name="timezone" defaultValue={market?.timezone} options={TIME_ZONE_OPTIONS} />
         </div>

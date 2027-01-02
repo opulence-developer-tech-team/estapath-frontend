@@ -53,6 +53,7 @@ test("Part 8.2 screens", async ({ browser }, testInfo) => {
   const google = async (page: Page, who: { email: string; first?: string; last?: string }) => {
     await page.goto("/sign-in");
     await button(page, "Sign in with Google").click();
+    await expect(page.getByRole("heading", { name: "Test Google service" })).toBeVisible();
     await page.getByLabel("Email", { exact: true }).fill(who.email);
     if (who.first) await page.getByLabel("First name").fill(who.first);
     if (who.last) await page.getByLabel("Last name").fill(who.last);
@@ -83,7 +84,7 @@ test("Part 8.2 screens", async ({ browser }, testInfo) => {
   await shot(other.page, "05-a-new-password");
 
   await google(other.page, { email: `qa+shots82g-${project}-${letters().toLowerCase()}@example.com`, first: "Oluwadamilola" });
-  await see(other.page, "One thing Google can't tell us");
+  await see(other.page, "What Google can't tell us");
   await shot(other.page, "06-google-new-company");
   await google(other.page, { email: SEEDED.owner });
   await see(other.page, "You already have an Estapath account.");

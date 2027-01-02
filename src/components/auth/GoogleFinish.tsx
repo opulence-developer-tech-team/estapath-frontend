@@ -59,8 +59,9 @@ export default function GoogleFinish({ offer }: { offer: GoogleOffer }) {
     );
   }
 
+  const asksName = pending.askFirstName || pending.askLastName;
   const ownCompany = (
-    <AuthCard title={googleContent.newCompanyTitle} description={googleContent.newCompany}>
+    <AuthCard title={asksName ? googleContent.nameTooTitle : googleContent.newCompanyTitle} description={asksName ? googleContent.nameToo : googleContent.newCompany}>
       <GoogleCompanyForm key={read} pending={pending} onChanged={load} />
       <Link href={ROUTES.SIGN_IN} className={`mt-2 ${LINK}`}>
         {googleContent.backToSignIn}

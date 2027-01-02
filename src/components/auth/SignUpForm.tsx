@@ -91,7 +91,7 @@ export default function SignUpForm({ google }: SignUpFormProps) {
           options={countryOptions}
         />
         {/* Keyed by country so the market's defaults fill in when it changes. */}
-        <div key={market?.country ?? "none"} className="grid gap-5 sm:grid-cols-2">
+        <div key={market?.country ?? "none"} className="flex flex-col gap-5">
           <Input
             label={signUpContent.currency}
             placeholder={placeholders.currency(market?.currency)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { SubmitEvent, useMemo } from "react";
+import { SubmitEvent } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Button from "@/components/shared/Button";
 import FormError from "@/components/shared/FormError";
@@ -19,6 +19,7 @@ import { AppDispatch, RootState } from "@/store/redux";
 import { PublicOrganization } from "@/types/user";
 import { formText } from "@/utils/auth";
 import { HttpMethod } from "@/utils/enum";
+import { TIME_ZONE_OPTIONS } from "@/utils/timeZones";
 import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
@@ -31,7 +32,6 @@ export default function OrganizationSettings() {
   const { isLoading, error, sendHttpRequest } = useHttp();
   // UI-M: a success is a snackbar, not a notice in the page.
   const snackbar = useSnackbar();
-  const timeZones = useMemo(() => Intl.supportedValuesOf("timeZone").map((zone) => ({ value: zone, label: zone })), []);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -73,7 +73,7 @@ export default function OrganizationSettings() {
             hint={organization.currencyLocked ? organizationContent.currencyLocked : organizationContent.currencyHint}
           />
         </div>
-        <Select label={organizationContent.timezone} name="timezone" defaultValue={organization.timezone} options={timeZones} />
+        <Select label={organizationContent.timezone} name="timezone" defaultValue={organization.timezone} options={TIME_ZONE_OPTIONS} />
         <Button type="submit" isLoading={isLoading} className="sm:self-start">
           {sharedContent.save}
         </Button>
