@@ -70,6 +70,8 @@ export const startApi = (port: number, env: Record<string, string> = {}) =>
       SHORT_LINK_URL: `http://localhost:${port}/l`,
       SEED_PASSWORD: E2E.seedPassword,
       LOG_LEVEL: "warn",
+      // Each API starts a test Google service of its own: the e2e run's has 4300.
+      GOOGLE_TEST_PORT: String(port + 200),
       ...env,
     },
     `http://localhost:${port}/api/v1/health`,

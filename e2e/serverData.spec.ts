@@ -236,6 +236,19 @@ test.describe("with the API down for the web server", () => {
   });
 });
 
+// Found on 2 January 2027: the web server's log had "encountered the unstable
+// value Date.now() while prerendering" on almost every visit to sign in.
+test("signing in, up and with Google are drawn with no error in the web server's log", async ({ request }) => {
+  test.setTimeout(180_000);
+  const web = await startWeb(3106, E2E.apiUrl);
+  try {
+    for (const path of ["/sign-in", "/sign-up", "/google", "/sign-in", "/sign-up", "/google"]) expect((await request.get(`http://localhost:3106${path}`)).status(), path).toBe(200);
+    expect(web.lines.filter((line) => /error/i.test(line))).toEqual([]);
+  } finally {
+    await web.stop();
+  }
+});
+
 // ── The other five screens (slices 2–6), one entry each ───────────────────
 
 interface QaSale {
@@ -278,7 +291,7 @@ const qaSale = async (request: APIRequestContext): Promise<QaSale> => {
 // Records a QA payment (a new amount each time: the same one again is a
 // possible duplicate) and gives the amount as the app shows it.
 const recordPayment = async (request: APIRequestContext, saleId: string) => {
-  const amountMinor = 1_000_000 + Math.floor(Math.random() * 1_000) * 100;
+  const amountMinor = 1_000_000 + Math.floor(Math.random() * 100_000) * 100;
   const res = await write(request, "post", "/payments", { amountMinor, paidAt: new Date().toISOString().slice(0, 10), method: "bank_transfer", saleId });
   expect(res.status(), await res.text()).toBe(201);
   return `₦${(amountMinor / 100).toLocaleString("en-NG")}`;

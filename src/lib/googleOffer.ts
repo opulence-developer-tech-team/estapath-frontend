@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import appConfig from "@/lib/config";
 import { AUTH_API } from "@/constants/auth";
 import { keepOffer, offerFor } from "@/utils/googleSignIn";
@@ -21,4 +22,9 @@ const offered = keepOffer(async () => {
   return ((await res.json()) as { data?: { offered?: unknown } }).data?.offered === true;
 }, KEEP_MS);
 
-export const googleOffer = async () => offerFor(await offered(), (await headers()).get("user-agent"));
+// connection() first, as in serverApi.ts: while Next prepares a page before
+// anybody opens it, it never comes, so nothing is fetched and no clock is read.
+export const googleOffer = async () => {
+  await connection();
+  return offerFor(await offered(), (await headers()).get("user-agent"));
+};

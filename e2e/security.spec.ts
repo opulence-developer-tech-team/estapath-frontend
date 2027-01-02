@@ -322,6 +322,7 @@ test("the platform console shows typed company names as plain text", async ({ pa
   const search = page.getByRole("search");
   await search.getByLabel("Search by company name").fill(name);
   await search.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByText(name)).toBeVisible();
+  // Exact: its "First hour" button names the company too, for screen readers.
+  await expect(page.getByText(name, { exact: true })).toBeVisible();
   await expectNothingInjected(page);
 });
