@@ -50,8 +50,10 @@ export default function GoogleButton({ offer, label, hint, redirectTo }: GoogleB
         {busy ? (
           <Spinner />
         ) : (
+          // Lazy and low: otherwise React asks for it before the scripts, and on slow
+          // 3G the page is usable half a second later (doc 19 §G3).
           // eslint-disable-next-line @next/next/no-img-element -- next/image adds an inline style, which the strict CSP blocks.
-          <img src="/assets/brand/google-g.png" alt="" width={20} height={20} />
+          <img src="/assets/brand/google-g.webp" alt="" width={20} height={20} loading="lazy" fetchPriority="low" />
         )}
         {label}
       </button>

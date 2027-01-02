@@ -28,6 +28,21 @@ const expectFinishingPage = async (page: Page) => {
   await expect(page).toHaveURL(`${E2E.appUrl}/google`);
 };
 
+// The speed check of 2 January 2027: Google's G was asked for at the very
+// start, beside the scripts, and made both pages usable half a second later
+// on slow 3G.
+for (const path of ["/sign-in", "/sign-up"]) {
+  test(`Google's G doesn't get in the way of the scripts on ${path}`, async ({ page, request }) => {
+    const response = await request.get(path);
+    const early = `${response.headers()["link"] ?? ""} ${((await response.text()).match(/<link[^>]+rel="preload"[^>]*>/g) ?? []).join(" ")}`;
+    expect(early).not.toContain("google-g");
+    await page.goto(path);
+    const shown = page.locator('img[src*="google-g"]');
+    await expect(shown).toBeVisible();
+    await expect.poll(() => shown.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(80);
+  });
+}
+
 test("sign-in and sign-up offer Google, and ask nobody but us for anything", async ({ page }) => {
   const others: string[] = [];
   page.on("request", (request) => {

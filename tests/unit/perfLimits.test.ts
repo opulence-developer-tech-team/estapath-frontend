@@ -233,14 +233,14 @@ describe("the signed-out pages", () => {
   ];
 
   it("holds each to what it was before Part 8.2, plus 300 ms", () => {
-    expect(SIGNED_OUT_LIMIT_MS["Sign in"]).toBeLessThanOrEqual(5_800);
-    expect(SIGNED_OUT_LIMIT_MS["Sign up"]).toBeLessThanOrEqual(6_200);
+    expect(SIGNED_OUT_LIMIT_MS["Sign in"]).toBeLessThanOrEqual(5_500);
+    expect(SIGNED_OUT_LIMIT_MS["Sign up"]).toBeLessThanOrEqual(6_000);
   });
 
   it("judges usable by the median of the three, and content on every run", () => {
-    const fine = signedOutOver([run(5500, 5900), run(7000, 5900), run(5600, 5900)]);
-    expect(fine).toEqual({ medians: { "Sign in": 5600, "Sign up": 5900 }, usable: [], content: [] });
-    expect(signedOutOver([run(5900, 5900), run(7000, 5900), run(5600, 5900)]).usable).toEqual(["Sign in: median usable 5900 ms, limit 5800 ms"]);
+    const fine = signedOutOver([run(5300, 5900), run(7000, 5900), run(5400, 5900)]);
+    expect(fine).toEqual({ medians: { "Sign in": 5400, "Sign up": 5900 }, usable: [], content: [] });
+    expect(signedOutOver([run(5900, 5900), run(7000, 5900), run(5600, 5900)]).usable).toEqual(["Sign in: median usable 5900 ms, limit 5500 ms"]);
     expect(signedOutOver([run(5500, 5900), run(5500, 5900, 2501), run(5500, 5900)]).content).toEqual(["Sign in, run 2: content 2501 ms", "Sign up, run 2: content 2501 ms"]);
   });
 });

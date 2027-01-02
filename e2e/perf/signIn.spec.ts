@@ -25,16 +25,34 @@ interface Row {
   machine: Machine;
 }
 
-const USABLE: Record<string, (page: Page) => Promise<void>> = {
+// The moment itself, on the page's own clock. Playwright looks about every
+// half second, so a page ready just after a look was charged 500 ms more:
+// on 2 January 2027 the same build gave 5,390 or 5,880 ms by chance.
+const noteAwake = (page: Page) =>
+  page.addInitScript(() => {
+    const look = () => {
+      const button = document.querySelector<HTMLButtonElement>('form button[type="submit"]');
+      const currency = document.querySelector<HTMLInputElement>('input[name="currency"]');
+      const ready = button && !button.disabled && (location.pathname !== "/sign-up" || !!currency?.value);
+      if (ready) (window as unknown as { awakeAt: number }).awakeAt = performance.now();
+      else requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+const awakeAt = async (page: Page) => {
+  const at = await page.waitForFunction(() => (window as unknown as { awakeAt?: number }).awakeAt, null, { timeout: 90_000 });
+  return Math.round((await at.jsonValue())!);
+};
+
+// And the form then does what it is for.
+const WORKS: Record<string, (page: Page) => Promise<void>> = {
   "Sign in": async (page) => {
-    const next = page.getByRole("button", { name: signInContent.next, exact: true });
-    await expect(next).toBeEnabled({ timeout: 90_000 });
     await page.getByLabel(signInContent.email, { exact: true }).fill("ada@example.com");
-    await next.click();
+    await page.getByRole("button", { name: signInContent.next, exact: true }).click();
     await expect(page.getByLabel(signInContent.password, { exact: true })).toBeVisible();
   },
   "Sign up": async (page) => {
-    await expect(page.getByLabel(signUpContent.currency, { exact: true })).toHaveValue(/^[A-Z]{3}$/, { timeout: 90_000 });
+    await expect(page.getByLabel(signUpContent.currency, { exact: true })).toHaveValue(/^[A-Z]{3}$/);
     await expect(page.getByRole("button", { name: signUpContent.submit, exact: true })).toBeEnabled();
   },
 };
@@ -48,6 +66,7 @@ test("sign in and sign up, opened for the first time", async ({ browser }, testI
     await throttle(page, testInfo);
     await page.goto("about:blank");
     await noteFrames(page);
+    await noteAwake(page);
     let bytes = 0;
     let scriptBytes = 0;
     const sizes: Promise<void>[] = [];
@@ -64,7 +83,8 @@ test("sign in and sign up, opened for the first time", async ({ browser }, testI
     await page.goto(path, { waitUntil: "commit" });
     let contentMs = 0;
     let usableMs = 0;
-    await Promise.all([mainContent(page).then(() => void (contentMs = Date.now() - started)), USABLE[screen](page).then(() => void (usableMs = Date.now() - started))]);
+    await Promise.all([mainContent(page).then(() => void (contentMs = Date.now() - started)), awakeAt(page).then((at) => void (usableMs = at))]);
+    await WORKS[screen](page);
     const shownMs = await shownSince(page, 0);
     await page.waitForLoadState("networkidle");
     await Promise.all(sizes);

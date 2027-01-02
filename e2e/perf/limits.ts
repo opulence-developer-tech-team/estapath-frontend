@@ -187,9 +187,13 @@ export const SIGNED_OUT_SCREENS = [
   { screen: "Sign in", path: "/sign-in" },
   { screen: "Sign up", path: "/sign-up" },
 ];
-// Before (p82-before, 1 January 2027): 5,497 and 5,884 ms. Plus 300, rounded
-// up to 100.
-export const SIGNED_OUT_LIMIT_MS: Record<string, number> = { "Sign in": 5_800, "Sign up": 6_200 };
+// The build before Part 8.2, on the page's own clock (2 January 2027, nine
+// visits each): 5,183 and 5,638 ms. Plus 300, rounded up to 100. They were
+// 5,800 and 6,200 while the check looked only every half second.
+export const SIGNED_OUT_LIMIT_MS: Record<string, number> = { "Sign in": 5_500, "Sign up": 6_000 };
+
+// Doc 19 §G3: each new screen of Part 8.2, the same as Home's.
+export const FIRST_HOUR_LIMIT_MS = 6_200;
 
 export interface SignedOutRow {
   screen: string;

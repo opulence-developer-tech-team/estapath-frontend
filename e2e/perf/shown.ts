@@ -54,3 +54,26 @@ export const shownSince = async (page: Page, from: number) => {
   const at = await page.evaluate(() => (window as unknown as { watched: Watched }).watched.shownAt);
   return at ? Math.round(at - from) : null;
 };
+
+// The moment each of these buttons can be used, on the page's own clock:
+// Playwright looks about every half second, so a button ready just after a
+// look was charged half a second more (doc 19 §G3). Ready before the screen
+// is opened.
+export const noteButtons = (page: Page, names: string[]) =>
+  page.addInitScript((wanted) => {
+    const at: Record<string, number> = {};
+    (window as unknown as { buttonsAt: Record<string, number> }).buttonsAt = at;
+    const look = () => {
+      for (const button of document.querySelectorAll("button")) {
+        const name = button.textContent?.trim() ?? "";
+        if (wanted.includes(name) && !at[name] && !button.disabled && button.checkVisibility({ visibilityProperty: true })) at[name] = performance.now();
+      }
+      if (Object.keys(at).length < wanted.length) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, names);
+
+export const buttonAt = async (page: Page, name: string) => {
+  const at = await page.waitForFunction((wanted) => (window as unknown as { buttonsAt: Record<string, number> }).buttonsAt[wanted], name, { timeout: 90_000 });
+  return Math.round((await at.jsonValue())!);
+};

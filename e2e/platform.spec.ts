@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { SEEDED } from "./helpers";
+import { dropReadsAtEnd, SEEDED } from "./helpers";
+
+dropReadsAtEnd(test);
 
 test("a platform admin signs in, sees organisations and system health", async ({ page }) => {
   await page.goto("/platform-admin");
