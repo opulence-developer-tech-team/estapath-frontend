@@ -35,8 +35,11 @@ const paid = async (page: Page, { sale = true, confirm = true, more = {} as Reco
   let unitLabel = "";
   if (sale) {
     const estates: { id: string; name: string }[] = (await read(request, "/estates")).estates;
-    const { units } = await read(request, `/units?estateId=${estates.find((estate) => estate.name === "Palm Grove Estate")!.id}&status=available`);
-    const unit = units[Math.floor(Math.random() * units.length)];
+    // A plot of its own. It was a random one of the estate's eight ₦15,000,000
+    // plots and five others: on 2 January 2027 none of the eight was left for
+    // sales.spec.ts.
+    const estateId = estates.find((estate) => estate.name === "Palm Grove Estate")!.id;
+    const { unit } = await write(request, "/units", { estateId, label: `QA-P-${crypto.randomBytes(3).toString("hex").toUpperCase()}`, type: "plot", size: { value: 500, unit: "sqm" }, priceMinor: 18_500_000_00 });
     unitLabel = unit.label;
     const terms = { depositType: "fixed", depositMinor: 200_000_000, instalmentCount: 3, instalmentAmountRule: "equal_split" };
     saleId = (await write(request, "/sales", { buyerId: buyer.id, unitId: unit.id, saleDate: today(), firstDueDate: today(), terms })).sale.id;
