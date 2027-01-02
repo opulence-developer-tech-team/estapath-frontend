@@ -93,3 +93,52 @@ test("support staff see the organisations, with nothing to change them by", asyn
   await signedInAs(SEEDED.platformAdmin);
   await expect(changes).not.toHaveCount(0);
 });
+
+// The Part 8.2 design shots, on a tablet: a long company name was broken
+// inside a word, "Active" touched the next button, and the headings didn't
+// stand over their columns.
+for (const width of [800, 1024, 1280]) {
+  test(`the organisations list has room for a long company name at ${width} px`, async ({ page }) => {
+    const name = "Adebayo-Williams & Sons Property Development";
+    await page.setViewportSize({ width, height: 900 });
+    await page.route("**/api/v1/platform-admin/organizations?*", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.data.organizations = body.data.organizations.map((organization: object, index: number) => ({
+        ...organization,
+        name: index === 0 ? name : `Company ${index}`,
+        status: index === 0 ? "suspended" : "active",
+      }));
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto("/platform-admin/login");
+    await page.getByLabel("Email").fill(SEEDED.platformAdmin);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Password", { exact: true }).fill(SEEDED.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+
+    const row = page.getByRole("listitem").filter({ hasText: name });
+    await expect(row).toBeVisible();
+    const seen = await row.evaluate((item, company) => {
+      const title = [...item.querySelectorAll("p")].find((p) => p.textContent === company)!;
+      const text = title.firstChild!;
+      const brokenWords = company.split(" ").filter((word) => {
+        const range = document.createRange();
+        const start = company.indexOf(word);
+        range.setStart(text, start);
+        range.setEnd(text, start + word.length);
+        // A hyphen is a fair place to break; the inside of a word isn't.
+        return !word.includes("-") && range.getClientRects().length > 1;
+      });
+      const shown = (element: Element) => element.getClientRects().length > 0;
+      const badge = [...item.querySelectorAll("span")].filter((s) => shown(s) && s.textContent === "Suspended").map((s) => s.getBoundingClientRect());
+      const buttons = [...item.querySelectorAll("button")].map((b) => b.getBoundingClientRect());
+      const touching = badge.some((a) => buttons.some((b) => a.left < b.right && b.left < a.right + 4 && a.top < b.bottom && b.top < a.bottom));
+      const header = item.parentElement!.previousElementSibling!;
+      const market = header.children[1];
+      const headingOff = shown(market) ? Math.abs(market.getBoundingClientRect().left - item.querySelector("dd")!.getBoundingClientRect().left) : 0;
+      return { brokenWords, badges: badge.length > 0, touching, headingOff: Math.round(headingOff) };
+    }, name);
+    expect(seen).toEqual({ brokenWords: [], badges: true, touching: false, headingOff: 0 });
+  });
+}

@@ -25,7 +25,11 @@ import { placeholders } from "@/resources/placeholders";
 import { useSnackbar } from "@/components/shell/SnackbarProvider";
 
 // Desktop columns: company, market, users, created, AI spend, status, actions.
-const ROW_GRID = "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)_auto]";
+// The status and button columns have a fixed width, so the headings stand over
+// their columns and a long company name can't push one into the next. Below
+// 1024 px each company is a card.
+const ROW_GRID = "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_7rem_18rem]";
+const ROW_GRID_LOOK_ONLY = "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_7rem]";
 
 export default function OrganizationsPanel() {
   // Support staff look, they don't change (the API refuses them too).
@@ -128,6 +132,7 @@ export default function OrganizationsPanel() {
     });
   };
 
+  const rowGrid = canChange ? ROW_GRID : ROW_GRID_LOOK_ONLY;
   return (
     <>
       <PageHeader title={platformContent.organizationsTitle} description={platformContent.organizationsDescription} />
@@ -154,21 +159,21 @@ export default function OrganizationsPanel() {
             <EmptyState message={search ? platformContent.noMatches(search) : platformContent.empty} />
           ) : (
             <div className="overflow-hidden rounded-c12 border border-ce2e8f0 bg-cffffff shadow-card">
-              <div aria-hidden className={`hidden gap-4 border-b border-cf1f5f9 bg-cf8fafc px-5 py-3 text-c12 font-inter-600 tracking-wide text-c5b6b80 uppercase md:grid ${ROW_GRID}`}>
+              <div aria-hidden className={`hidden gap-4 border-b border-cf1f5f9 bg-cf8fafc px-5 py-3 text-c12 font-inter-600 tracking-wide text-c5b6b80 uppercase lg:grid ${rowGrid}`}>
                 <span>{platformContent.columns.company}</span>
                 <span>{platformContent.columns.market}</span>
                 <span className="text-right">{platformContent.columns.users}</span>
                 <span>{platformContent.columns.created}</span>
                 <span>{platformContent.columns.ai}</span>
                 <span>{platformContent.columns.status}</span>
-                <span />
+                {canChange && <span />}
               </div>
               <ul className="divide-y divide-cf1f5f9">
                 {organizations.map((organization) => {
                   const isActive = organization.status === OrganizationStatus.Active;
                   return (
-                    <li key={organization.id} className={`flex flex-col gap-3 p-4 md:grid md:items-center md:gap-4 md:px-5 ${ROW_GRID}`}>
-                      <div className="flex min-w-0 items-start justify-between gap-3 md:block">
+                    <li key={organization.id} className={`flex flex-col gap-3 p-4 lg:grid lg:items-center lg:gap-4 lg:px-5 ${rowGrid}`}>
+                      <div className="flex min-w-0 items-start justify-between gap-3 lg:block">
                         <div className="min-w-0">
                           <p className="text-c16 font-inter-600 wrap-break-word text-c0f172a">{organization.name}</p>
                           {organization.hasFirstHour && (
@@ -177,33 +182,33 @@ export default function OrganizationsPanel() {
                             </button>
                           )}
                         </div>
-                        <span className="md:hidden">
+                        <span className="lg:hidden">
                           <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
                         </span>
                       </div>
-                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-c14 md:contents">
-                        <dt className="text-c5b6b80 md:hidden">{platformContent.columns.market}</dt>
-                        <dd className="text-right text-c334155 md:text-left">
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-c14 lg:contents">
+                        <dt className="text-c5b6b80 lg:hidden">{platformContent.columns.market}</dt>
+                        <dd className="text-right text-c334155 lg:text-left">
                           {organization.country} · {organization.currency}
                         </dd>
-                        <dt className="text-c5b6b80 md:hidden">{platformContent.columns.users}</dt>
+                        <dt className="text-c5b6b80 lg:hidden">{platformContent.columns.users}</dt>
                         <dd className="text-right text-c334155">
                           <data value={organization.users}>{platformContent.users(organization.users)}</data>
                         </dd>
-                        <dt className="text-c5b6b80 md:hidden">{platformContent.columns.created}</dt>
-                        <dd className="text-right text-c334155 md:text-left">
+                        <dt className="text-c5b6b80 lg:hidden">{platformContent.columns.created}</dt>
+                        <dd className="text-right text-c334155 lg:text-left">
                           <time dateTime={organization.createdAt}>{formatDateTime(organization.createdAt)}</time>
                         </dd>
-                        <dt className="text-c5b6b80 md:hidden">{platformContent.columns.ai}</dt>
-                        <dd className="text-right text-c334155 tabular-nums md:text-left">
+                        <dt className="text-c5b6b80 lg:hidden">{platformContent.columns.ai}</dt>
+                        <dd className="text-right text-c334155 tabular-nums lg:text-left">
                           {platformContent.aiSpend(formatUsd(organization.ai.spentMicroUsd), formatUsd(organization.ai.allowanceMicroUsd))}
                         </dd>
                       </dl>
-                      <span className="hidden md:block">
+                      <span className="hidden lg:block">
                         <StatusBadge label={isActive ? platformContent.active : platformContent.suspended} tone={isActive ? BadgeTone.Good : BadgeTone.Bad} />
                       </span>
                       {canChange && (
-                      <div className="grid grid-cols-2 gap-2 md:flex md:justify-self-end">
+                      <div className="grid grid-cols-2 gap-2 lg:flex lg:justify-self-end">
                         <Button variant={ButtonVariant.Secondary} disabled={action.isLoading} className="h-11" onClick={() => setAllowance(organization)}>
                           {platformContent.changeAllowance}
                         </Button>
