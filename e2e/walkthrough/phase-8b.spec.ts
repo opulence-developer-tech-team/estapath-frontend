@@ -432,6 +432,21 @@ test("114. The invited rep's first sign-in", async ({ browser }, testInfo) => {
   const other = await newPerson(browser, testInfo);
   const { page } = rep;
 
+  // 19 §D9: an unfinished sign-up is no account, so the invitation still works.
+  await s.step("Before opening the link, press “Create account” with the same email by mistake, and leave at the code", "The code page; the link in the next step still opens, and they are in the company that invited them", async () => {
+    const already = inboxCount(invited.email);
+    await page.goto("/sign-up");
+    await expect(button(page, "Create account")).toBeEnabled();
+    await field(page, "Company name").fill(`QA By Mistake ${ID}`);
+    await field(page, "First name").fill("Kemi");
+    await field(page, "Last name").fill("Mistake");
+    await field(page, "Work email").fill(invited.email);
+    await field(page, "Password").fill("M1staken!Passw0rd");
+    await field(page, "Confirm password").fill("M1staken!Passw0rd");
+    await button(page, "Create account").click();
+    await expect(page).toHaveURL(/\/verify-email/);
+    expect((await nextEmail(invited.email, already)).code).toBeTruthy();
+  });
   await s.step("Open the emailed link and join", "Today, with the tour over it: three cards, because this rep may not record payments", async () => {
     await page.goto(invited.link);
     await field(page, "Last name").fill(letters());
